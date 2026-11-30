@@ -8,8 +8,10 @@ const rgb2hsl = ([r, g, b]) => { const mx = Math.max(r, g, b), mn = Math.min(r, 
 const hsl2hex = ([h, s, l]) => { const f = (n) => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); }; return '#' + [f(0), f(8), f(4)].map((v) => v.toString(16).padStart(2, '0')).join(''); };
 const pastel = (hex, P) => { const [h, s, l] = rgb2hsl(hex2rgb(hex)); return hsl2hex([h, Math.min(P.smax, s * P.sk + P.sa), P.l0 + P.lk * l]); };
 function build(who, rowsUsed, bg, P, name) {
-  const s = d[who], rows = s.sprite.slice(0, rowsUsed), cols = s.colors.slice(0, rowsUsed);
-  const w = Math.max(...rows.map((l) => l.length)) / 2, h = rows.length;
+  // the head (rowsUsed) sets size and position; with drawAll the rest of the sprite is drawn below
+  // it too and simply runs out of the frame (clipped by the square)
+  const s = d[who], nDraw = P.drawAll ? s.sprite.length : rowsUsed, rows = s.sprite.slice(0, nDraw), cols = s.colors.slice(0, nDraw);
+  const w = Math.max(...rows.slice(0, rowsUsed).map((l) => l.length)) / 2, h = rowsUsed;
   const box = 100, top = P.top, side = P.side;
   // a sprite pixel is two glyphs wide and one line high: in the game about 1.2 times as wide as high
   const A = P.aspect ?? 1.2;
@@ -28,10 +30,10 @@ function build(who, rowsUsed, bg, P, name) {
     y0 = (box - P.headOnly) / 2;
   }
   const pw = ph * A;
-  const x0 = (box - pw * w) / 2;
+  const x0 = (box - pw * w) / 2; // centred on the head's width
   let cells = '';
   const used = {};
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  for (let y = 0; y < rows.length; y++) for (let x = 0; x < Math.max(...rows.map((l) => l.length)) / 2; x++) {
     const ch = rows[y][2 * x] ?? ' ', ch2 = rows[y][2 * x + 1] ?? ' ';
     if (ch === ' ' && ch2 === ' ') continue;
     const key = cols[y]?.[ch !== ' ' ? 2 * x : 2 * x + 1];
@@ -63,7 +65,6 @@ const p = { ...def, zoom: 24 / 22, ...P }; // zoom: two fewer pixel rows at the 
 const out = process.argv[3] || '/home/user/ascii-village/design/avatars';
 // the head only, centred: both heads the same height (the player's hat brim sets it: it must fit the width)
 const HEAD = 56;
-fs.writeFileSync(`${out}/mitchy.svg`, build('mitchy', d.mitchy.face, p.bgM || '#fbc08f', { ...p, aspect: 1, headOnly: HEAD }, 'Mitchy'));
-// the player: the hair's ends at the sides show, the neck below the chin filled with skin
-// (no collar); centred, head as big as Mitchy's
-fs.writeFileSync(`${out}/player.svg`, build('player', 20, p.bgP || '#fbb7cc', { ...p, headOnly: (HEAD * 20) / 18, hairFrom: 17, neck: '#ffbc9c' }, 'Player'));
+fs.writeFileSync(`${out}/mitchy.svg`, build('mitchy', d.mitchy.face, p.bgM || '#fbc08f', { ...p, aspect: 1, headOnly: HEAD, drawAll: true }, 'Mitchy'));
+// the player: head as big as Mitchy's and centred; neck and body drawn below, cut by the square
+fs.writeFileSync(`${out}/player.svg`, build('player', 20, p.bgP || '#fbb7cc', { ...p, headOnly: (HEAD * 20) / 18, drawAll: true }, 'Player'));

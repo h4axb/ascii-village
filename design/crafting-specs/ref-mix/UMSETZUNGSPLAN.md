@@ -100,6 +100,10 @@ Ort: `src/App.tsx` (Landing, `landing-option`), Regeln in `src/styles.css`. Nur 
 - **Weitere (Upload Save):** Buttergelb `#ffda6e`, Schrift `#8a6a24`, harte Kante `2px 3px 0 #8a6a24` (wie Zurück/X im Panel).
 - **Inaktiv (Export Save ohne Spielstand):** `#f8e8b8`, Schrift `#c2a66c`, ohne Kante (wie der inaktive Craft-Button).
 - Die Auswahl per Tastatur (`.sel`, Pfeil links) bleibt wie heute.
+- **Logo:** `design/logo/asciia-bay-logo.svg` (PNG daneben) ersetzt das bisherige Titelbild (`landing-logo`), Vorschau `startscreen-neu-logo.png`.
+  - Kantige Buchstaben (Dela Gothic One, SIL OFL, als Pfade), jeder einzeln gedreht (−8° bis +8°), mit Abstand.
+  - Weiße Kontur mit spitzen Ecken; Orange-Verlauf mit feiner Körnung, BAY heller; Blumen und Strahlen.
+  - Erzeugung: `node design/logo/make-logo.cjs <DelaGothicOne.ttf>` (Drehung und Versatz je Buchstabe in `ROWS`).
 - Die Bestätigung „Start a new game?“ (`ds-panel`, `ds-action`) folgt beim Einbau denselben Farben: „Ja“ wie Start, „Abbrechen“ wie Upload Save.
 
 ## 2. Avatare

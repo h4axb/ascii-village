@@ -17,6 +17,7 @@ Das Crafting-Panel wird als **neue Version neben den bestehenden** gebaut, in ei
 | Lade-Panel | `bauplan-silhouette.html` / `.gif` / `.mp4` / `-frames.png` | Konstanten oben im Script des HTML |
 | Avatare | `design/avatars/mitchy.svg`, `player.svg` | Erzeugung: `design/avatars/make-avatars.cjs` (Parameter siehe Abschnitt 2) |
 | Icons | `design/icons/coin-bag.svg` | Münzbeutel der Geldanzeige |
+| Startbildschirm | `startscreen-neu.png` (vorher: `startscreen-aktuell.png`) | `quelle-v87/startscreen-mockup.cjs`; Werte in Abschnitt 1b |
 | SVG-Bausteine | `design/crafting-specs/svg-export/` | Avatare, Bubbles, Hintergrund als einzelne SVGs (Stand v68, Maße wie v87) |
 
 Nur noch Verlauf: v2 bis v86 und Varianten (`-streifen`, `-punkte`), `craft-button*.png`, `bauplan-loading.*`. Der Styleguide `styleguide-crafting-v13.*` zeigt noch den alten Stand v13.
@@ -90,6 +91,17 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
 - Münzbeutel `design/icons/coin-bag.svg` statt der Pixel-Münze `ds-coin-icon`.
 - Kein Hammer mehr im Craft-Button.
 
+## 1b. Startbildschirm (Buttons im selben Designsystem)
+
+Ort: `src/App.tsx` (Landing, `landing-option`), Regeln in `src/styles.css`. Nur die Buttons ändern sich; Logo, Untertitel und Hintergrund bleiben.
+
+- **Alle Buttons:** Radius 16, kein Rand, Fredoka 500, 20 px; Abstand untereinander 14 px; die Rautezeichen `◆` entfallen.
+- **Start** (Hauptaktion): Orange `#f0913f`, Schrift weiß, harte Kante `2px 3px 0 #b8621f`.
+- **Weitere (Upload Save):** Buttergelb `#ffda6e`, Schrift `#8a6a24`, harte Kante `2px 3px 0 #8a6a24` (wie Zurück/X im Panel).
+- **Inaktiv (Export Save ohne Spielstand):** `#f8e8b8`, Schrift `#c2a66c`, ohne Kante (wie der inaktive Craft-Button).
+- Die Auswahl per Tastatur (`.sel`, Pfeil links) bleibt wie heute.
+- Die Bestätigung „Start a new game?“ (`ds-panel`, `ds-action`) folgt beim Einbau denselben Farben: „Ja“ wie Start, „Abbrechen“ wie Upload Save.
+
 ## 2. Avatare
 
 Ort: `src/ui/Chat.tsx` `Portrait`, `src/CraftModal.tsx` (`mitchySpeaker`).
@@ -155,7 +167,7 @@ Ein Fortschrittsbalken läuft über die Phasen 1 bis 4.
 1. Schalter für die neue Version (Abschnitt 6) und die Klasse am Panel-Wurzelelement.
 2. Fredoka einbinden.
 3. Panel-Look in `ui.css` unter der neuen Klasse (Abschnitt 1).
-4. Icon Münzbeutel; Hammer entfällt.
+4. Icon Münzbeutel; Hammer entfällt. Startbildschirm-Buttons (Abschnitt 1b).
 5. Avatare: Erzeugung aus dem Sprite, `Portrait` für die neue Version.
 6. Bubble-Form mit Ohr, Namensschilder, Abstände und Anschnitt-Regel; Ergebnis-Karte ohne Bubble-Optik.
 7. Lade-Bauplan: `Blueprint.tsx` mit Plan-SVG, Umriss-Pfad, Phasen und Übergang zur Ergebnis-Karte.

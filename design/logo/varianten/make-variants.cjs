@@ -145,6 +145,8 @@ function build(ds, idx) {
   const lw = x2 - x1, lh = y2 - y1, maxW = ds.layout === 'badge' ? 420 : 640, maxH = ds.layout === 'badge' ? 330 : 330;
   const sc = Math.min(maxW / lw, maxH / lh), ox = W / 2 - (x1 + lw / 2) * sc, oy = H / 2 - (y1 + lh / 2) * sc - (ds.layout === 'arc' ? 20 : 0);
   const b = { x: x1 * sc + ox, y: y1 * sc + oy, w: lw * sc, h: lh * sc };
+  // every letter in canvas units, for decorations that sit on a letter
+  const LP = L.map((g) => ({ x: ox + g.cx * sc, y: oy + g.cy * sc, w: g.w * sc, h: g.h * sc, rot: g.rot, row: g.row }));
   // the transform that puts glyph (bbox centred) at its place
   const tf = (g, dx = 0, dy = 0) => `translate(${f(ox + dx)} ${f(oy + dy)}) scale(${f(sc)}) translate(${f(g.cx)} ${f(g.cy)}) rotate(${f(g.rot)}) translate(${f(-(g.bb.x1 + g.w / 2))} ${f(-(g.bb.y1 + g.h / 2))})`;
   // fills
@@ -161,6 +163,7 @@ function build(ds, idx) {
   defs += `<filter id="grainF"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.3 -.6"/><feComposite operator="in" in2="SourceGraphic"/></filter>`;
   defs += `<filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="2"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>`;
   defs += `<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  defs += `<filter id="stick" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="4" result="d"/><feFlood flood-color="#fff"/><feComposite operator="in" in2="d"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
   defs += `<filter id="soft" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#3a2a1a" flood-opacity=".28"/></filter>`;
   if (ds.stripes) defs += `<pattern id="pStripe" width="${ds.stripes[1] * 2}" height="${ds.stripes[1] * 2}" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="${ds.stripes[1]}" height="${ds.stripes[1] * 2}" fill="${ds.stripes[0]}"/></pattern>`;
   if (ds.dots) defs += `<pattern id="pDots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="4" fill="${ds.dots}" opacity=".7"/><circle cx="14" cy="14" r="4" fill="${ds.dots}" opacity=".7"/></pattern>`;
@@ -205,13 +208,14 @@ function build(ds, idx) {
     bgShape = `<circle cx="${cx}" cy="${f(cy)}" r="250" fill="#283618"/><circle cx="${cx}" cy="${f(cy)}" r="238" fill="#606c38"/><circle cx="${cx}" cy="${f(cy)}" r="226" fill="none" stroke="#fefae0" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>` +
       `<path d="M${cx - 230} ${f(b.y + b.h - 40)}L${cx + 230} ${f(b.y + b.h - 40)}L${cx + 200} ${f(b.y + b.h + 6)}L${cx + 230} ${f(b.y + b.h + 52)}L${cx - 230} ${f(b.y + b.h + 52)}L${cx - 200} ${f(b.y + b.h + 6)}Z" fill="#bc6c25"/>` + D.star(cx, f(cy - 30), 26, '#dda15e') + D.hammer(cx - 150, cy - 40, .22, -40) + D.coin(cx + 150, cy - 20, 22);
   }
-  const deco = ds.deco ? ds.deco(b) : '';
+  const deco = ds.deco ? ds.deco(b, LP) : '';
+  const back = ds.back ? ds.back(b, LP) : '';
   const lettersGroup = `<g${ds.softShadow ? ' filter="url(#soft)"' : ''}>${extr}${letters}</g>`;
   const core = ds.outline ? `<g filter="url(#ring)">${perLine}${lettersGroup}</g>` : `${perLine}${lettersGroup}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"${ds.crisp ? ' shape-rendering="crispEdges"' : ''}>
   <!-- ASCIIA BAY · Variante ${idx + 1}: ${ds.name} — ${ds.note}. Font: ${ds.font} (Google Fonts, SIL OFL) as paths -->
   <defs>${defs}</defs>
-  ${bgShape}${core}${over}${deco}
+  ${bgShape}${back}${core}${over}${deco}
 </svg>
 `;
 }
@@ -241,9 +245,53 @@ const PLACES = [
   ['Weit gesperrt', 'viel Abstand, leicht gekippt', (k) => ({ rot: k % 2 ? -4 : 4, dx: .14 })],
   ['Kaskade', 'jeder Buchstabe tiefer und stärker gedreht', (k, n) => ({ dy: deg(k, n) * .18 - .09, rot: -10 + deg(k, n) * 20 })],
 ];
+// ---------- game assets, embedded as they are (only placed, scaled and rotated) ----------
+const ROOT = path.join(__dirname, '../../..');
+// only SVGs the game itself uses (index.html: favicons, palm, player)
+const ASSETS = { palm: 'public/palm.svg', flower: 'public/favicon-flower.svg', flowerW: 'public/favicon-flower-white.svg', player: 'public/player.svg', mini: 'public/favicon-player.svg' };
+let embedN = 0;
+// put asset `name` with its centre at (x, y), `w` wide, rotated `rot` degrees
+function G(name, x, y, w, rot = 0, extra = '') {
+  let src = fs.readFileSync(path.join(ROOT, ASSETS[name]), 'utf8').replace(/<\?xml[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const vb = (src.match(/viewBox="([^"]+)"/) || [])[1].split(/[\s,]+/).map(Number);
+  const h = w * vb[3] / vb[2], k = 'a' + embedN++ + '_';
+  src = src.replace(/id="([^"]+)"/g, `id="${k}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${k}$1)`).replace(/href="#([^"]+)"/g, `href="#${k}$1"`);
+  const sr = (src.match(/shape-rendering="([^"]+)"/) || [])[1];
+  const inner = src.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+  return `<g transform="translate(${f(x)} ${f(y)}) rotate(${rot})"${extra}><svg x="${f(-w / 2)}" y="${f(-h / 2)}" width="${f(w)}" height="${f(h)}" viewBox="${vb.join(' ')}"${sr ? ` shape-rendering="${sr}"` : ''} overflow="visible">${inner}</svg></g>`;
+}
+// a white sticker edge round an asset (for the pixel art on the green)
+const GS = (name, x, y, w, rot = 0) => `<g filter="url(#stick)">${G(name, x, y, w, rot)}</g>`;
+const first = (LP, row) => LP.find((l) => l.row === row), last = (LP, row) => [...LP].reverse().find((l) => l.row === row);
+// the title: design 22's 3D block, letters placed as orange3d 13 ("Erster groß"), recoloured for the poster's green
+const P13 = (k) => ({ s: k ? .9 : 1.3, rot: k ? 0 : -8 });
+const T = { ...DESIGNS[21], center: true, place: P13, rowGap: .26, rowColors: [['#fff7e0', '#ffe3a6'], ['#fff7e0', '#ffe3a6']], extrude: [['#f2b45e', 4], ['#e0913f', 8], ['#c4742c', 12]], outline: [['#ffffff', 12], ['#5f7f33', 17]], grain: .22 };
+const ring = (b, n, k, name, base, rx = .56, ry = .66) => { let s = ''; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + k; s += G(name[i % name.length], b.x + b.w / 2 + Math.cos(a) * b.w * rx, b.y + b.h / 2 + Math.sin(a) * b.h * ry, base + (i % 3) * 5, i * 23); } return s; };
+const GAME = [
+  ['Pixel-Blumen', 'rosa Pixel-Blumen, gedreht verstreut', (b) => G('flower', b.x - 30, b.y + 20, 34, -14) + G('flower', b.x + b.w + 20, b.y + b.h * .35, 28, 18) + G('flower', b.x + b.w * .3, b.y + b.h + 24, 24, 8) + G('flower', b.x + b.w * .92, b.y - 12, 20, -24)],
+  ['Palme links', 'Palme hinter dem Titel, leicht geneigt', null, (b) => G('palm', b.x - 6, b.y + b.h * .5, 230, -10)],
+  ['Palme + Blumen', 'Palme rechts, rosa Blumen links', (b) => G('flower', b.x - 26, b.y + b.h * .6, 30, 12) + G('flower', b.x + 10, b.y + b.h + 20, 22, -10), (b) => G('palm', b.x + b.w + 10, b.y + b.h * .45, 210, 8)],
+  ['Weiße Blumen', 'weiße Pixel-Blumen, gedreht', (b) => G('flowerW', b.x - 28, b.y + 30, 32, 16) + G('flowerW', b.x + b.w + 18, b.y + b.h * .6, 28, -12) + G('flowerW', b.x + b.w * .62, b.y + b.h + 20, 22, 30)],
+  ['Spieler auf dem Y', 'Spielerfigur sitzt auf dem Y', (b, LP) => { const Y = last(LP, 1); return GS('player', Y.x + Y.w * .5, Y.y - Y.h * .92, 92, 8); }],
+  ['Spieler neben BAY', 'Spielerfigur steht rechts neben BAY', (b, LP) => { const Y = last(LP, 1); return GS('player', Y.x + Y.w * 1.25, Y.y - 4, 96, 6); }],
+  ['Blumen gemischt', 'rosa und weiße Blumen im Wechsel', (b) => [[b.x - 30, b.y + 10, 30, 'flower', -12], [b.x - 14, b.y + b.h * .7, 22, 'flowerW', 20], [b.x + b.w + 22, b.y + 20, 24, 'flowerW', -18], [b.x + b.w + 10, b.y + b.h * .8, 32, 'flower', 14]].map(([x, y, w, n, r]) => G(n, x, y, w, r)).join('')],
+  ['Zwei Palmen', 'zwei Palmen rahmen den Titel wie eine Insel', null, (b) => G('palm', b.x - 20, b.y + b.h * .55, 190, -12) + G('palm', b.x + b.w + 20, b.y + b.h * .55, 170, 12)],
+  ['Blumenkranz', 'rosa und weiße Blumen rund um den Titel', (b) => ring(b, 9, .3, ['flower', 'flowerW'], 22)],
+  ['Palme & Spieler', 'Palme hinten links, Spieler sitzt rechts am Y', (b, LP) => { const Y = last(LP, 1); return GS('player', Y.x + Y.w * 1.15, Y.y + Y.h * .05, 80, 6); }, (b) => G('palm', b.x - 10, b.y + b.h * .45, 200, -8)],
+  ['Mini-Spieler', 'kleiner Spieler (Favicon) gekippt am großen A', (b, LP) => { const a = first(LP, 0); return GS('mini', a.x - a.w * .72, a.y - a.h * .45, 64, -16) + G('flower', b.x + b.w + 16, b.y + b.h * .6, 26, 14); }],
+  ['Blumen als i-Punkte', 'Blumen ersetzen die Punkte über den I', (b, LP) => LP.filter((l, i) => l.row === 0 && (i === 3 || i === 4)).map((l, i) => G(i ? 'flowerW' : 'flower', l.x, l.y - l.h * .66, 30, i ? 18 : -14)).join('')],
+  ['Spieler auf dem A', 'Spielerfigur sitzt auf der Spitze des großen A', (b, LP) => { const a = first(LP, 0); return GS('player', a.x + 6, a.y - a.h * .84, 78, -10); }],
+  ['Palme rechts groß', 'große Palme rechts, stark geneigt, weiße Blumen', (b) => G('flowerW', b.x - 24, b.y + b.h * .3, 28, -10) + G('flowerW', b.x + b.w * .2, b.y + b.h + 16, 20, 22), (b) => G('palm', b.x + b.w - 10, b.y + b.h * .5, 260, 16)],
+  ['Große Ecken', 'zwei große gedrehte Blumen in den Ecken', null, (b) => G('flower', b.x - 10, b.y + 6, 70, -18) + G('flowerW', b.x + b.w + 4, b.y + b.h - 6, 62, 22)],
+  ['Blumenregen', 'viele kleine Blumen fallen um den Titel', (b) => { let s = ''; for (let i = 0; i < 14; i++) { const t = (i * 0.618) % 1, side = i % 2; s += G(i % 3 ? 'flower' : 'flowerW', side ? b.x + b.w + 10 + t * 40 : b.x - 50 + t * 40, b.y - 10 + (i / 14) * (b.h + 30), 12 + (i % 4) * 4, i * 31); } return s; }],
+  ['Spieler läuft', 'Spieler links, geneigt wie im Lauf, mit Blumen', (b, LP) => { const B = first(LP, 1); return GS('player', B.x - B.w * 1.3, B.y - 4, 88, -14) + G('flower', b.x + b.w + 16, b.y + b.h * .3, 26, 16); }],
+  ['Palme mittig hinten', 'Palme mittig hinter BAY', null, (b, LP) => { const A = LP.filter((l) => l.row === 1)[1]; return G('palm', A.x, A.y - A.h * .5, 220, 4); }],
+  ['Spieler & Mini', 'große Figur rechts, kleine links, gespiegelt gedreht', (b, LP) => { const B = first(LP, 1), Y = last(LP, 1); return GS('mini', B.x - B.w * 1.2, B.y, 60, -14) + GS('player', Y.x + Y.w * 1.2, Y.y - 6, 84, 10); }],
+  ['Alles drin', 'Palme, Spieler, rosa und weiße Blumen', (b, LP) => { const Y = last(LP, 1); return GS('player', Y.x + Y.w * 1.15, Y.y + 2, 74, 8) + G('flower', b.x - 26, b.y + b.h * .6, 26, -12) + G('flowerW', b.x + b.w * .5, b.y - 22, 22, 18) + G('flower', b.x + b.w + 14, b.y + 8, 20, 30); }, (b) => G('palm', b.x - 4, b.y + b.h * .4, 170, -10)],
+];
 const set = process.argv.includes('--set') ? process.argv[process.argv.indexOf('--set') + 1] : 'all';
-const LIST = set === 'orange3d' ? PLACES.map(([name, note, place], i) => ({ ...base22, name, note: 'Nr. 22 · ' + note, center: true, place, rowGap: .26 })) : DESIGNS;
-const prefix = set === 'orange3d' ? 'orange3d' : 'titel';
-LIST.forEach((ds, i) => fs.writeFileSync(path.join(OUT, `${prefix}-${String(i + 1).padStart(2, '0')}.svg`), build(ds, set === 'orange3d' ? 21 : i)));
+const LIST = set === 'game13' ? GAME.map(([name, note, deco, back]) => ({ ...T, name, note: 'Nr. 13 · ' + note, deco: deco || undefined, back: back || undefined })) : set === 'orange3d' ? PLACES.map(([name, note, place], i) => ({ ...base22, name, note: 'Nr. 22 · ' + note, center: true, place, rowGap: .26 })) : DESIGNS;
+const prefix = set === 'game13' ? 'spiel' : set === 'orange3d' ? 'orange3d' : 'titel';
+LIST.forEach((ds, i) => fs.writeFileSync(path.join(OUT, `${prefix}-${String(i + 1).padStart(2, '0')}.svg`), build(ds, set === 'orange3d' || set === 'game13' ? 21 : i)));
 fs.writeFileSync(path.join(OUT, set === 'orange3d' ? 'index.json' : 'index.json'), JSON.stringify(LIST.map((d, i) => ({ n: i + 1, name: d.name, note: d.note, file: `${prefix}-${String(i + 1).padStart(2, '0')}.svg` })), null, 1));
 console.log('written', LIST.length);

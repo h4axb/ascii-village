@@ -1,0 +1,122 @@
+[
+ {
+  "n": 1,
+  "name": "Pixel-Blumen",
+  "note": "Nr. 13 · rosa Pixel-Blumen, gedreht verstreut",
+  "file": "spiel-01.svg"
+ },
+ {
+  "n": 2,
+  "name": "Palme links",
+  "note": "Nr. 13 · Palme hinter dem Titel, leicht geneigt",
+  "file": "spiel-02.svg"
+ },
+ {
+  "n": 3,
+  "name": "Palme + Blumen",
+  "note": "Nr. 13 · Palme rechts, rosa Blumen links",
+  "file": "spiel-03.svg"
+ },
+ {
+  "n": 4,
+  "name": "Weiße Blumen",
+  "note": "Nr. 13 · weiße Pixel-Blumen, gedreht",
+  "file": "spiel-04.svg"
+ },
+ {
+  "n": 5,
+  "name": "Spieler auf dem Y",
+  "note": "Nr. 13 · Spielerfigur sitzt auf dem Y",
+  "file": "spiel-05.svg"
+ },
+ {
+  "n": 6,
+  "name": "Spieler neben BAY",
+  "note": "Nr. 13 · Spielerfigur steht rechts neben BAY",
+  "file": "spiel-06.svg"
+ },
+ {
+  "n": 7,
+  "name": "Blumen gemischt",
+  "note": "Nr. 13 · rosa und weiße Blumen im Wechsel",
+  "file": "spiel-07.svg"
+ },
+ {
+  "n": 8,
+  "name": "Zwei Palmen",
+  "note": "Nr. 13 · zwei Palmen rahmen den Titel wie eine Insel",
+  "file": "spiel-08.svg"
+ },
+ {
+  "n": 9,
+  "name": "Blumenkranz",
+  "note": "Nr. 13 · rosa und weiße Blumen rund um den Titel",
+  "file": "spiel-09.svg"
+ },
+ {
+  "n": 10,
+  "name": "Palme & Spieler",
+  "note": "Nr. 13 · Palme hinten links, Spieler sitzt rechts am Y",
+  "file": "spiel-10.svg"
+ },
+ {
+  "n": 11,
+  "name": "Mini-Spieler",
+  "note": "Nr. 13 · kleiner Spieler (Favicon) gekippt am großen A",
+  "file": "spiel-11.svg"
+ },
+ {
+  "n": 12,
+  "name": "Blumen als i-Punkte",
+  "note": "Nr. 13 · Blumen ersetzen die Punkte über den I",
+  "file": "spiel-12.svg"
+ },
+ {
+  "n": 13,
+  "name": "Spieler auf dem A",
+  "note": "Nr. 13 · Spielerfigur sitzt auf der Spitze des großen A",
+  "file": "spiel-13.svg"
+ },
+ {
+  "n": 14,
+  "name": "Palme rechts groß",
+  "note": "Nr. 13 · große Palme rechts, stark geneigt, weiße Blumen",
+  "file": "spiel-14.svg"
+ },
+ {
+  "n": 15,
+  "name": "Große Ecken",
+  "note": "Nr. 13 · zwei große gedrehte Blumen in den Ecken",
+  "file": "spiel-15.svg"
+ },
+ {
+  "n": 16,
+  "name": "Blumenregen",
+  "note": "Nr. 13 · viele kleine Blumen fallen um den Titel",
+  "file": "spiel-16.svg"
+ },
+ {
+  "n": 17,
+  "name": "Spieler läuft",
+  "note": "Nr. 13 · Spieler links, geneigt wie im Lauf, mit Blumen",
+  "file": "spiel-17.svg"
+ },
+ {
+  "n": 18,
+  "name": "Palme mittig hinten",
+  "note": "Nr. 13 · Palme mittig hinter BAY",
+  "file": "spiel-18.svg"
+ },
+ {
+  "n": 19,
+  "name": "Spieler & Mini",
+  "note": "Nr. 13 · große Figur rechts, kleine links, gespiegelt gedreht",
+  "file": "spiel-19.svg"
+ },
+ {
+  "n": 20,
+  "name": "Alles drin",
+  "note": "Nr. 13 · Palme, Spieler, rosa und weiße Blumen",
+  "file": "spiel-20.svg"
+ }
+]

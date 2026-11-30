@@ -10,9 +10,9 @@ figure { margin: 0; } .stage { padding: 4px; } figcaption { margin-top: 12px; fo
 .zoom .z .cb { position: absolute; transform: scale(4); transform-origin: 0 0; }
 
 .cb { --o: #c4500e; --o-dk: #9c3d08; --fill: #e2651a; --fg: #fff6e6; --paper: #ffffff; --sh: 0px; --w: 204px; --h: 58px;
-  position: relative; display: inline-block; padding: 3px; isolation: isolate; }
+  position: relative; display: inline-block; padding: 5px; isolation: isolate; }
 /* the white paper edge round the button and its shadow: grain, fibres, a hardly rough cut */
-.cb::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 25px;
+.cb::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 27px;
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .47  0 0 0 0 .38  0 0 0 .9 -.28'/></filter><rect width='120' height='120' filter='url(%23n)'/><g stroke='%23cdbfae' stroke-width='.8' stroke-linecap='round' opacity='.8' fill='none'><path d='M8 14q6 -2 11 1'/><path d='M70 40q5 3 9 1'/><path d='M30 88q4 -4 10 -3'/><path d='M96 100q3 4 8 3'/><path d='M100 18q-3 4 -1 8'/></g></svg>") 0 0 / 120px 120px, var(--paper);
   filter: url(#cb-rough) drop-shadow(0 0 .6px rgba(120, 90, 60, .35)) drop-shadow(0 1.5px 0 rgba(120, 90, 60, .12)); }
 .cb-slot { position: relative; width: calc(var(--w) + var(--sh)); height: calc(var(--h) + var(--sh)); }
@@ -31,7 +31,7 @@ figure { margin: 0; } .stage { padding: 4px; } figcaption { margin-top: 12px; fo
 .cb.is-off { --o: #d9a985; --o-dk: #c9a385; --fill: #e8bf9f; --fg: #fdf3e6; } .cb.is-off .cb-btn { cursor: default; }
 
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cb-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></svg>
-<h1>Craft-Button · Experiment</h1><p class="sub">Dunkelorange, nur helle Schrift ohne Icon, Rand 3 px, ohne Schatten, weiße Papierkante 3 px mit Körnung</p>
+<h1>Craft-Button · Experiment</h1><p class="sub">Dunkelorange, nur helle Schrift ohne Icon, Rand 3 px, ohne Schatten, weiße Papierkante 5 px mit Körnung</p>
 <div class="grid">
 <figure><div class="stage"><div class="cb "><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>Standard</figcaption></figure>
 <figure><div class="stage"><div class="cb is-hover"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>Hover · heller</figcaption></figure>

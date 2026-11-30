@@ -101,6 +101,9 @@ const DESIGNS = [
     { name: '3D-Block · Garten', note: 'Titan One · 3D-Block (Nr. 12) in den Farben von Garten (Nr. 13) · Blätter, Spross, Marienkäfer', font: 'TitanOne', size: 160, layout: 'two', upper: true, tilt: 5, gap: 8,
     rowColors: [['#a8dc7c', '#6fbf5b'], ['#8fcf64', '#4c9e3e']], extrude: [['#4c9e3e', 4], ['#3f7d34', 8], ['#2f5f28', 12]], outline: [['#fffdf2', 14], ['#3f7d34', 20]], shine: true,
     deco: (b) => D.sprout(b.x + b.w * .56, b.y + 4, 1.3) + D.leaf(b.x - 30, b.y + b.h * .45, 1.2, -30) + D.leaf(b.x + b.w + 8, b.y + b.h * .3, 1, 200) + D.ladybug(b.x + b.w * .18, b.y - 8, 1.1) + D.flower(b.x + b.w + 12, b.y + b.h - 6, 18, '#ffd36e', '#f08a3c') + D.flower(b.x - 12, b.y + b.h, 14, '#ff8fb1', '#fff') },
+  { name: '3D-Block · Orange', note: 'Titan One · 3D-Block (Nr. 12) in den Farben des orangen Logos · Körnung, Blumen, gelbe Strahlen', font: 'TitanOne', size: 160, layout: 'two', upper: true, tilt: 5, gap: 8,
+    rowColors: [['#ff8a4c', '#ff5233'], ['#fbbf72', '#f39a3c']], extrude: [['#e8562c', 4], ['#cf4423', 8], ['#a9361c', 12]], outline: [['#ffffff', 14]], grain: .3,
+    deco: (b) => D.flower(b.x - 4, b.y - 6, 26, '#f6b21c', '#f6b21c') + D.flower(b.x - 34, b.y + b.h * .42, 20, '#f47a5c', '#f47a5c') + D.flower(b.x + b.w + 6, b.y + b.h - 4, 20, '#f47a5c', '#f47a5c') + D.rays(b.x + b.w - 6, b.y + b.h * .66, 70, '#f6b21c', 12, -85, 3, 42) },
 ];
 
 // ---------- engine ----------

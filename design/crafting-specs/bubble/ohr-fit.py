@@ -1,53 +1,47 @@
+# fit the ear as two smooth cubic Béziers (notch -> tip, tip -> arc) to the outline scanned from the reference
 import json,math
 s=json.load(open('scan.json'))
 loc=lambda p:(p[0]-35,p[1]-11)
-L=[loc(p) for p in s['L'] if p[1]>=18.5][::-1]   # bottom -> top
-T=[loc(p) for p in s['T']]
-R=[loc(p) for p in s["R"] if p[1]>=18.5 and p[0]<50]
-V=[loc(p) for p in s['V']]
 cx,cy,r=30,40.7,26
+L=[loc(p) for p in s['L'] if 18.5<=p[1]<=35.5]
+T=[loc(p) for p in s['T'][1:4]]
+R=[loc(p) for p in s['R'] if p[1]>=18.5 and p[0]<50]
+V=[loc(p) for p in s['V']]
+left=L; right=R+V
 notch=(9.75,24.5)
-# points along the ear, from the notch up the left side, over the tip, down the right side
-pts=[notch]+[p for p in L if p[1]<24.2][::1]
-pts=[notch]+[p for p in L if p[1]<24.0]
-pts+= [T[1],T[2],T[3]] + R + V
-# thin: every other point on the long straight runs
-def thin(ps):
-    out=[ps[0]]
-    for i,p in enumerate(ps[1:-1],1):
-        if i%2==0 or 4.0<p[1]<7.0: out.append(p)
-    out.append(ps[-1]); return out
-P=thin(pts)
-# end on the circle, tangent to it
-th=math.atan2(15.8-cy,22.5-cx); end=(cx+r*math.cos(th),cy+r*math.sin(th)); tdir=(-math.sin(th),math.cos(th))
-P[-1]=end
-f=lambda v:('%.2f'%v).rstrip('0').rstrip('.')
-segs=[]
-n=len(P)
-for i in range(n-1):
-    p0=P[i-1] if i>0 else (2*P[0][0]-P[1][0],2*P[0][1]-P[1][1])
-    p1,p2=P[i],P[i+1]
-    p3=P[i+2] if i+2<n else None
-    c1=(p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6)
-    if p3 is None:
-        k=math.dist(p1,p2)/3; c2=(p2[0]-tdir[0]*k,p2[1]-tdir[1]*k)
-    else: c2=(p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6)
-    if i==0:  # leave the notch straight toward the next point (a sharp corner)
-        c1=(p1[0]+(p2[0]-p1[0])/3,p1[1]+(p2[1]-p1[1])/3)
-    segs.append('C%s %s %s %s %s %s'%(f(c1[0]),f(c1[1]),f(c2[0]),f(c2[1]),f(p2[0]),f(p2[1])))
-ear='M%s %s '%(f(notch[0]),f(notch[1]))+' '.join(segs)
-body=' A26 26 0 0 1 30 14.7 L226 14.7 A26 26 0 0 1 252 40.7 L252 47 A26 26 0 0 1 226 73 L30 73 A26 26 0 0 1 4 47 L4 40.7 A26 26 0 0 1 %s %s Z'%(f(notch[0]),f(notch[1]))
-path=ear+body
-open('path.txt','w').write(path)
-# error: sample the ear beziers, distance from each scanned point
+ex=25.5; ey=cy-math.sqrt(r*r-(ex-cx)**2); end=(ex,ey)
+th=math.atan2(ey-cy,ex-cx); tdir=(-math.sin(th),math.cos(th))
 def bez(a,b,c,d,t):
-    m=1-t; return tuple(m**3*a[i]+3*m*m*t*b[i]+3*m*t*t*c[i]+t**3*d[i] for i in range(2))
-import re
-nums=[float(x) for x in re.findall(r'-?\d+\.?\d*',ear)]
-cur=(nums[0],nums[1]); samp=[]
-for k in range(2,len(nums),6):
-    c1=(nums[k],nums[k+1]);c2=(nums[k+2],nums[k+3]);e=(nums[k+4],nums[k+5])
-    samp+=[bez(cur,c1,c2,e,t/40) for t in range(41)]; cur=e
-errs=[min(math.dist(p,q) for q in samp) for p in pts]
-print('points',len(pts),'max err %.2f  mean %.2f (units = ref px)'%(max(errs),sum(errs)/len(errs)))
-print(path)
+    m=1-t; return (m**3*a[0]+3*m*m*t*b[0]+3*m*t*t*c[0]+t**3*d[0], m**3*a[1]+3*m*m*t*b[1]+3*m*t*t*c[1]+t**3*d[1])
+def curve(p):
+    tx,ty,ta,ln,l1,l2,r1,r2=p
+    tip=(tx,ty); td=(math.cos(ta),math.sin(ta))
+    nd=(math.cos(ln),math.sin(ln))
+    A=(notch,(notch[0]+nd[0]*l1,notch[1]+nd[1]*l1),(tip[0]-td[0]*l2,tip[1]-td[1]*l2),tip)
+    B=(tip,(tip[0]+td[0]*r1,tip[1]+td[1]*r1),(end[0]-tdir[0]*r2,end[1]-tdir[1]*r2),end)
+    return A,B
+def err(p):
+    A,B=curve(p)
+    sa=[bez(*A,t/60) for t in range(61)]; sb=[bez(*B,t/60) for t in range(61)]
+    e=[min(math.dist(q,z) for z in sa) for q in left]+[min(math.dist(q,z) for z in sa+sb) for q in T]+[min(math.dist(q,z) for z in sb) for q in right]
+    return sum(x*x for x in e)/len(e)+0.3*max(e)**2, max(e), sum(e)/len(e)
+p=[8.5,4.5,0.0,math.radians(-110),6,2,2,6]
+steps=[.2,.2,.1,.05,.8,.5,.5,.8]
+best=err(p)[0]
+for it in range(60):
+    improved=False
+    for i in range(len(p)):
+        for sgn in (1,-1):
+            q=p[:]; q[i]+=sgn*steps[i]
+            if q[4]<0 or q[5]<0 or q[6]<0 or q[7]<0: continue
+            e=err(q)[0]
+            if e<best: best=e;p=q;improved=True
+    if not improved: steps=[x*.6 for x in steps]
+    if max(steps)<1e-3: break
+A,B=curve(p); _,mx,mean=err(p)
+f=lambda v:('%.2f'%v).rstrip('0').rstrip('.')
+P=lambda pt:f(pt[0])+' '+f(pt[1])
+ear='M%s C%s %s %s C%s %s %s'%(P(A[0]),P(A[1]),P(A[2]),P(A[3]),P(B[1]),P(B[2]),P(B[3]))
+path=ear+' A26 26 0 0 1 30 14.7 L226 14.7 A26 26 0 0 1 252 40.7 L252 47 A26 26 0 0 1 226 73 L30 73 A26 26 0 0 1 4 47 L4 40.7 A26 26 0 0 1 '+P(notch)+' Z'
+open('path.txt','w').write(path)
+print('max err %.2f  mean %.2f ref px'%(mx,mean)); print(path)

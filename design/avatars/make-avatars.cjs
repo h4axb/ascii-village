@@ -58,5 +58,6 @@ const out = process.argv[3] || '/home/user/ascii-village/design/avatars';
 // the head only, centred: both heads the same height (the player's hat brim sets it: it must fit the width)
 const HEAD = 56;
 fs.writeFileSync(`${out}/mitchy.svg`, build('mitchy', d.mitchy.face, p.bgM || '#fbc08f', { ...p, aspect: 1, headOnly: HEAD }, 'Mitchy'));
-// the player: the head's 18 rows only (no hair ends below the chin), centred, as big as Mitchy's
-fs.writeFileSync(`${out}/player.svg`, build('player', 18, p.bgP || '#fbb7cc', { ...p, headOnly: HEAD }, 'Player'));
+// the player: the hair's ends at the sides still show; from the chin row down only red hair hues
+// (the face's lower edge, mouth and cheeks of that row, is left out); centred, head as big as Mitchy's
+fs.writeFileSync(`${out}/player.svg`, build('player', 20, p.bgP || '#fbb7cc', { ...p, headOnly: (HEAD * 20) / 18, hairFrom: 17 }, 'Player'));

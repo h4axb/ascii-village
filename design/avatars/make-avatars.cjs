@@ -29,6 +29,11 @@ function build(who, rowsUsed, bg, P, name) {
     ph = P.headOnly / h;
     y0 = (box - P.headOnly) / 2;
   }
+  // down to the chest: the head smaller and near the top, the upper body below it in frame
+  if (P.chest) {
+    ph *= P.chest;
+    y0 = 12;
+  }
   const pw = ph * A;
   const x0 = (box - pw * w) / 2; // centred on the head's width
   let cells = '';
@@ -67,4 +72,4 @@ const out = process.argv[3] || '/home/user/ascii-village/design/avatars';
 const HEAD = 56;
 fs.writeFileSync(`${out}/mitchy.svg`, build('mitchy', d.mitchy.face, p.bgM || '#fbc08f', { ...p, aspect: 1, headOnly: HEAD, drawAll: true }, 'Mitchy'));
 // the player: head as big as Mitchy's and centred; neck and body drawn below, cut by the square
-fs.writeFileSync(`${out}/player.svg`, build('player', 20, p.bgP || '#fbb7cc', { ...p, headOnly: (HEAD * 20) / 18, drawAll: true }, 'Player'));
+fs.writeFileSync(`${out}/player.svg`, build('player', 20, p.bgP || '#fbb7cc', { ...p, headOnly: (HEAD * 20) / 18, drawAll: true, chest: 0.95 }, 'Player'));

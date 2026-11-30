@@ -10,22 +10,23 @@ const inner = (art) => art.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s
 // ---------- avatars: white 4 px edge, radius 16, hard + soft shadow, art zoomed in and clipped ----------
 function avatar(file, bg, zoom, posY, name, swap) {
   let art = fs.readFileSync(path.join(AV, file), 'utf8'); if (swap) art = art.replace(swap[0], swap[1]);
-  const S = 76, z = S * zoom, x = 8 - (z - S) / 2, y = 8 + (S - z) * posY;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 100" width="192" height="200">
-  <!-- ${name}: chat avatar (76 px box, 4 px white edge, radius 16, shadow), the pixel art zoomed ${Math.round(zoom * 100)} % and clipped -->
+  // 68 px box, 3.5 px white edge (75 px outside), radius 14, at (4,4)
+  const S = 68, E = 3.5, O = 4, I = O + E, z = S * zoom, x = I - (z - S) / 2, y = I + (S - z) * posY;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 88" width="168" height="176">
+  <!-- ${name}: chat avatar (68 px box, 3.5 px white edge, radius 14, shadow), the pixel art zoomed ${Math.round(zoom * 100)} % and clipped -->
   <defs>
-    <clipPath id="in"><rect x="8" y="8" width="76" height="76" rx="12"/></clipPath>
+    <clipPath id="in"><rect x="${I}" y="${I}" width="${S}" height="${S}" rx="10.5"/></clipPath>
     <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#786450" flood-opacity=".22"/></filter>
   </defs>
-  <rect x="4" y="7" width="84" height="84" rx="16" fill="#968270" fill-opacity=".14"/>
-  <rect x="4" y="4" width="84" height="84" rx="16" fill="#ffffff" filter="url(#sh)"/>
-  <g clip-path="url(#in)"><rect x="8" y="8" width="76" height="76" fill="${bg}"/>
+  <rect x="${O}" y="${O + 3}" width="${S + 2 * E}" height="${S + 2 * E}" rx="14" fill="#968270" fill-opacity=".14"/>
+  <rect x="${O}" y="${O}" width="${S + 2 * E}" height="${S + 2 * E}" rx="14" fill="#ffffff" filter="url(#sh)"/>
+  <g clip-path="url(#in)"><rect x="${I}" y="${I}" width="${S}" height="${S}" fill="${bg}"/>
     <svg x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" viewBox="0 0 100 100" shape-rendering="crispEdges">${inner(art)}</svg></g>
 </svg>
 `;
 }
 fs.writeFileSync(path.join(D, 'avatar-mitchy.svg'), avatar('mitchy.svg', '#fbc08f', 1.25, 0.5, 'Mitchy'));
-fs.writeFileSync(path.join(D, 'avatar-player.svg'), avatar('player.svg', '#a5d89a', 1.5, 0.36, 'Player', ['#fbb7cc', '#a5d89a']));
+fs.writeFileSync(path.join(D, 'avatar-player.svg'), avatar('player.svg', '#a5d89a', 1.4, 0.08, 'Player', ['#fbb7cc', '#a5d89a']));
 
 // ---------- chat bubble: rounded body (r 24) with the ear top left, name tag, text ----------
 // the ear as fitted to the reference (design/crafting-specs/bubble), drawn around the corner circle C=(30,40.7) r=26

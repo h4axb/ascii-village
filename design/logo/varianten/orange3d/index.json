@@ -1,0 +1,122 @@
+[
+ {
+  "n": 1,
+  "name": "Gerade",
+  "note": "Nr. 22 · alle Buchstaben gerade, auf einer Linie",
+  "file": "orange3d-01.svg"
+ },
+ {
+  "n": 2,
+  "name": "Wechsel hoch/tief",
+  "note": "Nr. 22 · abwechselnd höher und tiefer",
+  "file": "orange3d-02.svg"
+ },
+ {
+  "n": 3,
+  "name": "Wechsel gekippt",
+  "note": "Nr. 22 · abwechselnd links und rechts gekippt",
+  "file": "orange3d-03.svg"
+ },
+ {
+  "n": 4,
+  "name": "Hüpfend",
+  "note": "Nr. 22 · hoch/tief und gekippt im Wechsel",
+  "file": "orange3d-04.svg"
+ },
+ {
+  "n": 5,
+  "name": "Bogen oben",
+  "note": "Nr. 22 · Buchstaben auf einem Bogen nach oben",
+  "file": "orange3d-05.svg"
+ },
+ {
+  "n": 6,
+  "name": "Bogen unten",
+  "note": "Nr. 22 · ein Lächeln: Mitte hoch, Ränder tief",
+  "file": "orange3d-06.svg"
+ },
+ {
+  "n": 7,
+  "name": "Welle",
+  "note": "Nr. 22 · eine Sinuswelle durch beide Zeilen",
+  "file": "orange3d-07.svg"
+ },
+ {
+  "n": 8,
+  "name": "Treppe auf",
+  "note": "Nr. 22 · jeder Buchstabe etwas höher",
+  "file": "orange3d-08.svg"
+ },
+ {
+  "n": 9,
+  "name": "Treppe ab",
+  "note": "Nr. 22 · jeder Buchstabe etwas tiefer",
+  "file": "orange3d-09.svg"
+ },
+ {
+  "n": 10,
+  "name": "Fächer",
+  "note": "Nr. 22 · zur Mitte hin gerade, außen stark gekippt",
+  "file": "orange3d-10.svg"
+ },
+ {
+  "n": 11,
+  "name": "Fächer innen",
+  "note": "Nr. 22 · außen gerade, zur Mitte geneigt",
+  "file": "orange3d-11.svg"
+ },
+ {
+  "n": 12,
+  "name": "Groß-Klein",
+  "note": "Nr. 22 · abwechselnd größer und kleiner",
+  "file": "orange3d-12.svg"
+ },
+ {
+  "n": 13,
+  "name": "Erster groß",
+  "note": "Nr. 22 · Anfangsbuchstaben groß, Rest kleiner",
+  "file": "orange3d-13.svg"
+ },
+ {
+  "n": 14,
+  "name": "Mitte groß",
+  "note": "Nr. 22 · zur Mitte hin größer",
+  "file": "orange3d-14.svg"
+ },
+ {
+  "n": 15,
+  "name": "Schief",
+  "note": "Nr. 22 · ganze Zeilen schräg wie ein Schild",
+  "file": "orange3d-15.svg"
+ },
+ {
+  "n": 16,
+  "name": "Gegenläufig",
+  "note": "Nr. 22 · obere Zeile steigt, untere fällt",
+  "file": "orange3d-16.svg"
+ },
+ {
+  "n": 17,
+  "name": "Zufällig wild",
+  "note": "Nr. 22 · starke zufällige Drehung",
+  "file": "orange3d-17.svg"
+ },
+ {
+  "n": 18,
+  "name": "Eng verzahnt",
+  "note": "Nr. 22 · Buchstaben überlappen leicht, gekippt",
+  "file": "orange3d-18.svg"
+ },
+ {
+  "n": 19,
+  "name": "Weit gesperrt",
+  "note": "Nr. 22 · viel Abstand, leicht gekippt",
+  "file": "orange3d-19.svg"
+ },
+ {
+  "n": 20,
+  "name": "Kaskade",
+  "note": "Nr. 22 · jeder Buchstabe tiefer und stärker gedreht",
+  "file": "orange3d-20.svg"
+ }
+]

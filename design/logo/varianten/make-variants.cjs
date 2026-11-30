@@ -124,11 +124,19 @@ function build(ds, idx) {
   } else {
     let y = 0;
     words.forEach((w, row) => {
-      const gl = [...txt(w)].map((ch) => glyph(ds.font, ch, ds.size));
-      let x = ds.layout === 'stack' ? 0 : row === 1 ? (ds.layout === 'two' ? ds.size * 1.1 : 0) : 0;
+      const chars = [...txt(w)], n = chars.length;
+      // ds.place(k, n, row) -> { rot, dy (in letter heights), s (size factor), dx (in letter widths) } lets a design place every letter
+      const pl = chars.map((ch, k) => (ds.place ? { rot: 0, dy: 0, s: 1, dx: 0, ...ds.place(k, n, row) } : null));
+      const gl = chars.map((ch, k) => glyph(ds.font, ch, ds.size * (pl[k]?.s ?? 1)));
+      const rowW = gl.reduce((s2, g) => s2 + g.w + ds.gap, -ds.gap);
+      let x = ds.center ? -rowW / 2 : ds.layout === 'stack' ? 0 : row === 1 ? (ds.layout === 'two' ? ds.size * 1.1 : 0) : 0;
       const rowH = Math.max(...gl.map((g) => g.h));
-      for (const g of gl) { const rot = ds.tilt ? (r() * 2 - 1) * ds.tilt : 0; const dy = ds.tilt ? (r() * 2 - 1) * ds.size * .05 : 0; L.push({ ...g, cx: x + g.w / 2, cy: y + dy - g.h / 2 + g.bb.y2 * 0, rot, row, i: li++, base: y + dy }); x += g.w + ds.gap; }
-      y += rowH + ds.size * .22;
+      gl.forEach((g, k) => {
+        let rot, dy;
+        if (pl[k]) { rot = pl[k].rot; dy = pl[k].dy * ds.size; x += (pl[k].dx || 0) * g.w; } else { rot = ds.tilt ? (r() * 2 - 1) * ds.tilt : 0; dy = ds.tilt ? (r() * 2 - 1) * ds.size * .05 : 0; }
+        L.push({ ...g, cx: x + g.w / 2, cy: y + dy - g.h / 2, rot, row, i: li++, base: y + dy }); x += g.w + ds.gap;
+      });
+      y += rowH + ds.size * (ds.rowGap ?? .22);
     });
   }
   // bounding box in layout units (approx. by glyph boxes)
@@ -208,6 +216,34 @@ function build(ds, idx) {
 `;
 }
 fs.mkdirSync(OUT, { recursive: true });
-DESIGNS.forEach((ds, i) => fs.writeFileSync(path.join(OUT, `titel-${String(i + 1).padStart(2, '0')}.svg`), build(ds, i)));
-fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(DESIGNS.map((d, i) => ({ n: i + 1, name: d.name, note: d.note })), null, 1));
-console.log('written', DESIGNS.length);
+// --set orange3d: 20 placements of design 22 (3D-Block · Orange), both lines centred
+const base22 = DESIGNS[21];
+const deg = (k, n) => (n > 1 ? k / (n - 1) : .5); // 0..1 along the row
+const PLACES = [
+  ['Gerade', 'alle Buchstaben gerade, auf einer Linie', () => ({})],
+  ['Wechsel hoch/tief', 'abwechselnd höher und tiefer', (k) => ({ dy: k % 2 ? .08 : -.06 })],
+  ['Wechsel gekippt', 'abwechselnd links und rechts gekippt', (k) => ({ rot: k % 2 ? 8 : -8 })],
+  ['Hüpfend', 'hoch/tief und gekippt im Wechsel', (k) => ({ rot: k % 2 ? 10 : -7, dy: k % 2 ? .1 : -.05 })],
+  ['Bogen oben', 'Buchstaben auf einem Bogen nach oben', (k, n) => { const t = deg(k, n) * 2 - 1; return { dy: t * t * .22, rot: t * 14 }; }],
+  ['Bogen unten', 'ein Lächeln: Mitte hoch, Ränder tief', (k, n) => { const t = deg(k, n) * 2 - 1; return { dy: -t * t * .22 + .1, rot: -t * 14 }; }],
+  ['Welle', 'eine Sinuswelle durch beide Zeilen', (k, n, row) => { const a = (k + row * 2) * 1.1; return { dy: Math.sin(a) * .1, rot: Math.cos(a) * 10 }; }],
+  ['Treppe auf', 'jeder Buchstabe etwas höher', (k, n) => ({ dy: (.5 - deg(k, n)) * .3, rot: -6 })],
+  ['Treppe ab', 'jeder Buchstabe etwas tiefer', (k, n) => ({ dy: (deg(k, n) - .5) * .3, rot: 6 })],
+  ['Fächer', 'zur Mitte hin gerade, außen stark gekippt', (k, n) => ({ rot: (deg(k, n) * 2 - 1) * 20 })],
+  ['Fächer innen', 'außen gerade, zur Mitte geneigt', (k, n) => ({ rot: -(deg(k, n) * 2 - 1) * 16, dy: Math.abs(deg(k, n) * 2 - 1) * -.08 })],
+  ['Groß-Klein', 'abwechselnd größer und kleiner', (k) => ({ s: k % 2 ? .86 : 1.08, dy: k % 2 ? -.04 : 0 })],
+  ['Erster groß', 'Anfangsbuchstaben groß, Rest kleiner', (k) => ({ s: k ? .9 : 1.3, rot: k ? 0 : -8 })],
+  ['Mitte groß', 'zur Mitte hin größer', (k, n) => ({ s: 1.12 - Math.abs(deg(k, n) * 2 - 1) * .24 })],
+  ['Schief', 'ganze Zeilen schräg wie ein Schild', (k, n, row) => ({ rot: -7, dy: (.5 - deg(k, n)) * .28 + 0 })],
+  ['Gegenläufig', 'obere Zeile steigt, untere fällt', (k, n, row) => ({ rot: row ? 6 : -6, dy: (row ? 1 : -1) * (deg(k, n) - .5) * .24 })],
+  ['Zufällig wild', 'starke zufällige Drehung', (k, n, row) => { const v = Math.sin((k + 1) * 12.9898 + row * 78.233) * 43758.5453; const q = v - Math.floor(v); return { rot: (q * 2 - 1) * 16, dy: (q - .5) * .14 }; }],
+  ['Eng verzahnt', 'Buchstaben überlappen leicht, gekippt', (k) => ({ rot: k % 2 ? 6 : -6, dx: -.08 })],
+  ['Weit gesperrt', 'viel Abstand, leicht gekippt', (k) => ({ rot: k % 2 ? -4 : 4, dx: .14 })],
+  ['Kaskade', 'jeder Buchstabe tiefer und stärker gedreht', (k, n) => ({ dy: deg(k, n) * .18 - .09, rot: -10 + deg(k, n) * 20 })],
+];
+const set = process.argv.includes('--set') ? process.argv[process.argv.indexOf('--set') + 1] : 'all';
+const LIST = set === 'orange3d' ? PLACES.map(([name, note, place], i) => ({ ...base22, name, note: 'Nr. 22 · ' + note, center: true, place, rowGap: .26 })) : DESIGNS;
+const prefix = set === 'orange3d' ? 'orange3d' : 'titel';
+LIST.forEach((ds, i) => fs.writeFileSync(path.join(OUT, `${prefix}-${String(i + 1).padStart(2, '0')}.svg`), build(ds, set === 'orange3d' ? 21 : i)));
+fs.writeFileSync(path.join(OUT, set === 'orange3d' ? 'index.json' : 'index.json'), JSON.stringify(LIST.map((d, i) => ({ n: i + 1, name: d.name, note: d.note, file: `${prefix}-${String(i + 1).padStart(2, '0')}.svg` })), null, 1));
+console.log('written', LIST.length);

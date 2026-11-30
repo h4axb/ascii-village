@@ -38,8 +38,14 @@ function build(who, rowsUsed, bg, P, name) {
     const base = s.palette[key];
     if (!base) continue;
     // below the chin only the hair's ends: no neck, no collar (red hair hues only)
-    if (P.hairFrom != null && y >= P.hairFrom) { const [hh, ss, ll] = rgb2hsl(hex2rgb(base)); if (!((hh < 0.06 || hh > 0.93) && ss > 0.45 && ll > 0.2 && ll < 0.75)) continue; }
-    const c = pastel(base, P);
+    let fill = base;
+    if (P.hairFrom != null && y >= P.hairFrom) {
+      const [hh, ss, ll] = rgb2hsl(hex2rgb(base));
+      const hair = (hh < 0.06 || hh > 0.93) && ss > 0.45 && ll > 0.2 && ll < 0.75;
+      // the neck filled: what is not hair (collar) takes the neck's skin colour
+      if (!hair) { if (!P.neck) continue; fill = P.neck; }
+    }
+    const c = pastel(fill, P);
     used[c] = (used[c] || 0) + 1;
     cells += `<rect x="${(x0 + x * pw).toFixed(2)}" y="${(y0 + y * ph).toFixed(2)}" width="${(pw + 0.06).toFixed(2)}" height="${(ph + 0.06).toFixed(2)}" fill="${c}"/>`;
   }
@@ -58,6 +64,6 @@ const out = process.argv[3] || '/home/user/ascii-village/design/avatars';
 // the head only, centred: both heads the same height (the player's hat brim sets it: it must fit the width)
 const HEAD = 56;
 fs.writeFileSync(`${out}/mitchy.svg`, build('mitchy', d.mitchy.face, p.bgM || '#fbc08f', { ...p, aspect: 1, headOnly: HEAD }, 'Mitchy'));
-// the player: the hair's ends at the sides still show; from the chin row down only red hair hues
-// (the face's lower edge, mouth and cheeks of that row, is left out); centred, head as big as Mitchy's
-fs.writeFileSync(`${out}/player.svg`, build('player', 20, p.bgP || '#fbb7cc', { ...p, headOnly: (HEAD * 20) / 18, hairFrom: 17 }, 'Player'));
+// the player: the hair's ends at the sides show, the neck below the chin filled with skin
+// (no collar); centred, head as big as Mitchy's
+fs.writeFileSync(`${out}/player.svg`, build('player', 20, p.bgP || '#fbb7cc', { ...p, headOnly: (HEAD * 20) / 18, hairFrom: 17, neck: '#ffbc9c' }, 'Player'));

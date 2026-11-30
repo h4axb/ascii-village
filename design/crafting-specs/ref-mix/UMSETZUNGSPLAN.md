@@ -104,6 +104,7 @@ Ort: `src/App.tsx` (Landing, `landing-option`), Regeln in `src/styles.css`. Nur 
   - Kantige Buchstaben (Dela Gothic One, SIL OFL, als Pfade), jeder einzeln gedreht (−8° bis +8°), mit Abstand.
   - Weiße Kontur mit spitzen Ecken; Orange-Verlauf mit feiner Körnung, BAY heller; Blumen und Strahlen.
   - Erzeugung: `node design/logo/make-logo.cjs <DelaGothicOne.ttf>` (Drehung und Versatz je Buchstabe in `ROWS`).
+  - **Variante 2** `design/logo/asciia-bay-title.svg` (Vorschau `startscreen-neu-titel.png`): Schreibschrift-„A“ (Pacifico) in Rot `#ea3f1c`, „sciia“ in Fredoka 600 Orange `#ffa42f`, „bay“ in Grün `#c6cf97`, eine gemeinsame weiße Kontur um den ganzen Titel, feine Körnung, Hammer im flachen 2D-Stil mit Strahlen, Funkelsterne in Rot, Orange und Blau `#9bb7d7`. Erzeugung: `make-logo-v2.cjs`. Welche Variante kommt, ist noch offen.
 - Die Bestätigung „Start a new game?“ (`ds-panel`, `ds-action`) folgt beim Einbau denselben Farben: „Ja“ wie Start, „Abbrechen“ wie Upload Save.
 
 ## 2. Avatare

@@ -5,6 +5,8 @@ const D = __dirname, AV = path.join(D, '../../avatars');
 const f = (v) => (+v.toFixed(2)).toString();
 const b64 = (s) => Buffer.from(s).toString('base64');
 
+// the pixel art drawn inline (no embedded image, so every editor shows it)
+const inner = (art) => art.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/id="r"/, 'id="art"').replace('url(#r)', 'url(#art)');
 // ---------- avatars: white 4 px edge, radius 16, hard + soft shadow, art zoomed in and clipped ----------
 function avatar(file, bg, zoom, posY, name, swap) {
   let art = fs.readFileSync(path.join(AV, file), 'utf8'); if (swap) art = art.replace(swap[0], swap[1]);
@@ -18,7 +20,7 @@ function avatar(file, bg, zoom, posY, name, swap) {
   <rect x="4" y="7" width="84" height="84" rx="16" fill="#968270" fill-opacity=".14"/>
   <rect x="4" y="4" width="84" height="84" rx="16" fill="#ffffff" filter="url(#sh)"/>
   <g clip-path="url(#in)"><rect x="8" y="8" width="76" height="76" fill="${bg}"/>
-    <image href="data:image/svg+xml;base64,${b64(art)}" x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" style="image-rendering:pixelated"/></g>
+    <svg x="${f(x)}" y="${f(y)}" width="${f(z)}" height="${f(z)}" viewBox="0 0 100 100" shape-rendering="crispEdges">${inner(art)}</svg></g>
 </svg>
 `;
 }

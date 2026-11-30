@@ -1,6 +1,6 @@
 # Umsetzungsplan · Crafting-Panel, neue Version (Ref-Mix)
 
-**Version 2 · Stand: Panel v13 + Lade-Bauplan (Silhouette).** Noch nichts davon ist im Spiel.
+**Version 3 · Stand: Panel v87 + Lade-Bauplan (Silhouette).** Noch nichts davon ist im Spiel.
 
 Das Crafting-Panel wird als **neue Version neben den bestehenden** gebaut, in einem Durchgang:
 - `/0` bis `/3` und die Nutzertests bleiben unverändert.
@@ -11,13 +11,15 @@ Das Crafting-Panel wird als **neue Version neben den bestehenden** gebaut, in ei
 
 | Teil | Mockup | Werte / Quelle |
 |---|---|---|
-| Panel mit Chat | `crafting-panel-ref-mix-v13.png` | `look-v12.css`, dazu die Icons aus `design/icons/` |
+| **Panel mit Chat** | `crafting-panel-ref-mix-v87.png` | `quelle-v87/`: `basis-look.css` + Overrides und Layout-Schritte in `mockup-v87.cjs` (der Abschnitt „FINAL“ gilt zuletzt) |
+| Geldanzeige (Zoom) | `geld-anzeige-v86.png` | Werte unten in Abschnitt 1 |
+| Chat-Bubble | `design/crafting-specs/bubble/bubble-plain.svg` | Ohr-Pfad aus der Referenz angepasst (`ohr-fit.py`, `ohr-scan.json`) |
 | Lade-Panel | `bauplan-silhouette.html` / `.gif` / `.mp4` / `-frames.png` | Konstanten oben im Script des HTML |
-| Avatare | `design/avatars/mitchy.svg`, `player.svg` | Erzeugung: `design/avatars/make-avatars.cjs` |
-| Icons | `design/icons/hammer.svg`, `design/icons/coin.svg` | Hammer 26 px, Münze 22 px |
-| **Styleguide** (alle Maße auf einem Sheet) | `styleguide-crafting-v13.png` | Quelle `styleguide-crafting-v13.html`; Farbnamen dort (Teil C) gelten für Figma und Code |
+| Avatare | `design/avatars/mitchy.svg`, `player.svg` | Erzeugung: `design/avatars/make-avatars.cjs` (Parameter siehe Abschnitt 2) |
+| Icons | `design/icons/coin-bag.svg` | Münzbeutel der Geldanzeige |
+| SVG-Bausteine | `design/crafting-specs/svg-export/` | Avatare, Bubbles, Hintergrund als einzelne SVGs (Stand v68, Maße wie v87) |
 
-Nur noch Verlauf: v2 bis v12 sowie `bauplan-loading.*` (Maschinen-Variante).
+Nur noch Verlauf: v2 bis v86 und Varianten (`-streifen`, `-punkte`), `craft-button*.png`, `bauplan-loading.*`. Der Styleguide `styleguide-crafting-v13.*` zeigt noch den alten Stand v13.
 
 ---
 
@@ -27,62 +29,77 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
 
 **Hintergrund und Rahmen**
 - **Hintergrund:** eine Ebene über den ganzen Bildschirm, `rgba(28, 28, 26, 0.2)` mit `blur(6px)`. Das Sheet bekommt keine eigene Fläche und keinen Blur.
-- **Chat-Rahmen:**
-  - Creme `rgba(246, 241, 227, 0.94)`, Radius 24, weiße Kontur 2 px.
-  - Punktraster: Punkte `rgba(214, 160, 92, 0.16)`, Ø 9 px, Raster 15 px.
-  - Darüber ein Creme-Verlauf, der die Punkte nach unten ausblendet: 0 % oben, 55 % bei 60 % Höhe, 90 % unten.
+- **Chat-Rahmen:** **keine Kontur**, kein Schatten, keine Eckklammern.
+  - Creme `rgba(246, 241, 227, 0.94)`, Radius 24.
+  - Karo-Raster: Linien 1,5 px alle 22 px in Sand `rgba(214, 160, 92, 0.18)`, waagerecht und senkrecht.
+  - Darüber ein radialer Creme-Verlauf von der Mitte zum Rand: 0 % in der Mitte, 20 % bei 40 %, 60 % bei 75 %, 92 % am Rand.
+  - Padding unten 36 px für den Streifen unter der Eingabe (siehe „Chat-Verlauf“).
 
-**Ecken-Buttons und Lasche**
-- **Zurück, X, Münzen:**
-  - Buttergelb `#ffda6e`, weiße Kontur 2 px, Radius 12;
-  - Icons Ocker `#c0983f`, Münzzahl `#8a6a24`;
-  - Größen und Abstände wie heute.
-- **Verlauf-Lasche:**
-  - `#ffda6e`, Icon `#c0983f`, ohne Rand;
-  - Radius 0 12 12 0;
-  - `top: 32px`, am geraden Teil der Rahmenkante.
+**Ecken-Buttons und Lasche** (alle Buttergelb `#ffda6e`, ohne Rand)
+- **Zurück, X:** Radius 12, Icon Ocker `#c0983f`, harte Kante unten rechts `box-shadow: 2px 3px 0 #8a6a24`.
+- **Verlauf-Lasche:** 48 × 74, Icon 30 px `#c0983f`, Radius 0 12 12 0, Kerbe unten, `top: 32px`. Kante `drop-shadow(2px 3px 0 #8a6a24)` auf einer Hülle um die Lasche (nicht auf der Lasche selbst, sonst schneidet die Kerbe die Kante ab).
+- **Geldanzeige:**
+  - Pille `#ffda6e`, rechts voll rund (`999px`), ohne Kante; Padding 56 links, 20 rechts, min. 118 breit.
+  - Münzbeutel `design/icons/coin-bag.svg`, 64 × 68, ragt links über die Pille (`left: -22px`, vertikal 44 %).
+  - Zahl: Fredoka 500, 20 px, Ocker `#c0983f`, ohne Kontur.
+  - Glanzlinie: 2,5 px `rgba(255, 251, 233, 0.95)`, innen an der Oberkante ab hinter dem Beutel (`left: 14px`, `top: 3.5px`), läuft durch die rechte Rundung bis zur halben Höhe und endet dort hart.
 
 **Chat**
-- **Bubbles:**
-  - Radius 18, Padding 13 × 22, kein Rand, kein Schatten;
-  - Fredoka 16 px, Stärke 500;
-  - Schweif 22 × 18 als SVG-Maske, Pfad `M22 0 H4.2 C1.6 0 0.4 2.6 2.2 4.4 L15 17 C17.5 19 22 18 22 14 Z`;
-  - Schweif oben auf 16 px, ragt 18 px über und zeigt zum Avatar; beim Spieler gespiegelt.
+- **Bubbles** (Form: `bubble-plain.svg`):
+  - Rundrechteck Radius 24, Padding 13 × 22, kein Rand, kein Schatten, kein seitlicher Schweif.
+  - Ohr oben an der Ecke: bei Mitchy links, beim Spieler gespiegelt rechts. Gleiche Farbe wie die Bubble.
+  - Die Ohrspitze liegt auf halber Avatar-Höhe.
+  - Fredoka 500, 16 px, Zeilenhöhe 24.
 
-  | Sprecher | Fläche | Schrift |
-  |---|---|---|
-  | Mitchy | `#fffdf8` | `#4a3a30` |
-  | Spieler | Cyan `#81f1f5` | Petrol `#1f5d66` |
+  | Sprecher | Fläche | Schrift | Namensschild |
+  |---|---|---|---|
+  | Mitchy | `#fffdf8` | `#4a3a30` | `#f0913f`, oben links, −3,5° |
+  | Spieler | `#ffffff` | `#4a3a30` | `#6dbb5c`, oben rechts, +3,5° |
 
-- **Namen unter den Avataren:** `#8b6f5c`.
-- **Ergebnis-Karte** (keine Bubble, kein Schweif):
-  - Fläche `#fff5ed`, Rand 2 px `#f3ddd5`, Radius 18, Padding 14 × 16;
-  - Bildfläche `#fffdf8`, Rand `#f3ddd5`, Radius 14;
+- **Namensschild** auf jeder Chat-Bubble (nicht auf der Ergebnis-Karte; keine Namen mehr unter den Avataren):
+  - Pille 25 px hoch, Padding 0 24, Radius rund, `top: -17px`, 22 px vom Rand.
+  - Fredoka 600, 13,5 px, weiß.
+- **Ergebnis-Karte** (keine Bubble, kein Ohr, kein Schild):
+  - Fläche `#fff5ed`, Rand 2 px `#f3ddd5`, Radius 18, Padding 14 × 16.
+  - Bildfläche `#fffdf8`, Rand `#f3ddd5`, Radius 14. Ihre Höhe gibt nach, damit über der Eingabe nichts abgeschnitten wird (im Mockup rund 152 px).
   - Name `#4a3a30`, Tag mit Rand `#d9c2b8`, Untertext `#8a7166`.
+- **Abstände** (von sichtbarer Kante zu sichtbarer Kante, Schilder und Ohren zählen mit):
+
+  | Abstand | Wert |
+  |---|---|
+  | Avatar zur Bubble | 10 px |
+  | Nachrichten derselben Person | 14 px |
+  | Sprecherwechsel | 24 px |
+  | Ergebnis-Karte zur Folgefrage | 16 px |
+  | Letzte Nachricht zur Eingabe | mindestens 16 px |
+
+- **Chat-Verlauf und Anschnitt:**
+  - Über der Eingabe wird **nie** etwas angeschnitten. Passt eine Nachricht nicht ganz hinein, steht sie dort nicht.
+  - Unter der Eingabe schaut die nächste Nachricht hervor (Streifen bis zum Rahmenrand), ohne Weichzeichner, nach unten in Creme ausgeblendet.
+  - Beim Öffnen steht Mitchys erste Nachricht oben.
 
 **Eingabe und Craft-Button**
 - **Eingabe:**
-  - Fläche `#fff5ef`, Rand 2 px `#b9a097`, Radius 16, Außenring 4 px `#fffdf8`;
-  - Text `#6b5048`, Platzhalter und Zähler `#a88c82`;
-  - keine Eckklammern.
-- **Craft-Button:**
-  - Grün `#8fbe58`, weiße Schrift, Radius 16, Außenring 4 px `#fdffe8`;
-  - inaktiv mit 45 % Deckkraft wie heute.
+  - Fläche `#fffcf6`, Rand 1,5 px `#c9a99c`, Radius 14, kein Außenring, keine Eckklammern.
+  - Text und Platzhalter Fredoka 400, 16 px, `#9b8278`; Zähler Fredoka 13 px.
+- **Craft-Button:** 170 × 58, Radius 22, ohne Rand und ohne Kante, nur Text „Craft it!“ (kein Hammer), Fredoka 500, 23 px.
+  - Aktiv: `#ffda6e`, Schrift `#8a6a24`.
+  - Inaktiv: `#f8e8b8`, Schrift `#c2a66c`, kein Klick-Cursor.
 
 **Icons**
-- Hammer im Craft-Button: `design/icons/hammer.svg` (26 px) statt des Inline-SVGs in `CraftModal.tsx`.
-- Münze in der Münzanzeige: `design/icons/coin.svg` (22 px) statt der Pixel-Münze `ds-coin-icon`.
+- Münzbeutel `design/icons/coin-bag.svg` statt der Pixel-Münze `ds-coin-icon`.
+- Kein Hammer mehr im Craft-Button.
 
 ## 2. Avatare
 
 Ort: `src/ui/Chat.tsx` `Portrait`, `src/CraftModal.tsx` (`mitchySpeaker`).
 
-- Pixel-SVGs statt ASCII-Porträts (aus `design/avatars/` nach `src/assets/`).
-- Box: abgerundetes Quadrat, Radius 22 %, weißer Rand 3 px, kein Schatten. Die Hintergrundfläche steckt in der SVG: Mitchy `#fbc08f`, Spieler `#fbb7cc`.
-- Nur der Kopf, mittig. Beide Köpfe sind gleich hoch (56 % der Box).
-  - **Mitchy:** Ohren bis Kinn (Gesichtszeilen), quadratische Pixel.
-  - **Spieler:** Hut bis Kinn plus zwei Zeilen; in diesen beiden Zeilen nur die roten Haarspitzen, ohne Hals und Kragen. Pixel 1,2 : 1 wie in der Spielwelt.
-  - Farben wie die Sprites im Spiel.
+- Pixel-SVGs statt ASCII-Porträts (aus `design/avatars/` nach `src/assets/`). Erzeugt mit `make-avatars.cjs` und den Parametern `{"l0":0,"lk":1,"sk":1,"sa":0,"smax":1}` (Spritefarben unverändert).
+- **Box:** 68 × 68, Radius 14, weißer Rand 3,5 px, **kein Schatten**. Die Spalte ist 76 px breit.
+- **Hintergrund:** Mitchy `#fbc08f`, Spieler Grün `#a5d89a`.
+- **Ausschnitt:** Die SVG enthält den ganzen Sprite unter dem Kopf; die Box schneidet ihn ab.
+  - Mitchy: auf 125 % vergrößert, mittig.
+  - Spieler: auf 140 % vergrößert, Position 50 % / 8 %; Kopf etwas kleiner (`chest: 0.95`), darunter Kragen und Latzhose.
 - **Laufzeit:** Weil der Spieler sein Aussehen ändern kann, wird die Spieler-SVG im Spiel aus dem aktuellen Sprite erzeugt. Die Logik von `make-avatars.cjs` wandert als Funktion nach `src/ui/`. Mitchy folgt seinem Look (`onMitchyLook`).
 
 ## 3. Lade-Panel beim Craften (Bauplan)
@@ -138,9 +155,9 @@ Ein Fortschrittsbalken läuft über die Phasen 1 bis 4.
 1. Schalter für die neue Version (Abschnitt 6) und die Klasse am Panel-Wurzelelement.
 2. Fredoka einbinden.
 3. Panel-Look in `ui.css` unter der neuen Klasse (Abschnitt 1).
-4. Icons Hammer und Münze.
+4. Icon Münzbeutel; Hammer entfällt.
 5. Avatare: Erzeugung aus dem Sprite, `Portrait` für die neue Version.
-6. Ergebnis-Karte ohne Bubble-Optik.
+6. Bubble-Form mit Ohr, Namensschilder, Abstände und Anschnitt-Regel; Ergebnis-Karte ohne Bubble-Optik.
 7. Lade-Bauplan: `Blueprint.tsx` mit Plan-SVG, Umriss-Pfad, Phasen und Übergang zur Ergebnis-Karte.
 8. Mobil: Abstände und Größen aus `specs.md` (≤ 820 / ≤ 480) gegen den neuen Look prüfen und anpassen.
 9. Prüfung (unten), dann Commit und Push.
@@ -154,7 +171,7 @@ Ein Fortschrittsbalken läuft über die Phasen 1 bis 4.
 
 - `npx tsc --noEmit -p .`
 - Dev-Server mit `STUDY_FAKE_AI=1`, im neuen Link der Ablauf „a pirate ship“:
-  - Screenshots gegen `crafting-panel-ref-mix-v13.png` vergleichen;
+  - Screenshots gegen `crafting-panel-ref-mix-v87.png` vergleichen;
   - die Ladephase gegen `bauplan-silhouette-frames.png` vergleichen.
 - Desktop 1440 × 900, Tablet 834 × 1112 und Mobil 390 × 844.
 - `/0` bis `/3` kurz gegenprüfen: unverändert.

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" width="22" height="22">
+  <!-- one repeat of the grid (tile it), on the cream -->
+  <rect width="22" height="22" fill="#f6f1e3"/><rect width="22" height="1.5" fill="#d6a05c" fill-opacity=".18"/><rect width="1.5" height="22" fill="#d6a05c" fill-opacity=".18"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 740" width="1100" height="740">
+  <!-- chat frame background: cream (94 %), radius 24, square grid 22 px / 1.5 px in sand at 18 %, fading from the centre to the edges -->
+  <defs><pattern id="g" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="1.5" fill="#d6a05c" fill-opacity="0.18"/><rect width="1.5" height="22" fill="#d6a05c" fill-opacity="0.18"/></pattern>
+    <radialGradient id="fade" cx="50%" cy="50%" r="70.7%"><stop offset="0" stop-color="#f6f1e3" stop-opacity="0"/><stop offset=".4" stop-color="#f6f1e3" stop-opacity=".2"/><stop offset=".75" stop-color="#f6f1e3" stop-opacity=".6"/><stop offset="1" stop-color="#f6f1e3" stop-opacity=".92"/></radialGradient>
+    <clipPath id="c"><rect width="1100" height="740" rx="24"/></clipPath></defs>
+  <g clip-path="url(#c)"><rect width="1100" height="740" fill="#f6f1e3" fill-opacity=".94"/><rect width="1100" height="740" fill="url(#g)"/><rect width="1100" height="740" fill="url(#fade)"/></g>
+</svg>

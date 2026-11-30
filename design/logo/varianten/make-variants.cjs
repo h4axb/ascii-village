@@ -134,7 +134,7 @@ function build(ds, idx) {
       gl.forEach((g, k) => {
         let rot, dy;
         if (pl[k]) { rot = pl[k].rot; dy = pl[k].dy * ds.size; x += (pl[k].dx || 0) * g.w; } else { rot = ds.tilt ? (r() * 2 - 1) * ds.tilt : 0; dy = ds.tilt ? (r() * 2 - 1) * ds.size * .05 : 0; }
-        L.push({ ...g, cx: x + g.w / 2, cy: y + dy - g.h / 2, rot, row, i: li++, base: y + dy }); x += g.w + ds.gap;
+        L.push({ ...g, ch: chars[k], cx: x + g.w / 2, cy: y + dy - g.h / 2, rot, row, i: li++, base: y + dy }); x += g.w + ds.gap;
       });
       y += rowH + ds.size * (ds.rowGap ?? .22);
     });
@@ -177,9 +177,21 @@ function build(ds, idx) {
   // letters
   const clip = (g, k) => `<clipPath id="c${k}"><path transform="${tf(g)}" d="${g.d}"/></clipPath>`;
   let letters = '', extr = '', over = '', perLine = '';
+  // per-letter treatment: { fill, ex (extrude colours), pat, patC, replace (asset instead of the letter), rw, inside (asset in the letter), iw, io: [dx, dy], line (stroke inside) }
+  const PAT = { dots: (c) => `<circle cx="5" cy="5" r="3.6" fill="${c}"/><circle cx="14" cy="14" r="3.6" fill="${c}"/>`, stripes: (c) => `<rect width="9" height="18" fill="${c}"/>`, check: (c) => `<rect width="9" height="9" fill="${c}"/><rect x="9" y="9" width="9" height="9" fill="${c}"/>`, pixel: (c) => `<rect width="6" height="6" fill="${c}"/><rect x="12" y="6" width="6" height="6" fill="${c}"/><rect x="6" y="12" width="6" height="6" fill="${c}"/>`, waves: (c) => `<path d="M0 12q4.5 -7 9 0t9 0" fill="none" stroke="${c}" stroke-width="2.6"/>`, grid: (c) => `<path d="M0 .8H18M.8 0V18" stroke="${c}" stroke-width="1.6"/>`, hstripe: (c) => `<rect width="18" height="7" fill="${c}"/>` };
   L.forEach((g, k) => {
-    const fill = fillOf(g);
-    if (ds.extrude) for (const [col, off] of [...ds.extrude].reverse()) extr += `<path transform="${tf(g, off * .6, off)}" d="${g.d}" fill="${col}"/>`;
+    const pv = ds.perLetter ? ds.perLetter(g.i, g.ch, g.row) || {} : {};
+    const fill = pv.fill ?? fillOf(g);
+    const ccx = ox + g.cx * sc, ccy = oy + g.cy * sc, cgw = g.w * sc, cgh = g.h * sc;
+    if (pv.replace) { perLine += G(pv.replace, ccx + (pv.ro?.[0] ?? 0) * cgw, ccy + (pv.ro?.[1] ?? 0) * cgh, cgw * (pv.rw ?? 1.6), g.rot + (pv.rr ?? 0)); return; }
+    if (pv.inside) over += G(pv.inside, ccx + (pv.io?.[0] ?? 0) * cgw, ccy + (pv.io?.[1] ?? 0) * cgh, cgw * (pv.iw ?? .45), g.rot + (pv.ir ?? 0));
+    if (pv.pat) {
+      const pid = 'pp' + idx + '_' + k; defs += `<pattern id="${pid}" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(${pv.patR ?? (pv.pat === 'stripes' ? 40 : 0)})">${PAT[pv.pat](pv.patC)}</pattern>`; defs += clip(g, k + 'p');
+      over += `<g clip-path="url(#c${k}p)"><rect x="${f(ccx - cgw)}" y="${f(ccy - cgh)}" width="${f(cgw * 2)}" height="${f(cgh * 2)}" fill="url(#${pid})" opacity="${pv.patO ?? 1}"/></g>`;
+    }
+    if (pv.line) { defs += clip(g, k + 'l'); over += `<g clip-path="url(#c${k}l)"><path transform="${tf(g)}" d="${g.d}" fill="none" stroke="${pv.line}" stroke-width="${f(7 / sc)}" stroke-dasharray="${f(10 / sc)} ${f(9 / sc)}" stroke-linecap="round" opacity=".9"/></g>`; }
+    const exs = pv.ex ? pv.ex.map((c, j) => [c, (j + 1) * 4]) : ds.extrude;
+    if (exs) for (const [col, off] of [...exs].reverse()) extr += `<path transform="${tf(g, off * .6, off)}" d="${g.d}" fill="${col}"/>`;
     if (ds.paper) for (const [col, off] of [...ds.paper].reverse()) extr += `<path transform="${tf(g, off, off)}" d="${g.d}" fill="${col}"/>`;
     if (ds.pixelShadow) for (let s = 6; s >= 2; s -= 2) extr += `<path transform="${tf(g, s, s)}" d="${g.d}" fill="${ds.pixelShadow}"/>`;
     if (ds.perLetterOutline) perLine += `<path transform="${tf(g)}" d="${g.d}" fill="${ds.perLetterOutline[0]}" stroke="${ds.perLetterOutline[0]}" stroke-width="${f(ds.perLetterOutline[1] * 2 / sc)}" stroke-linejoin="${ds.perLetterOutline[2]}" stroke-miterlimit="2.2"/>`;
@@ -289,9 +301,74 @@ const GAME = [
   ['Spieler & Mini', 'große Figur rechts, kleine links, gespiegelt gedreht', (b, LP) => { const B = first(LP, 1), Y = last(LP, 1); return GS('mini', B.x - B.w * 1.2, B.y, 60, -14) + GS('player', Y.x + Y.w * 1.2, Y.y - 6, 84, 10); }],
   ['Alles drin', 'Palme, Spieler, rosa und weiße Blumen', (b, LP) => { const Y = last(LP, 1); return GS('player', Y.x + Y.w * 1.15, Y.y + 2, 74, 8) + G('flower', b.x - 26, b.y + b.h * .6, 26, -12) + G('flowerW', b.x + b.w * .5, b.y - 22, 22, 18) + G('flower', b.x + b.w + 14, b.y + 8, 20, 30); }, (b) => G('palm', b.x - 4, b.y + b.h * .4, 170, -10)],
 ];
+// ---------- set game13b: 20 variants in colour, letters treated one by one, game details worked into the letters ----------
+const dk = (hex, a) => '#' + [1, 3, 5].map((i) => Math.max(0, Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - a))).toString(16).padStart(2, '0')).join('');
+const ex3 = (c) => [dk(c, .12), dk(c, .24), dk(c, .36)];
+const pick = (arr, i) => arr[i % arr.length];
+const wobble = (w) => (k) => { const p = P13(k); return { ...p, rot: p.rot + (k ? (k % 2 ? 1 : -1) * w : 0), dy: k ? (k % 2 ? 1 : -1) * w * .006 : 0 }; };
+const OUT2 = (c) => [['#ffffff', 12], [c, 17]];
+const nth = (LP, i) => LP[i];
+// letters: 0 A, 1 S, 2 C, 3 I, 4 I, 5 A | 6 B, 7 A, 8 Y
+const GAME2 = [
+  ['Erdbeermilch', 'Rosa/Creme im Wechsel · Blume im A · Punkte in S und B', { place: wobble(4), outline: OUT2('#5f7f33'),
+    perLetter: (i) => { const c = i % 2 ? '#fff1e6' : '#ff8fb1'; return { fill: c, ex: ex3(i % 2 ? '#f2b8a0' : '#e8648d'), ...(i === 1 || i === 6 ? { pat: 'dots', patC: '#ffffff', patO: .8 } : {}), ...(i === 0 || i === 7 ? { inside: 'flowerW', iw: .28, io: [0, .16] } : {}) }; },
+    deco: (b) => G('flower', b.x - 26, b.y + b.h * .62, 28, -12) + G('flower', b.x + b.w + 14, b.y + 14, 22, 18) }],
+  ['Palmen-I', 'Creme und Himmelblau · ein I ist die Palme · Wellen im Y', { place: wobble(3), outline: OUT2('#2f6f7a'),
+    perLetter: (i, ch, row) => i === 4 ? { replace: 'palm', rw: 4.2, ro: [0, -.14] } : { fill: row ? '#bfe6ff' : '#fff3d6', ex: ex3(row ? '#6fb3e0' : '#f0c27a'), ...(i === 8 ? { pat: 'waves', patC: '#ffffff', patO: .9 } : {}) } }],
+  ['Pixel-Garten', 'jedes Grün anders, Pixelmuster · Blumen auf den I · Spieler auf dem Y', { place: wobble(5), outline: [['#fffbe8', 12], ['#3a5a22', 17]],
+    perLetter: (i) => { const c = pick(['#9fd36f', '#7cc35a', '#b6e07e', '#6fbf5b', '#8fcf64', '#a8dc7c', '#7cc35a', '#9fd36f', '#6fbf5b'], i); return { fill: c, ex: ex3(dk(c, .25)), pat: 'pixel', patC: dk(c, .12), ...(i === 3 || i === 4 ? { inside: i === 3 ? 'flower' : 'flowerW', iw: 1.6, io: [0, -.72] } : {}) }; },
+    deco: (b, LP) => { const Y = last(LP, 1); return GS('player', Y.x + Y.w * .45, Y.y - Y.h * 1.05, 130, 8); } }],
+  ['Sonnenschein', 'Gelb/Orange · Querstreifen in den A · weiße Blume im C', { place: wobble(3), outline: OUT2('#5f7f33'),
+    perLetter: (i) => { const c = i % 2 ? '#ffb340' : '#ffd84d'; return { fill: c, ex: ex3('#e08a2a'), ...(i === 0 || i === 5 || i === 7 ? { pat: 'hstripe', patC: '#fff3b8', patO: .7, patR: -12 } : {}), ...(i === 2 ? { inside: 'flowerW', iw: .42, io: [.12, 0] } : {}) }; },
+    deco: (b) => G('flowerW', b.x + b.w + 16, b.y + b.h * .7, 26, 14) }],
+  ['Beere & Creme', 'Beerenlila und Creme · Karomuster in den I', { place: wobble(4), outline: OUT2('#5f7f33'),
+    perLetter: (i, ch, row) => { const c = (i + row) % 2 ? '#fff4e0' : '#b5389e'; return { fill: c, ex: ex3((i + row) % 2 ? '#e7c08f' : '#7d1f6b'), ...(ch === 'I' ? { pat: 'check', patC: '#ffd6f0', patO: .9 } : {}) }; },
+    deco: (b) => G('flower', b.x - 22, b.y + 18, 26, -16) + G('flower', b.x + b.w + 10, b.y + b.h - 4, 22, 20) }],
+  ['Meer', 'Blautöne je Buchstabe · Wellen · Palme als I · kleiner Spieler am Y', { place: wobble(3), outline: [['#ffffff', 12], ['#1d4f7a', 17]],
+    perLetter: (i) => { if (i === 3) return { replace: 'palm', rw: 4.2, ro: [0, -.14] }; const c = pick(['#9ad7ff', '#7cc8fb', '#5fb6f2', '#7cc8fb', '#9ad7ff', '#5fb6f2', '#6cc0f5', '#9ad7ff', '#5fb6f2'], i); return { fill: c, ex: ex3('#2a6fb0'), pat: 'waves', patC: '#ffffff', patO: .55 }; },
+    deco: (b, LP) => { const Y = last(LP, 1); return GS('mini', Y.x + Y.w * 1.2, Y.y, 90, 10); } }],
+  ['Genäht', 'Pastell je Buchstabe mit Stichnaht wie Aufnäher', { place: wobble(6), outline: [['#ffffff', 12], ['#e7849b', 17]],
+    perLetter: (i) => { const c = pick(['#ffb3c6', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#bdb2ff', '#ffc6ff', '#ffd6a5', '#caffbf'], i); return { fill: c, ex: ex3(dk(c, .15)), line: '#ffffff' }; },
+    deco: (b) => G('flowerW', b.x - 24, b.y + b.h * .5, 26, 12) + G('flower', b.x + b.w + 14, b.y + 20, 24, -14) }],
+  ['Koralle & Minze', 'Koralle und Minze im Wechsel, jede mit eigener Tiefe · Gitter', { place: wobble(4), outline: OUT2('#2f5f48'),
+    perLetter: (i) => { const c = i % 2 ? '#8fe3c8' : '#ff7b6b'; return { fill: c, ex: ex3(i % 2 ? '#3fa784' : '#cf4a3c'), pat: 'grid', patC: '#ffffff', patO: .45 }; },
+    deco: (b) => G('flower', b.x + b.w + 12, b.y + b.h * .55, 26, 12) }],
+  ['Holz', 'Karamell mit Maserung · Palme hinten', { place: wobble(3), outline: OUT2('#5a3a1e'),
+    perLetter: (i) => ({ fill: i % 2 ? '#e7b07a' : '#d99a5e', ex: ex3('#9a6234'), pat: 'stripes', patC: '#c4844a', patO: .35, patR: 82 }),
+    back: (b) => G('palm', b.x + b.w - 20, b.y + b.h * .45, 210, 10) }],
+  ['Blumen auf den I', 'Rosa Pixel · auf jedem I sitzt eine Blume', { place: wobble(4), outline: OUT2('#5f7f33'),
+    perLetter: (i, ch) => ({ fill: '#ffb3c8', ex: ex3('#e07796'), pat: 'pixel', patC: '#ffd3df', ...(ch === 'I' ? { inside: i === 3 ? 'flower' : 'flowerW', iw: 1.7, io: [0, -.74], ir: i * 10 } : {}) }) }],
+  ['Sternennacht', 'Nachtblau mit gelben Punkten · Creme-Kontur', { place: wobble(4), outline: [['#fff3d6', 12], ['#5f7f33', 17]],
+    perLetter: (i) => ({ fill: i % 2 ? '#34558f' : '#2a4677', ex: ex3('#1b2f55'), pat: 'dots', patC: '#ffe08a', patO: .75 }),
+    deco: (b) => G('flowerW', b.x - 24, b.y + 18, 24, 20) + G('flowerW', b.x + b.w + 14, b.y + b.h - 10, 20, -12) }],
+  ['Tomate & Basilikum', 'oben Tomatenrot, unten Basilikumgrün · Glanz', { place: wobble(4), outline: OUT2('#3f6a2a'), shine: true,
+    perLetter: (i, ch, row) => ({ fill: row ? '#6fbf5b' : '#e5483b', ex: ex3(row ? '#3f8a32' : '#a82a20') }),
+    deco: (b) => G('flower', b.x - 24, b.y + b.h * .4, 26, -10) + G('flowerW', b.x + b.w + 10, b.y + b.h * .8, 22, 16) }],
+  ['Lavendel', 'Fliedertöne je Buchstabe · weißes Karo', { place: wobble(5), outline: OUT2('#5f7f33'),
+    perLetter: (i) => { const c = pick(['#c9b6ff', '#b39dfb', '#d8c8ff', '#a88ef5', '#c9b6ff', '#b39dfb', '#d8c8ff', '#c9b6ff', '#a88ef5'], i); return { fill: c, ex: ex3('#7a5fc0'), pat: 'check', patC: '#ffffff', patO: .25 }; },
+    deco: (b) => G('flowerW', b.x + b.w + 14, b.y + 14, 26, 18) }],
+  ['Pfirsich-Aufnäher', 'Pfirsich mit brauner Stichnaht · weiße Blumen in den A', { place: wobble(5), outline: [['#ffffff', 12], ['#b8794a', 17]],
+    perLetter: (i, ch) => ({ fill: pick(['#ffc8a2', '#ffb98a', '#ffd3b4'], i), ex: ex3('#d98a5a'), line: '#9a5a32', ...(ch === 'A' ? { inside: 'flowerW', iw: .28, io: [0, .16] } : {}) }) }],
+  ['Honig', 'Goldgelb mit dunklen Punkten · Blume auf dem großen A', { place: wobble(3), outline: OUT2('#7a5212'),
+    perLetter: (i) => ({ fill: i % 2 ? '#ffd65c' : '#ffc53a', ex: ex3('#c98a12'), pat: 'dots', patC: '#e8a51e', patO: .55, ...(i === 0 ? { inside: 'flower', iw: .5, io: [.05, -.62], ir: -12 } : {}) }) }],
+  ['Weiß & Regenbogen', 'weiße Buchstaben, jede Tiefe in einer anderen Farbe', { place: wobble(5), outline: [['#5f7f33', 8]],
+    perLetter: (i) => { const c = pick(['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa', '#f783ac', '#ffa94d', '#4dabf7'], i); return { fill: '#ffffff', ex: [c, dk(c, .15), dk(c, .3)] }; },
+    deco: (b) => G('flower', b.x - 22, b.y + b.h * .6, 24, -12) }],
+  ['Kirsche', 'Kirschrot mit weißen Tupfen · Spieler sitzt auf dem B', { place: wobble(4), outline: OUT2('#5f7f33'),
+    perLetter: (i) => ({ fill: '#e23b4a', ex: ex3('#a01e2c'), pat: 'dots', patC: '#ffffff', patO: .9 }),
+    deco: (b, LP) => { const B = first(LP, 1); return GS('player', B.x - B.w * .05, B.y - B.h * 1.05, 120, -8); } }],
+  ['Avocado', 'Hell- und Dunkelgrün im Wechsel · Blume im A · Palme als I', { place: wobble(4), outline: [['#fffbe8', 12], ['#3a5a22', 17]],
+    perLetter: (i) => { if (i === 4) return { replace: 'palm', rw: 4.2, ro: [0, -.14] }; const c = i % 2 ? '#c9e36b' : '#5d9a3a'; return { fill: c, ex: ex3(i % 2 ? '#8aa83a' : '#3c6a24'), ...(i === 0 || i === 7 ? { inside: 'flowerW', iw: .28, io: [0, .16] } : {}) }; } }],
+  ['Strand', 'oben Sand mit Körnern, unten Meer mit Wellen · Palme und Mini-Spieler', { place: wobble(3), outline: OUT2('#2f6f7a'),
+    perLetter: (i, ch, row) => row ? { fill: '#6cc0f5', ex: ex3('#2a7fc0'), pat: 'waves', patC: '#ffffff', patO: .75 } : { fill: '#f6deb0', ex: ex3('#d4a868'), pat: 'dots', patC: '#e3c387', patO: .6 },
+    back: (b) => G('palm', b.x + b.w * .02, b.y + b.h * .45, 190, -8), deco: (b, LP) => { const Y = last(LP, 1); return GS('mini', Y.x + Y.w * 1.25, Y.y, 88, 12); } }],
+  ['Konfetti', 'jeder Buchstabe eigene Farbe und eigenes Muster · Blumen · Spieler', { place: wobble(7), outline: OUT2('#5f7f33'),
+    perLetter: (i) => { const c = pick(['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#9775fa', '#f783ac', '#20c997', '#ff922b'], i); return { fill: c, ex: ex3(dk(c, .2)), pat: pick(['dots', 'stripes', 'check', 'waves', 'pixel', 'grid', 'hstripe', 'dots', 'stripes'], i), patC: '#ffffff', patO: .5 }; },
+    deco: (b, LP) => { const Y = last(LP, 1); return G('flower', b.x - 24, b.y + 20, 26, -14) + G('flowerW', b.x + b.w + 14, b.y + 14, 22, 20) + GS('player', Y.x + Y.w * 1.3, Y.y - 6, 120, 8); } }],
+];
 const set = process.argv.includes('--set') ? process.argv[process.argv.indexOf('--set') + 1] : 'all';
-const LIST = set === 'game13' ? GAME.map(([name, note, deco, back]) => ({ ...T, name, note: 'Nr. 13 · ' + note, deco: deco || undefined, back: back || undefined })) : set === 'orange3d' ? PLACES.map(([name, note, place], i) => ({ ...base22, name, note: 'Nr. 22 · ' + note, center: true, place, rowGap: .26 })) : DESIGNS;
-const prefix = set === 'game13' ? 'spiel' : set === 'orange3d' ? 'orange3d' : 'titel';
-LIST.forEach((ds, i) => fs.writeFileSync(path.join(OUT, `${prefix}-${String(i + 1).padStart(2, '0')}.svg`), build(ds, set === 'orange3d' || set === 'game13' ? 21 : i)));
+const LIST = set === 'game13b' ? GAME2.map(([name, note, cfg]) => ({ ...T, extrude: undefined, grain: undefined, deco: undefined, back: undefined, name, note: 'Nr. 13 · ' + note, ...cfg })) : set === 'game13' ? GAME.map(([name, note, deco, back]) => ({ ...T, name, note: 'Nr. 13 · ' + note, deco: deco || undefined, back: back || undefined })) : set === 'orange3d' ? PLACES.map(([name, note, place], i) => ({ ...base22, name, note: 'Nr. 22 · ' + note, center: true, place, rowGap: .26 })) : DESIGNS;
+const prefix = set === 'game13b' ? 'bunt' : set === 'game13' ? 'spiel' : set === 'orange3d' ? 'orange3d' : 'titel';
+LIST.forEach((ds, i) => fs.writeFileSync(path.join(OUT, `${prefix}-${String(i + 1).padStart(2, '0')}.svg`), build(ds, set === 'orange3d' || set === 'game13' ? 21 : set === 'game13b' ? 100 + i : i)));
 fs.writeFileSync(path.join(OUT, set === 'orange3d' ? 'index.json' : 'index.json'), JSON.stringify(LIST.map((d, i) => ({ n: i + 1, name: d.name, note: d.note, file: `${prefix}-${String(i + 1).padStart(2, '0')}.svg` })), null, 1));
 console.log('written', LIST.length);

@@ -9,14 +9,14 @@ figure { margin: 0; } .stage { padding: 4px; } figcaption { margin-top: 12px; fo
 .zoom .z { width: 360px; height: 230px; overflow: hidden; border-radius: 14px; background: #f6f1e3; box-shadow: 0 0 0 1px #e8dccb; position: relative; }
 .zoom .z .cb { position: absolute; transform: scale(4); transform-origin: 0 0; }
 
-.cb { --o: #c4500e; --o-dk: #9c3d08; --fill: #e2651a; --fg: #fff6e6; --paper: #ffffff; --sh: 5px; --w: 204px; --h: 58px;
+.cb { --o: #c4500e; --o-dk: #9c3d08; --fill: #e2651a; --fg: #fff6e6; --paper: #ffffff; --sh: 0px; --w: 204px; --h: 58px;
   position: relative; display: inline-block; padding: 3px; isolation: isolate; }
 /* the white paper edge round the button and its shadow: grain, fibres, a hardly rough cut */
 .cb::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 25px;
   background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .47  0 0 0 0 .38  0 0 0 .9 -.28'/></filter><rect width='120' height='120' filter='url(%23n)'/><g stroke='%23cdbfae' stroke-width='.8' stroke-linecap='round' opacity='.8' fill='none'><path d='M8 14q6 -2 11 1'/><path d='M70 40q5 3 9 1'/><path d='M30 88q4 -4 10 -3'/><path d='M96 100q3 4 8 3'/><path d='M100 18q-3 4 -1 8'/></g></svg>") 0 0 / 120px 120px, var(--paper);
   filter: url(#cb-rough) drop-shadow(0 0 .6px rgba(120, 90, 60, .35)) drop-shadow(0 1.5px 0 rgba(120, 90, 60, .12)); }
 .cb-slot { position: relative; width: calc(var(--w) + var(--sh)); height: calc(var(--h) + var(--sh)); }
-.cb-shadow { position: absolute; left: var(--sh); top: var(--sh); width: var(--w); height: var(--h); border-radius: 22px; background: var(--o-dk); }
+/* no shadow any more */ .cb-shadow { display: none; position: absolute; left: var(--sh); top: var(--sh); width: var(--w); height: var(--h); border-radius: 22px; background: var(--o-dk); }
 .cb-btn { position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); box-sizing: border-box; margin: 0;
   display: flex; align-items: center; justify-content: center; gap: 14px; padding: 0 22px;
   background: var(--fill); border: 3px solid var(--o); border-radius: 22px; color: var(--fg);
@@ -25,20 +25,20 @@ figure { margin: 0; } .stage { padding: 4px; } figcaption { margin-top: 12px; fo
 .cb-coin { width: 20px; height: 20px; flex: none; }
 .cb-bar { width: 2.5px; height: 30px; border-radius: 2px; background: currentColor; flex: none; }
 .cb-cost { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 500; color: var(--fg); margin-left: -4px; }
-.cb.is-hover .cb-shadow { left: 6px; top: 6px; } .cb.is-hover { --sh: 6px; }
+
 .cb.is-hover .cb-btn { background: #ec7024; }
-.cb.is-down .cb-btn { left: 3px; top: 3px; }
+.cb.is-down .cb-btn { background: #cc5512; }
 .cb.is-off { --o: #d9a985; --o-dk: #c9a385; --fill: #e8bf9f; --fg: #fdf3e6; } .cb.is-off .cb-btn { cursor: default; }
 
 </style></head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="cb-rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter></svg>
-<h1>Craft-Button · Experiment</h1><p class="sub">Dunkelorange, nur helle Schrift ohne Icon, Rand 3 px, harter Schatten 5/5 px, weiße Papierkante 3 px mit Körnung</p>
+<h1>Craft-Button · Experiment</h1><p class="sub">Dunkelorange, nur helle Schrift ohne Icon, Rand 3 px, ohne Schatten, weiße Papierkante 3 px mit Körnung</p>
 <div class="grid">
 <figure><div class="stage"><div class="cb "><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>Standard</figcaption></figure>
-<figure><div class="stage"><div class="cb is-hover"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>Hover · Schatten 6/6</figcaption></figure>
-<figure><div class="stage"><div class="cb is-down"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>Gedrückt · Button 3/3 versetzt</figcaption></figure>
+<figure><div class="stage"><div class="cb is-hover"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>Hover · heller</figcaption></figure>
+<figure><div class="stage"><div class="cb is-down"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>Gedrückt · dunkler</figcaption></figure>
 <figure><div class="stage"><div class="cb is-off"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>Gesperrt</figcaption></figure>
 <figure><div class="stage"><div class="cb " style="--w:204px"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span><span class="cb-cost"><svg xmlns="http://www.w3.org/2000/svg" class="cb-coin" aria-hidden="true" viewBox="0 0 64 64"><circle cx="32" cy="35" r="25" fill="#DA9232"/><circle cx="32" cy="29" r="25" fill="#F7C74F"/><circle cx="32" cy="29" r="20" fill="#FFE27A"/><path d="M13 19 Q18 9 29 9" fill="none" stroke="#FFF8E9" stroke-width="3" stroke-linecap="round"/><circle cx="47" cy="43" r="3.7" fill="#FFF8E9"/></svg>10</span></button></div></div></div><figcaption>Variante mit Kosten</figcaption></figure>
 </div>
 <div class="zoom"><figure><div class="z"><div class="cb" style="left:24px;top:24px"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>400 % · Papierkante oben links</figcaption></figure>
-<figure><div class="z"><div class="cb" style="left:-560px;top:-90px"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>400 % · Schatten und Kante unten rechts</figcaption></figure></div>
+<figure><div class="z"><div class="cb" style="left:-520px;top:-60px"><div class="cb-slot"><div class="cb-shadow"></div><button type="button" class="cb-btn"><span>Craft it!</span></button></div></div></div><figcaption>400 % · Kante unten rechts</figcaption></figure></div>
 </body></html>

@@ -17,7 +17,7 @@ Das Crafting-Panel wird als **neue Version neben den bestehenden** gebaut, in ei
 | Lade-Panel | `bauplan-silhouette.html` / `.gif` / `.mp4` / `-frames.png` | Konstanten oben im Script des HTML |
 | Avatare | `design/avatars/mitchy.svg`, `player.svg` | Erzeugung: `design/avatars/make-avatars.cjs` (Parameter siehe Abschnitt 2) |
 | Icons | `design/icons/coin-bag.svg` | Münzbeutel der Geldanzeige |
-| Startbildschirm | `startscreen-neu.png` (vorher: `startscreen-aktuell.png`) | `quelle-v87/startscreen-mockup.cjs`; Werte in Abschnitt 1b |
+| Startbildschirm | `startscreen-teile/startscreen-pixeltitel-desktop.png` / `-mobile.png` (vorher: `startscreen-aktuell.png`) | `quelle-v87/startscreen-pixeltitel.cjs`; Werte in Abschnitt 1b |
 | SVG-Bausteine | `design/crafting-specs/svg-export/` | Avatare, Bubbles, Hintergrund als einzelne SVGs (Stand v68, Maße wie v87) |
 
 Nur noch Verlauf: v2 bis v86 und Varianten (`-streifen`, `-punkte`), `craft-button*.png`, `bauplan-loading.*`. Der Styleguide `styleguide-crafting-v13.*` zeigt noch den alten Stand v13.
@@ -93,13 +93,23 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
 
 ## 1b. Startbildschirm (Buttons im selben Designsystem)
 
-Ort: `src/App.tsx` (Landing, `landing-option`), Regeln in `src/styles.css`. Nur die Buttons ändern sich; Logo, Untertitel und Hintergrund bleiben.
+Ort: `src/App.tsx` (Landing, `landing-option`, `landing-logo`, `landing-subtitle`), Regeln in `src/styles.css`. Titel und Buttons ändern sich, der Untertitel entfällt, der Hintergrund bleibt.
 
-- **Alle Buttons:** Radius 16, kein Rand, Fredoka 500, 20 px; Abstand untereinander 14 px; die Rautezeichen `◆` entfallen.
+**Aktueller Stand (gilt):** Vorschau `startscreen-teile/startscreen-pixeltitel-desktop.png` und `-mobile.png`, Mockup-Code `quelle-v87/startscreen-pixeltitel.cjs`; Maße nach Ref `images/39.png`, umgerechnet auf 1440 × 900.
+
+- **Titel „ASCIIA BAY“:** Schrift **16x8Pxl Sans** (corne2plum3, SIL OFL 1.1; `design/fonts/16x8pxl/`, Lizenzdatei mitliefern), einzeilig, Weiß `#ffffff`, ohne Kontur und Schatten, ohne Glättung (`-webkit-font-smoothing: none`).
+  - Desktop: 176 px, Zeichenabstand 3 px, links 55 px, oben 58 px; Breite ≈ 705 px (≈ 49 % der Bildschirmbreite).
+  - Mobil: 86 px, Zeichenabstand 1,5 px, waagerecht zentriert, oben 120 px.
+  - Als Datei: `startscreen-teile/titel-asciia-bay-pixel.svg` (+ PNG), Erzeugung `quelle-v87/make-pixel-title.cjs`. Im Spiel als Webfont einbinden (`@font-face`) oder die SVG nutzen.
+- **Untertitel „a cozy island“:** entfällt.
+- **Buttons, Größe und Lage:** 308 × 66, Fredoka 500 22 px; Desktop links 65 px, Start oben 342 px, Abstand 22 px. Mobil 304 × 64, zentriert, Start oben 330 px, Abstand 20 px (die Figur bleibt frei).
+- **Neigung (Tilt) je Button:** Start `rotate(2deg)`, Upload Save `rotate(-0.8deg)`, Export Save `rotate(1.5deg)` (positiv = im Uhrzeigersinn). Die harte Kante kippt mit.
+  - Als Dateien: `startscreen-teile/button-*-gekippt.svg` (gerade: `button-*.svg`), Erzeugung `quelle-v87/make-start-buttons.cjs`.
+- **Alle Buttons:** Radius 16, kein Rand; die Rautezeichen `◆` entfallen.
 - **Start und Upload Save (neu, einheitlich gelb):** Buttergelb `#ffda6e`, Schrift Münz-Braun `#8a6a24`, harte Kante `2px 3px 0 #8a6a24` (wie Zurück/X im Panel). Start ist nicht mehr orange; die Auswahl zeigt nur der Pfeil links. Vorschau: `startscreen-ohne-titel-gelb.png`, `sheet-start-spiel-poster.png`, Mockup-Code `quelle-v87/startscreen-gelb-mockup.cjs`.
 - **Inaktiv (Export Save ohne Spielstand):** `#f8e8b8`, Schrift `#c2a66c`, ohne Kante (wie der inaktive Craft-Button).
 - Die Auswahl per Tastatur (`.sel`, Pfeil links) bleibt wie heute.
-- **Logo:** `design/logo/asciia-bay-logo.svg` (PNG daneben) ersetzt das bisherige Titelbild (`landing-logo`), Vorschau `startscreen-neu-logo.png`.
+- *Verlauf (ersetzt durch den Pixeltitel oben):* **Logo:** `design/logo/asciia-bay-logo.svg` (PNG daneben) ersetzt das bisherige Titelbild (`landing-logo`), Vorschau `startscreen-neu-logo.png`.
   - Kantige Buchstaben (Dela Gothic One, SIL OFL, als Pfade), jeder einzeln gedreht (−8° bis +8°), mit Abstand.
   - Weiße Kontur mit spitzen Ecken; Orange-Verlauf mit feiner Körnung, BAY heller; Blumen und Strahlen.
   - Erzeugung: `node design/logo/make-logo.cjs <DelaGothicOne.ttf>` (Drehung und Versatz je Buchstabe in `ROWS`).

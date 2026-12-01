@@ -204,7 +204,7 @@ html.ds-v2 .ds-panel-title { display: block !important; align-self: center; posi
 html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { width: 92px !important; height: 92px !important; padding: 0 !important; background: url('./assets/design/mitchy.svg') 50% 50% / 125% 125% no-repeat !important; border: 3.5px solid #fff !important; border-radius: 14px !important; overflow: hidden !important; box-sizing: border-box; }
 html.ds-v2 .ds-panel .ds-panel-face > * { visibility: hidden !important; }
 html.ds-v2 .ds-panel-text { color: var(--n-ink) !important; }
-html.ds-v2 .ds-portrait-box, html.ds-v2 .ds-panel-face { background: var(--n-mitchy) !important; border: 3.5px solid #fff !important; border-radius: 14px !important; box-shadow: none !important; }
+html.ds-v2 .ds-portrait-box, html.ds-v2 .ds-panel-face { background-color: var(--n-mitchy) !important; border: 3.5px solid #fff !important; border-radius: 14px !important; box-shadow: none !important; }
 html.ds-v2 .ds-option:not(.landing-option) { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transition: transform .15s; }
 html.ds-v2 .ds-option:not(.landing-option), html.ds-v2 .ds-option-label { font-weight: 500 !important; font-size: 18px !important; color: var(--n-edge) !important; }
 html.ds-v2 .ds-option-sub { color: #a8873e !important; font-weight: 400 !important; font-size: 13px !important; }
@@ -257,3 +257,199 @@ html.ds-v2 .ds-option:not(.landing-option):not(.sel) *, html.ds-v2 .ds-option:no
 html.ds-v2 .ds-option:not(.landing-option).sel:not(:disabled) { background: var(--n-yellow) !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
 html.ds-v2 .ds-option:not(.landing-option).sel::before { color: #f3dcb0 !important; border-left-color: #f3dcb0 !important; }
 html.ds-v2 .ds-option:not(.landing-option).sel::before { color: #ffffff !important; border-left-color: #ffffff !important; }
+
+/* ---- crafting panel v87 (UMSETZUNGSPLAN 1, 2) ----------------------------------- */
+/* the workshop frame is the card itself: no second surface around it */
+html.ds-v2 .ds-sheet-body:has(> .cw3), html.ds-v2 .ds-sheet-body:has(.cw3) { background: transparent !important; padding: 0 !important; }
+html.ds-v2 .ds-frame.cw3 {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 24px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background:
+    radial-gradient(ellipse at 50% 50%, rgba(246, 241, 227, 0) 0%, rgba(246, 241, 227, 0.2) 40%, rgba(246, 241, 227, 0.6) 75%, rgba(246, 241, 227, 0.92) 100%),
+    linear-gradient(to bottom, rgba(214, 160, 92, 0.18) 0 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(to right, rgba(214, 160, 92, 0.18) 0 1.5px, transparent 1.5px) 0 0 / 22px 22px,
+    rgba(246, 241, 227, 0.94) !important;
+  color: #4a3a30;
+}
+html.ds-v2 .cw3 > .ds-bracket { display: none !important; }
+html.ds-v2 .cw3, html.ds-v2 .cw3 *:not(pre):not(pre *):not(.cw3-drawing):not(.cw3-drawing *) { font-family: 'Fredoka', sans-serif; }
+
+/* the history tab: a butter-yellow bookmark, notched, with the hard edge (drawn into its
+   background, since a clip-path would cut a shadow off) */
+html.ds-v2 .cw3-bookmark {
+  top: 32px !important;
+  right: -49px !important;
+  width: 50px !important;
+  height: 77px !important;
+  padding: 0 2px 13px 0 !important;
+  box-sizing: border-box;
+  border: 0 !important;
+  border-radius: 0 !important;
+  clip-path: none !important;
+  color: #c0983f !important;
+  background: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 77'%3E%3Cpath d='M2 3H38A12 12 0 0 1 50 15V77L26 66.6L2 77Z' fill='%238a6a24'/%3E%3Cpath d='M0 0H36A12 12 0 0 1 48 12V74L24 63.6L0 74Z' fill='%23ffda6e'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat !important;
+}
+html.ds-v2 .cw3-bookmark svg { width: 30px !important; height: 30px !important; }
+html.ds-v2 .cw3-bookmark:hover, html.ds-v2 .cw3-bookmark.open { color: #8a6a24 !important; }
+
+/* chat: avatars, bubbles with ear and name tag, spacing (1, "Chat"; 2) */
+html.ds-v2 .cw3-chat { padding-top: 22px !important; gap: 24px !important; }
+html.ds-v2 .ds-msg { gap: 10px !important; align-items: flex-start; }
+html.ds-v2 .ds-msg .ds-portrait { width: 76px !important; flex: none; display: flex; justify-content: center; }
+html.ds-v2 .ds-portrait-name { display: none !important; }
+html.ds-v2 .ds-portrait-box.ds-avatar {
+  width: 68px !important;
+  height: 68px !important;
+  box-sizing: border-box;
+  border: 3.5px solid #ffffff !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  background-repeat: no-repeat !important;
+  background-size: 125% 125% !important;
+  background-position: 50% 50% !important;
+  image-rendering: pixelated;
+}
+html.ds-v2 .ds-msg.right .ds-portrait-box.ds-avatar { background-size: 140% 140% !important; background-position: 50% 8% !important; }
+/* the ear's tip on the avatar's half height: the bubbles start 44 px below the avatar's top */
+html.ds-v2 .ds-msg .ds-msg-bubbles { gap: 14px !important; margin-top: 44px; }
+html.ds-v2 .ds-msg .ds-msg-bubbles:has(> .ds-bubble:first-child .cw3-card) { margin-top: 0; }
+html.ds-v2 .ds-msg .ds-bubble {
+  position: relative;
+  overflow: visible !important;
+  background: #fffdf8 !important;
+  color: #4a3a30 !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  box-shadow: none !important;
+  padding: 13px 22px !important;
+  font: 500 16px/24px 'Fredoka', sans-serif !important;
+}
+html.ds-v2 .ds-msg.right .ds-bubble { background: #ffffff !important; }
+html.ds-v2 .ds-msg .ds-bubble::before { display: none !important; }
+html.ds-v2 .ds-bubble-ear {
+  position: absolute;
+  left: 0;
+  top: -10.8px;
+  width: 24px;
+  height: 21.2px;
+  line-height: 0;
+  pointer-events: none;
+  color: #fffdf8;
+}
+html.ds-v2 .ds-bubble-ear svg { display: block; width: 100%; height: 100%; overflow: visible; }
+html.ds-v2 .ds-msg.right .ds-bubble-ear { left: auto; right: 0; transform: scaleX(-1); color: #ffffff; }
+html.ds-v2 .ds-bubble-tag {
+  position: absolute;
+  top: -17px;
+  left: 22px;
+  z-index: 2;
+  height: 25px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #f0913f;
+  color: #ffffff !important;
+  font: 600 13.5px/1 'Fredoka', sans-serif !important;
+  letter-spacing: 0.3px;
+  transform: rotate(-3.5deg);
+  white-space: nowrap;
+  pointer-events: none;
+}
+html.ds-v2 .ds-msg.right .ds-bubble-tag { left: auto; right: 22px; background: #6dbb5c; transform: rotate(3.5deg); }
+/* a bubble after the first of the same speaker has room for its tag */
+html.ds-v2 .ds-msg-bubbles > .ds-bubble + .ds-bubble { margin-top: 17px; }
+/* the result card is no bubble: no ear, no tag, its own surface */
+html.ds-v2 .ds-bubble:has(.cw3-card) > .ds-bubble-tag, html.ds-v2 .ds-bubble:has(.cw3-card) > .ds-bubble-ear { display: none; }
+html.ds-v2 .ds-msg .ds-bubble:has(.cw3-card) {
+  background: #fff5ed !important;
+  border: 2px solid #f3ddd5 !important;
+  border-radius: 18px !important;
+  padding: 14px 16px !important;
+  color: #5a463c !important;
+}
+html.ds-v2 .ds-bubble .cw3-art { background: #fffdf8 !important; border: 2px solid #f3ddd5 !important; border-radius: 14px !important; box-shadow: none !important; }
+html.ds-v2 .ds-bubble .cw3-art > .ds-bracket { display: none !important; }
+html.ds-v2 .ds-bubble .cw3-card-name, html.ds-v2 .ds-bubble .cw3-card-name * { color: #4a3a30 !important; border-color: #d9c2b8 !important; }
+html.ds-v2 .ds-bubble .cw3-card > :not(.cw3-art):not(.cw3-card-name) { color: #8a7166 !important; }
+
+/* the input and the craft button (1, "Eingabe und Craft-Button") */
+html.ds-v2 .cw3-bottom { border-top: 0 !important; padding-top: 6px !important; margin-top: 10px !important; align-items: center; gap: 16px; }
+html.ds-v2 .cw3-prompt {
+  background: #fffcf6 !important;
+  border: 1.5px solid #c9a99c !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html.ds-v2 .cw3-prompt > .ds-bracket { display: none !important; }
+html.ds-v2 .cw3-input, html.ds-v2 .cw3-input::placeholder { font: 400 16px 'Fredoka', sans-serif !important; color: #9b8278 !important; }
+html.ds-v2 .cw3-count { font: 400 13px 'Fredoka', sans-serif !important; color: #9b8278 !important; }
+html.ds-v2 .cw3-craft {
+  flex: none;
+  width: 170px !important;
+  height: 58px !important;
+  padding: 0 !important;
+  justify-content: center;
+  border: 0 !important;
+  border-radius: 22px !important;
+  box-shadow: none !important;
+  background: #ffda6e !important;
+  color: #8a6a24 !important;
+  font: 500 23px/1 'Fredoka', sans-serif !important;
+}
+html.ds-v2 .cw3-craft * { color: inherit !important; font: inherit !important; }
+html.ds-v2 .cw3-craft svg { display: none !important; }
+html.ds-v2 .cw3-craft:disabled { background: #f8e8b8 !important; color: #c2a66c !important; cursor: default !important; }
+
+/* ---- the design tokens in the light palette ------------------------------------
+   every panel that still draws from the ds-* tokens (rating, feedback, clarify, tuning,
+   settings, toasts …) follows the new design without its own rule */
+html.ds-v2 {
+  --ds-text: #4a3a30;
+  --ds-text-soft: #6b5a4e;
+  --ds-text-muted: #8a7166;
+  --ds-line: rgba(138, 106, 36, 0.22);
+  --ds-line-soft: rgba(138, 106, 36, 0.12);
+  --ds-line-strong: #c9a99c;
+  --ds-sheet: rgba(28, 28, 26, 0.2);
+  --ds-surface: #fffdf8;
+  --ds-surface-hi: rgba(255, 218, 110, 0.35);
+  --ds-select: #8a6a24;
+  --ds-name: #f0913f;
+  --ds-go: #6dbb5c;
+  --ds-go-fill: rgba(109, 187, 92, 0.18);
+  --ds-dialogue: rgba(246, 241, 227, 0.96);
+  --ds-radius: 18px;
+  --ds-radius-sm: 14px;
+}
+/* panels in the chat (rating, feedback vote, tuning, clarify plan): the result card's surface */
+html.ds-v2 .fb-vote, html.ds-v2 .cl-panel, html.ds-v2 .fb-tune, html.ds-v2 .fb-settings, html.ds-v2 .fb-reasons {
+  background: #fff5ed !important;
+  border: 2px solid #f3ddd5 !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+  color: #4a3a30 !important;
+  font-family: 'Fredoka', sans-serif !important;
+}
+html.ds-v2 .fb-vote *, html.ds-v2 .cl-panel *, html.ds-v2 .fb-tune *, html.ds-v2 .fb-settings * { font-family: 'Fredoka', sans-serif !important; }
+html.ds-v2 .fb-vote-title, html.ds-v2 .fb-q-title, html.ds-v2 .cl-title, html.ds-v2 .rv-q { color: #4a3a30 !important; font-weight: 600 !important; }
+/* their choices: pale until picked, picked = butter yellow with the hard edge */
+html.ds-v2 .fb-vote-btn, html.ds-v2 .fb-chip, html.ds-v2 .fb-answer, html.ds-v2 .cl-row button:not(.ds-link) {
+  background: #f8e8b8 !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  color: #8a6a24 !important;
+  box-shadow: none !important;
+}
+html.ds-v2 .fb-vote-btn:hover, html.ds-v2 .fb-chip:hover, html.ds-v2 .fb-answer:hover { background: #fbe3a0 !important; }
+html.ds-v2 .fb-vote-btn.on, html.ds-v2 .fb-chip.on, html.ds-v2 .fb-answer.on, html.ds-v2 .fb-answer.sel, html.ds-v2 .fb-chip.sel {
+  background: #ffda6e !important;
+  box-shadow: 2px 3px 0 #8a6a24 !important;
+}
+html.ds-v2 .cw3-scrim { background: rgba(28, 28, 26, 0.2) !important; }
+html.ds-v2 .cw3-history { background: #fff5ed !important; border: 2px solid #f3ddd5 !important; border-radius: 18px !important; color: #4a3a30 !important; }

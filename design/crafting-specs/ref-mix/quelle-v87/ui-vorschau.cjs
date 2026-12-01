@@ -6,8 +6,9 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const out = process.argv[2];
 const BAG = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname, '../../../icons/coin-bag.svg')).toString('base64');
+const MITCHY = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname, '../../../avatars/mitchy.svg')).toString('base64');
 const COIN = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname, '../../../icons/coin.svg')).toString('base64');
-const NEW = fs.readFileSync(path.join(__dirname, 'designsystem-ui.css'), 'utf8').replace(/url\(BAG\)/g, `url("${BAG}")`).replace(/url\(COIN\)/g, `url("${COIN}")`);
+const NEW = fs.readFileSync(path.join(__dirname, 'designsystem-ui.css'), 'utf8').replace(/url\(BAG\)/g, `url("${BAG}")`).replace(/url\(COIN\)/g, `url("${COIN}")`).replace(/url\(MITCHY\)/g, `url("${MITCHY}")`);
 const DIALOGUE = `<div class="ds-dialogue-wrap mk-dialogue"><div class="ds-dialogue"><div class="ds-dialogue-name">Mitchy</div><span class="ds-bracket tl"></span><span class="ds-bracket tr"></span><span class="ds-bracket bl"></span><span class="ds-bracket br"></span><div class="ds-dialogue-text">Oh, you're awake! Want me to show you around the island? There's a garden bed right next to you.</div></div><div class="ds-options" role="listbox"><button class="ds-option sel" role="option">Sure, show me!</button><button class="ds-option" role="option">Maybe later</button></div></div>`;
 (async () => {
   const b = await chromium.launch();

@@ -23,8 +23,14 @@
 .qp-task, .qp-task * { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }
 .qp-sub, .qp-sub * { color: var(--n-ink2) !important; font-size: 14px !important; }
 .qp-hint { background: var(--n-yellow) !important; border: 0 !important; border-radius: 12px !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
-.qp-tab { background: var(--n-pale) !important; border: 0 !important; border-radius: 0 12px 12px 0 !important; color: var(--n-ochre) !important; filter: none !important; }
-.qp-tab.on { background: var(--n-yellow) !important; filter: drop-shadow(2px 3px 0 var(--n-edge)) !important; }
+/* the tabs as bookmarks, like the crafting panel's history tab: 48 x 74, notched end, the hard edge
+   on the column around them (a clip-path would cut it off the tab itself) */
+.qp-tabs { gap: 10px !important; margin-top: 22px !important; filter: drop-shadow(2px 3px 0 var(--n-edge)); }
+.qp-tab { width: 48px !important; height: 74px !important; padding-bottom: 10px !important; box-sizing: border-box; background: var(--n-pale) !important; border: 0 !important; border-radius: 0 12px 0 0 !important;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); color: var(--n-ochre) !important; filter: none !important; box-shadow: none !important; }
+.qp-tab.on { background: var(--n-yellow) !important; }
+/* the card as tall as both bookmarks: 22 + 74 + 10 + 74, plus 24 below - nothing sticks out under it */
+.qp-card { min-height: 204px !important; }
 /* the tab icons keep their own pixel colours */
 
 /* --- "F plant seed": a cream pill, the key a small yellow button ------------------------- */
@@ -88,7 +94,15 @@
 
 /* --- choice panel (Mitchy: Talk / Recraft / Sell) ----------------------------------------- */
 .ds-panel { background: var(--n-cream) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; color: var(--n-ink) !important; }
-.ds-panel-title { display: inline-block !important; align-self: flex-start; background: var(--n-tag); color: #fff !important; border: 0 !important; border-radius: 999px; padding: 4px 20px !important; font-weight: 600 !important; font-size: 16px !important; transform: rotate(-3.5deg); }
+/* Mitchy's choice: the avatar on top, the name tag right under it and touching it, then the options */
+.ds-panel { display: flex !important; flex-direction: column !important; }
+.ds-panel > .ds-panel-art { order: 1; margin-bottom: 0 !important; }
+.ds-panel > .ds-panel-title { order: 2; }
+.ds-panel > :not(.ds-panel-art):not(.ds-panel-title):not(.ds-panel-x) { order: 3; }
+.ds-panel-title { display: block !important; align-self: center; position: relative; z-index: 2; margin: -8px 0 18px !important; background: var(--n-tag); color: #fff !important; border: 0 !important; border-radius: 999px; padding: 4px 22px !important; font-weight: 600 !important; font-size: 16px !important; transform: rotate(-3.5deg); }
+/* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14 */
+.ds-panel .ds-panel-face.ds-panel-face { width: 92px !important; height: 92px !important; padding: 0 !important; background: url(MITCHY) 50% 50% / 125% 125% no-repeat !important; border: 3.5px solid #fff !important; border-radius: 14px !important; overflow: hidden !important; box-sizing: border-box; }
+.ds-panel .ds-panel-face > * { visibility: hidden !important; }
 .ds-panel-text { color: var(--n-ink) !important; }
 .ds-portrait-box, .ds-panel-face { background: var(--n-mitchy) !important; border: 3.5px solid #fff !important; border-radius: 14px !important; box-shadow: none !important; }
 .ds-option { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transition: transform .15s; }

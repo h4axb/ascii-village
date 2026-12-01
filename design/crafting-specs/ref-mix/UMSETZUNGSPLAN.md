@@ -96,8 +96,7 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
 Ort: `src/App.tsx` (Landing, `landing-option`), Regeln in `src/styles.css`. Nur die Buttons ändern sich; Logo, Untertitel und Hintergrund bleiben.
 
 - **Alle Buttons:** Radius 16, kein Rand, Fredoka 500, 20 px; Abstand untereinander 14 px; die Rautezeichen `◆` entfallen.
-- **Start** (Hauptaktion): Orange `#f0913f`, Schrift weiß, harte Kante `2px 3px 0 #b8621f`.
-- **Weitere (Upload Save):** Buttergelb `#ffda6e`, Schrift `#8a6a24`, harte Kante `2px 3px 0 #8a6a24` (wie Zurück/X im Panel).
+- **Start und Upload Save (neu, einheitlich gelb):** Buttergelb `#ffda6e`, Schrift Münz-Braun `#8a6a24`, harte Kante `2px 3px 0 #8a6a24` (wie Zurück/X im Panel). Start ist nicht mehr orange; die Auswahl zeigt nur der Pfeil links. Vorschau: `startscreen-ohne-titel-gelb.png`, `sheet-start-spiel-poster.png`, Mockup-Code `quelle-v87/startscreen-gelb-mockup.cjs`.
 - **Inaktiv (Export Save ohne Spielstand):** `#f8e8b8`, Schrift `#c2a66c`, ohne Kante (wie der inaktive Craft-Button).
 - Die Auswahl per Tastatur (`.sel`, Pfeil links) bleibt wie heute.
 - **Logo:** `design/logo/asciia-bay-logo.svg` (PNG daneben) ersetzt das bisherige Titelbild (`landing-logo`), Vorschau `startscreen-neu-logo.png`.
@@ -105,7 +104,7 @@ Ort: `src/App.tsx` (Landing, `landing-option`), Regeln in `src/styles.css`. Nur 
   - Weiße Kontur mit spitzen Ecken; Orange-Verlauf mit feiner Körnung, BAY heller; Blumen und Strahlen.
   - Erzeugung: `node design/logo/make-logo.cjs <DelaGothicOne.ttf>` (Drehung und Versatz je Buchstabe in `ROWS`).
   - **Variante 2** `design/logo/asciia-bay-title.svg` (Vorschau `startscreen-neu-titel.png`): Schreibschrift-„A“ (Pacifico) in Rot `#ea3f1c`, „sciia“ in Fredoka 600 Orange `#ffa42f`, „bay“ in Grün `#c6cf97`, eine gemeinsame weiße Kontur um den ganzen Titel, feine Körnung, Hammer im flachen 2D-Stil mit Strahlen, Funkelsterne in Rot, Orange und Blau `#9bb7d7`. Erzeugung: `make-logo-v2.cjs`. Welche Variante kommt, ist noch offen.
-- Die Bestätigung „Start a new game?“ (`ds-panel`, `ds-action`) folgt beim Einbau denselben Farben: „Ja“ wie Start, „Abbrechen“ wie Upload Save.
+- Die Bestätigung „Start a new game?“ (`ds-panel`, `ds-action`) folgt beim Einbau denselben Farben: „Ja“ und „Abbrechen“ beide im Gelb der Buttons.
 
 ## 1c. Spielerfigur ohne Grauschleier (schon im Spiel umgesetzt)
 
@@ -117,6 +116,26 @@ Ort: `src/App.tsx` (`PLAYER_SHADE`, die drei `SolidSpriteCanvas` der Figur). Zei
 - **Noch offen:** Die Startbildschirm-Vorschau im Welt-Editor (`src/editor/EditorLayers.tsx`) zeichnet die Figur noch im alten Look.
 - **Vergleich:** `startscreen-spieler-varianten.png` und `-mono.png`.
 - **Assets im neuen Look:** `design/avatars/player-walk/`: Lauf-SVGs aller Richtungen (einzeln + animiert, mit Schatten), Lauf nach unten auch als PNG. Erzeugung: `make-player-walk.cjs`, `make-player-walk-png.cjs`.
+
+## 1d. Palmen in den Farben des Startbildschirms (Variante A „Wiese“)
+
+Ort: `src/data/theme.json` (Swatches `palm.*`, im aktiven Preset `07_10_26` und in `default`), Zeichnung in `src/App.tsx` `EntSprite`. Gilt für alle Palmen im Spiel.
+
+- **Farben** (Theme-Swatch → Wert):
+  - `palm.frondLit` `#b8dc84`, `palm.frond` `#9cc46e` (Blätter, Grasgrün wie die Insel)
+  - `palm.curtain` `#e9c46a`, `palm.curtainLit` `#f0a050`
+  - `palm.trunkLit` `#e8b878`, `palm.trunk` `#c98a58`, `palm.trunkShade` `#f2ca90` (Stamm in Sandtönen)
+  - `palm.date` `#f5c451` (Münzgelb), `palm.dateLit` `#ffda6e`, `palm.stem` `#b08a48`
+- **Zellhintergrund heller:** heute 55 % dunkler (Standard aller Sprites) und dadurch olivgrün und schwer. Neu: `shade={0.2}` für `kind === 'palm'` in `EntSprite` (neben der Bank).
+- Vorschau: `sheet-palmen-varianten.png` (A oben rechts), `startscreen-palme-a-blumen-neu.png`, freigestellt `palme/palme-a-wiese-freigestellt.png`. Mockup-Code: `quelle-v87/palmen-varianten.cjs`.
+
+## 1e. Blumen ohne Grauschleier
+
+Ort: `src/styles.css` (`.ent.flowerplus span`). Gilt für alle Blumen (Startbildschirm und Spiel).
+
+- **Problem:** Die Blütenzellen sind `█`-Zeichen, die ihre 1ch × 1em-Zelle nicht ganz füllen. Zwischen ihnen bleibt eine dünne Fuge, durch die der Boden scheint; die Blume wirkt dadurch grau gestreift.
+- **Fix:** `.ent.flowerplus span { background: currentColor; }`: jede Zelle ganz in ihrer eigenen Farbe, keine Fugen. Farben bleiben (`flower.petal`, `flower.centre` und die anderen Blütenfarben aus dem Theme).
+- Vorher/Nachher: `sheet-blumen-fix.png`; freigestellt: `blume/blume-pink.png`. Mockup-Code: `quelle-v87/blumen-fix.cjs`.
 
 ## 2. Avatare
 
@@ -183,7 +202,7 @@ Ein Fortschrittsbalken läuft über die Phasen 1 bis 4.
 1. Schalter für die neue Version (Abschnitt 6) und die Klasse am Panel-Wurzelelement.
 2. Fredoka einbinden.
 3. Panel-Look in `ui.css` unter der neuen Klasse (Abschnitt 1).
-4. Icon Münzbeutel; Hammer entfällt. Startbildschirm-Buttons (Abschnitt 1b).
+4. Icon Münzbeutel; Hammer entfällt. Startbildschirm-Buttons alle gelb (Abschnitt 1b). Palmenfarben A (1d) und Blumen-Fix (1e); beide gelten im ganzen Spiel.
 5. Avatare: Erzeugung aus dem Sprite, `Portrait` für die neue Version.
 6. Bubble-Form mit Ohr, Namensschilder, Abstände und Anschnitt-Regel; Ergebnis-Karte ohne Bubble-Optik.
 7. Lade-Bauplan: `Blueprint.tsx` mit Plan-SVG, Umriss-Pfad, Phasen und Übergang zur Ergebnis-Karte.

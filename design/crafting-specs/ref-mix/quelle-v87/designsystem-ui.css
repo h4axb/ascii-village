@@ -146,3 +146,6 @@
    instead of the pixel coin */
 .ds-coin-icon { background: url(COIN) center / contain no-repeat !important; image-rendering: auto !important; }
 .ds-coin-icon rect { fill: transparent !important; }
+/* inventory: same width and same top as crafting/shop, but a shorter card (it has less to show) -
+   560 px, at most the screen minus the bar; the content stays centred in it */
+.ds-sheet.fill:not(:has(.ds-shop-bottom)) .ds-sheet-body { flex: none !important; height: min(560px, calc(100dvh - 180px)) !important; box-sizing: border-box; }

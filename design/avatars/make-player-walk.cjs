@@ -45,13 +45,28 @@ function frameSvg(fr, pal, dir, used) {
   }));
   return bg + gl;
 }
+// the player's pixel shadow (src/PlayerShadow.tsx): a 12 x 4 oval of half ground squares,
+// 6ch x 2 ground rows in the world, colour theme player.shadow at 30 %, under the feet.
+// The sprite is drawn at playerK of its cell size, so in sprite cells the shadow is 1/playerK bigger.
+const SHADOW_ROWS = [[3, 6], [1, 10], [1, 10], [3, 6]], SHADOW = '#1c1c26', A = 1 / 0.6;
+// proportions as on the start screen: world.ts PLAYER_SCALE x the start screen's player.scale (world.json)
+const STAND_ROWS = 28, PLAYER_SCALE = 0.15 * 1.35; // src/data/player.json rows
+const half = (v) => Math.round(v * 2) / 2;
+function shadow(cols, rows, padTop) {
+  const k = (PLAYER_SCALE * STAND_ROWS) / (rows - padTop); // App.tsx / world.ts startPlayerK
+  const cx = (k * cols) / 2, footEm = k * rows;
+  const x0 = half(cx - 3) / k * CHW, y0 = (half(footEm * A - 1.35) / A) / k * LINE; // in svg units
+  const pw = (6 / 12) / k * CHW, ph = (2 / A / 4) / k * LINE; // one shadow pixel
+  return { y1: y0 + 4 * ph, svg: `<g fill="${SHADOW}" fill-opacity=".3">${SHADOW_ROWS.map(([a, n], r) => `<rect x="${f1(x0 + a * pw)}" y="${f1(y0 + r * ph)}" width="${f1(n * pw)}" height="${f1(ph)}"/>`).join('')}</g>` };
+}
 fs.mkdirSync(OUT, { recursive: true });
 for (const dir of ['down', 'up', 'left', 'right']) {
   const d = JSON.parse(fs.readFileSync(path.join(DATA, `walk${dir[0].toUpperCase() + dir.slice(1)}.json`)));
   const cols = Math.max(...d.frames.flatMap((f) => f.sprite.map((l) => l.length))), rows = Math.max(...d.frames.map((f) => f.sprite.length));
-  const W = f1(cols * CHW), H = rows * LINE, head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" shape-rendering="crispEdges">`;
+  const sh = shadow(cols, rows, d.padTop ?? 0);
+  const W = f1(cols * CHW), H = Math.ceil(Math.max(rows * LINE, sh.y1)), head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" shape-rendering="crispEdges">`;
   const usedAll = new Set();
-  const frames = d.frames.map((fr) => { const u = new Set(); const f = frameSvg(fr, d.palette, dir, u); u.forEach((c) => usedAll.add(c)); return { f, u }; });
+  const frames = d.frames.map((fr) => { const u = new Set(); const f = sh.svg + frameSvg(fr, d.palette, dir, u); u.forEach((c) => usedAll.add(c)); return { f, u }; });
   frames.forEach(({ f, u }, i) => fs.writeFileSync(path.join(OUT, `walk-${dir}-${i + 1}.svg`), `${head}\n${defs(u)}\n${f}\n</svg>\n`));
   const n = frames.length, dur = (n * FRAME_MS) / 1000;
   // each frame shows for FRAME_MS, then waits for the cycle to come round again

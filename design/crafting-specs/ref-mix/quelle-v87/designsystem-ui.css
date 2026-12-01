@@ -19,7 +19,7 @@
 
 /* --- quest panel: a cream card, the title as a name tag ---------------------------------- */
 .qp-card { background: var(--n-cream) !important; border: 0 !important; border-radius: 0 24px 24px 0 !important; box-shadow: none !important; backdrop-filter: none !important; color: var(--n-ink) !important; padding-top: 22px !important; }
-.qp-title { display: inline-block; background: var(--n-tag); color: #fff !important; font-weight: 600 !important; font-size: 14px !important; letter-spacing: .3px !important; border-radius: 999px; padding: 3px 16px; transform: rotate(-3.5deg); }
+.qp-title { display: inline-block; background: var(--n-tag); color: #fff !important; font-weight: 600 !important; font-size: 14px !important; letter-spacing: .3px !important; border-radius: 999px; padding: 3px 16px; transform: none; }
 .qp-task, .qp-task * { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }
 .qp-sub, .qp-sub * { color: var(--n-ink2) !important; font-size: 14px !important; }
 .qp-hint { background: var(--n-yellow) !important; border: 0 !important; border-radius: 12px !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
@@ -120,3 +120,11 @@
 /* the slot grid keeps its full width (5 columns + the selected slot's edge); the detail panel takes the rest */
 .ds-grid { flex: none !important; padding: 3px 6px 6px 3px !important; }
 .ds-detail { flex: 1 1 auto !important; min-width: 0 !important; }
+
+/* content centred in the frame's height (shop and inventory), not stuck to the top */
+.ds-sheet.fill .ds-sheet-body, .ds-sheet.fill .ds-sheet-main { justify-content: center !important; }
+/* shop: more room between the item part (slots + details) and Mitchy's line + the amount/sell column */
+.ds-shop-bottom { margin-top: 56px !important; }
+/* inventory: one row more (5 x 5 visible; SlotGrid minSlots 25), the item preview centred on the slots */
+.ds-sheet:not(:has(.ds-shop-bottom)) .ds-grid { max-height: calc(var(--ds-slot) * 0.82 * 5 + var(--ds-gap) * 4 + 9px) !important; }
+.ds-sheet:not(:has(.ds-shop-bottom)) .ds-split { align-items: center !important; }

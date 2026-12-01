@@ -453,3 +453,54 @@ html.ds-v2 .fb-vote-btn.on, html.ds-v2 .fb-chip.on, html.ds-v2 .fb-answer.on, ht
 }
 html.ds-v2 .cw3-scrim { background: rgba(28, 28, 26, 0.2) !important; }
 html.ds-v2 .cw3-history { background: #fff5ed !important; border: 2px solid #f3ddd5 !important; border-radius: 18px !important; color: #4a3a30 !important; }
+
+/* ---- the blueprint while Mitchy crafts (3) ------------------------------------------ */
+html.ds-v2 .cw3-card.bp { position: relative; width: 434px; height: 326px; max-width: 100%; box-sizing: border-box; padding: 0; gap: 0; }
+html.ds-v2 .ds-msg .ds-bubble:has(.bp) { padding: 14px !important; }
+html.ds-v2 .bp-plan { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+html.ds-v2 .bp-paper { position: absolute; left: 47%; top: 51%; transform: translate(-50%, -50%); width: 296px; display: flex; flex-direction: column; gap: 8px; }
+html.ds-v2 .bp-art {
+  position: relative;
+  height: 168px;
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(65, 121, 229, 0.35);
+}
+html.ds-v2 .bp-art.drawing { background: #4a82ea; }
+html.ds-v2 .bp-lines {
+  margin: 0;
+  font: 6px/1 var(--game-font, monospace) !important;
+  white-space: pre;
+  color: #ffffff;
+  text-shadow: 0 0 2px rgba(106, 158, 243, 0.9);
+}
+html.ds-v2 .bp-outline { position: absolute; inset: 0; width: 100%; height: 100%; }
+html.ds-v2 .bp-outline rect { fill: rgba(65, 121, 229, 0.25); stroke: #ffffff; stroke-width: 4; stroke-linecap: round; }
+html.ds-v2 .bp-pen { fill: #9fdcfb; stroke: #ffffff; stroke-width: 2; }
+html.ds-v2 .bp-status { display: flex; justify-content: space-between; color: #ffffff !important; font: 600 16px/1 'Fredoka', sans-serif !important; }
+html.ds-v2 .bp-status * { color: #ffffff !important; }
+html.ds-v2 .bp-bar { height: 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+html.ds-v2 .bp-bar i { display: block; height: 100%; border-radius: inherit; background: #8be9fb; transition: width 0.1s linear; }
+/* the result card slides in where the blueprint was */
+html.ds-v2 .ds-bubble:has(.cw3-card:not(.bp)) { animation: bp-result-in 0.8s ease-out both; }
+@keyframes bp-result-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* phones: a smaller craft button, so the input keeps its room */
+@media (max-width: 600px) {
+  html.ds-v2 .cw3-bottom { gap: 10px; }
+  html.ds-v2 .cw3-craft { width: 104px !important; height: 50px !important; border-radius: 18px !important; font-size: 18px !important; }
+  html.ds-v2 .cw3-prompt { min-width: 0; flex: 1 1 auto; }
+  html.ds-v2 .cw3-craft-label { display: inline !important; }
+}
+@media (max-width: 820px) {
+  /* the bookmark above the frame's left end, standing on it (as the old layout), notch up */
+  html.ds-v2 .cw3-bookmark { right: auto !important; left: 18px !important; top: -46px !important; width: 44px !important; height: 50px !important; padding: 6px 2px 0 0 !important; transform: none; background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 50'%3E%3Cpath d='M2 12A12 12 0 0 1 14 3H32A12 12 0 0 1 44 15V50H2Z' fill='%238a6a24'/%3E%3Cpath d='M0 9A12 12 0 0 1 12 0H30A12 12 0 0 1 42 12V50H0Z' fill='%23ffda6e'/%3E%3C/svg%3E") !important; }
+  html.ds-v2 .cw3-bookmark svg { width: 24px !important; height: 24px !important; }
+  html.ds-v2 .ds-portrait-box.ds-avatar { width: 56px !important; height: 56px !important; }
+  html.ds-v2 .ds-msg .ds-portrait { width: 60px !important; }
+  html.ds-v2 .ds-msg .ds-msg-bubbles { margin-top: 38px; }
+}

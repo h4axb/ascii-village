@@ -65,6 +65,8 @@ import {
   type Speaker,
   type SpriteLook,
 } from './ui';
+import { NEW_DESIGN } from './design';
+import { Blueprint } from './ui/Blueprint';
 
 export const PROMPT_MAX = 80;
 // One paid rework of a finished design: the player says what to change and
@@ -1103,7 +1105,17 @@ export default function CraftModal({
           </Bubble>,
         );
     });
-    if (busy)
+    if (busy && NEW_DESIGN)
+      // the new design: no "…" bubble, Mitchy's answer is the blueprint itself (UMSETZUNGSPLAN 3);
+      // a line she says while working still gets its bubble
+      add(
+        'mitchy',
+        ...(busyLine ? [<Bubble key="busy">{busyLine}</Bubble>] : []),
+        <Bubble key="drawing">
+          <Blueprint lines={partial} stage={stage} />
+        </Bubble>,
+      );
+    else if (busy)
       add(
         'mitchy',
         <Bubble key="busy">

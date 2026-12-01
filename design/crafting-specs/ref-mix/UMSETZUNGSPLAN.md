@@ -277,10 +277,17 @@ Ein Fortschrittsbalken läuft über die Phasen 1 bis 4.
 8. Mobil: Abstände und Größen aus `specs.md` (≤ 820 / ≤ 480) gegen den neuen Look prüfen und anpassen.
 9. Prüfung (unten), dann Commit und Push.
 
-## 6. Neue Version: wo sie läuft
+## 6. Neue Version: wo sie läuft (eingebaut)
 
-- **Empfehlung:** ein eigener Link `/4` (und `/intro/4`) mit eigenem Spielstand, wie `/1` bis `/3` in `src/App.tsx`. So bleiben die laufenden Nutzertests unberührt.
-- **Alternativ:** Wenn die neue Version `/0` ersetzen soll oder als Einstellung umschaltbar sein soll, ändert sich nur Schritt 1.
+- **Das neue Design gilt überall** (`/`, `/0` bis `/4`, `/test`, alle `/intro/…`).
+- **Das alte Design bleibt erreichbar:** jeder Link mit `/alt` davor, z. B. `/alt`, `/alt/1`, `/alt/intro/2`. Das `/alt` wird aus der Adresse genommen und für den Tab gemerkt (sessionStorage); `?design=neu` schaltet zurück, `?design=alt` geht auch.
+- **Technik:** `index.html` setzt vor dem Laden `html.ds-v2` (neu) oder `html.ds-v1` (alt). Alle Regeln des neuen Designs stehen in `src/design-v2.css` unter `html.ds-v2`; der Code fragt `NEW_DESIGN` aus `src/design.ts`.
+- **Gilt in beiden Designs:** die Spielerfigur ohne Grauschleier (1c), weil sie schon vorher im Spiel war.
+
+**Noch offen (Stand Einbau):**
+- Unter der Eingabe schaut die nächste Nachricht noch nicht hervor (Peek-Streifen), und die Regel „über der Eingabe wird nie angeschnitten“ gilt im laufenden Chat noch nicht.
+- Der Bauplan zieht bis zum Ergebnis eine ruhige Platzhalter-Kontur mit Stiftspitze, aber noch nicht den echten Umriss der Zeichnung.
+- Mitchys Chat-Avatar ist das feste Bild `mitchy.svg`; er folgt noch nicht `onMitchyLook`.
 
 ## Prüfung nach dem Einbau
 

@@ -40,7 +40,7 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
 - **Zurück, X:** Radius 12, Icon Ocker `#c0983f`, harte Kante unten rechts `box-shadow: 2px 3px 0 #8a6a24`.
 - **Verlauf-Lasche:** 48 × 74, Icon 30 px `#c0983f`, Radius 0 12 12 0, Kerbe unten, `top: 32px`. Kante `drop-shadow(2px 3px 0 #8a6a24)` auf einer Hülle um die Lasche (nicht auf der Lasche selbst, sonst schneidet die Kerbe die Kante ab).
 - **Geldanzeige:**
-  - Pille `#ffda6e`, rechts voll rund (`999px`), ohne Kante; Padding 56 links, 20 rechts, min. 118 breit.
+  - Pille `#ffda6e`, rechts voll rund (`999px`), harte Kante `2px 3px 0 #8a6a24` (wie Zurück/X); Padding 56 links, 20 rechts, min. 118 breit.
   - Münzbeutel `design/icons/coin-bag.svg`, 64 × 68, ragt links über die Pille (`left: -22px`, vertikal 44 %).
   - Zahl: Fredoka 500, 20 px, Ocker `#c0983f`, ohne Kontur.
   - Glanzlinie: 2,5 px `rgba(255, 251, 233, 0.95)`, innen an der Oberkante ab hinter dem Beutel (`left: 14px`, `top: 3.5px`), läuft durch die rechte Rundung bis zur halben Höhe und endet dort hart.
@@ -84,7 +84,7 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
 - **Eingabe:**
   - Fläche `#fffcf6`, Rand 1,5 px `#c9a99c`, Radius 14, kein Außenring, keine Eckklammern.
   - Text und Platzhalter Fredoka 400, 16 px, `#9b8278`; Zähler Fredoka 13 px.
-- **Craft-Button:** 170 × 58, Radius 22, ohne Rand und ohne Kante, nur Text „Craft it!“ (kein Hammer), Fredoka 500, 23 px.
+- **Craft-Button:** 170 × 58, Radius 22, ohne Rand; aktiv mit harter Kante `2px 3px 0 #8a6a24`, inaktiv ohne Kante; nur Text „Craft it!“ (kein Hammer), Fredoka 500, 23 px.
   - Aktiv: `#ffda6e`, Schrift `#8a6a24`.
   - Inaktiv: `#f8e8b8`, Schrift `#c2a66c`, kein Klick-Cursor.
 
@@ -176,7 +176,7 @@ Vorschau: `sheet-ui-designsystem.png` (links aktuell, rechts neu), Einzelbilder 
 - **„F …“-Hinweis (`fpop`):** Creme-Pille, Text 17 px; Taste als kleiner gelber Button mit Kante.
 - **Avatar unten links:** bleibt wie heute (Kreis, Rahmen). Position von Avatar und Geld bleibt übereinander.
 - **Avatar-Menü:** runde gelbe Buttons mit Kante, Icons Ocker; Beschriftung als Creme-Pille (Fredoka 600 12 px).
-- **Geld:** wie im Crafting-Panel (Abschnitt 1, Geldanzeige), ohne Doppelpunkt.
+- **Geld:** wie im Crafting-Panel (Abschnitt 1, Geldanzeige, mit harter Kante), ohne Doppelpunkt.
 
 **Dialogbox**
 - Fläche `#fffdf8`, Radius 24, ohne Rand; Text Fredoka 500 18 px, Zeilenhöhe 1,5.

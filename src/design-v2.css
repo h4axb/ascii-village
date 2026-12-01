@@ -504,3 +504,7 @@ html.ds-v2 .ds-bubble:has(.cw3-card:not(.bp)) { animation: bp-result-in 0.8s eas
   html.ds-v2 .ds-msg .ds-portrait { width: 60px !important; }
   html.ds-v2 .ds-msg .ds-msg-bubbles { margin-top: 38px; }
 }
+
+/* the hard coin-brown edge (as back / X) on the craft button and on every money pill */
+html.ds-v2 .cw3-craft:not(:disabled) { box-shadow: 2px 3px 0 #8a6a24 !important; }
+html.ds-v2 .ds-currency.ds-currency, html.ds-v2 .hud-coins.hud-coins { box-shadow: 2px 3px 0 #8a6a24 !important; }

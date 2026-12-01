@@ -107,6 +107,17 @@ Ort: `src/App.tsx` (Landing, `landing-option`), Regeln in `src/styles.css`. Nur 
   - **Variante 2** `design/logo/asciia-bay-title.svg` (Vorschau `startscreen-neu-titel.png`): Schreibschrift-„A“ (Pacifico) in Rot `#ea3f1c`, „sciia“ in Fredoka 600 Orange `#ffa42f`, „bay“ in Grün `#c6cf97`, eine gemeinsame weiße Kontur um den ganzen Titel, feine Körnung, Hammer im flachen 2D-Stil mit Strahlen, Funkelsterne in Rot, Orange und Blau `#9bb7d7`. Erzeugung: `make-logo-v2.cjs`. Welche Variante kommt, ist noch offen.
 - Die Bestätigung „Start a new game?“ (`ds-panel`, `ds-action`) folgt beim Einbau denselben Farben: „Ja“ wie Start, „Abbrechen“ wie Upload Save.
 
+## 1c. Spielerfigur ohne Grauschleier (schon im Spiel umgesetzt)
+
+Ort: `src/App.tsx` (`PLAYER_SHADE`, die drei `SolidSpriteCanvas` der Figur). Zeichnung in `src/ColoredSprite.tsx` (`renderSolid`).
+
+- **Problem:** Die Figur wirkte grau und schmutzig. Grund: ein fast schwarzer 1-px-Rand (`--player-outline: #1c1104`) um jedes Zeichen und ein Zellhintergrund 30 % dunkler als die Zeichenfarbe. In Graustufen lag die Figur bei Helligkeit 107, die Insel bei ca. 158.
+- **Fix:** `PLAYER_SHADE = 0.1` (Hintergrund nur 10 % dunkler) und `outline={null}` (kein Rand) für Startbildschirm, Welt und HUD-Profilbild. Danach Helligkeit 158, gleicher Tonwert wie die Insel.
+- **Nicht betroffen:** Die Bank behält 30 % (`FURNITURE_SHADE = 0.3`); andere Sprites bleiben bei 55 % mit Rand, wo sie ihn haben.
+- **Noch offen:** Die Startbildschirm-Vorschau im Welt-Editor (`src/editor/EditorLayers.tsx`) zeichnet die Figur noch im alten Look.
+- **Vergleich:** `startscreen-spieler-varianten.png` und `-mono.png`.
+- **Assets im neuen Look:** `design/avatars/player-walk/`: Lauf-SVGs aller Richtungen (einzeln + animiert, mit Schatten), Lauf nach unten auch als PNG. Erzeugung: `make-player-walk.cjs`, `make-player-walk-png.cjs`.
+
 ## 2. Avatare
 
 Ort: `src/ui/Chat.tsx` `Portrait`, `src/CraftModal.tsx` (`mitchySpeaker`).

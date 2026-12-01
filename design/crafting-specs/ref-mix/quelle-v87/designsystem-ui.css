@@ -1,0 +1,99 @@
+/* ASCIIA BAY · new design system on the rest of the UI (mockup only, not in the game).
+   Same tokens as the crafting panel v87 (UMSETZUNGSPLAN section 1) and the start screen (1b):
+   butter yellow buttons with a hard coin-brown edge, cream surfaces without outline, Fredoka,
+   orange name tags tilted -3.5deg, the coin bag, avatars with a white frame. Selection = a small tilt. */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap');
+:root {
+  --n-yellow: #ffda6e; --n-edge: #8a6a24; --n-ochre: #c0983f; --n-pale: #f8e8b8; --n-pale-ink: #c2a66c;
+  --n-cream: rgba(246, 241, 227, 0.96); --n-paper: #fffdf8; --n-card: #fff5ed; --n-line: #f3ddd5;
+  --n-ink: #4a3a30; --n-ink2: #8a7166; --n-tag: #f0913f; --n-mitchy: #fbc08f; --n-player: #a5d89a;
+}
+.hud, .hud *:not(canvas), .qp, .qp *, .fpop, .fpop *, .ds-panel, .ds-panel *:not(pre):not(pre *), .ds-sheet, .ds-sheet *:not(pre):not(pre *),
+.ds-dialogue-wrap, .ds-dialogue-wrap * { font-family: 'Fredoka', sans-serif !important; }
+
+/* --- clock: a yellow pill like the coins ------------------------------------------------ */
+.hud-clock { background: var(--n-yellow); border: 0 !important; border-radius: 999px; padding: 6px 16px 6px 12px !important; box-shadow: 2px 3px 0 var(--n-edge); gap: 8px !important; margin: 4px 0 0 4px; }
+.hud-clock-icon { color: var(--n-ochre) !important; width: 20px !important; height: 20px !important; }
+.hud-clock-time { color: var(--n-edge) !important; font-weight: 500 !important; font-size: 18px !important; letter-spacing: .2px !important; }
+
+/* --- quest panel: a cream card, the title as a name tag ---------------------------------- */
+.qp-card { background: var(--n-cream) !important; border: 0 !important; border-radius: 0 24px 24px 0 !important; box-shadow: none !important; backdrop-filter: none !important; color: var(--n-ink) !important; padding-top: 22px !important; }
+.qp-title { display: inline-block; background: var(--n-tag); color: #fff !important; font-weight: 600 !important; font-size: 14px !important; letter-spacing: .3px !important; border-radius: 999px; padding: 3px 16px; transform: rotate(-3.5deg); }
+.qp-task, .qp-task * { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }
+.qp-sub, .qp-sub * { color: var(--n-ink2) !important; font-size: 14px !important; }
+.qp-hint { background: var(--n-yellow) !important; border: 0 !important; border-radius: 12px !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
+.qp-tab { background: var(--n-pale) !important; border: 0 !important; border-radius: 0 12px 12px 0 !important; color: var(--n-ochre) !important; filter: none !important; }
+.qp-tab.on { background: var(--n-yellow) !important; filter: drop-shadow(2px 3px 0 var(--n-edge)) !important; }
+/* the tab icons keep their own pixel colours */
+
+/* --- "F plant seed": a cream pill, the key a small yellow button ------------------------- */
+.fpop { background: var(--n-cream) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; padding: 6px 18px 6px 8px !important; }
+.fpop-name { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }
+.fpop-key { background: var(--n-yellow) !important; color: var(--n-edge) !important; border: 0 !important; border-radius: 9px !important; box-shadow: 1.5px 2px 0 var(--n-edge) !important; font-weight: 600 !important; }
+
+/* --- avatar and its menu ------------------------------------------------------------------ */
+.hud-avatar { background: var(--n-player) !important; border: 3.5px solid #fff !important; border-radius: 30px !important; box-shadow: none !important; }
+.hud-orbit-btn { background: var(--n-yellow) !important; border: 0 !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
+.hud-orbit-btn * { color: var(--n-ochre) !important; fill: currentColor; }
+.hud-orbit-label { background: var(--n-cream); color: var(--n-ink) !important; border-radius: 999px; padding: 2px 10px; font-weight: 600 !important; font-size: 12px !important; letter-spacing: .4px !important; text-shadow: none !important; }
+.hud-orbit-arcs path { stroke: rgba(255, 253, 248, 0.8) !important; }
+
+/* --- coins: the yellow pill with the coin bag (as in the crafting panel) ------------------ */
+.hud-coins { position: relative; background: var(--n-yellow); border-radius: 999px; padding: 5px 18px 5px 50px !important; min-width: 70px; margin-top: 10px; }
+.hud-coins > svg { display: none !important; }
+.hud-coins::before { content: ''; position: absolute; left: -16px; top: 44%; width: 50px; height: 54px; transform: translateY(-50%); background: url(BAG) center / contain no-repeat; }
+.hud-coin-amount { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 19px !important; }
+
+/* --- the see-through layer behind panels and sheets --------------------------------------- */
+.overlay:has(> .ds-sheet), .overlay:has(> .ds-panel), .overlay:has(.ds-panel) { background: rgba(28, 28, 26, 0.2) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
+.ds-bracket { display: none !important; }
+
+/* --- buttons everywhere ------------------------------------------------------------------- */
+.ds-iconbtn { background: var(--n-yellow) !important; border: 0 !important; border-radius: 12px !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
+.ds-action { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; font-weight: 500 !important; font-size: 18px !important; }
+.ds-action:disabled { background: var(--n-pale) !important; color: var(--n-pale-ink) !important; box-shadow: none !important; }
+.ds-action-icon, .ds-action svg { color: var(--n-ochre) !important; }
+.ds-currency { position: relative; background: var(--n-yellow) !important; border: 0 !important; border-radius: 999px !important; color: var(--n-ochre) !important; padding-left: 46px !important; }
+.ds-currency .ds-coin-icon, .ds-currency > svg { display: none !important; }
+.ds-currency::before { content: ''; position: absolute; left: -14px; top: 44%; width: 46px; height: 50px; transform: translateY(-50%); background: url(BAG) center / contain no-repeat; }
+.ds-currency, .ds-currency * { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 18px !important; }
+
+/* --- inventory / shop sheet --------------------------------------------------------------- */
+.ds-sheet { background: var(--n-cream) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; color: var(--n-ink) !important; }
+.ds-slot { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; box-shadow: none !important; }
+.ds-slot.sel { border-color: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transform: rotate(-2deg); }
+.ds-slot-tag, .ds-slot-count { color: var(--n-ink2) !important; font-weight: 600 !important; }
+.ds-detail { background: var(--n-card) !important; border: 2px solid var(--n-line) !important; border-radius: 18px !important; box-shadow: none !important; color: var(--n-ink) !important; }
+.ds-detail * { border-color: var(--n-line) !important; }
+.ds-detail-art { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; }
+.ds-detail-title, .ds-detail-title * { color: var(--n-ink) !important; font-weight: 600 !important; }
+.ds-stat-value { color: var(--n-ink) !important; font-weight: 600 !important; }
+.ds-stat-label, .ds-detail-desc, .ds-muted, .ds-detail-desc * { color: var(--n-ink2) !important; }
+.ds-stat-icon, .ds-detail-title-aside { color: var(--n-ochre) !important; }
+
+/* --- choice panel (Mitchy: Talk / Recraft / Sell) ----------------------------------------- */
+.ds-panel { background: var(--n-cream) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; color: var(--n-ink) !important; }
+.ds-panel-title { display: inline-block !important; align-self: flex-start; background: var(--n-tag); color: #fff !important; border: 0 !important; border-radius: 999px; padding: 4px 20px !important; font-weight: 600 !important; font-size: 16px !important; transform: rotate(-3.5deg); }
+.ds-panel-text { color: var(--n-ink) !important; }
+.ds-portrait-box, .ds-panel-face { background: var(--n-mitchy) !important; border: 3.5px solid #fff !important; border-radius: 14px !important; box-shadow: none !important; }
+.ds-option { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transition: transform .15s; }
+.ds-option, .ds-option-label { font-weight: 500 !important; font-size: 18px !important; color: var(--n-edge) !important; }
+.ds-option-sub { color: #a8873e !important; font-weight: 400 !important; font-size: 13px !important; }
+.ds-option:disabled { background: var(--n-pale) !important; box-shadow: none !important; }
+.ds-option.sel { transform: rotate(-1.5deg); }
+.ds-option.sel::before { color: var(--n-tag) !important; border-left-color: var(--n-tag) !important; }
+
+/* --- the dialogue box --------------------------------------------------------------------- */
+.ds-dialogue { background: var(--n-paper) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; }
+.ds-dialogue-name { background: var(--n-tag) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; padding: 3px 20px !important; font-weight: 600 !important; font-size: 14px !important; transform: rotate(-3.5deg); }
+.ds-dialogue-text, .ds-dialogue-text * { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 18px !important; line-height: 1.5 !important; }
+.ds-dialogue .next-arrow { color: var(--n-tag) !important; }
+
+/* --- fixes: no old text glow on the HUD numbers; the shop's action column ------------------ */
+.hud-clock-time, .hud-coin-amount, .hud-orbit-label, .fpop-name { text-shadow: none !important; -webkit-text-stroke: 0 !important; filter: none !important; }
+.ds-shop-actions { background: var(--n-card) !important; border: 2px solid var(--n-line) !important; border-radius: 18px !important; box-shadow: none !important; }
+.ds-shop-amount, .ds-stepper { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; color: var(--n-ink) !important; }
+.ds-shop-amount *, .ds-stepper * { color: var(--n-ink) !important; }
+.ds-shop-amount button, .ds-stepper button { background: transparent !important; border: 0 !important; color: var(--n-ochre) !important; }
+.ds-shop-actions .ds-option:disabled, .ds-option:disabled { background: var(--n-pale) !important; color: var(--n-pale-ink) !important; box-shadow: none !important; transform: none !important; opacity: 1 !important; }
+.ds-shop-actions .ds-option:disabled * { color: var(--n-pale-ink) !important; }

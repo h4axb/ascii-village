@@ -943,13 +943,13 @@ function entPlacement(e: Ent): React.CSSProperties {
 }
 
 // The player's backing under each glyph: this much darker than the glyph's
-// own colour (other sprites use 0.55) - lighter, so the character reads
-// clean rather than grimy, in the game and on the start screen
-const PLAYER_SHADE = 0.3;
-// The start screen's player: a much lighter backing and no dark glyph ring, so
-// the big close-up figure sits in the same light tone as the island instead
-// of reading as a dark, grey blob (the ring and 30 % backing muddy it there)
-const LANDING_PLAYER_SHADE = 0.1;
+// own colour (other sprites use 0.55). Kept very light, and the player is drawn
+// without the dark glyph ring (outline={null}) everywhere - start screen, world
+// and HUD profile - so the character sits in the island's light tone instead of
+// reading as a grey, grimy blob
+const PLAYER_SHADE = 0.1;
+// furniture's lighter backing (was shared with the player before it went lighter)
+const FURNITURE_SHADE = 0.3;
 const HUD_AVATAR_FONT = 6; // px per row of the HUD head (.hud-avatar-art)
 
 // The start screen's backdrop: a live view of the island's east coast, drawn
@@ -1084,7 +1084,7 @@ function LandingWorld({ portrait }: { portrait: boolean }) {
                 colors={frame.colors}
                 palette={S.WALK_DOWN_PALETTE}
                 eyes={eyesOf('down', frame)}
-                shade={LANDING_PLAYER_SHADE}
+                shade={PLAYER_SHADE}
                 outline={null}
                 charW={dims.charW}
                 lineH={dims.lineH}
@@ -6448,7 +6448,7 @@ function Game() {
                   slack in that box makes flex centre the BOX while the ink
                   sits off to one side. */}
               {/* drawn exactly like the player in the world (same canvas,
-                  shade, outline and .player-sprite filter), so the Theme's
+                  light shade, no glyph ring and .player-sprite filter), so the Theme's
                   player saturation, the outfit colours etc. show here too */}
               <SolidSpriteCanvas
                 className="player-sprite hud-avatar-art"
@@ -6458,6 +6458,7 @@ function Game() {
                 palette={avatarRecolored.palette}
                 eyeRow={14}
                 shade={PLAYER_SHADE}
+                outline={null}
                 charW={HUD_AVATAR_FONT * CH_EM}
                 lineH={HUD_AVATAR_FONT}
                 res={2 * (window.devicePixelRatio || 1)}
@@ -7210,6 +7211,7 @@ function Game() {
                         : ''
                   }
                   shade={PLAYER_SHADE}
+                  outline={null}
                   charW={dims.charW}
                   lineH={dims.lineH}
                   res={dims.scale * zoom * playerK * (window.devicePixelRatio || 1)}
@@ -9062,7 +9064,7 @@ function EntSprite({
         solid={!!p.solidCells}
         // furniture: a lighter backing (the player's), so its painted colours
         // don't sink into darkness
-        shade={kind === 'bench' ? PLAYER_SHADE : undefined}
+        shade={kind === 'bench' ? FURNITURE_SHADE : undefined}
         outline={kind === 'cat' ? undefined : null}
         charW={charW}
         lineH={lineH}

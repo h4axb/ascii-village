@@ -44,6 +44,7 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
   - Münzbeutel `design/icons/coin-bag.svg`, 64 × 68, ragt links über die Pille (`left: -22px`, vertikal 44 %).
   - Zahl: Fredoka 500, 20 px, Ocker `#c0983f`, ohne Kontur.
   - Glanzlinie: 2,5 px `rgba(255, 251, 233, 0.95)`, innen an der Oberkante ab hinter dem Beutel (`left: 14px`, `top: 3.5px`), läuft durch die rechte Rundung bis zur halben Höhe und endet dort hart.
+  - **Gilt überall, wo Geld steht:** im Crafting-Panel, in Inventar und Shop (`ds-currency`) und im HUD unten links (`hud-coins`): gleiche Pille, Beutel, Glanzlinie und Zahl (ohne den Doppelpunkt). Vorschau: `ui-vorschau/ui-4-inventar-neu.png`, `ui-1-welt-neu.png`.
 
 **Chat**
 - **Bubbles** (Form: `bubble-plain.svg`):

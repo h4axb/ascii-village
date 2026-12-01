@@ -1,7 +1,8 @@
 /* ASCIIA BAY · new design system on the rest of the UI (mockup only, not in the game).
    Same tokens as the crafting panel v87 (UMSETZUNGSPLAN section 1) and the start screen (1b):
    butter yellow buttons with a hard coin-brown edge, cream surfaces without outline, Fredoka,
-   orange name tags tilted -3.5deg, the coin bag, avatars with a white frame. Selection = a small tilt. */
+   orange name tags tilted -3.5deg, the coin bag, avatars with a white frame. No tilt in the game's
+   options and slots (tilt only on the start screen); selection = arrow / yellow frame with edge. */
 @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap');
 :root {
   --n-yellow: #ffda6e; --n-edge: #8a6a24; --n-ochre: #c0983f; --n-pale: #f8e8b8; --n-pale-ink: #c2a66c;
@@ -39,10 +40,13 @@
 .hud-orbit-arcs path { stroke: rgba(255, 253, 248, 0.8) !important; }
 
 /* --- coins: the yellow pill with the coin bag (as in the crafting panel) ------------------ */
-.hud-coins { position: relative; background: var(--n-yellow); border-radius: 999px; padding: 5px 18px 5px 50px !important; min-width: 70px; margin-top: 10px; }
+.hud-coins { position: relative; background: var(--n-yellow); border-radius: 999px; padding: 7px 20px 7px 56px !important; min-width: 118px; box-sizing: border-box; margin-top: 12px; margin-left: 22px; }
+.hud-coins::after, .ds-currency::after { content: ''; position: absolute; left: 14px; right: 6px; top: 3.5px; bottom: 6px; border-radius: 0 999px 999px 0; border: 2.5px solid transparent; border-left: 0;
+  border-top-color: rgba(255, 251, 233, 0.95); border-right-color: rgba(255, 251, 233, 0.95); pointer-events: none; z-index: 1;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 50%, transparent 50%); mask-image: linear-gradient(to bottom, #000 0, #000 50%, transparent 50%); }
 .hud-coins > svg { display: none !important; }
-.hud-coins::before { content: ''; position: absolute; left: -16px; top: 44%; width: 50px; height: 54px; transform: translateY(-50%); background: url(BAG) center / contain no-repeat; }
-.hud-coin-amount { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 19px !important; }
+.hud-coins::before, .ds-currency::before { content: ''; position: absolute; left: -22px; top: 44%; width: 64px; height: 68px; transform: translateY(-50%); background: url(BAG) center / contain no-repeat; z-index: 2; }
+.hud-coin-amount { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 20px !important; letter-spacing: .3px !important; }
 
 /* --- the see-through layer behind panels and sheets --------------------------------------- */
 .overlay:has(> .ds-sheet), .overlay:has(> .ds-panel), .overlay:has(.ds-panel) { background: rgba(28, 28, 26, 0.2) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
@@ -53,15 +57,14 @@
 .ds-action { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; font-weight: 500 !important; font-size: 18px !important; }
 .ds-action:disabled { background: var(--n-pale) !important; color: var(--n-pale-ink) !important; box-shadow: none !important; }
 .ds-action-icon, .ds-action svg { color: var(--n-ochre) !important; }
-.ds-currency { position: relative; background: var(--n-yellow) !important; border: 0 !important; border-radius: 999px !important; color: var(--n-ochre) !important; padding-left: 46px !important; }
+.ds-currency { position: relative !important; overflow: visible !important; background: var(--n-yellow) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; color: var(--n-ochre) !important; padding-left: 56px !important; padding-right: 20px !important; min-width: 118px; box-sizing: border-box; }
 .ds-currency .ds-coin-icon, .ds-currency > svg { display: none !important; }
-.ds-currency::before { content: ''; position: absolute; left: -14px; top: 44%; width: 46px; height: 50px; transform: translateY(-50%); background: url(BAG) center / contain no-repeat; }
-.ds-currency, .ds-currency * { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 18px !important; }
+.ds-currency, .ds-currency * { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 20px !important; letter-spacing: .3px !important; }
 
 /* --- inventory / shop sheet --------------------------------------------------------------- */
 .ds-sheet { background: var(--n-cream) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; color: var(--n-ink) !important; }
 .ds-slot { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; box-shadow: none !important; }
-.ds-slot.sel { border-color: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transform: rotate(-2deg); }
+.ds-slot.sel { border-color: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transform: none !important; }
 .ds-slot-tag, .ds-slot-count { color: var(--n-ink2) !important; font-weight: 600 !important; }
 .ds-detail { background: var(--n-card) !important; border: 2px solid var(--n-line) !important; border-radius: 18px !important; box-shadow: none !important; color: var(--n-ink) !important; }
 .ds-detail * { border-color: var(--n-line) !important; }
@@ -80,12 +83,17 @@
 .ds-option, .ds-option-label { font-weight: 500 !important; font-size: 18px !important; color: var(--n-edge) !important; }
 .ds-option-sub { color: #a8873e !important; font-weight: 400 !important; font-size: 13px !important; }
 .ds-option:disabled { background: var(--n-pale) !important; box-shadow: none !important; }
-.ds-option.sel { transform: rotate(-1.5deg); }
+.ds-option.sel, .ds-option { transform: none !important; }
 .ds-option.sel::before { color: var(--n-tag) !important; border-left-color: var(--n-tag) !important; }
 
 /* --- the dialogue box --------------------------------------------------------------------- */
 .ds-dialogue { background: var(--n-paper) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; }
-.ds-dialogue-name { background: var(--n-tag) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; padding: 3px 20px !important; font-weight: 600 !important; font-size: 14px !important; transform: rotate(-3.5deg); }
+.ds-dialogue, .ds-shop-talk { position: relative; overflow: visible !important; }
+/* the name tag sits ON the box's top edge (half above, half on it), 32 px from the left corner,
+   sized to the box: 36 px tall, 19 px text (the chat bubbles' tag is 25 px on a far smaller bubble) */
+.ds-dialogue-name { position: absolute !important; top: 0 !important; left: 32px !important; right: auto !important; bottom: auto !important; margin: 0 !important;
+  transform: translateY(-50%) rotate(-3.5deg) !important; transform-origin: left center;
+  height: 36px; line-height: 36px !important; padding: 0 28px !important; background: var(--n-tag) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; font-weight: 600 !important; font-size: 19px !important; box-shadow: none !important; }
 .ds-dialogue-text, .ds-dialogue-text * { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 18px !important; line-height: 1.5 !important; }
 .ds-dialogue .next-arrow { color: var(--n-tag) !important; }
 

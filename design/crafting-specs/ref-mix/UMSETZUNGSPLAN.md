@@ -158,6 +158,53 @@ Ort: `src/data/theme.json` (Swatches `grassTuft.*`, im aktiven Preset `07_10_26`
 - **Zellhintergrund:** `shade={0.1}` für `kind === 'grasshalm'` in `EntSprite` (wie beim Spieler).
 - Vorher/Nachher: `sheet-gras-fix.png`; freigestellt: `gras/gras-halm.png`. Mockup-Code: `quelle-v87/gras-fix.cjs`.
 
+## 1g. Restliche UI im neuen Designsystem (HUD, Quest-Panel, Dialog, Menüs, Fenster)
+
+Vorschau: `sheet-ui-designsystem.png` (links aktuell, rechts neu), Einzelbilder `ui-vorschau/ui-*-neu.png`. Alle Regeln als CSS in `quelle-v87/designsystem-ui.css` (Mockup-Code `quelle-v87/ui-vorschau.cjs`). Ort beim Einbau: `src/ui/ui.css`, `src/styles.css`, dazu kleine Änderungen in `src/ui/Sheet.tsx`, `src/ui/icons.tsx`, `src/App.tsx`.
+
+**Gemeinsame Bausteine** (wie Crafting-Panel 1 und Startbildschirm 1b)
+- Farben: Gelb `#ffda6e`, Kante/Schrift `#8a6a24`, Ocker `#c0983f`, blass `#f8e8b8` / Schrift `#c2a66c`, Creme `rgba(246, 241, 227, 0.96)`, Papier `#fffdf8`, Karte `#fff5ed` / Rand `#f3ddd5`, Schrift `#4a3a30` / `#8a7166`, Namensschild `#f0913f`.
+- Schrift überall Fredoka (400/500/600); keine Konturen, keine Eckklammern (`ds-bracket` entfällt), kein Textschatten.
+- Hinter Panels und Fenstern: `rgba(28, 28, 26, 0.2)` mit `blur(6px)`.
+- **Keine Neigung im Spiel** bei Optionen und Feldern; gekippt sind nur die Startbuttons (1b). Namensschilder behalten ihre −3,5°, das Quest-Schild steht gerade.
+
+**HUD**
+- **Uhr:** gelbe Pille, harte Kante `2px 3px 0 #8a6a24`, Sonne Ocker, Zeit Fredoka 500 18 px `#8a6a24`.
+- **Quest-Panel:** Karte Creme, rechts rund 24, ohne Rand; Titel als gerades oranges Schild (Fredoka 600 14 px, weiß); Aufgabe 17 px `#4a3a30`, Untertext 14 px `#8a7166`; Lampe gelb mit Kante.
+  - Reiter als **Lesezeichen** wie im Crafting-Panel: 48 × 74, Kerbe unten (`clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%)`), Kante `drop-shadow(2px 3px 0 #8a6a24)` auf der Spalte; aktiv gelb, sonst blass; Abstand 10, oben 22.
+  - Karte mindestens 204 px hoch, damit beide Lesezeichen anliegen und nichts übersteht.
+- **„F …“-Hinweis (`fpop`):** Creme-Pille, Text 17 px; Taste als kleiner gelber Button mit Kante.
+- **Avatar unten links:** bleibt wie heute (Kreis, Rahmen). Position von Avatar und Geld bleibt übereinander.
+- **Avatar-Menü:** runde gelbe Buttons mit Kante, Icons Ocker; Beschriftung als Creme-Pille (Fredoka 600 12 px).
+- **Geld:** wie im Crafting-Panel (Abschnitt 1, Geldanzeige), ohne Doppelpunkt.
+
+**Dialogbox**
+- Fläche `#fffdf8`, Radius 24, ohne Rand; Text Fredoka 500 18 px, Zeilenhöhe 1,5.
+- **Namensschild:** 36 px hoch, Schrift 19 px, Padding 0 28, auf der Oberkante (halb darüber), 32 px von links, −3,5°.
+- Antworten wie die Optionen unten.
+
+**Optionen und Auswahl** (Mitchys Auswahl, Dialog-Antworten, Shop-Aktionen)
+- Gewählt: Gelb, Schrift `#8a6a24`, harte Kante. Alle anderen (und inaktive): blass `#f8e8b8`, Schrift `#c2a66c`, ohne Kante. Radius 16, Fredoka 500 18 px, Untertext 13 px.
+- **Auswahlpfeil weiß** `#ffffff`.
+
+**Mitchys Auswahl (`ds-panel`)**
+- Creme, Radius 24, ohne Rand. Reihenfolge: Avatar, darunter das Namensschild (überlappt den Avatar 8 px, berührt ihn), dann die Optionen.
+- Avatar wie im Crafting-Panel: `design/avatars/mitchy.svg`, 92 × 92, 125 % vergrößert, weißer Rahmen 3,5 px, Radius 14.
+
+**Fenster im Sheet-Rahmen (Crafting, Shop, Inventar) – ein System**
+- Der Rahmen hat keine eigene Fläche; die Creme-Karte (Radius 24, Padding 36 × 40) ist der Inhalt.
+- **Leiste frei über der Karte, 22 px darüber:** ← links bündig mit der Karte, ✕ rechts bündig, darunter mit 14 px Abstand das Geld.
+- **Gleiche Größe:** Karte 1100 px breit (höchstens 92 vw), jedes Fenster beginnt oben (`fill`). Das Inventar bekommt ebenfalls `fill`, aber eine kürzere Karte: 560 px (höchstens Bildschirm − 180 px).
+- Inhalt mittig in der Karte.
+- **Felder:** Papier, Rand 2 px `#f3ddd5`, Radius 14; gewählt mit gelbem Rand und Kante, nicht gekippt. Das Raster bleibt ganz sichtbar (kein Anschnitt rechts).
+- **Inventar:** 4 Reihen; die Vorschau beginnt auf Höhe der obersten Feldreihe, beides zusammen mittig.
+- **Shop:** 56 px zwischen Item-Teil und dem Bereich Mitchy-Text/Aktionen; Mitchy-Text als Dialogbox mit Schild auf der Kante; Mengenwahl Papier mit Rand.
+- Detail-Karte `#fff5ed`, Rand `#f3ddd5`, Radius 18; Titel 600 `#4a3a30`.
+- Aktionsbuttons (`ds-action`) gelb mit Kante, inaktiv blass.
+
+**Münze**
+- Die Pixelmünze (`IconCoin`, `ds-coin-icon`) wird überall durch die Goldmünze vom Beutel ersetzt: `design/icons/coin.svg` (Preise, „Recraft 12 Gold“, „Sell for“).
+
 ## 2. Avatare
 
 Ort: `src/ui/Chat.tsx` `Portrait`, `src/CraftModal.tsx` (`mitchySpeaker`).
@@ -223,7 +270,7 @@ Ein Fortschrittsbalken läuft über die Phasen 1 bis 4.
 1. Schalter für die neue Version (Abschnitt 6) und die Klasse am Panel-Wurzelelement.
 2. Fredoka einbinden.
 3. Panel-Look in `ui.css` unter der neuen Klasse (Abschnitt 1).
-4. Icon Münzbeutel; Hammer entfällt. Startbildschirm-Buttons alle gelb (Abschnitt 1b). Palmenfarben A (1d), Blumen-Fix (1e) und Grasbüschel (1f); alle drei gelten im ganzen Spiel.
+4. Icon Münzbeutel und neue Münze; Hammer entfällt. Startbildschirm: Pixeltitel, Buttons gelb und gekippt (Abschnitt 1b). Restliche UI im Designsystem (1g). Palmenfarben A (1d), Blumen-Fix (1e) und Grasbüschel (1f); alle drei gelten im ganzen Spiel.
 5. Avatare: Erzeugung aus dem Sprite, `Portrait` für die neue Version.
 6. Bubble-Form mit Ohr, Namensschilder, Abstände und Anschnitt-Regel; Ergebnis-Karte ohne Bubble-Optik.
 7. Lade-Bauplan: `Blueprint.tsx` mit Plan-SVG, Umriss-Pfad, Phasen und Übergang zur Ergebnis-Karte.

@@ -6,7 +6,8 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const out = process.argv[2];
 const BAG = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname, '../../../icons/coin-bag.svg')).toString('base64');
-const NEW = fs.readFileSync(path.join(__dirname, 'designsystem-ui.css'), 'utf8').replace(/url\(BAG\)/g, `url("${BAG}")`);
+const COIN = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(__dirname, '../../../icons/coin.svg')).toString('base64');
+const NEW = fs.readFileSync(path.join(__dirname, 'designsystem-ui.css'), 'utf8').replace(/url\(BAG\)/g, `url("${BAG}")`).replace(/url\(COIN\)/g, `url("${COIN}")`);
 const DIALOGUE = `<div class="ds-dialogue-wrap mk-dialogue"><div class="ds-dialogue"><div class="ds-dialogue-name">Mitchy</div><span class="ds-bracket tl"></span><span class="ds-bracket tr"></span><span class="ds-bracket bl"></span><span class="ds-bracket br"></span><div class="ds-dialogue-text">Oh, you're awake! Want me to show you around the island? There's a garden bed right next to you.</div></div><div class="ds-options" role="listbox"><button class="ds-option sel" role="option">Sure, show me!</button><button class="ds-option" role="option">Maybe later</button></div></div>`;
 (async () => {
   const b = await chromium.launch();
@@ -22,8 +23,7 @@ const DIALOGUE = `<div class="ds-dialogue-wrap mk-dialogue"><div class="ds-dialo
     await p.click('.hud-orbit-btn[aria-label="INVENTORY"]'); await p.waitForTimeout(1200);
     // new: the inventory in the same frame as crafting and shop (Sheet's `fill`: top of the screen to the bottom)
     if (mode === 'neu') await p.evaluate(() => { const s = document.querySelector('.ds-sheet'); s.classList.add('fill'); s.style.transform = ''; const st = document.createElement('style'); st.textContent = '.ds-sheet.fill{transform:none!important}'; document.head.appendChild(st);
-      // a fifth row of slots (in the game: SlotGrid minSlots 25 for the inventory)
-      const g = document.querySelector('.ds-grid'); const empty = [...g.children].reverse().find((c) => !c.classList.contains('filled')); for (let i = 0; i < 5; i++) g.appendChild(empty.cloneNode(true)); });
+    });
     await look(); await shot('4-inventar');
     // to Mitchy: move the saved player next to him and come back
     await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.keyboard.press('Control+s'); await p.waitForTimeout(1200);

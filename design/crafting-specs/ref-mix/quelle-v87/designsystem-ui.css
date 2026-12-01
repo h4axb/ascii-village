@@ -125,6 +125,10 @@
 .ds-sheet.fill .ds-sheet-body, .ds-sheet.fill .ds-sheet-main { justify-content: center !important; }
 /* shop: more room between the item part (slots + details) and Mitchy's line + the amount/sell column */
 .ds-shop-bottom { margin-top: 56px !important; }
-/* inventory: one row more (5 x 5 visible; SlotGrid minSlots 25), the item preview centred on the slots */
-.ds-sheet:not(:has(.ds-shop-bottom)) .ds-grid { max-height: calc(var(--ds-slot) * 0.82 * 5 + var(--ds-gap) * 4 + 9px) !important; }
-.ds-sheet:not(:has(.ds-shop-bottom)) .ds-split { align-items: center !important; }
+/* inventory: 4 rows as today; the item preview starts level with the slots' top, the pair centred in the frame */
+.ds-sheet:not(:has(.ds-shop-bottom)) .ds-split { align-items: flex-start !important; }
+
+/* the coin everywhere (prices, "12 Gold", "Sell for"): the gold coin from the coin bag (design/icons/coin.svg)
+   instead of the pixel coin */
+.ds-coin-icon { background: url(COIN) center / contain no-repeat !important; image-rendering: auto !important; }
+.ds-coin-icon rect { fill: transparent !important; }

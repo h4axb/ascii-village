@@ -17,6 +17,7 @@
 // writes theme.json through the dev server (vite.config.ts).
 // ---------------------------------------------------------------------------
 import themeData from './data/theme.json';
+import { NEW_DESIGN } from './design';
 
 export interface Grade {
   saturation: number; // 1 = as is, 0 = grey
@@ -195,6 +196,26 @@ export const NEUTRAL_GRADE: Grade = {
 };
 
 const SAVED = themeData as ThemeDoc;
+// The new design's colours for the palm (variant A "Wiese") and the grass tufts (a shade darker than
+// the meadow): UMSETZUNGSPLAN 1d and 1f. They win over the preset's own values; /alt keeps the old ones.
+const NEW_DESIGN_SWATCHES: Record<string, string> = NEW_DESIGN
+  ? {
+      'palm.frondLit': '#b8dc84',
+      'palm.frond': '#9cc46e',
+      'palm.curtain': '#e9c46a',
+      'palm.curtainLit': '#f0a050',
+      'palm.trunkLit': '#e8b878',
+      'palm.trunk': '#c98a58',
+      'palm.trunkShade': '#f2ca90',
+      'palm.date': '#f5c451',
+      'palm.dateLit': '#ffda6e',
+      'palm.stem': '#b08a48',
+      'grassTuft.tip': '#76a24e',
+      'grassTuft.mid': '#689446',
+      'grassTuft.base': '#5a843d',
+    }
+  : {};
+
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 // The working copy: what the game shows right now (the editor changes it)
@@ -209,7 +230,7 @@ function presetOf(d: ThemeDoc, name: string): ThemePreset {
   const p = d.presets[name] ?? d.presets[Object.keys(d.presets)[0]];
   return {
     grade: { ...NEUTRAL_GRADE, ...p.grade },
-    swatches: { ...SAVED.presets[SAVED.active]?.swatches, ...p.swatches },
+    swatches: { ...SAVED.presets[SAVED.active]?.swatches, ...p.swatches, ...NEW_DESIGN_SWATCHES },
     characters: { player: 1, mitchy: 1, ...p.characters },
     stones: { saturation: 1, brightness: 1, ...p.stones },
     groundShadow: p.groundShadow ?? 1,

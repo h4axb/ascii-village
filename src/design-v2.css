@@ -1,0 +1,97 @@
+/* =============================================================================
+   ASCIIA BAY · the new design (crafting panel v87 + design system + start screen)
+   design/crafting-specs/ref-mix/UMSETZUNGSPLAN.md. Every rule hangs off html.ds-v2,
+   which index.html sets everywhere except on /alt (the old design, html.ds-v1).
+   ============================================================================= */
+
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url('./fonts/fredoka-latin-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: '16x8 Pxl Sans';
+  font-display: block;
+  src: url('./fonts/16x8pxl-sans.ttf') format('truetype');
+}
+
+/* ---- start screen (1b) ------------------------------------------------------ */
+/* the title: 16x8 Pxl Sans, one line, white, no outline; 176 px / 1440 wide = 12.2vw */
+html.ds-v2 .landing-pixeltitle {
+  position: absolute;
+  z-index: 1;
+  left: 3.8vw;
+  top: 6.4vh;
+  margin: 0;
+  font: 400 12.2vw/1 '16x8 Pxl Sans', monospace;
+  letter-spacing: 0.21vw;
+  color: #ffffff;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+html.ds-v2 .landing-pixeltitle.portrait {
+  position: static;
+  align-self: center;
+  font-size: min(22vw, 96px);
+  letter-spacing: 0.4vw;
+  margin: 0 0 min(28vh, 210px);
+}
+/* the column: at 4.5 % / 38 % (1440 x 900: 65 px / 342 px) */
+html.ds-v2 .landing-col {
+  left: 4.5vw;
+  top: 38vh;
+  transform: none;
+}
+html.ds-v2 .landing-actions {
+  width: clamp(240px, 21.4vw, 380px);
+  gap: clamp(16px, 1.53vw, 28px);
+}
+html.ds-v2 .ds-option.landing-option {
+  height: clamp(52px, 4.6vw, 82px);
+  padding: 0 16px;
+  border: 0;
+  border-radius: 16px;
+  background: #ffda6e;
+  color: #8a6a24;
+  box-shadow: 2px 3px 0 #8a6a24;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  font: 500 clamp(18px, 1.53vw, 27px) / 1 'Fredoka', sans-serif;
+  letter-spacing: 0.2px;
+  text-align: center;
+}
+/* the tilt, per button (+ = clockwise); only on the start screen */
+html.ds-v2 .landing-actions .landing-option:nth-child(1) { transform: rotate(2deg); }
+html.ds-v2 .landing-actions .landing-option:nth-child(2) { transform: rotate(-0.8deg); }
+html.ds-v2 .landing-actions .landing-option:nth-child(3) { transform: rotate(1.5deg); }
+html.ds-v2 .landing-actions .landing-option:nth-child(4) { transform: rotate(-1.2deg); }
+html.ds-v2 .landing-option .landing-mark { display: none; }
+html.ds-v2 .ds-option.landing-option:disabled {
+  background: #f8e8b8;
+  color: #c2a66c;
+  box-shadow: none;
+  opacity: 1;
+}
+html.ds-v2 .ds-option.landing-option.sel::before { border-left-color: #ffffff; }
+@media (max-aspect-ratio: 9/10) {
+  html.ds-v2 .landing-col {
+    left: 0;
+    right: 0;
+    top: max(12vh, 64px);
+    align-items: center;
+  }
+  html.ds-v2 .landing-actions {
+    width: min(304px, 78vw);
+    margin-top: 0;
+    gap: 20px;
+  }
+  html.ds-v2 .ds-option.landing-option {
+    height: 64px;
+    font-size: 22px;
+  }
+}

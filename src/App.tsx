@@ -198,6 +198,7 @@ import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } f
 import { CraftPrefsSettings } from './CraftFeedback';
 import { LINK } from './link';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
+import { NEW_DESIGN } from './design';
 import { MitchyTalk, hasBirthDate, forgetBirthDate } from './MitchyTalk';
 import { QUEST_ENABLED, GATHER_TARGET, EXPLORE_TILES, SEED_CHOICES, type SeedKind, type HintTarget, LINES as QL, FINAL_SURVEY_URL, CONSENT, QUESTLINE_1, DISCOVERIES, objectiveById, type StepId, type DiscoveryId } from './quest/quests';
 import { boatReachable, boatRoute, seaRoute, pathLength, pointAt, smoothBoatPath, type Pt } from './quest/route';
@@ -1214,7 +1215,10 @@ function Landing({ onStart }: { onStart: () => void }) {
     // them (phones: one column, the title on top)
     <div className="landing">
       <LandingWorld portrait={portrait} />
-      {!portrait && (
+      {/* the new design: the title in 16x8 Pxl Sans, one line, no subtitle
+          (UMSETZUNGSPLAN 1b); /alt keeps the title image and the subtitle */}
+      {NEW_DESIGN && !portrait && <h1 className="landing-pixeltitle">ASCIIA BAY</h1>}
+      {!NEW_DESIGN && !portrait && (
         <img
           className="landing-logo"
           src={titleSrc}
@@ -1228,7 +1232,7 @@ function Landing({ onStart }: { onStart: () => void }) {
           }}
         />
       )}
-      {!portrait && (
+      {!NEW_DESIGN && !portrait && (
         // the subtitle, placed and sized on its own (the editor's Start screen tab)
         <div
           className="landing-subtitle"
@@ -1246,7 +1250,7 @@ function Landing({ onStart }: { onStart: () => void }) {
         // laid out for a 1920-wide screen, scaled with the window like the
         // title, so it keeps the proportions the editor shows
         style={
-          portrait
+          portrait || NEW_DESIGN
             ? undefined
             : // anchored by its top: where a 3-button column's top is
               // (START_UI_PX), so an extra button (New Game) goes below and
@@ -1259,8 +1263,9 @@ function Landing({ onStart }: { onStart: () => void }) {
               }
         }
       >
-        {portrait && <img className="landing-logo portrait" src={titleSrc} alt="ASCII Bay" draggable={false} />}
-        {portrait && <div className="subtitle">{sub.text}</div>}
+        {portrait && NEW_DESIGN && <h1 className="landing-pixeltitle portrait">ASCIIA BAY</h1>}
+        {portrait && !NEW_DESIGN && <img className="landing-logo portrait" src={titleSrc} alt="ASCII Bay" draggable={false} />}
+        {portrait && !NEW_DESIGN && <div className="subtitle">{sub.text}</div>}
         {/* the in-game dialogue choices' look (src/ui .ds-option): one
             highlighted (the ▸), moved by hovering or ↑/↓, Enter picks it */}
         <input
@@ -9062,9 +9067,10 @@ function EntSprite({
         colors={p.colors}
         palette={p.palette}
         solid={!!p.solidCells}
-        // furniture: a lighter backing (the player's), so its painted colours
-        // don't sink into darkness
-        shade={kind === 'bench' ? FURNITURE_SHADE : undefined}
+        // furniture: a lighter backing, so its painted colours don't sink into
+        // darkness; in the new design the palm (20 %) and the grass tufts (10 %)
+        // too, so their new colours carry (UMSETZUNGSPLAN 1d, 1f)
+        shade={kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : undefined}
         outline={kind === 'cat' ? undefined : null}
         charW={charW}
         lineH={lineH}

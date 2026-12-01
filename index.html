@@ -8,6 +8,27 @@
     <link rel="icon" type="image/svg+xml" href="/palm.svg" />
 
     <title>asciia bay</title>
+    <!-- The design: the new one everywhere (html.ds-v2), the old one on /alt (and /alt/1, /alt/intro/2 …):
+         the /alt prefix is taken off the address (so every link works as before) and remembered for the tab;
+         ?design=neu switches back. Read by src/design.ts. -->
+    <script>
+      (function () {
+        var alt = false;
+        try {
+          var p = location.pathname;
+          if (/^\/alt(\/|$)/.test(p)) {
+            history.replaceState(null, '', (p.replace(/^\/alt/, '') || '/') + location.search + location.hash);
+            sessionStorage.setItem('asciia-design', 'alt');
+          }
+          if (/[?&]design=alt\b/.test(location.search)) sessionStorage.setItem('asciia-design', 'alt');
+          if (/[?&]design=neu\b/.test(location.search)) sessionStorage.removeItem('asciia-design');
+          alt = sessionStorage.getItem('asciia-design') === 'alt';
+        } catch (e) {
+          alt = /^\/alt(\/|$)/.test(location.pathname) || /[?&]design=alt\b/.test(location.search);
+        }
+        document.documentElement.classList.add(alt ? 'ds-v1' : 'ds-v2');
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

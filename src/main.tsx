@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import { fontMetricsOk, loadGameFont, measureChEm, type FontLoad } from './font';
 import './styles.css';
+import './design-v2.css';
 
 // /2/feedback is the crafting-feedback dashboard, not the game. Loaded on
 // demand, so it adds nothing to the game's own download.

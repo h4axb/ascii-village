@@ -16,6 +16,14 @@ sarasa-mono-regular.woff2, sarasa-mono-bold.woff2 ("Sarasa Mono")
   Portions Copyright (c) 2014, 2015 Adobe Systems Incorporated (http://www.adobe.com/).
   Portions Copyright (c) 2012 Google Inc.
 
+fredoka-latin-var.woff2 ("Fredoka", weights 300-700, Latin), unmodified
+  Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia-zz/Fredoka),
+  via Google Fonts. Used by the new design (src/design.ts).
+
+16x8pxl-sans.ttf ("16x8 Pxl Sans"), unmodified
+  Copyright (c) 2019-2025, "corne2plum3" (https://fontstruct.com/fontstructors/1686402/corne2plum3).
+  The start screen's title in the new design. Its own licence and readme: design/fonts/16x8pxl/.
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org

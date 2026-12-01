@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="386 633 388 388" width="388" height="388" fill="none">
+  <!-- ASCIIA BAY coin: the gold coin from the coin bag (coin-bag.svg), on its own -->
+  <defs>
+    <linearGradient id="goldRim" x1="418" y1="626" x2="753" y2="1017" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F7D970"/><stop offset=".35" stop-color="#F7B92C"/><stop offset=".78" stop-color="#FFCF41"/><stop offset="1" stop-color="#B75D18"/></linearGradient>
+    <linearGradient id="goldFace" x1="454" y1="666" x2="691" y2="984" gradientUnits="userSpaceOnUse"><stop stop-color="#FBC64B"/><stop offset=".55" stop-color="#F7A51F"/><stop offset="1" stop-color="#E48A13"/></linearGradient>
+    <pattern id="fineDots" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.25" fill="#CF792D" opacity=".22"/></pattern>
+    <clipPath id="coinClip"><circle cx="580" cy="825" r="171"/></clipPath>
+  </defs>
+  <!-- golden coin -->
+  <circle cx="580" cy="827" r="194" fill="#A55D25" opacity=".20"/>
+  <circle cx="580" cy="827" r="189" fill="#C77717"/>
+  <circle cx="580" cy="818" r="183" fill="url(#goldRim)"/>
+  <circle cx="580" cy="816" r="168" fill="#FCE17E"/>
+  <circle cx="580" cy="826" r="154" fill="url(#goldFace)"/>
+  <g clip-path="url(#coinClip)"><rect x="475" y="658" width="225" height="238" fill="url(#fineDots)" opacity=".8"/></g>
+  <path d="M476 734 C488 704 511 687 530 681" stroke="#FFF2B0" stroke-width="24" stroke-linecap="round"/>
+  <path d="M653 955 C669 946 685 932 690 912" stroke="#FFE384" stroke-width="20" stroke-linecap="round"/>
+  <!-- six-armed asterisk, cream, rounded ends -->
+  <g transform="translate(580 830)" stroke="#FFF2D0" stroke-width="25" stroke-linecap="round">
+    <path d="M0 -71V71"/><path d="M-61 -36L61 36"/><path d="M-61 36L61 -36"/>
+  </g>
+</svg>

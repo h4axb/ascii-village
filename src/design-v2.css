@@ -95,3 +95,165 @@ html.ds-v2 .ds-option.landing-option.sel::before { border-left-color: #ffffff; }
     font-size: 22px;
   }
 }
+
+/* ---- the rest of the UI in the design system (1g) ---------------------------
+   From design/crafting-specs/ref-mix/quelle-v87/designsystem-ui.css (the preview),
+   every selector under html.ds-v2; options on the start screen keep their own look. */
+/* ASCIIA BAY · new design system on the rest of the UI (mockup only, not in the game).
+   Same tokens as the crafting panel v87 (UMSETZUNGSPLAN section 1) and the start screen (1b):
+   butter yellow buttons with a hard coin-brown edge, cream surfaces without outline, Fredoka,
+   orange name tags tilted -3.5deg, the coin bag, avatars with a white frame. No tilt in the game's
+   options and slots (tilt only on the start screen); selection = arrow / yellow frame with edge. */
+
+html.ds-v2 {
+  --n-yellow: #ffda6e; --n-edge: #8a6a24; --n-ochre: #c0983f; --n-pale: #f8e8b8; --n-pale-ink: #c2a66c;
+  --n-cream: rgba(246, 241, 227, 0.96); --n-paper: #fffdf8; --n-card: #fff5ed; --n-line: #f3ddd5;
+  --n-ink: #4a3a30; --n-ink2: #8a7166; --n-tag: #f0913f; --n-mitchy: #fbc08f; --n-player: #a5d89a;
+}
+html.ds-v2 .hud, html.ds-v2 .hud *:not(canvas), html.ds-v2 .qp, html.ds-v2 .qp *, html.ds-v2 .fpop, html.ds-v2 .fpop *, html.ds-v2 .ds-panel, html.ds-v2 .ds-panel *:not(pre):not(pre *), html.ds-v2 .ds-sheet, html.ds-v2 .ds-sheet *:not(pre):not(pre *), html.ds-v2 .ds-dialogue-wrap, html.ds-v2 .ds-dialogue-wrap * { font-family: 'Fredoka', sans-serif !important; }
+
+/* --- clock: a yellow pill like the coins ------------------------------------------------ */
+html.ds-v2 .hud-clock { background: var(--n-yellow); border: 0 !important; border-radius: 999px; padding: 6px 16px 6px 12px !important; box-shadow: 2px 3px 0 var(--n-edge); gap: 8px !important; margin: 4px 0 0 4px; }
+html.ds-v2 .hud-clock-icon { color: var(--n-ochre) !important; width: 20px !important; height: 20px !important; }
+html.ds-v2 .hud-clock-time { color: var(--n-edge) !important; font-weight: 500 !important; font-size: 18px !important; letter-spacing: .2px !important; }
+
+/* --- quest panel: a cream card, the title as a name tag ---------------------------------- */
+html.ds-v2 .qp-card { background: var(--n-cream) !important; border: 0 !important; border-radius: 0 24px 24px 0 !important; box-shadow: none !important; backdrop-filter: none !important; color: var(--n-ink) !important; padding-top: 22px !important; }
+html.ds-v2 .qp-title { display: inline-block; background: var(--n-tag); color: #fff !important; font-weight: 600 !important; font-size: 14px !important; letter-spacing: .3px !important; border-radius: 999px; padding: 3px 16px; transform: none; }
+html.ds-v2 .qp-task, html.ds-v2 .qp-task * { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }
+html.ds-v2 .qp-sub, html.ds-v2 .qp-sub * { color: var(--n-ink2) !important; font-size: 14px !important; }
+html.ds-v2 .qp-hint { background: var(--n-yellow) !important; border: 0 !important; border-radius: 12px !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
+/* the tabs as bookmarks, like the crafting panel's history tab: 48 x 74, notched end, the hard edge
+   on the column around them (a clip-path would cut it off the tab itself) */
+html.ds-v2 .qp-tabs { gap: 10px !important; margin-top: 22px !important; filter: drop-shadow(2px 3px 0 var(--n-edge)); }
+html.ds-v2 .qp-tab { width: 48px !important; height: 74px !important; padding-bottom: 10px !important; box-sizing: border-box; background: var(--n-pale) !important; border: 0 !important; border-radius: 0 12px 0 0 !important;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); color: var(--n-ochre) !important; filter: none !important; box-shadow: none !important; }
+html.ds-v2 .qp-tab.on { background: var(--n-yellow) !important; }
+/* the card as tall as both bookmarks: 22 + 74 + 10 + 74, plus 24 below - nothing sticks out under it */
+html.ds-v2 .qp-card { min-height: 204px !important; }
+/* the tab icons keep their own pixel colours */
+
+/* --- "F plant seed": a cream pill, the key a small yellow button ------------------------- */
+html.ds-v2 .fpop { background: var(--n-cream) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; padding: 6px 18px 6px 8px !important; }
+html.ds-v2 .fpop-name { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }
+html.ds-v2 .fpop-key { background: var(--n-yellow) !important; color: var(--n-edge) !important; border: 0 !important; border-radius: 9px !important; box-shadow: 1.5px 2px 0 var(--n-edge) !important; font-weight: 600 !important; }
+
+/* --- the avatar's menu ------------------------------------------------------------------ */
+/* the HUD avatar (bottom left) stays exactly as in the game today */
+html.ds-v2 .hud-orbit-btn { background: var(--n-yellow) !important; border: 0 !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
+html.ds-v2 .hud-orbit-btn * { color: var(--n-ochre) !important; fill: currentColor; }
+html.ds-v2 .hud-orbit-label { background: var(--n-cream); color: var(--n-ink) !important; border-radius: 999px; padding: 2px 10px; font-weight: 600 !important; font-size: 12px !important; letter-spacing: .4px !important; text-shadow: none !important; }
+html.ds-v2 .hud-orbit-arcs path { stroke: rgba(255, 253, 248, 0.8) !important; }
+
+/* --- coins: the yellow pill with the coin bag (as in the crafting panel) ------------------ */
+html.ds-v2 .hud-coins { position: relative; background: var(--n-yellow); border-radius: 999px; padding: 7px 20px 7px 56px !important; min-width: 118px; box-sizing: border-box; margin-top: 12px; margin-left: 22px; }
+html.ds-v2 .hud-coins::after, html.ds-v2 .ds-currency::after { content: ''; position: absolute; left: 14px; right: 6px; top: 3.5px; bottom: 6px; border-radius: 0 999px 999px 0; border: 2.5px solid transparent; border-left: 0;
+  border-top-color: rgba(255, 251, 233, 0.95); border-right-color: rgba(255, 251, 233, 0.95); pointer-events: none; z-index: 1;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 50%, transparent 50%); mask-image: linear-gradient(to bottom, #000 0, #000 50%, transparent 50%); }
+html.ds-v2 .hud-coins > svg { display: none !important; }
+html.ds-v2 .hud-coins::before, html.ds-v2 .ds-currency::before { content: ''; position: absolute; left: -22px; top: 44%; width: 64px; height: 68px; transform: translateY(-50%); background: url('./assets/design/coin-bag.svg') center / contain no-repeat; z-index: 2; }
+html.ds-v2 .hud-coin-amount { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 20px !important; letter-spacing: .3px !important; }
+
+/* --- the see-through layer behind panels and sheets --------------------------------------- */
+html.ds-v2 .overlay:has(> .ds-sheet), html.ds-v2 .overlay:has(> .ds-panel), html.ds-v2 .overlay:has(.ds-panel) { background: rgba(28, 28, 26, 0.2) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
+html.ds-v2 .ds-bracket { display: none !important; }
+
+/* --- buttons everywhere ------------------------------------------------------------------- */
+html.ds-v2 .ds-iconbtn { background: var(--n-yellow) !important; border: 0 !important; border-radius: 12px !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
+html.ds-v2 .ds-action { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; font-weight: 500 !important; font-size: 18px !important; }
+html.ds-v2 .ds-action:disabled { background: var(--n-pale) !important; color: var(--n-pale-ink) !important; box-shadow: none !important; }
+html.ds-v2 .ds-action-icon, html.ds-v2 .ds-action svg { color: var(--n-ochre) !important; }
+html.ds-v2 .ds-currency { position: relative !important; overflow: visible !important; background: var(--n-yellow) !important; border: 0 !important; box-shadow: none !important; border-radius: 999px !important; color: var(--n-ochre) !important; padding-left: 56px !important; padding-right: 20px !important; min-width: 118px; box-sizing: border-box; }
+html.ds-v2 .ds-currency .ds-coin-icon, html.ds-v2 .ds-currency > svg { display: none !important; }
+html.ds-v2 .ds-currency, html.ds-v2 .ds-currency * { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 20px !important; letter-spacing: .3px !important; }
+
+/* --- inventory / shop sheet --------------------------------------------------------------- */
+/* one system for every window in the Sheet frame (crafting, inventory, shop), as in crafting panel v87:
+   the frame itself has no surface; its top bar stands free on the blurred layer above the content card -
+   back (left) flush with the card's left edge, close + money stacked (gap 14) flush with its right edge,
+   22 px above the card. The card is the cream surface. */
+html.ds-v2 .ds-sheet { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; color: var(--n-ink) !important; }
+html.ds-v2 .ds-sheet { padding-left: 0 !important; padding-right: 0 !important; }
+/* every Sheet window starts at the top like the crafting window, so the bar is always in the same place */
+html.ds-v2 .overlay:has(> .ds-sheet) { align-items: flex-start !important; }
+html.ds-v2 .ds-sheet-top { margin-bottom: 22px !important; }
+/* one frame size for crafting, shop and inventory: the card 1100 px wide (crafting panel v87), from under the bar to the bottom */
+html.ds-v2 .ds-sheet .ds-sheet-inner { width: min(1100px, 92vw) !important; box-sizing: border-box; }
+html.ds-v2 .ds-sheet-corner { gap: 14px !important; }
+html.ds-v2 .ds-sheet-body { background: var(--n-cream) !important; border-radius: 24px !important; padding: 36px 40px !important; box-shadow: none !important; }
+html.ds-v2 .ds-slot { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; box-shadow: none !important; }
+html.ds-v2 .ds-slot.sel { border-color: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transform: none !important; }
+html.ds-v2 .ds-slot-tag, html.ds-v2 .ds-slot-count { color: var(--n-ink2) !important; font-weight: 600 !important; }
+html.ds-v2 .ds-detail { background: var(--n-card) !important; border: 2px solid var(--n-line) !important; border-radius: 18px !important; box-shadow: none !important; color: var(--n-ink) !important; }
+html.ds-v2 .ds-detail * { border-color: var(--n-line) !important; }
+html.ds-v2 .ds-detail-art { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; }
+html.ds-v2 .ds-detail-title, html.ds-v2 .ds-detail-title * { color: var(--n-ink) !important; font-weight: 600 !important; }
+html.ds-v2 .ds-stat-value { color: var(--n-ink) !important; font-weight: 600 !important; }
+html.ds-v2 .ds-stat-label, html.ds-v2 .ds-detail-desc, html.ds-v2 .ds-muted, html.ds-v2 .ds-detail-desc * { color: var(--n-ink2) !important; }
+html.ds-v2 .ds-stat-icon, html.ds-v2 .ds-detail-title-aside { color: var(--n-ochre) !important; }
+
+/* --- choice panel (Mitchy: Talk / Recraft / Sell) ----------------------------------------- */
+html.ds-v2 .ds-panel { background: var(--n-cream) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; color: var(--n-ink) !important; }
+/* Mitchy's choice: the avatar on top, the name tag right under it and touching it, then the options */
+html.ds-v2 .ds-panel { display: flex !important; flex-direction: column !important; }
+html.ds-v2 .ds-panel > .ds-panel-art { order: 1; margin-bottom: 0 !important; }
+html.ds-v2 .ds-panel > .ds-panel-title { order: 2; }
+html.ds-v2 .ds-panel > :not(.ds-panel-art):not(.ds-panel-title):not(.ds-panel-x) { order: 3; }
+html.ds-v2 .ds-panel-title { display: block !important; align-self: center; position: relative; z-index: 2; margin: -8px 0 18px !important; background: var(--n-tag); color: #fff !important; border: 0 !important; border-radius: 999px; padding: 4px 22px !important; font-weight: 600 !important; font-size: 16px !important; transform: rotate(-3.5deg); }
+/* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14 */
+html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { width: 92px !important; height: 92px !important; padding: 0 !important; background: url('./assets/design/mitchy.svg') 50% 50% / 125% 125% no-repeat !important; border: 3.5px solid #fff !important; border-radius: 14px !important; overflow: hidden !important; box-sizing: border-box; }
+html.ds-v2 .ds-panel .ds-panel-face > * { visibility: hidden !important; }
+html.ds-v2 .ds-panel-text { color: var(--n-ink) !important; }
+html.ds-v2 .ds-portrait-box, html.ds-v2 .ds-panel-face { background: var(--n-mitchy) !important; border: 3.5px solid #fff !important; border-radius: 14px !important; box-shadow: none !important; }
+html.ds-v2 .ds-option:not(.landing-option) { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transition: transform .15s; }
+html.ds-v2 .ds-option:not(.landing-option), html.ds-v2 .ds-option-label { font-weight: 500 !important; font-size: 18px !important; color: var(--n-edge) !important; }
+html.ds-v2 .ds-option-sub { color: #a8873e !important; font-weight: 400 !important; font-size: 13px !important; }
+html.ds-v2 .ds-option:not(.landing-option):disabled { background: var(--n-pale) !important; box-shadow: none !important; }
+html.ds-v2 .ds-option:not(.landing-option).sel, html.ds-v2 .ds-option:not(.landing-option) { transform: none !important; }
+html.ds-v2 .ds-option:not(.landing-option).sel::before { color: var(--n-tag) !important; border-left-color: var(--n-tag) !important; }
+
+/* --- the dialogue box --------------------------------------------------------------------- */
+html.ds-v2 .ds-dialogue { background: var(--n-paper) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; }
+html.ds-v2 .ds-dialogue, html.ds-v2 .ds-shop-talk { position: relative; overflow: visible !important; }
+/* the name tag sits ON the box's top edge (half above, half on it), 32 px from the left corner,
+   sized to the box: 36 px tall, 19 px text (the chat bubbles' tag is 25 px on a far smaller bubble) */
+html.ds-v2 .ds-dialogue-name { position: absolute !important; top: 0 !important; left: 32px !important; right: auto !important; bottom: auto !important; margin: 0 !important;
+  transform: translateY(-50%) rotate(-3.5deg) !important; transform-origin: left center;
+  height: 36px; line-height: 36px !important; padding: 0 28px !important; background: var(--n-tag) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; font-weight: 600 !important; font-size: 19px !important; box-shadow: none !important; }
+html.ds-v2 .ds-dialogue-text, html.ds-v2 .ds-dialogue-text * { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 18px !important; line-height: 1.5 !important; }
+html.ds-v2 .ds-dialogue .next-arrow { color: var(--n-tag) !important; }
+
+/* --- fixes: no old text glow on the HUD numbers; the shop's action column ------------------ */
+html.ds-v2 .hud-clock-time, html.ds-v2 .hud-coin-amount, html.ds-v2 .hud-orbit-label, html.ds-v2 .fpop-name { text-shadow: none !important; -webkit-text-stroke: 0 !important; filter: none !important; }
+html.ds-v2 .ds-shop-actions { background: var(--n-card) !important; border: 2px solid var(--n-line) !important; border-radius: 18px !important; box-shadow: none !important; }
+html.ds-v2 .ds-shop-amount, html.ds-v2 .ds-stepper { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; color: var(--n-ink) !important; }
+html.ds-v2 .ds-shop-amount *, html.ds-v2 .ds-stepper * { color: var(--n-ink) !important; }
+html.ds-v2 .ds-shop-amount button, html.ds-v2 .ds-stepper button { background: transparent !important; border: 0 !important; color: var(--n-ochre) !important; }
+html.ds-v2 .ds-shop-actions .ds-option:not(.landing-option):disabled, html.ds-v2 .ds-option:not(.landing-option):disabled { background: var(--n-pale) !important; color: var(--n-pale-ink) !important; box-shadow: none !important; transform: none !important; opacity: 1 !important; }
+html.ds-v2 .ds-shop-actions .ds-option:not(.landing-option):disabled * { color: var(--n-pale-ink) !important; }
+/* the slot grid keeps its full width (5 columns + the selected slot's edge); the detail panel takes the rest */
+html.ds-v2 .ds-grid { flex: none !important; padding: 3px 6px 6px 3px !important; }
+html.ds-v2 .ds-detail { flex: 1 1 auto !important; min-width: 0 !important; }
+
+/* content centred in the frame's height (shop and inventory), not stuck to the top */
+html.ds-v2 .ds-sheet.fill .ds-sheet-body, html.ds-v2 .ds-sheet.fill .ds-sheet-main { justify-content: center !important; }
+/* shop: more room between the item part (slots + details) and Mitchy's line + the amount/sell column */
+html.ds-v2 .ds-shop-bottom { margin-top: 56px !important; }
+/* inventory: 4 rows as today; the item preview starts level with the slots' top, the pair centred in the frame */
+html.ds-v2 .ds-sheet:not(:has(.ds-shop-bottom)) .ds-split { align-items: flex-start !important; }
+
+/* the coin everywhere (prices, "12 Gold", "Sell for"): the gold coin from the coin bag (design/icons/coin.svg)
+   instead of the pixel coin */
+
+/* inventory: same width and same top as crafting/shop, but a shorter card (it has less to show) -
+   560 px, at most the screen minus the bar; the content stays centred in it */
+html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom)) .ds-sheet-body { flex: none !important; height: min(560px, calc(100dvh - 180px)) !important; box-sizing: border-box; }
+
+/* selection in every option list (Mitchy's choice, dialogue answers, shop actions):
+   the selected option butter yellow with its hard edge, all others in the deselected look
+   (pale, pale ink, no edge); the arrow in bright beige */
+html.ds-v2 .ds-option:not(.landing-option):not(.sel), html.ds-v2 .ds-shop-actions .ds-option:not(.landing-option):not(.sel) { background: var(--n-pale) !important; color: var(--n-pale-ink) !important; box-shadow: none !important; }
+html.ds-v2 .ds-option:not(.landing-option):not(.sel) *, html.ds-v2 .ds-option:not(.landing-option):not(.sel) .ds-option-label, html.ds-v2 .ds-option:not(.landing-option):not(.sel) .ds-option-sub { color: var(--n-pale-ink) !important; }
+html.ds-v2 .ds-option:not(.landing-option).sel:not(:disabled) { background: var(--n-yellow) !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
+html.ds-v2 .ds-option:not(.landing-option).sel::before { color: #f3dcb0 !important; border-left-color: #f3dcb0 !important; }
+html.ds-v2 .ds-option:not(.landing-option).sel::before { color: #ffffff !important; border-left-color: #ffffff !important; }

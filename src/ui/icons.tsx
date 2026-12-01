@@ -3,6 +3,8 @@
 // icon matches the 1px frame lines around it at any size.
 import type { ReactNode } from 'react';
 import { PixelIcon } from './PixelIcon';
+import { NEW_DESIGN } from '../design';
+import coinSvg from '../assets/design/coin.svg';
 import { CART, CART_COLORS, COIN, COIN_SMALL, COIN_COLORS } from './pixelIcons';
 
 function Icon({ size = 22, children }: { size?: number; children: ReactNode }) {
@@ -47,9 +49,13 @@ export const IconClose = ({ size }: IconProps) => (
 // currency: the gold clover coin (pixel art, ./pixelIcons.ts). The 16 px
 // drawing at whole-pixel steps (16 up to 31 px), so it stays crisp in a line
 // of text.
-export const IconCoin = ({ size = 20 }: IconProps) => (
-  <PixelIcon map={COIN_SMALL} colors={COIN_COLORS} px={Math.max(1, Math.floor(size / 16))} className="ds-coin-icon" />
-);
+// (the new design: the gold coin from the coin bag, design/icons/coin.svg)
+export const IconCoin = ({ size = 20 }: IconProps) =>
+  NEW_DESIGN ? (
+    <img src={coinSvg} width={size} height={size} alt="" aria-hidden className="ds-coin-icon" draggable={false} />
+  ) : (
+    <PixelIcon map={COIN_SMALL} colors={COIN_COLORS} px={Math.max(1, Math.floor(size / 16))} className="ds-coin-icon" />
+  );
 
 // "in inventory": a small tied pouch
 export const IconBag = ({ size }: IconProps) => (

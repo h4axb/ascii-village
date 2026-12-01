@@ -6549,7 +6549,7 @@ function Game() {
 
           <div className="hud-coins" title="money">
             <CoinIcon className="hud-coin-icon" />
-            <span className="hud-coin-amount">: {money}</span>
+            <span className="hud-coin-amount">{NEW_DESIGN ? money : `: ${money}`}</span>
           </div>
         </div>
 
@@ -8789,6 +8789,8 @@ function InventorySheet({
       onClose={onClose}
       money={money}
       footer={equipPick ? 'pick something to hold · [Esc] cancel' : plantPick ? 'pick what to plant here · [Esc] cancel' : undefined}
+      // the new design: the same frame as the crafting and shop windows (UMSETZUNGSPLAN 1g)
+      fill={NEW_DESIGN}
     >
       <Split>
         <SlotGrid

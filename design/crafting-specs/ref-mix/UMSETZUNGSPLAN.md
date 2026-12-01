@@ -137,6 +137,16 @@ Ort: `src/styles.css` (`.ent.flowerplus span`). Gilt für alle Blumen (Startbild
 - **Fix:** `.ent.flowerplus span { background: currentColor; }`: jede Zelle ganz in ihrer eigenen Farbe, keine Fugen. Farben bleiben (`flower.petal`, `flower.centre` und die anderen Blütenfarben aus dem Theme).
 - Vorher/Nachher: `sheet-blumen-fix.png`; freigestellt: `blume/blume-pink.png`. Mockup-Code: `quelle-v87/blumen-fix.cjs`.
 
+## 1f. Grasbüschel dunkler als die Wiese, ohne Grauschleier
+
+Ort: `src/data/theme.json` (Swatches `grassTuft.*`, im aktiven Preset `07_10_26` und in `default`), Zeichnung in `src/App.tsx` `EntSprite` (`kind === 'grasshalm'`). Gilt für alle Grasbüschel im Spiel.
+
+- **Problem:** Hinter jeder Zelle liegt ein Hintergrund 55 % dunkler (dunkler Olivblock), darauf sehr helle, gelbgrüne `o`-Zeichen (`#94d651` / `#a4c176` / `#7cce50`). Wirkt schmutzig und passt nicht zur Wiese.
+- **Farben:** eine Stufe dunkler als die Wiese (ca. `#87ac5e`), Spitzen am hellsten:
+  - `grassTuft.tip` `#76a24e`, `grassTuft.mid` `#689446`, `grassTuft.base` `#5a843d`
+- **Zellhintergrund:** `shade={0.1}` für `kind === 'grasshalm'` in `EntSprite` (wie beim Spieler).
+- Vorher/Nachher: `sheet-gras-fix.png`; freigestellt: `gras/gras-halm.png`. Mockup-Code: `quelle-v87/gras-fix.cjs`.
+
 ## 2. Avatare
 
 Ort: `src/ui/Chat.tsx` `Portrait`, `src/CraftModal.tsx` (`mitchySpeaker`).
@@ -202,7 +212,7 @@ Ein Fortschrittsbalken läuft über die Phasen 1 bis 4.
 1. Schalter für die neue Version (Abschnitt 6) und die Klasse am Panel-Wurzelelement.
 2. Fredoka einbinden.
 3. Panel-Look in `ui.css` unter der neuen Klasse (Abschnitt 1).
-4. Icon Münzbeutel; Hammer entfällt. Startbildschirm-Buttons alle gelb (Abschnitt 1b). Palmenfarben A (1d) und Blumen-Fix (1e); beide gelten im ganzen Spiel.
+4. Icon Münzbeutel; Hammer entfällt. Startbildschirm-Buttons alle gelb (Abschnitt 1b). Palmenfarben A (1d), Blumen-Fix (1e) und Grasbüschel (1f); alle drei gelten im ganzen Spiel.
 5. Avatare: Erzeugung aus dem Sprite, `Portrait` für die neue Version.
 6. Bubble-Form mit Ohr, Namensschilder, Abstände und Anschnitt-Regel; Ergebnis-Karte ohne Bubble-Optik.
 7. Lade-Bauplan: `Blueprint.tsx` mit Plan-SVG, Umriss-Pfad, Phasen und Übergang zur Ergebnis-Karte.

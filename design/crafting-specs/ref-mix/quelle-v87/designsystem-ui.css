@@ -32,8 +32,8 @@
 .fpop-name { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }
 .fpop-key { background: var(--n-yellow) !important; color: var(--n-edge) !important; border: 0 !important; border-radius: 9px !important; box-shadow: 1.5px 2px 0 var(--n-edge) !important; font-weight: 600 !important; }
 
-/* --- avatar and its menu ------------------------------------------------------------------ */
-.hud-avatar { background: var(--n-player) !important; border: 3.5px solid #fff !important; border-radius: 30px !important; box-shadow: none !important; }
+/* --- the avatar's menu ------------------------------------------------------------------ */
+/* the HUD avatar (bottom left) stays exactly as in the game today */
 .hud-orbit-btn { background: var(--n-yellow) !important; border: 0 !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
 .hud-orbit-btn * { color: var(--n-ochre) !important; fill: currentColor; }
 .hud-orbit-label { background: var(--n-cream); color: var(--n-ink) !important; border-radius: 999px; padding: 2px 10px; font-weight: 600 !important; font-size: 12px !important; letter-spacing: .4px !important; text-shadow: none !important; }
@@ -71,6 +71,8 @@
 /* every Sheet window starts at the top like the crafting window, so the bar is always in the same place */
 .overlay:has(> .ds-sheet) { align-items: flex-start !important; }
 .ds-sheet-top { margin-bottom: 22px !important; }
+/* one frame size for crafting, shop and inventory: the card 1100 px wide (crafting panel v87), from under the bar to the bottom */
+.ds-sheet .ds-sheet-inner { width: min(1100px, 92vw) !important; box-sizing: border-box; }
 .ds-sheet-corner { gap: 14px !important; }
 .ds-sheet-body { background: var(--n-cream) !important; border-radius: 24px !important; padding: 36px 40px !important; box-shadow: none !important; }
 .ds-slot { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; box-shadow: none !important; }

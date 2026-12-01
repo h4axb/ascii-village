@@ -157,3 +157,4 @@
 .ds-option:not(.sel) *, .ds-option:not(.sel) .ds-option-label, .ds-option:not(.sel) .ds-option-sub { color: var(--n-pale-ink) !important; }
 .ds-option.sel:not(:disabled) { background: var(--n-yellow) !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
 .ds-option.sel::before { color: #f3dcb0 !important; border-left-color: #f3dcb0 !important; }
+.ds-option.sel::before { color: #ffffff !important; border-left-color: #ffffff !important; }

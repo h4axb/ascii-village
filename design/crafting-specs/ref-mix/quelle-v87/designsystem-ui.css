@@ -149,3 +149,11 @@
 /* inventory: same width and same top as crafting/shop, but a shorter card (it has less to show) -
    560 px, at most the screen minus the bar; the content stays centred in it */
 .ds-sheet.fill:not(:has(.ds-shop-bottom)) .ds-sheet-body { flex: none !important; height: min(560px, calc(100dvh - 180px)) !important; box-sizing: border-box; }
+
+/* selection in every option list (Mitchy's choice, dialogue answers, shop actions):
+   the selected option butter yellow with its hard edge, all others in the deselected look
+   (pale, pale ink, no edge); the arrow in bright beige */
+.ds-option:not(.sel), .ds-shop-actions .ds-option:not(.sel) { background: var(--n-pale) !important; color: var(--n-pale-ink) !important; box-shadow: none !important; }
+.ds-option:not(.sel) *, .ds-option:not(.sel) .ds-option-label, .ds-option:not(.sel) .ds-option-sub { color: var(--n-pale-ink) !important; }
+.ds-option.sel:not(:disabled) { background: var(--n-yellow) !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
+.ds-option.sel::before { color: #f3dcb0 !important; border-left-color: #f3dcb0 !important; }

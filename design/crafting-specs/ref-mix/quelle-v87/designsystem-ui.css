@@ -117,3 +117,6 @@
 .ds-shop-amount button, .ds-stepper button { background: transparent !important; border: 0 !important; color: var(--n-ochre) !important; }
 .ds-shop-actions .ds-option:disabled, .ds-option:disabled { background: var(--n-pale) !important; color: var(--n-pale-ink) !important; box-shadow: none !important; transform: none !important; opacity: 1 !important; }
 .ds-shop-actions .ds-option:disabled * { color: var(--n-pale-ink) !important; }
+/* the slot grid keeps its full width (5 columns + the selected slot's edge); the detail panel takes the rest */
+.ds-grid { flex: none !important; padding: 3px 6px 6px 3px !important; }
+.ds-detail { flex: 1 1 auto !important; min-width: 0 !important; }

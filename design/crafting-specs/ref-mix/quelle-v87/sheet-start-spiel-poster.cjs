@@ -1,6 +1,6 @@
 // Sheet: start screen (no title, yellow buttons) · game scene · poster. Run from ref-mix/: node quelle-v87/sheet-start-spiel-poster.cjs
 const { chromium } = require('playwright'); const fs = require('fs');
-const items = [['startscreen-ohne-titel-gelb.png', 'Startbildschirm · ohne Titel · Buttons gelb'], ['ref-spielszene-profil-neu.png', 'Spiel'], ['ref-poster-ohne-titel.png', 'Poster']];
+const items = [['startscreen-ohne-titel-gelb.png', 'Startbildschirm · ohne Titel · Buttons gelb'], ['ref-spielszene-profil-neu.png', 'Spiel'], ['ref-poster-neu.png', 'Poster']];
 const src = (f) => `data:image/${f.endsWith('webp') ? 'webp' : 'png'};base64,` + fs.readFileSync(f).toString('base64');
 const html = `<html><head><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet"><style>
 body{margin:0;background:#fafafa;font-family:Inter,sans-serif}.w{display:flex;gap:26px;padding:32px 32px 40px;align-items:flex-start;width:max-content}

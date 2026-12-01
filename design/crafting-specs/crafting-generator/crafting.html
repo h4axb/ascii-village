@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Der Crafting-Generator von Asciia Bay</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 20mm; }
+  :root { --ink: #2f2a26; --soft: #6b6058; --line: #e6dccf; --accent: #c0783a; --card: #fbf7f0; --code: #f4efe6; }
+  * { box-sizing: border-box; }
+  body { font: 10.4pt/1.5 'Inter', 'Helvetica Neue', Arial, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 26pt; line-height: 1.15; margin: 0 0 6mm; letter-spacing: -0.3px; }
+  h2 { font-size: 15.5pt; margin: 9mm 0 3mm; padding-top: 2mm; border-top: 1.5px solid var(--line); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 6mm 0 2mm; break-after: avoid; color: #3d332b; }
+  h4 { font-size: 10.4pt; margin: 4mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.6mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin: 0 0 1.2mm; }
+  code, .mono { font-family: 'DejaVu Sans Mono', 'Courier New', monospace; font-size: 8.8pt; background: var(--code); padding: 0.2mm 1mm; border-radius: 1.2mm; }
+  pre { font-family: 'DejaVu Sans Mono', 'Courier New', monospace; font-size: 8pt; line-height: 1.38; background: var(--code); border-radius: 2mm; padding: 3mm 3.5mm; white-space: pre-wrap; word-break: break-word; margin: 0 0 3mm; break-inside: avoid; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 3.5mm; font-size: 9.2pt; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 1.6mm 2mm; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--soft); font-size: 8.6pt; text-transform: uppercase; letter-spacing: 0.3px; }
+  .cover { height: 245mm; display: flex; flex-direction: column; justify-content: space-between; break-after: page; }
+  .kicker { color: var(--accent); font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; font-size: 9pt; margin-bottom: 3mm; }
+  .lead { font-size: 12.5pt; color: var(--soft); max-width: 150mm; }
+  .prompt { display: inline-block; font-size: 15pt; background: #fff3dd; border: 1.5px solid #f0d49a; border-radius: 3mm; padding: 3mm 5mm; margin: 6mm 0; }
+  .meta { color: var(--soft); font-size: 9pt; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 2.5mm; padding: 3.5mm 4.5mm; margin: 0 0 4mm; break-inside: avoid; }
+  .box.warn { background: #fff4ec; border-color: #f2c9a8; }
+  .box.ok { background: #f2f8ee; border-color: #cfe4c2; }
+  .box h4 { margin-top: 0; }
+  .step { display: grid; grid-template-columns: 9mm 1fr; gap: 3mm; margin: 0 0 2.2mm; }
+  .num { width: 7.5mm; height: 7.5mm; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 9pt; }
+  .flow { display: flex; flex-direction: column; gap: 1.4mm; margin: 2mm 0 4mm; }
+  .flow .f { display: grid; grid-template-columns: 42mm 1fr; border: 1px solid var(--line); border-radius: 2mm; background: #fff; break-inside: avoid; }
+  .flow .f b { background: var(--card); padding: 2mm 3mm; border-right: 1px solid var(--line); font-size: 9.2pt; }
+  .flow .f span { padding: 2mm 3mm; font-size: 9.2pt; }
+  .flow .ai b { background: #eef4fb; }
+  .figs { display: flex; gap: 4mm; align-items: flex-end; margin: 2mm 0 4mm; break-inside: avoid; }
+  figure { margin: 0; break-inside: avoid; flex: 0 0 auto; display: table; width: 1px; }
+  figure img { max-width: none !important; }
+  figcaption { display: table-caption; caption-side: bottom; }
+  .figs .box { flex: 1 1 0; min-width: 60mm; }
+  figure img { display: block; max-width: 100%; border-radius: 2mm; border: 1px solid var(--line); }
+  figcaption { font-size: 8.4pt; color: var(--soft); margin-top: 1.5mm; }
+  .tag { display: inline-block; font-size: 7.6pt; font-weight: 600; padding: 0.3mm 1.8mm; border-radius: 99px; vertical-align: 0.4mm; }
+  .tag.ai { background: #e3eefb; color: #2f5d93; }
+  .tag.local { background: #eef3e6; color: #4d6a32; }
+  .tag.ui { background: #fbeedd; color: #9a5d1e; }
+  .toc { columns: 2; column-gap: 8mm; font-size: 9.8pt; }
+  .toc div { margin-bottom: 1.2mm; break-inside: avoid; }
+  .pb { break-before: page; }
+  .small { font-size: 8.8pt; color: var(--soft); }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div>
+    <div class="kicker">Asciia Bay · Technische Erklärung</div>
+    <h1>Wie der Crafting-Generator funktioniert</h1>
+    <p class="lead">Vom getippten Prompt bis zum fertigen Gegenstand im Inventar, Schritt für Schritt am Beispiel</p>
+    <div class="prompt">„a military ship which can shoot“</div>
+    <p class="lead">Kapitel 1 bis 9 folgen dem Weg dieses Prompts durch Spiel und Code. Kapitel 10 erklärt das Nacharbeiten („Adjust“) und Mitchys Recraft.</p>
+  </div>
+  <div>
+    <div class="toc">
+      <div>1 · Überblick in einer Seite</div>
+      <div>2 · Vor dem Prompt: Token und Werkstatt</div>
+      <div>3 · Der Prompt wird abgeschickt</div>
+      <div>4 · Sicherheitsfilter</div>
+      <div>5 · Den Prompt lesen</div>
+      <div>6 · Die Bibliothek: welches Schiff?</div>
+      <div>7 · Der KI-Aufruf: militärisch und „shoot“</div>
+      <div>8 · Bild bauen und in Glyphen backen</div>
+      <div>9 · Ergebnis, Inventar, Ausrüsten</div>
+      <div>10 · Recraft und Adjust</div>
+      <div>11 · Andere Wege und Rückfallebenen</div>
+      <div>12 · Was dabei aufgefallen ist</div>
+    </div>
+    <p class="meta" style="margin-top:6mm">Stand: Code im Branch <span class="mono">claude/loving-maxwell-qzacpq</span>, 1. Dezember 2026. Alle Werte (Bibliothek, Wortlisten, Glyphenzahlen) wurden für dieses Beispiel im laufenden Spiel ausgelesen. Die Antwort der KI in Kapitel 7 ist ein konstruiertes Beispiel; in der Testumgebung war kein KI-Schlüssel gesetzt.</p>
+  </div>
+</section>
+
+<h2>1 · Überblick in einer Seite</h2>
+<p>Der Generator zeichnet nichts frei von Grund auf. Er nimmt ein passendes <b>Referenzbild aus einer Bibliothek</b> (für Schiffe: 15 Schiffe und Boote), lässt eine KI Farben und fehlende Details festlegen, malt diese Details als einfache Formen in markierte Bereiche des Bildes und rechnet das Ergebnis dann in die <b>Glyphen-Grafik</b> des Spiels um. Ein Bild wird also zu einem Raster aus Zeichen wie <span class="mono">@ § ¥ † ·</span>, jede Zelle in ihrer eigenen Farbe.</p>
+
+<div class="flow">
+  <div class="f"><b>Werkstatt <span class="tag ui">UI</span></b><span>Spieler tippt „a military ship which can shoot“, drückt <i>Craft it!</i>. Mitchy zeigt den Bauplan (Ladeanimation).</span></div>
+  <div class="f"><b>Sicherheitsfilter <span class="tag local">lokal</span></b><span>Wortliste gegen verbotene Begriffe: <i>erlaubt</i>. („gun“ oder „bomb“ wären blockiert, „shoot“ nicht.)</span></div>
+  <div class="f ai"><b>Prompt lesen <span class="tag ai">KI</span></b><span>Rechtschreibung korrigieren, Größe, Farben, Details, Stil herauslesen. Max. 2,5 s, sonst lokal. Ergebnis hier: unverändert.</span></div>
+  <div class="f"><b>Bibliothek <span class="tag local">lokal</span></b><span>Hauptwort „ship“ → Körper aus der Kategorie Boot. Zufällig eines von 13 Schiffen (Beispiel: Piratenschiff). Unbekannte Wörter: <i>military, which, shoot</i>. Daraus folgt: Die KI wird gebraucht.</span></div>
+  <div class="f ai"><b>KI-Aufruf <span class="tag ai">KI</span></b><span>Bekommt die Bibliothek (Körper, Teile, Bereiche) und den Prompt; antwortet als JSON mit Farben, Detail-Formen (z. B. Kanonen), Name, Beschreibung und Spielfunktion.</span></div>
+  <div class="f"><b>Bild bauen <span class="tag local">lokal</span></b><span>Referenzbild laden, Totenkopf auf dem Segel übermalen, Rumpf und Segel umfärben, Kanonen als Kreise in den Rumpf-Bereich malen.</span></div>
+  <div class="f"><b>Backen <span class="tag local">lokal</span></b><span>Bild → Raster mit ca. 700 Glyphen (40 Zeilen × 82 Zeichen, 47 Farbtöne), 13 Zeichen breit im Spiel.</span></div>
+  <div class="f"><b>Gegenstand <span class="tag local">lokal</span></b><span>Kategorie <i>vehicle</i>, schwimmt (<span class="mono">float</span>), Name von der KI, Beschreibung, Tags, Funktion. Ergebnis-Karte im Chat.</span></div>
+  <div class="f"><b>Abschluss <span class="tag ui">UI</span></b><span><i>Equip it</i> / <i>Into my inventory</i> / <i>Adjust the design (12 coins)</i>. Token verbraucht, Gegenstand im Inventar, Eintrag im Chat-Verlauf.</span></div>
+</div>
+
+<p>Insgesamt sind es für diesen Prompt <b>höchstens zwei KI-Aufrufe</b>: das Lesen des Prompts und die Bibliotheks-Wahl. Dazu kommt ein dritter, kleiner Aufruf für Mitchys Wartesatz („hold on, building …“), der parallel läuft. Bild und Glyphen entstehen komplett lokal im Browser, ohne KI.</p>
+
+<div class="box">
+<h4>Die wichtigsten Dateien</h4>
+<table>
+<tr><th>Datei</th><th>Rolle</th></tr>
+<tr><td class="mono">src/CraftModal.tsx</td><td>Die Werkstatt (Chat, Eingabe, Ergebnis, Adjust)</td></tr>
+<tr><td class="mono">src/llm.ts</td><td><span class="mono">craftItem()</span>: der Ablauf von Prompt bis Gegenstand, Rückfallebenen</td></tr>
+<tr><td class="mono">src/craft/policy.ts</td><td>Lokaler Sicherheitsfilter</td></tr>
+<tr><td class="mono">src/craft/readPrompt.ts</td><td>Prompt lesen (Tippfehler, Größe, Farben, Details, Stil)</td></tr>
+<tr><td class="mono">src/craft/refCraft.ts</td><td>Bibliothek: Abgleich, Schiffs-Regeln, KI-Prompt, Bauen</td></tr>
+<tr><td class="mono">src/glyph/refs.ts</td><td><span class="mono">compose()</span>: Referenzbild zusammensetzen</td></tr>
+<tr><td class="mono">src/glyph/bake.ts, sprite.ts</td><td>Bild in Glyphen backen, ins Sprite-Format des Spiels</td></tr>
+<tr><td class="mono">src/data/refs/*/</td><td>Die Bibliothek: <span class="mono">art.png</span> + <span class="mono">ref.json</span> (Teile, Maske, Bereiche)</td></tr>
+<tr><td class="mono">src/App.tsx</td><td>Token, Inventar, Ausrüsten, Mitchys Recraft</td></tr>
+</table>
+</div>
+
+<h2 class="pb">2 · Vor dem Prompt: Token und Werkstatt</h2>
+<p>Gecraftet wird mit einem <b>Crafting-Token</b>. Man kauft ihn bei Mitchy im Shop oder hat ihn schon im Inventar. Ein gekaufter Token öffnet sofort die Werkstatt (<span class="mono">buyConfirm</span> in <span class="mono">App.tsx</span>). Aus dem Inventar geht es über <i>Use token</i>. Die Werkstatt ist <span class="mono">CraftModal</span> im Sheet-Rahmen; Mitchy begrüßt: „Welcome to the workshop! Tell me what you want and what it should do. Anything you like.“</p>
+<p>Welche Variante der Werkstatt läuft, hängt vom <b>Link</b> ab. Dieses Dokument folgt dem Hauptspiel (<span class="mono">/</span> bzw. <span class="mono">/0</span>): <b>keine Rückfragen vorher, keine Bewertung danach</b>. Die anderen Links fügen Schritte hinzu (Kapitel 11).</p>
+
+<h2>3 · Der Prompt wird abgeschickt</h2>
+<div class="step"><div class="num">1</div><div>Der Spieler tippt <span class="mono">a military ship which can shoot</span> (31 von max. 80 Zeichen) und drückt <i>Craft it!</i> oder Enter. <span class="mono">submit()</span> leert das Feld und ruft <span class="mono">startCraft(text)</span> auf.</div></div>
+<div class="step"><div class="num">2</div><div><span class="mono">startCraft</span> schreibt die Nachricht des Spielers als grüne Bubble in den Chat, setzt die Phase auf <span class="mono">working</span> und holt parallel einen Wartesatz von Mitchy (<span class="mono">getMitchyLine</span>, eigener kleiner KI-Aufruf; ohne KI ein fester Satz).</div></div>
+<div class="step"><div class="num">3</div><div>Da auf <span class="mono">/</span> weder Rückfragen (<span class="mono">clarify</span>) noch Konzepte (<span class="mono">choices</span>) aktiv sind, ruft sie sofort <span class="mono">craftItem(prompt, hooks, { retry: true, prefs: false })</span> aus <span class="mono">src/llm.ts</span> auf.</div></div>
+<div class="step"><div class="num">4</div><div>Währenddessen zeigt die Werkstatt den <b>Lade-Bauplan</b>: eine blaue Planzeichnung zwischen zwei Rollen, Raster baut sich auf, eine Kontur wird gezogen. Kommen Zeilen der Zeichnung (<span class="mono">onLine</span>), erscheinen sie auf dem Papier. Während Mitchy arbeitet, kann der Spieler weiter mit ihr chatten (<span class="mono">mitchyChat</span>); das beeinflusst den Gegenstand nicht.</div></div>
+
+<figure style="margin:3mm 0 4mm"><img src="img/bauplan.png" style="width:150mm"><figcaption>Der Lade-Bauplan im neuen Design, Phase 1 („sketching the blueprint…“).</figcaption></figure>
+
+<h2>4 · Sicherheitsfilter <span class="tag local">lokal</span></h2>
+<p><span class="mono">craftItem</span> ruft als Allererstes <span class="mono">checkPolicy(prompt)</span> (<span class="mono">src/craft/policy.ts</span>) auf. Das ist eine bewusst stumpfe, deterministische Wortliste, die immer läuft, auch offline:</p>
+<ul>
+  <li>Der Prompt wird kleingeschrieben, Sonderzeichen werden zu Leerzeichen, dann wird <b>ganzwortig</b> verglichen („grape“ trifft nie „rape“).</li>
+  <li>Blockiert: sexuelle Begriffe, Gewalt am Körper (gore, murder, blood …), Hass-Begriffe, <b>reale Waffen</b> (<span class="mono">gun, rifle, pistol, grenade, bomb, explosive …</span>), Drogen, dazu einige Phrasen (z. B. „school shooting“).</li>
+  <li>Absichtlich <b>nicht</b> blockiert: skull, sword, knife, axe, bone, also normale Fantasy- und Werkzeug-Begriffe.</li>
+</ul>
+<div class="box ok"><b>Beispiel:</b> In „a military ship which can shoot“ steht kein Wort aus der Liste. „shoot“ und „military“ sind erlaubt, <b>Ergebnis: <span class="mono">allowed: true</span></b>. „a military ship with a gun“ würde dagegen hier mit einer freundlichen Absage enden. (Eine zweite, KI-seitige Prüfung gibt es nur auf dem Planer-Weg, Kapitel 11.)</div>
+
+<h2>5 · Den Prompt lesen <span class="tag ai">KI</span> <span class="tag local">Rückfall lokal</span></h2>
+<p><span class="mono">readPrompt()</span> (<span class="mono">src/craft/readPrompt.ts</span>) schickt den Prompt an das schnelle Modell (<span class="mono">MODELS.fast</span>, Temperatur 0, max. 250 Tokens) mit dem Auftrag, <b>nur Tippfehler zu korrigieren</b> und Tags herauszulesen:</p>
+<pre>{"fixed": …, "size": "small"|"medium"|"large"|null, "colours": [{"target", "colour"}],
+ "details": [...], "style": "viking" | null}</pre>
+<ul>
+  <li>Dauert die Antwort länger als <b>2,5 Sekunden</b> oder schlägt sie fehl, liest das Spiel lokal: Es korrigiert nur Farb- und Größenwörter.</li>
+  <li>Eine korrigierte Fassung, die deutlich länger oder kürzer ist als das Original, wird verworfen. Die KI darf so nichts hinzudichten.</li>
+  <li>Das Ergebnis wird pro Prompt und Sitzung zwischengespeichert.</li>
+</ul>
+<div class="box"><b>Beispiel:</b> keine Tippfehler, keine Größe, keine Farbe. Ausgelesen (lokal): <span class="mono">fixed = "a military ship which can shoot"</span>, <span class="mono">size = null</span>, <span class="mono">colours = []</span>, <span class="mono">fixes = []</span>. Mit KI kämen vermutlich <span class="mono">details: ["can shoot"]</span> und <span class="mono">style: "military"</span> dazu; diese Tags werden auf diesem Weg aber nur für die Größe weiterverwendet.</div>
+<p>Zusätzlich liest der lokale Parser <span class="mono">parseSpec</span>: Kategorie <span class="mono">vehicle</span>, Grundwort <span class="mono">ship</span>, Größe <span class="mono">medium</span>, Muster <span class="mono">camo</span> (aus „military“). Davon wird hier nur ein mögliches Oberflächen-Finish weiterverwendet; für dieses Beispiel ist keins gesetzt.</p>
+
+<h2 class="pb">6 · Die Bibliothek: welches Schiff? <span class="tag local">lokal</span></h2>
+<p>Die Bibliothek (<span class="mono">src/data/refs/</span>, 82 Einträge) besteht aus Pixelbildern mit Beschreibung. Jeder Eintrag hat:</p>
+<ul>
+  <li><span class="mono">art.png</span>: das Bild, etwa 128 × 117 Pixel;</li>
+  <li><span class="mono">ref.json</span>:
+    <ul>
+      <li>Rolle (<i>body</i>, <i>part</i> oder <i>decoration</i>), Kategorie, Titel, Tags, Namen;</li>
+      <li>die <b>Teile</b> mit einer Pixel-Maske (z. B. <i>hull, sail, mast, flag, motif</i>), jedes mit einer Zone: <i>primary</i>, <i>secondary</i>, <i>trim</i> oder <i>fixed</i>;</li>
+      <li>die <b>Bereiche</b>, in die Details oder Dekorationen gemalt werden dürfen.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>6.1 Erster Abgleich: <span class="mono">matchRefs</span></h3>
+<p>Die Wörter des Prompts werden zerlegt und in die Einzahl gesetzt. „can“ nach „which“ wird als Verb erkannt (Liste <span class="mono">MODAL_WORDS</span>/<span class="mono">VERB_BEFORE</span>) und <b>nicht</b> als Gießkanne gelesen, was bei „which can shoot“ sonst passieren würde. Dann bekommt jeder Körper Punkte:</p>
+<table>
+<tr><th>Treffer</th><th>Punkte</th></tr>
+<tr><td>Ein Nomen seiner Kategorie (bei Booten: ship, boat …)</td><td>+3</td></tr>
+<tr><td>Jeder passende Tag</td><td>+2</td></tr>
+<tr><td>Jedes passende Wort im Titel</td><td>+2</td></tr>
+</table>
+<p>Ein Körper zählt nur ab 3 Punkten. Er muss außerdem zum <b>Hauptwort</b> des Prompts passen (<span class="mono">mainFitsBody</span>): Ein Schiff kommt nur für ein Wasserfahrzeug infrage, nie für „a bucket with a giant turtle“.</p>
+<div class="box"><b>Beispiel:</b> Hauptwort <span class="mono">ship</span> (bekannt), Thema <span class="mono">ships</span>. Bester Treffer: <i>Chinese Junk Ship</i>. Übrig bleiben die Wörter, die kein Teil, Tag oder Farbwort erklärt: <b><span class="mono">military, which, shoot</span></b>. Weil Boote immer aus der Bibliothek gebaut werden (<span class="mono">isAlwaysRef</span>), geht es auf jedem Link hier weiter.</div>
+
+<h3>6.2 Schiffs-Regeln: <span class="mono">shapeShip</span></h3>
+<p>Schiffe haben ein eigenes kleines Regelwerk, das den ersten Treffer ersetzt:</p>
+<ol>
+  <li><b>Kleines Boot?</b> Wörter wie raft, canoe, kayak, sailboat → eines der kleinen Holzboote. <i>Hier: nein.</i></li>
+  <li><b>Bekannter Stil?</b> Zurzeit nur <i>viking</i> (mit eigenem Rezept: Drachenkopf, Schilde, rotes Segel). <i>„military“ ist kein hinterlegter Stil.</i></li>
+  <li><b>Schiff beim Namen genannt?</b> pirate, shark, turtle, galleon → genau dieses. <i>Hier: nein.</i></li>
+  <li><b>Sonst: Zufall.</b> Eines der Boote außer Schildkröten-, Hai- und Wikingerschiff, also <b>eines von 13</b>. Wird ein Segel erwähnt, nur Schiffe mit Segel.</li>
+  <li>Ist das <b>Piratenschiff</b> gezogen und gibt es Zusatzwünsche, wird der Totenkopf auf dem Segel übermalt (<span class="mono">blank: motif → fill: sail</span>), und das Segel-Motiv wird zum Ort für neue Details (<span class="mono">detailArea: sail_motif</span>).</li>
+  <li>Bleiben Wörter übrig oder steht ein Funktionswort im Prompt (<span class="mono">that, which, can, makes, fly, <b>shoots</b>, glows …</span>), wird die KI gebraucht: <span class="mono">needsModel = true</span>.</li>
+</ol>
+<div class="figs">
+  <figure><img src="img/referenz-piratenschiff.png" style="width:72mm"><figcaption>Das Referenzbild <span class="mono">boat-pirate-ship/art.png</span>. Teile: hull, sail, mast, flag, motif (der Totenkopf). Bereiche: <span class="mono">sail_motif</span> (auf dem Segel), <span class="mono">hull_detail</span> (am Rumpf).</figcaption></figure>
+  <div class="box" style="flex:1;margin:0">
+    <b>Beispiel (Lauf mit Piratenschiff):</b><br>
+    <span class="mono">body = boat-pirate-ship</span><br>
+    <span class="mono">blank = [motif → sail]</span><br>
+    <span class="mono">detailArea = sail_motif</span><br>
+    <span class="mono">leftover = military, which, shoot</span><br>
+    <span class="mono">needsModel = true</span><br><br>
+    Ein zweiter Lauf kann ein anderes Schiff ziehen, z. B. die Galeone oder ein Holz-Segelboot. <b>Derselbe Prompt ergibt also verschiedene Schiffe.</b>
+  </div>
+</div>
+
+<h2 class="pb">7 · Der KI-Aufruf: „military“ und „shoot“ <span class="tag ai">KI</span></h2>
+<p>Weil Wörter übrig sind, folgt <b>ein</b> Aufruf an das schnelle Modell (<span class="mono">craftWithRefs</span>, Temperatur 0,5, max. 900 Tokens). Er hat zwei Teile.</p>
+<h4>System-Prompt (<span class="mono">refPrompt()</span>, gekürzt)</h4>
+<pre>You are the crafting bench of Asciia Bay … Items are built from a LIBRARY of marked reference
+pictures: pick a BODY, then optionally recolour its parts, swap parts …, add library decorations
+…, and draw details that have NO library picture as simple shapes inside the body's detail areas.
+Reply with JSON only: {"body", "colours", "swaps", "decorations", "details": [{"area",
+"regions": [{"primitive": rectangle|circle|ellipse|triangle|…, "cx", "cy", "width", "height",
+"rotation", "material"}]}], "mirror", "name", "description", "tags", "narrative_function",
+"gameplay_intent", "modifiers"}
+A word for a STYLE … with no library picture … is never ignored: show its 2-4 most
+characteristic VISIBLE features … (e.g. a royal ship: a gold crown at the bow, purple sail …)
+The game is soft pixel art with muted, earthy colours … never neon …
+First decide "gameplay_intent" … requested TRUE only when the player's own prompt explicitly
+requests a gameplay function … Map the idea onto the CLOSEST available fields: radius_tiles
+(0-3), growMs_modifier (-0.5..0.5), water_retention_multiplier (1-5), yield_bonus (0-3),
+optional behavior (on_tick | on_crop_mature | … → water_area | harvest_area | grant_coins).
+If the idea maps to nothing here, return all-neutral values.</pre>
+<h4>Nachricht</h4>
+<pre>Library: {"bodies":[{"id":"boat-chinese-junk-ship", … "parts":[…], "areas":[…]},
+  {"id":"boat-pirate-ship","title":"Pirate Ship", "parts":["hull","sail","mast","flag","motif"],
+   "areas":[{"name":"sail_motif","type":"detail"},{"name":"hull_detail","type":"detail"}]}, …]}
+
+The player asked for: "a military ship which can shoot"
+Draw the details the player asked for (military, which, shoot) as regions in the area
+"sail_motif" of the body "boat-pirate-ship" (or, for a feature that belongs elsewhere,
+in "hull_detail"), and keep that body.</pre>
+
+<h4>Eine mögliche Antwort (konstruiertes Beispiel)</h4>
+<pre>{"body": "boat-pirate-ship",
+ "colours": {"hull": "#5f6a70", "sail": "#b8b4a2"},
+ "details": [
+  {"area": "hull_detail", "regions": [
+    {"primitive":"circle","cx":0.2,"cy":0.45,"width":0.12,"height":0.5,"material":"#2f3438"},
+    {"primitive":"circle","cx":0.45,…}, {"primitive":"circle","cx":0.7,…},
+    {"primitive":"rectangle","cx":0.5,"cy":0.85,"width":0.9,"height":0.12,"material":"#c9a24a"}]},
+  {"area": "sail_motif", "regions": [
+    {"primitive":"circle","cx":0.5,"cy":0.5,"width":0.42,"height":0.42,"material":"#3f5f8a"},
+    {"primitive":"diamond","cx":0.5,"cy":0.5,"width":0.2,"height":0.2,"material":"#e6d9a8"}]}],
+ "name": "Iron Guardian",
+ "description": "A sturdy grey warship with a row of little cannons along its hull. …",
+ "tags": ["warship","cannons","grey","sturdy"],
+ "narrative_function": "Puffs a tiny cloud of smoke from its cannons now and then while you sail.",
+ "gameplay_intent": {"requested": true, "requestedEffect": "shoot", "requestedTarget": null},
+ "modifiers": {"radius_tiles":0,"growMs_modifier":0,"water_retention_multiplier":1,"yield_bonus":0}}</pre>
+
+<h3>7.1 Was das Spiel mit der Antwort macht</h3>
+<ul>
+  <li><b>Prüfen</b> (<span class="mono">parseRefChoice</span>, <span class="mono">choiceToMatch</span>): Nur Körper-IDs, Teilnamen und Bereichsnamen aus der Bibliothek zählen. Pro Detail-Bereich höchstens 8 Formen. Farben werden in die weiche Spielpalette gezogen (<span class="mono">fitToGame</span>), damit nichts neonfarben wird.</li>
+  <li><b>Plausibilität:</b> Wählt die KI einen Körper, der nicht zum Hauptwort passt (z. B. eine Kanne für ein Schiff), wird verworfen, und der Planer-Weg übernimmt (Kapitel 11).</li>
+  <li><b>Schiffe behalten das gezogene Schiff:</b> Bei Schiffen (und Gießkannen) zählt der Körper aus Kapitel 6.2, auch wenn die KI einen anderen nennt. Von der KI übernommen werden nur Farben, Details, Name und Texte. Details in einem Bereich, den der Körper nicht hat, werden in den vorgesehenen Bereich (<span class="mono">sail_motif</span>) umgeleitet.</li>
+  <li><b>„can shoot“ als Spielfunktion:</b> Das Spiel kennt nur Pflanzen-Effekte: Reichweite, Wachstum, Wasserspeicher, Ertrag und automatische Aktionen wie Gießen oder Ernten. <b>Schießen gibt es nicht.</b> Die KI soll in diesem Fall neutrale Werte liefern. Übrig bleibt eine rein erzählerische Funktion („puffs a tiny cloud of smoke …“). Selbst wenn die KI Werte erfindet, kann sie damit keinen Kampf erzeugen.</li>
+  <li><b>Ohne KI</b> (kein Schlüssel, Ausfall): Der Aufruf entfällt. Gebaut wird das gezogene Schiff in seinen eigenen Farben, ohne militärische Details. Name ist „Military ship“ (die Wörter vor „which“), die Beschreibung kommt aus der Bibliothek.</li>
+</ul>
+<div class="box"><b>Farbwörter?</b> Nennt der Prompt Farben („a navy blue military ship“), folgt ein weiterer kleiner Aufruf (<span class="mono">craftColours</span>). Er bekommt die Teile mit ihren aktuellen Durchschnittsfarben und gibt pro Teil einen genauen Hex-Wert zurück („navy blue“ wird so wirklich Marineblau statt Standard-Blau). Unser Beispiel hat keine Farbwörter, also entfällt er.</div>
+
+<h2 class="pb">8 · Bild bauen und in Glyphen backen <span class="tag local">lokal</span></h2>
+<h3>8.1 Zusammensetzen: <span class="mono">compose()</span> in <span class="mono">src/glyph/refs.ts</span></h3>
+<ol>
+  <li>Das Referenzbild wird geladen und rundherum um 25 % gepolstert (Platz für Details am Rand).</li>
+  <li><b>Ausblenden:</b> Der Totenkopf (<span class="mono">motif</span>) wird in der häufigsten Segelfarbe übermalt; jeder Pixel behält seine eigene Schattierung.</li>
+  <li><b>Teile tauschen:</b> keine Tausch-Teile in diesem Beispiel.</li>
+  <li><b>Umfärben:</b> Rumpf grau, Segel hellgrau-beige. Die Schattierung jedes Pixels bleibt erhalten, nur der Farbton wechselt. Teile in der Zone <i>fixed</i> (Augen, Fenster) werden nie umgefärbt.</li>
+  <li><b>Dekorationen</b> aus der Bibliothek in Dekorationsbereiche: keine.</li>
+  <li><b>Details malen:</b> Jede Form der KI wird in ihren Bereich gemalt, nur auf dem Teil, zu dem der Bereich gehört (Kanonen nur auf dem Rumpf), mit Licht von oben links. Dort, wo der Totenkopf war, darf frei gemalt werden.</li>
+  <li><b>Spiegeln</b> (falls gewünscht) und auf den Inhalt zuschneiden.</li>
+</ol>
+<h3>8.2 Backen: <span class="mono">bake()</span> in <span class="mono">src/glyph/bake.ts</span></h3>
+<ul>
+  <li><b>Gittergröße aus der Glyphenzahl:</b> Schiffe werden fein gebacken, mit 600 / 700 / 800 Glyphen für klein / mittel / groß. Ohne Größenwort gilt mittel, also 700.</li>
+  <li><b>Jede Zelle wird fein abgetastet</b> (8 × 6 Unterpunkte). Ihre Farbe ist die <i>häufigste</i> Farbe in der Zelle, nicht der Mittelwert; so bleiben Kanten scharf.</li>
+  <li><b>Kanten:</b> Enthält eine Zelle zwei deutlich verschiedene Farben, wird das Zeichen nach seiner <i>Form</i> gewählt (z. B. <span class="mono">/ \ | _ ( )</span>). Dafür wird das Hell-Dunkel-Muster mit den Bitmaps aller Zeichen der Spielschrift verglichen.</li>
+  <li><b>Flächen</b> bekommen ein Zeichen nach Helligkeit aus der Dichte-Rampe <span class="mono">· : ¬ = + † ‡ * ¤ § % &amp; ¥ Ø @</span> (licht bis dicht).</li>
+  <li>Zum Schluss werden Töne reduziert (Median-Cut auf höchstens 48), Kontrast, Sättigung und Helligkeit angepasst. Echte Transparenz bleibt erhalten, Löcher werden nicht gefüllt.</li>
+</ul>
+<h3>8.3 Ins Sprite-Format: <span class="mono">bakedToSprite()</span></h3>
+<p>Jede Spalte wird verdoppelt (eine Spielzelle ist 2 Zeichen breit), die Zeilen werden um 1,22 gestreckt (Spielzellen sind breiter als hoch). Jeder Farbton bekommt einen Schlüssel (<span class="mono">0–9, A–Z, a–z</span>). Ergebnis sind drei Listen: <span class="mono">sprite</span> (Zeichen), <span class="mono">colors</span> (Schlüssel pro Zeichen) und <span class="mono">palette</span> (Schlüssel → Hex). Im Spiel bekommt jede Zelle einen dunkleren Hintergrund in ihrer eigenen Farbe, das Zeichen steht hell darauf.</p>
+<div class="figs">
+  <figure><img src="img/sprite-ohne-modell.png" style="width:82mm"><figcaption>Ohne KI-Details: das Piratenschiff in eigenen Farben, Totenkopf übermalt. 721 Glyphen, 40 × 82 Zeichen, 47 Farbtöne.</figcaption></figure>
+  <figure><img src="img/sprite-mit-modell.png" style="width:82mm"><figcaption>Mit der Beispielantwort: grauer Rumpf, drei Kanonen und Goldstreifen am Rumpf, Emblem auf dem Segel.</figcaption></figure>
+</div>
+<pre>                    ····¤¤··§§§§§§··==··  ··††††††††††††††††††††††··
+                  ····¤¤__††††††··††··    ··††††††††††††††††††††††··
+                ··  ††††††††††††††¤¤··    ··††††††††††††††††††††††==··      (Ausschnitt der Segel)</pre>
+<p><b>Bildschirmgröße:</b> Ein Schiff ist im Spiel 13 Zeichen breit (mittel; klein 9, groß 18). Der Sprite bekommt dafür den Maßstab <span class="mono">13 / 74 ≈ 0,18</span> bis <span class="mono">13 / 82</span>, je nach Breite. Die Zeilen werden während des Backens an die Werkstatt gemeldet (<span class="mono">onLine</span>) und erscheinen im Bauplan.</p>
+
+<h2 class="pb">9 · Ergebnis, Inventar, Ausrüsten</h2>
+<h3>9.1 Der Gegenstand (<span class="mono">buildCraftedItem</span> + <span class="mono">craftWithRefs</span>)</h3>
+<table>
+<tr><th>Feld</th><th>Wert im Beispiel</th><th>Woher</th></tr>
+<tr><td>name</td><td>Iron Guardian <span class="small">(ohne KI: „Military ship“)</span></td><td>KI, sonst die Wörter vor „which/with/and“</td></tr>
+<tr><td>category</td><td>vehicle</td><td>Kategorie des Körpers im Spiel</td></tr>
+<tr><td>sprite / colors / palette / scale</td><td>40 Zeilen, 47 Töne, ≈ 0,16</td><td>Kapitel 8</td></tr>
+<tr><td>equip</td><td><span class="mono">{ mode: 'vehicle', float: true, speedMult: 0.7 }</span></td><td>Schiffe aus der Bibliothek schwimmen immer</td></tr>
+<tr><td>desc / tags</td><td>Beschreibung, Tags + <span class="mono">prompt: a military ship which can shoot</span></td><td>KI, sonst Bibliothek; der Prompt wird wörtlich angehängt</td></tr>
+<tr><td>fn</td><td>Erzählung, Modifikatoren neutral</td><td>KI (Kapitel 7.1)</td></tr>
+<tr><td>refId</td><td>boat-pirate-ship</td><td>welches Referenzbild</td></tr>
+<tr><td>price</td><td>0</td><td>Gecraftetes hat keinen Shop-Preis</td></tr>
+</table>
+<h3>9.2 In der Werkstatt</h3>
+<ul>
+  <li>Der Bauplan verschwindet; die <b>Ergebnis-Karte</b> blendet ein: Bild, Name, Untertext (<span class="mono">funcDesc</span>, ohne eigene Funktion „sail it out onto the ocean.“).</li>
+  <li>Gab es Hinweise (eine Farbe, die nicht genau gemischt werden konnte; eine Überraschung; korrigierte Tippfehler), sagt Mitchy das darunter.</li>
+  <li>Antwort-Optionen: <b>Equip it.</b> · <b>Into my inventory.</b> · <b>Adjust the design (12 coins)</b>.</li>
+</ul>
+<figure style="margin:2mm 0 4mm"><img src="img/ergebnis.png" style="width:150mm"><figcaption>Ein fertiges Schiff im Crafting-Panel (Beispiel-Lauf „a pirate ship“ auf dem Testlink, neues Design).</figcaption></figure>
+<h3>9.3 Annehmen (<span class="mono">choose</span> → <span class="mono">consumeCraft</span> in <span class="mono">App.tsx</span>)</h3>
+<ul>
+  <li>Der <b>Token wird verbraucht</b>, der Gegenstand kommt mit eigener ID ins Inventar.</li>
+  <li><i>Equip it</i> beim Schiff: Es wird zum Fahrzeug, Hinweis „you can sail onto the water now!“. Man kann damit aufs Wasser, etwas schneller als zu Fuß. Schießen kann es nicht; es gibt keine Kampfmechanik.</li>
+  <li>Ein <b>Verlaufseintrag</b> (Lesezeichen der Werkstatt) speichert Name, Prompt, Sprite, Farben, Funktion und den ganzen Chat. Mitchy verabschiedet sich mit einem Satz („come back with another token“).</li>
+  <li>Für die Auswertung wird mitgeschrieben (<span class="mono">logRefCraft</span>), welcher Körper genutzt wurde und welche Wörter keine Bibliotheksentsprechung hatten (<span class="mono">military, which, shoot</span>), als Liste fehlender Referenzen.</li>
+</ul>
+
+<h2 class="pb">10 · Recraft und Adjust</h2>
+<p>Einen fertigen Gegenstand kann man auf zwei Wegen ändern. Beide kosten <b>12 Münzen</b> und schicken den Prompt <b>komplett noch einmal</b> durch die Kapitel 4–9; es wird nicht am alten Bild weitergemalt.</p>
+
+<h3>10.1 Adjust: direkt nach dem Craften, in der Werkstatt</h3>
+<div class="step"><div class="num">1</div><div>Nach dem Ergebnis <i>Adjust the design (12 coins)</i> wählen (nur mit genug Münzen). Mitchy: „Sure! What should I change? Tell me in a few words.“</div></div>
+<div class="step"><div class="num">2</div><div>Der Spieler beschreibt nur die Änderung, z. B. „with red sails“, und bestätigt mit <i>Adjust it (12 coins)</i>. Die 12 Münzen werden abgezogen.</div></div>
+<div class="step"><div class="num">3</div><div>Der neue Prompt ist <b>alter Prompt + „, but “ + Änderung</b>:<br><span class="mono">a military ship which can shoot, but with red sails</span><br>Damit startet ein ganz neuer Durchlauf. Das Farbwort „red“ wird jetzt erkannt; „sails“ führt dazu, dass nur Schiffe mit Segel gezogen werden. Die alte Ergebnis-Karte zeigt „Let me rework this one…“.</div></div>
+<div class="step"><div class="num">4</div><div>Klappt es, ersetzt das neue Ergebnis das alte; wieder <i>Equip</i> / <i>Inventory</i>. Schlägt es fehl, gibt es die <b>Münzen zurück</b>, und das alte Design bleibt wählbar.</div></div>
+<div class="box warn"><b>Achtung beim Nacharbeiten:</b> Weil das Schiff in Kapitel 6.2 zufällig gezogen wird, kann der Adjust-Lauf <b>ein anderes Schiff</b> ergeben als der erste (etwa Galeone statt Piratenschiff), obwohl nur die Segel rot werden sollten. Auch die Detail-Formen der KI werden neu erfunden.</div>
+<p>Pro Gegenstand ist Adjust im Hauptspiel <b>einmal</b> möglich. Auf den Quest-Links teilen sich Adjust und Recraft zusammen <b>3 Nacharbeiten</b> pro Gegenstand; das Dashboard kann mehr freigeben.</p>
+
+<h3>10.2 Recraft: später, über Mitchy</h3>
+<div class="step"><div class="num">1</div><div>Mit <b>F</b> bei Mitchy die Auswahl öffnen, dort <b>Recraft · 12 Gold</b>. Es erscheint eine Liste der gecrafteten Gegenstände im Inventar (Bild, Prompt, wann). Gegenstände, die in der Welt stehen, sind ausgegraut und müssen erst aufgehoben werden.</div></div>
+<div class="step"><div class="num">2</div><div>Beim Wählen prüft das Spiel, ob noch Nacharbeiten übrig sind und genug Münzen da sind. Dann werden <b>12 Münzen abgezogen</b> und ein <b>neuer, unsichtbarer Token</b> erzeugt (bei Gratis-Gegenständen auf <span class="mono">/test</span> bleibt er gratis).</div></div>
+<div class="step"><div class="num">3</div><div>Die Werkstatt öffnet sich <b>mit dem alten Chat</b> des Gegenstands. Mitchy: „Let's rework your Iron Guardian! Tell me the new prompt and I'll craft it again.“</div></div>
+<div class="step"><div class="num">4</div><div>Anders als bei Adjust tippt der Spieler hier einen <b>ganzen neuen Prompt</b>, etwa „a grey military ship with three cannons and a blue flag“. Er läuft wie ein neuer Craft durch die Kapitel 4–9, ohne „, but …“-Verkettung.</div></div>
+<div class="step"><div class="num">5</div><div>Beim Annehmen <b>ersetzt der neue Gegenstand den alten</b> im Inventar. War der alte ausgerüstet, wird er abgelegt. Der Zähler der Nacharbeiten läuft weiter (<span class="mono">chain</span>, <span class="mono">recrafts</span>).</div></div>
+<div class="step"><div class="num">6</div><div>Verlässt der Spieler die Werkstatt <b>ohne neues Ergebnis</b>, bekommt er die 12 Münzen zurück („no recraft this time - your 12 coins are back.“).</div></div>
+<table>
+<tr><th></th><th>Adjust</th><th>Recraft</th></tr>
+<tr><td>Wann</td><td>sofort nach dem Ergebnis, im selben Panel</td><td>jederzeit später, über Mitchys Auswahl</td></tr>
+<tr><td>Eingabe</td><td>nur die Änderung</td><td>ein ganzer neuer Prompt</td></tr>
+<tr><td>Prompt für den Generator</td><td><span class="mono">alt + ", but " + Änderung</span></td><td>der neue Prompt allein</td></tr>
+<tr><td>Kosten</td><td>12 Münzen, bei Fehlschlag zurück</td><td>12 Münzen, ohne Ergebnis zurück</td></tr>
+<tr><td>Ergebnis</td><td>ersetzt das alte Design vor dem Annehmen</td><td>ersetzt den alten Gegenstand im Inventar</td></tr>
+<tr><td>Grenze</td><td>Hauptspiel 1×; Quest-Links: zusammen 3 pro Gegenstand</td><td>wie links (gemeinsamer Zähler)</td></tr>
+</table>
+
+<h2 class="pb">11 · Andere Wege und Rückfallebenen</h2>
+<h3>11.1 Wenn etwas nicht in der Bibliothek ist: der Form-Planer</h3>
+<p>Für Dinge ohne passenden Körper (z. B. „a sleepy crystal snail“) und auf Links, auf denen die Bibliothek nur für Boote, Hunde, Gießkannen und benannte Körper gilt, läuft der <b>Planer</b> (<span class="mono">planCraft</span> + <span class="mono">planAndRender</span>):</p>
+<ul>
+  <li>Ein KI-Aufruf plant die Form in Regionen. Derselbe Aufruf prüft auch die Sicherheit (<span class="mono">sensitive</span>), schätzt die Größe und liefert einen Namen.</li>
+  <li>Daraus zeichnet das Spiel lokal und deterministisch Glyphen. Bricht das, wird der Plan ein zweites Mal erstellt (<span class="mono">retry</span>).</li>
+  <li>Danach erzeugt ein eigener Aufruf (<span class="mono">craftDescribe</span>) Beschreibung, Tags und Funktion.</li>
+  <li>Für unser Schiff wird dieser Weg <b>nie</b> benutzt, weil Boote immer aus der Bibliothek kommen.</li>
+</ul>
+<h3>11.2 Der Rückfall: Craften schlägt nie fehl</h3>
+<p>Was unterwegs bricht (KI nicht erreichbar, unbrauchbare Antwort, Fehler), landet in <span class="mono">fallbackCraft</span>:</p>
+<ol>
+  <li>Passt ein Körper aus der Bibliothek, wird er <b>ohne KI</b> gebaut. Beim Schiff gibt es also immer ein Schiff, nur ohne die militärischen Details.</li>
+  <li>Sonst eine eingebaute Grundform der Kategorie in der genannten Farbe und Größe. Mitchy sagt dann, dass ihr dafür noch das Muster fehlt und es für ein nächstes Update notiert ist.</li>
+</ol>
+<p>Ist die KI gar nicht erreichbar, zeigt die Werkstatt ein eigenes Fenster mit erneutem Versuch.</p>
+<h3>11.3 Die Test-Links</h3>
+<table>
+<tr><th>Link</th><th>Was zusätzlich passiert</th></tr>
+<tr><td><span class="mono">/1</span></td><td>Vor dem Craften stellt Mitchy 1–4 Rückfragen (Größe, Farbe, Überraschung, unbekannte Wörter). Die Antworten gehen als Vorgaben in den Craft. Danach wird bewertet.</td></tr>
+<tr><td><span class="mono">/2</span></td><td>Bewertung nach dem Craft; gespeicherte Vorlieben (Detail, Farbe, Überraschung) steuern künftige Crafts.</td></tr>
+<tr><td><span class="mono">/3</span></td><td>Zu komplexe Wünsche → zuerst zwei Konzepte plus „Surprise me!“ (<span class="mono">preflightCraft</span>).</td></tr>
+<tr><td><span class="mono">/4</span></td><td>Test: Die KI zeichnet selbst ein SVG, das gebacken wird (<span class="mono">craftDrawn</span>).</td></tr>
+</table>
+
+<h2>12 · Was dabei aufgefallen ist</h2>
+<div class="box warn">
+<h4>Fehler in der Bibliothek: Das „Pixel Sailboat“ ist ein Tukan</h4>
+<div style="display:flex;gap:4mm;align-items:center"><img src="img/tukan.png" style="width:30mm;image-rendering:pixelated;border:1px solid var(--line);border-radius:2mm"><p style="margin:0">Der Eintrag <span class="mono">boat-pixel-sailboat</span> hat als Bild (<span class="mono">art.png</span>) einen <b>Tukan</b>, obwohl Titel, Teile und Bereiche ein Segelboot beschreiben. Da ein schlichtes „ship“ zufällig aus 13 Booten zieht, kann <b>etwa jeder 13. Schiff-Prompt einen Vogel</b> ergeben. Er wird dann auch als Boot geführt. Dieses Dokument nutzt deshalb das Piratenschiff als Beispiel. Vorschlag: das Bild ersetzen oder den Eintrag aus der Ziehung nehmen.</p></div>
+</div>
+<div class="box">
+<h4>„military“ hat kein eigenes Rezept</h4>
+<p>Nur „viking“ hat ein festes Schiffsrezept. „military“ hängt ganz von der KI ab. Ohne KI sieht ein „military ship“ aus wie jedes andere Schiff. Ein festes Rezept (graue Farben, Kanonen am Rumpf, Flagge) würde das Ergebnis verlässlicher machen.</p>
+</div>
+<div class="box">
+<h4>„can shoot“ verspricht mehr, als das Spiel kann</h4>
+<p>Es gibt keine Kampf- oder Schussmechanik. Die Funktion bleibt erzählerisch. Der Spieler erfährt das nur indirekt über die Beschreibung.</p>
+</div>
+<div class="box">
+<h4>Zufall beim Nacharbeiten</h4>
+<p>Adjust und Recraft ziehen das Schiff neu (Kapitel 10.1). Wer nur die Segelfarbe ändern möchte, bekommt womöglich ein anderes Schiff. Beim Nacharbeiten das bisherige Referenzbild (<span class="mono">refId</span>) beizubehalten, würde das lösen.</p>
+</div>
+
+</body>
+</html>

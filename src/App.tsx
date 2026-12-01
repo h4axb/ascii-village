@@ -946,6 +946,10 @@ function entPlacement(e: Ent): React.CSSProperties {
 // own colour (other sprites use 0.55) - lighter, so the character reads
 // clean rather than grimy, in the game and on the start screen
 const PLAYER_SHADE = 0.3;
+// The start screen's player: a much lighter backing and no dark glyph ring, so
+// the big close-up figure sits in the same light tone as the island instead
+// of reading as a dark, grey blob (the ring and 30 % backing muddy it there)
+const LANDING_PLAYER_SHADE = 0.1;
 const HUD_AVATAR_FONT = 6; // px per row of the HUD head (.hud-avatar-art)
 
 // The start screen's backdrop: a live view of the island's east coast, drawn
@@ -1080,7 +1084,8 @@ function LandingWorld({ portrait }: { portrait: boolean }) {
                 colors={frame.colors}
                 palette={S.WALK_DOWN_PALETTE}
                 eyes={eyesOf('down', frame)}
-                shade={PLAYER_SHADE}
+                shade={LANDING_PLAYER_SHADE}
+                outline={null}
                 charW={dims.charW}
                 lineH={dims.lineH}
                 res={res * playerK}

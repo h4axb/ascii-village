@@ -108,6 +108,7 @@ Ort: `src/App.tsx` (Landing, `landing-option`, `landing-logo`, `landing-subtitle
   - Als Dateien: `startscreen-teile/button-*-gekippt.svg` (gerade: `button-*.svg`), Erzeugung `quelle-v87/make-start-buttons.cjs`.
 - **Alle Buttons:** Radius 16, kein Rand; die Rautezeichen `◆` entfallen.
 - **Start und Upload Save (neu, einheitlich gelb):** Buttergelb `#ffda6e`, Schrift Münz-Braun `#8a6a24`, harte Kante `2px 3px 0 #8a6a24` (wie Zurück/X im Panel). Start ist nicht mehr orange; die Auswahl zeigt nur der Pfeil links. Vorschau: `startscreen-ohne-titel-gelb.png`, `sheet-start-spiel-poster.png`, Mockup-Code `quelle-v87/startscreen-gelb-mockup.cjs`.
+- **Nicht gewählte Buttons:** blass wie im Spiel (`#f8e8b8`, Schrift `#c2a66c`, ohne Kante); nur der gewählte (Hover / ↑↓) ist gelb mit Kante, der weiße Pfeil zeigt auf ihn.
 - **Inaktiv (Export Save ohne Spielstand):** `#f8e8b8`, Schrift `#c2a66c`, ohne Kante (wie der inaktive Craft-Button).
 - Die Auswahl per Tastatur (`.sel`, Pfeil links) bleibt wie heute.
 - *Verlauf (ersetzt durch den Pixeltitel oben):* **Logo:** `design/logo/asciia-bay-logo.svg` (PNG daneben) ersetzt das bisherige Titelbild (`landing-logo`), Vorschau `startscreen-neu-logo.png`.

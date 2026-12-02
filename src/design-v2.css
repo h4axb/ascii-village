@@ -78,6 +78,8 @@ html.ds-v2 .ds-option.landing-option:disabled {
   opacity: 1;
 }
 html.ds-v2 .ds-option.landing-option.sel::before { border-left-color: #ffffff; }
+/* the choices not picked: pale, as in the game (only the picked one is yellow) */
+html.ds-v2 .ds-option.landing-option:not(.sel) { background: #f8e8b8; color: #c2a66c; box-shadow: none; }
 /* the start editor's settings (startmap.json startScreen.design2, set as
    variables on .landing by App.tsx Landing); unset = the values above.
    Phones keep their own layout below. */

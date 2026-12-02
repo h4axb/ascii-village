@@ -607,7 +607,7 @@ function paintGround(fx: number, fy: number) {
 // (craft/materials.ts RAMP_DEFAULT, from glyphify.py), light → heavy, so the
 // ground reads as one art style with the house, player and items on top.
 const RAMP = [...RAMP_DEFAULT.slice(1)]; // drop the leading space
-export const GLYPHS = ['', ...RAMP, '∘', 'o', 'O', '"', "'", ',', 'v', '0', '8', 'x', '.', '`', '^', '/', '\\'];
+export const GLYPHS = ['', ...RAMP, '∘', 'o', 'O', '"', "'", ',', 'v', '0', '8', 'x', '.', '`', '^'];
 const G_DOT = RAMP.length + 11; // .
 const G_COMMA = RAMP.length + 6; // ,
 const G_RING = RAMP.length + 1; // ∘
@@ -622,12 +622,10 @@ const G_STONEGROUND = [G_RING, 4, G_RING]; // ∘ = ∘
 const G_X = RAMP.length + 10; // x
 // Leafy marks: mostly round shapes (like the reference foliage and the
 // house art's o 0 @ & % runs), a few heavier ramp marks for weight.
-// the new design's grass: blades only — v , ' / \ ` — instead of the leafy
+// the new design's grass: blades only — v , ' ` — instead of the leafy
 // marks, so the island reads as a lawn (the bushes keep G_LEAF)
-const G_SLASH = RAMP.length + 14; // /
-const G_BACK = RAMP.length + 15; // \
 const G_V = RAMP.length + 7; // v
-const G_GRASS = [G_V, G_COMMA, G_SLASH, RAMP.length + 5, G_V, G_BACK, RAMP.length + 12, G_COMMA, G_V];
+const G_GRASS = [G_V, G_COMMA, RAMP.length + 5, G_V, RAMP.length + 12, G_COMMA, G_V];
 const G_LEAF = [G_O, 15, G_EIGHT, 12, 11, G_O, 9, 10, G_X, 13, RAMP.length + 8];
 const G_ROCK = [RAMP.length + 2, RAMP.length + 3, RAMP.length + 8, RAMP.length - 1, 12]; // o O 0 Ø &
 

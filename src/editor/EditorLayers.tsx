@@ -280,7 +280,9 @@ export function EditorWorldLayers({ ed, ents, startUi }: { ed: WorldEditor; ents
               }}
               sprite={g.sprite}
               colors={g.colors}
+              bg={g.bg}
               palette={g.palette}
+              solidCells={!!g.bg}
               color={g.colors ? undefined : '#c9c2b0'}
             />
           );

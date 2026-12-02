@@ -1113,6 +1113,7 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
                   style={entPlacement(e)}
                   sprite={e.sprite}
                   colors={e.colors}
+                  bg={e.bg}
                   palette={e.palette}
                   perCell={e.kind === 'flowerplus' || e.kind === 'house' || e.kind === 'cliff'}
                   sway={e.sway}
@@ -6976,6 +6977,7 @@ function Game() {
                           ? S.PALM_BARE_COLORS
                           : e.colors
                     }
+                    bg={anim || bare ? undefined : e.bg}
                     palette={themedPalette(e.palette)}
                     // the flower's '█' petals are ambiguous-width — pin each
                     // to one cell, same fix as the waterfall tile's glyphs.
@@ -9166,6 +9168,7 @@ function EntSprite({
         style={p.style}
         sprite={p.sprite}
         colors={p.colors}
+        bg={p.bg}
         palette={p.palette}
         solid={!!p.solidCells}
         // furniture: a lighter backing, so its painted colours don't sink into

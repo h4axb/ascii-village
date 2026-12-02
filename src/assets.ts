@@ -31,6 +31,10 @@ export interface AssetDef {
   kind: EntityKind;
   sprite: string[];
   colors?: string[];
+  // optional: each cell's own background colour (palette keys, '.' = the
+  // usual darkened backing), for tiles drawn as a coloured square + a
+  // lighter glyph (boardwalk-tiles)
+  bg?: string[];
   palette?: Record<string, string>;
   // Collision mask in the sprite's own shape: a cell blocks where this has a
   // non-space character. Absent = blocks wherever a glyph is drawn.
@@ -129,6 +133,7 @@ export const FIXED_ASSETS: AssetDef[] = [
 interface AssetFile extends AssetMeta {
   sprite?: string[];
   colors?: string[];
+  bg?: string[];
   palette?: Record<string, string>;
   solid?: string[];
   headRows?: number;
@@ -167,6 +172,7 @@ function fileAssets(): AssetDef[] {
       group: d.group ?? 'New',
       sprite: d.sprite,
       colors: d.colors,
+      bg: d.bg,
       palette: d.palette,
       solid: d.solid,
       scale: d.scale ?? 1,

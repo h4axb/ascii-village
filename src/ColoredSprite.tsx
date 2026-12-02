@@ -45,6 +45,10 @@ const EYE_BG = '#4A3028';
 interface Props {
   sprite: string[];
   colors?: string[]; // same shape as sprite; each cell a palette key or '.'
+  // optional, same shape: each cell's own background colour (a palette key;
+  // '.' = the usual darkened backing). Solid cells only; a cell with a
+  // background and no glyph is a plain coloured square.
+  bg?: string[];
   palette?: Record<string, string>; // key → hex
   color?: string; // base colour for uncoloured cells / mono sprites
   className?: string;
@@ -94,6 +98,7 @@ interface Props {
 function ColoredSpriteImpl({
   sprite,
   colors,
+  bg,
   palette,
   color,
   className,
@@ -139,7 +144,21 @@ function ColoredSpriteImpl({
             const ch = line[x];
             const key = crow[x];
             const hex = key ? palette![key] : undefined;
+            const bk = bg?.[y]?.[x];
+            const bgHex = bk && bk !== '.' ? palette![bk] : undefined;
             const eyeHere = (isEyeRow && !!hex && isWarmBrown(hex)) || !!eyeSet?.has(`${x},${y}`);
+            if (ch === ' ' && !eyeHere && bgHex) {
+              if (gap) {
+                cells.push(gap);
+                gap = '';
+              }
+              cells.push(
+                <span key={x} style={{ background: bgHex }}>
+                  {' '}
+                </span>,
+              );
+              continue;
+            }
             if (ch === ' ' && !eyeHere) {
               gap += ' ';
               continue;
@@ -157,7 +176,7 @@ function ColoredSpriteImpl({
               continue;
             }
             cells.push(
-              <span key={x} style={hex ? (blend && key && blend.includes(key) ? { color: hex } : { color: hex, background: darken(hex, 0.55) }) : undefined}>
+              <span key={x} style={hex ? (blend && key && blend.includes(key) ? { color: hex } : { color: hex, background: bgHex ?? darken(hex, 0.55) }) : undefined}>
                 {ch}
               </span>,
             );
@@ -372,6 +391,7 @@ export const ColoredSprite = React.memo(ColoredSpriteImpl, propsAreEqual);
 interface SolidCanvasProps {
   sprite: string[];
   colors: string[];
+  bg?: string[]; // each cell's own background (see Props.bg)
   palette: Record<string, string>;
   eyeRow?: number;
   // further eye cells ("x,y" keys, space-separated): a walk frame's, whose
@@ -415,6 +435,7 @@ function renderSolid(
   solid: boolean,
   shade: number,
   bare = '',
+  bg?: string[],
 ): HTMLCanvasElement {
   const cols = Math.max(0, ...sprite.map((l) => l.length));
   const rows = sprite.length;
@@ -440,10 +461,16 @@ function renderSolid(
       const key = crow[x];
       const hex = key ? palette[key] : undefined;
       const eye = (eyeRow === y && !!hex && isWarmBrown(hex)) || eyeSet.has(`${x},${y}`);
-      if (ch === ' ' && !eye) continue;
+      const bk = bg?.[y]?.[x];
+      const bgHex = bk && bk !== '.' ? palette[bk] : undefined;
+      if (ch === ' ' && !eye && !bgHex) continue;
       const x0 = Math.floor(x * charW * r);
       const x1 = Math.floor((x + 1) * charW * r);
-      if (solid && (eye || hex) && !(key && bare.includes(key))) {
+      if (solid && bgHex && !eye) {
+        // the cell's own background colour
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      } else if (solid && (eye || hex) && !(key && bare.includes(key))) {
         ctx.fillStyle = eye ? EYE_BG : darken(hex!, shade);
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       }
@@ -471,6 +498,7 @@ function renderSolid(
 export function SolidSpriteCanvas({
   sprite,
   colors,
+  bg,
   palette,
   eyeRow,
   eyes = '',
@@ -499,7 +527,7 @@ export function SolidSpriteCanvas({
     const base = cs.color || '#fff';
     const ring = outline ? cs.getPropertyValue(outline).trim() || '#000' : null;
     const font = cs.fontFamily || 'monospace';
-    const key = `${r}|${charW}|${lineH}|${eyeRow}|${eyes}|${font}|${base}|${ring}|${solid}|${shade}|${bare}`;
+    const key = `${r}|${charW}|${lineH}|${eyeRow}|${eyes}|${font}|${base}|${ring}|${solid}|${shade}|${bare}|${bg ? 'bg' : ''}`;
     let byColors = solidCache.get(sprite);
     if (!byColors) solidCache.set(sprite, (byColors = new WeakMap()));
     let byPalette = byColors.get(colors);
@@ -507,7 +535,7 @@ export function SolidSpriteCanvas({
     let look = byPalette.get(palette);
     if (!look || look.key !== key) {
       if (look) look.img.width = look.img.height = 0; // old resolution: free it now
-      look = { key, img: renderSolid(sprite, colors, palette, eyeRow, eyes, charW, lineH, r, font, base, ring, solid, shade, bare) };
+      look = { key, img: renderSolid(sprite, colors, palette, eyeRow, eyes, charW, lineH, r, font, base, ring, solid, shade, bare, bg) };
       byPalette.set(palette, look);
     }
     const { img } = look;
@@ -516,7 +544,7 @@ export function SolidSpriteCanvas({
       c.height = img.height;
     } else ctx.clearRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0);
-  }, [sprite, colors, palette, eyeRow, eyes, charW, lineH, r, outline, solid, shade, bare]);
+  }, [sprite, colors, palette, eyeRow, eyes, charW, lineH, r, outline, solid, shade, bare, bg]);
   return (
     <canvas
       ref={ref}

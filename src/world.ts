@@ -490,6 +490,8 @@ export interface Ent {
   // from the .ent.<kind> CSS). Lets a specific glyph be tinted, e.g. an eye.
   palette?: Record<string, string>;
   colors?: string[];
+  // each cell's own background colour (palette keys; assets.ts AssetDef.bg)
+  bg?: string[];
   // palette keys whose glyphs sway left and right (an animated pond's water)
   sway?: string;
   // palette keys drawn without a backing (a pond's outer grass, see assets.ts)
@@ -1431,6 +1433,7 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
       y: a.y,
       sprite: art ? art.sprite : def.sprite,
       colors: art ? art.colors : def.colors,
+      ...(def.bg && !art ? { bg: def.bg } : {}),
       palette: a.look && def.palette ? lookPalette(def.palette, a.look) : def.palette,
       sway: def.sway,
       blend: def.blend,

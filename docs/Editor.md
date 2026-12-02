@@ -137,7 +137,9 @@ Put a sprite file into `src/data/assets/<slug>.json`:
   "solid": ["..."], "scale": 0.4, "label": "Oak", "kind": "decor" }
 ```
 
-Only `sprite` is required (`colors`/`palette` colour it, `solid` is its
+Only `sprite` is required (`colors`/`palette` colour it, `bg` optionally
+gives each cell its own background colour — palette keys, `.` = the usual
+darkened backing — for tile art like `boardwalk-tiles.json`; `solid` is its
 collider; the rest are defaults you can also change in the editor). Reload and
 it's in the **Assets** tab under **New**. `scripts/svg-glyph-to-asset.mjs` and
 the "make an asset from an image" section of the Assets tab both produce these

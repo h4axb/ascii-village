@@ -64,8 +64,10 @@ function CellThumb({ a }: { a: AssetDef }) {
     ctx.clearRect(0, 0, 64, 44);
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < a.sprite[y].length; x++) {
-        if (a.sprite[y][x] === ' ') continue;
-        ctx.fillStyle = a.palette?.[a.colors?.[y]?.[x] ?? '.'] ?? '#c9c2b0';
+        const bgKey = a.bg?.[y]?.[x];
+        const bgHex = bgKey && bgKey !== '.' ? a.palette?.[bgKey] : undefined;
+        if (a.sprite[y][x] === ' ' && !bgHex) continue;
+        ctx.fillStyle = bgHex ?? a.palette?.[a.colors?.[y]?.[x] ?? '.'] ?? '#c9c2b0';
         ctx.fillRect(ox + x * cw, oy + y * cell, Math.ceil(cw), Math.ceil(cell));
       }
     }
@@ -84,7 +86,9 @@ function Thumb({ a }: { a: AssetDef }) {
       <ColoredSprite
         sprite={a.sprite}
         colors={a.colors}
+        bg={a.bg}
         palette={a.palette}
+        solidCells={!!a.bg}
         color={a.colors ? undefined : '#c9c2b0'}
         style={{ transform: `scale(${thumbScale(a.sprite)})` }}
       />

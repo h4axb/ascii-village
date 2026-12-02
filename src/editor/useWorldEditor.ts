@@ -119,6 +119,7 @@ export interface EditorGhost {
   y: number;
   sprite: string[];
   colors?: string[];
+  bg?: string[];
   palette?: Record<string, string>;
   scale: number;
 }
@@ -1248,6 +1249,7 @@ export function useWorldEditor(opts: {
       y: Math.max(0, snapTo(wy / TILE_LN - hT + 0.5, false)),
       sprite: def.sprite,
       colors: def.colors,
+      bg: def.bg,
       palette: def.palette,
       scale: def.scale,
     };

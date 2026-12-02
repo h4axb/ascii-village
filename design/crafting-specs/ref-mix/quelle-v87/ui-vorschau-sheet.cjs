@@ -1,6 +1,6 @@
 // Overview of the UI preview: each state before / after. Run from ref-mix/: node quelle-v87/ui-vorschau-sheet.cjs
 const { chromium } = require('playwright'); const fs = require('fs');
-const S = [['1-welt', 'Welt · Uhr, Quest-Panel, F-Hinweis, Avatar, Münzen'], ['2-dialog', 'Dialogbox mit Antworten'], ['3-menue', 'Avatar-Menü'], ['4-inventar', 'Inventar'], ['5-mitchy', 'Mitchys Auswahl'], ['6-verkaufen', 'Verkaufen'], ['7-crafting', 'Crafting-Panel (Mockup)', 'Vorher · v87', 'Neu · v90: Geld-Kante, Craft-Kante, Chat läuft hinter der Eingabe weiter']];
+const S = [['1-welt', 'Welt · Uhr, Quest-Panel, F-Hinweis, Avatar, Münzen'], ['2-dialog', 'Dialogbox mit Antworten'], ['3-menue', 'Avatar-Menü'], ['4-inventar', 'Inventar'], ['5-mitchy', 'Mitchys Auswahl'], ['6-verkaufen', 'Verkaufen'], ['7-crafting', 'Crafting-Panel (Mockup)', 'Aktuell', 'Neu · v90: Geld-Kante, Craft-Kante, Chat läuft hinter der Eingabe weiter']];
 const src = (f) => 'data:image/png;base64,' + fs.readFileSync(`ui-vorschau/${f}`).toString('base64');
 const html = `<html><head><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet"><style>
 body{margin:0;background:#fafafa;font-family:Inter,sans-serif}.w{display:grid;grid-template-columns:repeat(2,640px);gap:14px 28px;padding:36px;width:max-content}

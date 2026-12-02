@@ -956,6 +956,9 @@ function entPlacement(e: Ent): React.CSSProperties {
 const PLAYER_SHADE = 0.1;
 // furniture's lighter backing (was shared with the player before it went lighter)
 const FURNITURE_SHADE = 0.3;
+// the new design: the house and the fences on a lighter backing (30 %), so
+// they keep their colours instead of a grey veil
+const HOUSE_SHADE = 0.3;
 const HUD_AVATAR_FONT = 6; // px per row of the HUD head (.hud-avatar-art)
 
 // The start screen's backdrop: a live view of the island's east coast, drawn
@@ -9179,7 +9182,7 @@ function EntSprite({
         // furniture: a lighter backing, so its painted colours don't sink into
         // darkness; in the new design the palm (20 %) and the grass tufts (10 %)
         // too, so their new colours carry (UMSETZUNGSPLAN 1d, 1f)
-        shade={kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : undefined}
+        shade={kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
         outline={kind === 'cat' ? undefined : null}
         charW={charW}
         lineH={lineH}

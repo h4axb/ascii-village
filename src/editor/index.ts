@@ -58,6 +58,7 @@ const OFF: WorldEditor = {
   setMitchyLook: noop,
   startScreen: startScreenOf(WORLD_DOC),
   setStartScreen: noop,
+  loadDoc: noop,
   setStartOnly: noop,
   setSign: noop,
   undo: noop,

@@ -188,6 +188,8 @@ export interface WorldEditor {
   // the start screen's layout (Start screen tab) and its own objects
   startScreen: StartScreen;
   setStartScreen(patch: Partial<StartScreen>): void;
+  // the whole map at once (the start editor loading a saved layout); undoable
+  loadDoc(doc: WorldDoc): void;
   setStartOnly(id: string, on: boolean): void;
   // a sign of parts (the wayfinder): the whole sign flipped, each board's
   // direction and tilt (null = back to as drawn)
@@ -743,6 +745,10 @@ export function useWorldEditor(opts: {
 
   // ---- the start screen ----
   const startScreen = useMemo(() => startScreenOf(state.doc), [state.doc]);
+  function loadDoc(doc: WorldDoc) {
+    commit((s) => ({ ...s, doc: clone(doc) }));
+    setSelected(null);
+  }
   function setStartScreen(patch: Partial<StartScreen>, record = true) {
     updateDoc((d) => {
       const cur = startScreenOf(d);
@@ -1678,6 +1684,7 @@ export function useWorldEditor(opts: {
     mitchyLook: state.doc.mitchyLook ?? 'mitchy',
     startScreen,
     setStartScreen: (patch) => setStartScreen(patch),
+    loadDoc,
     setStartOnly,
     setSign,
     setMitchyLook: (slug) =>

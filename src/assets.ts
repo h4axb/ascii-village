@@ -55,8 +55,9 @@ export interface AssetDef {
   // placement (src/wayfinder.ts)
   layers?: SignLayers;
   // kind 'gate': how it looks open (same size and palette; its `solid` what
-  // still blocks). Absent: the code gate's open look (fence.ts GATE_OPEN).
-  open?: { sprite: string[]; colors?: string[]; solid?: string[] };
+  // still blocks; `bg` its own cell fills). Absent: the code gate's open
+  // look (fence.ts GATE_OPEN).
+  open?: { sprite: string[]; colors?: string[]; bg?: string[]; solid?: string[] };
 }
 
 export interface AssetMeta {

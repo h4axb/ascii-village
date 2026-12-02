@@ -298,7 +298,7 @@ const ITEM_SPRITES: Record<ItemType, string[]> = {
 // leaves swung in, only its posts blocking
 function openGateLook(e: Ent): Ent {
   const open = e.asset ? assetOf(e.asset)?.open : undefined;
-  if (open) return { ...e, sprite: open.sprite, colors: open.colors ?? e.colors, solidMask: open.solid ?? open.sprite.map((l) => ' '.repeat(l.length)) };
+  if (open) return { ...e, sprite: open.sprite, colors: open.colors ?? e.colors, bg: open.bg ?? (e.bg && open.sprite.map((l) => '.'.repeat(l.length))), solidMask: open.solid ?? open.sprite.map((l) => ' '.repeat(l.length)) };
   return { ...e, sprite: GATE_OPEN.sprite, colors: GATE_OPEN.colors, solidMask: GATE_OPEN_SOLID };
 }
 const UNSELLABLE = new Set<ItemType>(['seed']);

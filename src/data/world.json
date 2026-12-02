@@ -644,6 +644,14 @@
       "x": 34.625,
       "y": 67.375,
       "scale": 0.5
+    },
+    {
+      "id": "boardwalk-tiles-1",
+      "asset": "boardwalk-tiles",
+      "x": 56.88,
+      "y": 51.51,
+      "scale": 0.5,
+      "rotation": 3
     }
   ],
   "colliders": {

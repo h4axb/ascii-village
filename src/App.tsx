@@ -47,6 +47,7 @@ import {
 import TerrainCanvas from './TerrainCanvas';
 import { resetTerrainStructs, rectOverWater } from './terrain';
 import { PlayerShadow } from './PlayerShadow';
+import { GrassShadow } from './GrassShadow';
 import type { Ent, ItemType, EntityKind, WorldDoc } from './world';
 import {
   getFunFact,
@@ -1103,8 +1104,9 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
               e.kind === 'pond' ? (
                 <PondLayer key={e.id} ent={e} charW={dims.charW} lineH={dims.lineH} res={res} />
               ) : (
+                <Fragment key={e.id}>
+                {NEW_DESIGN && e.kind === 'grasshalm' && <GrassShadow e={e} />}
                 <EntSprite
-                  key={e.id}
                   kind={e.kind}
                   charW={dims.charW}
                   lineH={dims.lineH}
@@ -1120,6 +1122,7 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
                   blend={e.blend}
                   solidCells={['house', 'bridge', 'shop', 'palm', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench'].includes(e.kind)}
                 />
+                </Fragment>
               ),
             )}
             <div
@@ -6943,6 +6946,8 @@ function Game() {
                 const place = entPlacement(e);
                 return (
                   <Fragment key={e.id}>
+                  {/* the new design: the tuft's pixel shadow in the grass (GrassShadow.tsx) */}
+                  {NEW_DESIGN && e.kind === 'grasshalm' && <GrassShadow e={e} />}
                   <EntSprite
                     key={e.id}
                     kind={e.kind}

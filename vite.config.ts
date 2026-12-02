@@ -1,7 +1,7 @@
 import { defineConfig, type Connect, type Plugin } from 'vite';
 import { execSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { docHash } from './src/editor/docHash';
 import { handleFeedback, type FeedbackEnv } from './functions/api/feedback';
@@ -220,6 +220,61 @@ function jsonSavePlugin(name: string, route: string, file: string, valid: (v: un
     },
   };
 }
+// Dev-only: the start editor's saved layouts (/start-editor, Layouts): each a
+// whole start screen — its map (startmap.json) and its ground
+// (startground.json) — in src/data/startmaps/<name>.json, so layouts can be
+// kept side by side and loaded back. GET lists them (or ?name= reads one),
+// POST {name, doc, ground} saves one, POST {name, remove: true} deletes it.
+// Not hot-reloaded on write.
+function startLayoutsPlugin(): Plugin {
+  const dir = path.resolve(__dirname, 'src/data/startmaps');
+  const safe = (n: unknown) => typeof n === 'string' && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(n);
+  return {
+    name: 'start-layouts',
+    handleHotUpdate(ctx) {
+      if (ctx.file.startsWith(dir + path.sep)) return [];
+    },
+    configureServer(server) {
+      server.middlewares.use('/__dev/start-layouts', (req, res) => {
+        const reply = (status: number, data: unknown) => {
+          res.statusCode = status;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(data));
+        };
+        (async () => {
+          await mkdir(dir, { recursive: true });
+          if (req.method === 'GET') {
+            const name = new URL(req.url ?? '', 'http://x').searchParams.get('name');
+            if (name !== null) {
+              if (!safe(name)) return reply(400, { error: 'bad name' });
+              return reply(200, JSON.parse(await readFile(path.join(dir, `${name}.json`), 'utf-8')));
+            }
+            const files = (await readdir(dir)).filter((f) => f.endsWith('.json'));
+            const list = await Promise.all(
+              files.map(async (f) => ({ name: f.slice(0, -5), savedAt: (await stat(path.join(dir, f))).mtime.toISOString() })),
+            );
+            list.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+            return reply(200, list);
+          }
+          if (req.method !== 'POST') return reply(405, { error: 'GET or POST' });
+          let body = '';
+          for await (const chunk of req) body += chunk;
+          const p = JSON.parse(body) as { name?: unknown; doc?: { version?: number; added?: unknown }; ground?: { cells?: unknown }; remove?: boolean };
+          if (!safe(p.name)) return reply(400, { error: 'name: a–z, 0–9, - and _ only' });
+          const file = path.join(dir, `${p.name}.json`);
+          if (p.remove) {
+            await unlink(file).catch(() => {});
+            return reply(200, { removed: p.name });
+          }
+          if (!p.doc || p.doc.version !== 2 || !Array.isArray(p.doc.added) || !p.ground || typeof p.ground.cells !== 'string')
+            return reply(400, { error: 'not a start screen layout' });
+          await writeFile(file, JSON.stringify({ doc: p.doc, ground: p.ground }, null, 2) + '\n', 'utf-8');
+          reply(200, { saved: `src/data/startmaps/${p.name}.json` });
+        })().catch((err) => reply(500, { error: String(err) }));
+      });
+    },
+  };
+}
 const themeSavePlugin = () =>
   jsonSavePlugin('theme-save', '/__dev/save-theme', 'src/data/theme.json', (v) => {
     const d = v as { active?: unknown; presets?: unknown };
@@ -355,7 +410,7 @@ function buildStamp(): string {
 
 export default defineConfig({
   define: { __STUDY_BUILD__: JSON.stringify(buildStamp()) },
-  plugins: [react(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), themeSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
+  plugins: [react(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), themeSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), startLayoutsPlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
   server: {
     // Pinned so a dev server never silently drifts onto a different port
     // (Vite's default is to auto-increment on conflict) — localStorage is

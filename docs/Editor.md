@@ -121,9 +121,15 @@ its own, `src/startmapData.ts`), and nothing done here changes the game.
        paint anywhere on land, the beach and the bushes included
        (`paintsSand` in `startground.json`; the game's ground paints grass
        only). Erase goes back to the ground as drawn, not the shape.
-3. **Live:** a start screen open in another tab (`/`) follows every change at
+3. **Layouts** (top of the Start screen tab): *save as layout* keeps what the
+   editor shows now — map, layout and ground — under a name in
+   `src/data/startmaps/<name>.json`; *load* puts a layout back in the editor,
+   *update* overwrites it with the current state, *delete* removes it. The
+   live start screen is always the one saved with Ctrl+S, so switching is
+   load, then Ctrl+S. Commit the layout files to keep them.
+4. **Live:** a start screen open in another tab (`/`) follows every change at
    once, before saving.
-4. **Ctrl+S** (or *save*) writes `startmap.json` and `startground.json`.
+5. **Ctrl+S** (or *save*) writes `startmap.json` and `startground.json`.
    Commit and push them to update the live start screen.
 
 The islands' shapes start as the game's; Land and Water change them for the start map only.

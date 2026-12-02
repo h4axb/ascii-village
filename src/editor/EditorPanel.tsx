@@ -13,9 +13,10 @@ import { DevIntroTab } from '../DevIntroTab';
 import { ThemeTab } from './ThemeTab';
 import { GroundTab } from './GroundTab';
 import { START_EDITOR } from '../mapSource';
+import { groundDoc, showGround, type GroundDoc } from '../ground';
 import { NEW_DESIGN } from '../design';
 import type { IntroNarrationTool } from '../devIntroNarration';
-import type { ColorLook, Ent, EntityKind } from '../world';
+import type { ColorLook, Ent, EntityKind, WorldDoc } from '../world';
 import { ISLAND_COUNT, START_DESIGN2_DEFAULT, type StartAlign, type StartDesign2 } from '../world';
 import { ASSETS, FIXED_ASSETS, type AssetDef } from '../assets';
 import { allSeats, saveSeats, setSeat, type SeatArea } from '../seats';
@@ -536,6 +537,99 @@ function IslandsTab({ ed }: { ed: WorldEditor }) {
   );
 }
 
+// The start editor's saved layouts (src/data/startmaps/<name>.json, each the
+// whole start screen: map, layout, ground). "save as" keeps what the editor
+// shows now under a name; "load" puts a layout back in the editor (then
+// Ctrl+S makes it the live start screen); switching is load + save.
+interface LayoutRow {
+  name: string;
+  savedAt: string;
+}
+function LayoutsGroup({ ed }: { ed: WorldEditor }) {
+  const [rows, setRows] = useState<LayoutRow[] | null>(null);
+  const [name, setName] = useState('');
+  const [msg, setMsg] = useState<string | null>(null);
+  const refresh = async () => {
+    try {
+      const r = await fetch('/__dev/start-layouts');
+      setRows(r.ok ? ((await r.json()) as LayoutRow[]) : []);
+    } catch {
+      setRows([]);
+    }
+  };
+  useEffect(() => {
+    void refresh();
+  }, []);
+  const slug = name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  async function saveAs(n: string) {
+    if (!n) return setMsg('Give the layout a name.');
+    if (rows?.some((r) => r.name === n) && !window.confirm(`Overwrite the layout "${n}"?`)) return;
+    const res = await fetch('/__dev/start-layouts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: n, doc: ed.doc, ground: groundDoc() }),
+    });
+    const body = (await res.json().catch(() => ({}))) as { error?: string; saved?: string };
+    setMsg(res.ok ? `Saved as ${body.saved}.` : `Not saved: ${body.error ?? res.statusText}`);
+    if (res.ok) setName('');
+    void refresh();
+  }
+  async function load(n: string) {
+    if (ed.dirty && !window.confirm('Load this layout? What the editor shows now is replaced (save it as a layout first to keep it).')) return;
+    const res = await fetch(`/__dev/start-layouts?name=${encodeURIComponent(n)}`);
+    if (!res.ok) return setMsg(`Could not load "${n}".`);
+    const d = (await res.json()) as { doc: WorldDoc; ground: GroundDoc };
+    ed.loadDoc(d.doc);
+    showGround(d.ground);
+    setMsg(`Loaded "${n}". Ctrl+S makes it the live start screen.`);
+  }
+  async function remove(n: string) {
+    if (!window.confirm(`Delete the layout "${n}"?`)) return;
+    await fetch('/__dev/start-layouts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n, remove: true }) });
+    void refresh();
+  }
+  return (
+    <div className="wed-group">
+      <div className="wed-group-name">Layouts</div>
+      <div className="wed-hint">
+        Keep different start screens side by side: save what you see as a layout, try something new, and load any layout back.
+        The live start screen is whatever you save with Ctrl+S.
+      </div>
+      <div className="wed-row">
+        <label className="wed-field wed-grow">
+          <span>name</span>
+          <input value={name} placeholder="e.g. beach-sunset" onChange={(ev) => setName(ev.target.value)} onKeyDown={(ev) => ev.key === 'Enter' && void saveAs(slug)} />
+        </label>
+        <button onClick={() => void saveAs(slug)} disabled={!slug}>
+          save as layout
+        </button>
+      </div>
+      {msg && <div className="wed-hint">{msg}</div>}
+      <div className="wed-list">
+        {rows === null && <div className="wed-dim">…</div>}
+        {rows?.length === 0 && <div className="wed-dim">No saved layouts yet.</div>}
+        {rows?.map((r) => (
+          <div key={r.name} className="wed-list-row">
+            <span>{r.name}</span>
+            <span className="wed-dim">{new Date(r.savedAt).toLocaleString()}</span>
+            <span className="wed-grow" />
+            <button onClick={() => void load(r.name)}>load</button>
+            <button onClick={() => void saveAs(r.name)} title="overwrite it with what the editor shows now">
+              update
+            </button>
+            <button onClick={() => void remove(r.name)}>delete</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // The new design's start screen title and buttons (startScreen.design2):
 // size, padding and alignment; drag them in the frame to move them. Unset
 // values are the stylesheet's (design-v2.css), so "reset" goes back to it.
@@ -646,6 +740,7 @@ function StartTab({ ed, onFocus, onPreview }: { ed: WorldEditor; onFocus(id: str
           ? 'This is the start screen’s own map: paint it (Ground) and place objects (Assets, or below) as you like — the game never loads it. The yellow frame is what the start screen shows, with its real title and buttons. Drag the frame’s label to move it, its corner to zoom, and the player. An open start screen (/) follows every change live; Ctrl+S saves startmap.json and startground.json.'
           : 'The yellow frame is what the start screen shows. Drag its label to move it and its corner to zoom; drag the title, the subtitle, the buttons box and the player inside it.'}
       </div>
+      {START_EDITOR && <LayoutsGroup ed={ed} />}
       <div className="wed-row wed-btns">
         <button onClick={() => onFocus('start')}>go to frame</button>
         {onPreview && <button onClick={onPreview}>preview (full window)</button>}

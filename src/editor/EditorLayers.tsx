@@ -2,7 +2,7 @@
 // placed, the selection box, colliders, ids and scene markers. Rendered as
 // children of App.tsx's .world, so they share the camera's pan/zoom with
 // the objects they point at.
-import { ColoredSprite } from '../ColoredSprite';
+import { ColoredSprite, SolidSpriteCanvas } from '../ColoredSprite';
 import { MARKER_REGISTRY } from '../sceneMarkers';
 import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, spriteTiles, collisionBox, entityBlocksTile, footprint, startFrame, startScreenSize, startTitleUrl, START_PLAYER_FRAME, startPlayerK, startPlayerBox, islandBounds, ISLAND_COUNT } from '../world';
 import { eyesOf } from '../playerEyes';
@@ -11,6 +11,8 @@ import * as S from '../sprites';
 import type { Ent } from '../world';
 import { isEditable, ISLAND_NAMES } from './useWorldEditor';
 import { brushRadiusCells } from '../ground';
+import { NEW_DESIGN } from '../design';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { WorldEditor } from './useWorldEditor';
 
 const MARKER_LABELS = new Map(
@@ -55,7 +57,29 @@ function Colliders({ e, withEmpty }: { e: Ent; withEmpty: boolean }) {
 // moves it, its corner zooms it; the title + buttons box and the player
 // inside it are dragged where they should stand. See useWorldEditor's
 // hitStart for the hit areas, which match these boxes.
-function StartLayer({ ed }: { ed: WorldEditor }) {
+// The start screen's real title and buttons (App.tsx Landing, uiOnly), laid
+// out for this window and scaled into the frame: what the start screen
+// shows, always as it is now
+function LiveStartUi({ f, scr, children }: { f: { x: number; y: number; w: number; h: number }; scr: { w: number; h: number }; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [k, setK] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setK(el.offsetWidth / scr.w);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [scr.w]);
+  return (
+    <div ref={ref} className="wed-start-live" style={{ left: `${f.x}ch`, top: `${f.y}em`, width: `${f.w}ch`, height: `${f.h}em` }}>
+      {k > 0 && <div style={{ width: scr.w, height: scr.h, transform: `scale(${k})` }}>{children}</div>}
+    </div>
+  );
+}
+
+function StartLayer({ ed, startUi }: { ed: WorldEditor; startUi?: ReactNode }) {
   const ss = ed.startScreen;
   // what the start screen shows in this browser window
   const scr = startScreenSize();
@@ -66,6 +90,13 @@ function StartLayer({ ed }: { ed: WorldEditor }) {
   const fr = START_PLAYER_FRAME;
   const cols = Math.max(...fr.sprite.map((l) => l.length));
   const box = (x: number, y: number, w: number, h: number) => ({ left: `${x}ch`, top: `${y}em`, width: `${w}ch`, height: `${h}em` });
+  // one cell's size here, for the player's canvas
+  const probe = useRef<HTMLDivElement>(null);
+  const [cell, setCell] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = probe.current;
+    if (el) setCell({ w: el.offsetWidth / 100, h: el.offsetHeight / 100 });
+  }, []);
   return (
     <>
       {/* the map outside the frame, dimmed: four bands round it */}
@@ -79,6 +110,8 @@ function StartLayer({ ed }: { ed: WorldEditor }) {
         </div>
         <div className="wed-start-corner" title="drag to zoom" />
       </div>
+      {startUi && <LiveStartUi f={f} scr={scr}>{startUi}</LiveStartUi>}
+      {!NEW_DESIGN && (<>
       <img
         className="wed-start-logo"
         src={startTitleUrl(ss.title)}
@@ -102,29 +135,40 @@ function StartLayer({ ed }: { ed: WorldEditor }) {
         <div className="wed-start-btn" />
         <div className="wed-start-btn" />
       </div>
+      </>)}
       <div className="wed-start-player" style={{ left: `${p.x * TILE_CH}ch`, top: `${p.y * TILE_LN}em` }}>
         <PlayerShadow x={p.x} y={p.y} cx={pb.w / 2} footEm={pb.h} />
-        <ColoredSprite
-          className="player-sprite"
-          style={{ position: 'absolute', left: `${-((1 - k) * cols) / 2}ch`, top: `${-(1 - k) * fr.sprite.length}em`, scale: `${k}` }}
-          sprite={fr.sprite}
-          colors={fr.colors}
-          palette={S.WALK_DOWN_PALETTE}
-          eyes={eyesOf('down', fr)}
-          solidCells
-        />
+        {/* drawn as the start screen draws it (App.tsx LandingWorld) */}
+        <div ref={probe} style={{ position: 'absolute', visibility: 'hidden', width: '100ch', height: '100em', lineHeight: 1 }} />
+        {cell.w > 0 && (
+          <SolidSpriteCanvas
+            className="player-sprite"
+            style={{ position: 'absolute', left: `${-((1 - k) * cols) / 2}ch`, top: `${-(1 - k) * fr.sprite.length}em`, scale: `${k}` }}
+            sprite={fr.sprite}
+            colors={fr.colors}
+            palette={S.WALK_DOWN_PALETTE}
+            eyes={eyesOf('down', fr)}
+            shade={0.1}
+            outline={null}
+            charW={cell.w}
+            lineH={cell.h}
+            res={2 * k}
+          />
+        )}
       </div>
     </>
   );
 }
 
-export function EditorWorldLayers({ ed, ents }: { ed: WorldEditor; ents: Ent[] }) {
+// startUi: the start screen's real title + buttons for the Start screen tab's
+// frame (App.tsx passes Landing uiOnly)
+export function EditorWorldLayers({ ed, ents, startUi }: { ed: WorldEditor; ents: Ent[]; startUi?: ReactNode }) {
   const sel = ed.selected && !ed.selected.startsWith('marker:') ? ents.find((e) => e.id === ed.selected) : undefined;
   const g = ed.ghost;
   return (
     <>
       <div className="dev-tile-grid" style={{ width: `${GROUND_W}ch`, height: `${GROUND_H}em` }} />
-      {ed.tab === 'start' && <StartLayer ed={ed} />}
+      {ed.tab === 'start' && <StartLayer ed={ed} startUi={startUi} />}
       {/* the Islands tab: each island's bounds where it stands (live while dragged) */}
       {ed.tab === 'islands' &&
         Array.from({ length: ISLAND_COUNT }, (_, i) => {

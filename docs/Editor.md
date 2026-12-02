@@ -60,23 +60,9 @@ a message instead of overwriting it: reload to get the new version.
 - **Intro** — the intro narration editor (it has its own save button).
 - **Ground** — paint dirt, meadow, stone ground, beach sand and stepping stones onto the land (its own save button). See docs/Theme.md.
 - **Theme** — the environment colours (grass, sand, water, palms, flowers) and a colour grade, live, with presets; its own save button. See docs/Theme.md.
-- **Start screen** — lays out the start screen, a live view of the island.
-  The yellow frame on the map is what it shows in this browser window (its
-  size is on the frame's label; the layout scales with the window): drag its
-  label to move it, its corner to zoom (or use the zoom slider). Inside it,
-  drag the title picture, the subtitle, the buttons box and the player where
-  they should stand. The title has sliders for size, rotation and place, and
-  *upload PNG…* replaces the picture: it's written to
-  `public/start-title.png` at once (any size; a transparent background looks
-  best), and its shape and a new version go into the layout. The subtitle is its own piece too: drag it, change its words
-  and size in the tab. The buttons box has a size slider. Assets placed from this tab are **start screen
-  only** (`startOnly` in `world.json`): they're drawn on the start screen,
-  never in the game, and only show on the map while this tab is open. Move,
-  scale (+/−, Alt+wheel) and rotate them like any object; the inspector's
-  *start screen only* box moves an object between the start screen and the
-  game. Saved with the world (`startScreen` in `world.json`); *open start
-  screen* shows the saved result. Phones keep their own layout (the title on
-  top, the player below the buttons).
+- The start screen is no longer edited here: it has its own map and its own
+  editor, `/start-editor` (see below). The *start screen ↗* button in the
+  editor's header opens it.
 
 The inspector (shown when something is selected) edits x, y, scale and
 rotation; for placed objects also their kind, and for new assets the
@@ -95,6 +81,36 @@ point it the other way or tilt it (−30°…+30°). The pictures on the boards
 
 Mitchy and the garden can be moved but not removed (the game needs them);
 moving the house brings its door, chair and clothesline hotspots along.
+
+## Start editor (`/start-editor`)
+
+The start screen shows a map of its own, not the game's world:
+`src/data/startmap.json` (a world document: its objects and the start
+screen's layout, `startScreen`) and `src/data/startground.json` (its ground
+paint). It began as a copy of the game's world and is independent of it: the
+game never loads these files (the start screen fetches them as a chunk of
+its own, `src/startmapData.ts`), and nothing done here changes the game.
+
+1. `pnpm dev`, open **`/start-editor`**. It opens straight on the map, on
+   the Start screen tab's frame, without the game's HUD.
+2. Edit:
+   - **Start screen** — the yellow frame is what the start screen shows in
+     this browser window, with its **real title and buttons** (the same
+     component as the start screen itself, so they always look as they do
+     there). Drag the frame's label to move it, its corner to zoom (or the
+     zoom slider), and drag the player. *preview (full window)* shows the
+     start screen exactly as players see it (Esc closes it). In the new
+     design the title and the buttons are placed by `design-v2.css`; under
+     `/alt` (old design) they're dragged in the frame as before.
+   - **Assets** — click an asset, then the map (Shift+click keeps placing).
+   - **Objects** — select, move, scale, rotate, delete anything on the map.
+   - **Ground** — paint dirt, meadow, stone, sand and stepping stones.
+3. **Live:** a start screen open in another tab (`/`) follows every change at
+   once, before saving.
+4. **Ctrl+S** (or *save*) writes `startmap.json` and `startground.json`.
+   Commit and push them to update the live start screen.
+
+The coastline (the islands' shapes and places) is shared with the game.
 
 ## Adding a new asset
 

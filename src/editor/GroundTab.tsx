@@ -23,6 +23,7 @@ import {
   undoGround,
   type BrushTool,
 } from '../ground';
+import { START_EDITOR } from '../mapSource';
 
 const TOOLS: { tool: BrushTool; label: string; hint: string }[] = [
   { tool: MAT_DIRT, label: 'Dirt', hint: 'bare earth with pebbles' },
@@ -54,14 +55,15 @@ export function GroundTab() {
     setSaving(true);
     setStatus(null);
     try {
-      const res = await fetch('/__dev/save-ground', {
+      // /start-editor paints the start map's own ground (mapSource.ts)
+      const res = await fetch(START_EDITOR ? '/__dev/save-startground' : '/__dev/save-ground', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(groundDoc()),
       });
       if (!res.ok) throw new Error(await res.text());
       markGroundSaved();
-      setStatus({ kind: 'ok', text: 'Saved src/data/ground.json.' });
+      setStatus({ kind: 'ok', text: `Saved src/data/${START_EDITOR ? 'startground' : 'ground'}.json.` });
     } catch (err) {
       setStatus({ kind: 'error', text: `Not saved: ${String(err)}` });
     } finally {

@@ -31,6 +31,8 @@ const EDITOR_FILES = {
   world: 'src/data/world.json',
   markers: 'src/data/sceneMarkers.json',
   meta: 'src/data/assets.meta.json',
+  // the start screen's own map (/start-editor, src/mapSource.ts)
+  startmap: 'src/data/startmap.json',
 } as const;
 type EditorFile = keyof typeof EDITOR_FILES;
 
@@ -65,9 +67,11 @@ function worldEditorSavePlugin(): Plugin {
                 docs: Partial<Record<EditorFile, unknown>>;
                 base: Partial<Record<EditorFile, string>>;
               };
-              const w = parsed.docs?.world as { version?: number; added?: unknown; removed?: unknown } | undefined;
-              if (w && (w.version !== 2 || !Array.isArray(w.added) || !Array.isArray(w.removed))) {
-                return reply(400, { error: 'world.json must be a version 2 document' });
+              for (const key of ['world', 'startmap'] as const) {
+                const w = parsed.docs?.[key] as { version?: number; added?: unknown; removed?: unknown } | undefined;
+                if (w && (w.version !== 2 || !Array.isArray(w.added) || !Array.isArray(w.removed))) {
+                  return reply(400, { error: `${EDITOR_FILES[key]} must be a version 2 document` });
+                }
               }
               const conflicts: string[] = [];
               for (const f of files) {
@@ -225,6 +229,12 @@ const shipSeatsSavePlugin = () =>
   jsonSavePlugin('ship-seats-save', '/__dev/save-ship-seats', 'src/data/shipSeats.json', (v) => !!v && typeof v === 'object' && !Array.isArray(v));
 const seatsSavePlugin = () =>
   jsonSavePlugin('seats-save', '/__dev/save-seats', 'src/data/seats.json', (v) => !!v && typeof v === 'object' && !Array.isArray(v));
+// the start screen's own ground (/start-editor, src/mapSource.ts)
+const startGroundSavePlugin = () =>
+  jsonSavePlugin('startground-save', '/__dev/save-startground', 'src/data/startground.json', (v) => {
+    const d = v as { cells?: unknown; stones?: unknown };
+    return !!d && typeof d.cells === 'string' && Array.isArray(d.stones);
+  });
 const groundSavePlugin = () =>
   jsonSavePlugin('ground-save', '/__dev/save-ground', 'src/data/ground.json', (v) => {
     const d = v as { cells?: unknown; stones?: unknown };
@@ -345,7 +355,7 @@ function buildStamp(): string {
 
 export default defineConfig({
   define: { __STUDY_BUILD__: JSON.stringify(buildStamp()) },
-  plugins: [react(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), themeSavePlugin(), groundSavePlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
+  plugins: [react(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), themeSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
   server: {
     // Pinned so a dev server never silently drifts onto a different port
     // (Vite's default is to auto-increment on conflict) — localStorage is

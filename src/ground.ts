@@ -14,7 +14,10 @@
 // painted, never sand or water. A stroke repaints just the cells under it
 // (onGroundEdit → terrain.ts updateTerrainRegion → TerrainCanvas).
 // ---------------------------------------------------------------------------
-import groundData from './data/ground.json';
+import gameGroundData from './data/ground.json';
+import { START_EDITOR_GROUND } from './mapSource';
+// the game's ground; on /start-editor (dev) the start map's (mapSource.ts)
+const groundData = (START_EDITOR_GROUND ?? gameGroundData) as GroundDoc;
 import { GROUND_W, GROUND_H, TILE_CH, TILE_LN } from './world';
 import { WORLD_ASPECT } from './font';
 
@@ -91,7 +94,15 @@ function load(d: GroundDoc) {
   stones = (d.stones ?? []).map((s) => ({ ...s }));
   slab = null;
 }
-load(groundData as GroundDoc);
+load(groundData);
+
+// The start screen shows its own map's ground (startground.json) while it is
+// up, then gives the game its ground back: swap the paint wholesale and
+// repaint. null = the ground this page loaded (the game's).
+export function showGround(d: GroundDoc | null): void {
+  load(d ?? groundData);
+  emit(0, 0, GROUND_W - 1, GROUND_H - 1);
+}
 
 export function groundDoc(): GroundDoc {
   return { version: 1, w: GROUND_W, h: GROUND_H, cells: encodeCells(), stones: stones.map((s) => ({ ...s })) };

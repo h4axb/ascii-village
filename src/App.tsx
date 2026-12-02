@@ -14,8 +14,7 @@ import {
   isCliffTile,
   STRUCT_ENTS,
   setLiveStructEnts,
-  START_ONLY_ENTS,
-  WORLD_DOC,
+  buildStructEnts,
   startScreenOf,
   VIEW_W,
   VIEW_H,
@@ -47,7 +46,7 @@ import {
 import TerrainCanvas from './TerrainCanvas';
 import { resetTerrainStructs, rectOverWater } from './terrain';
 import { PlayerShadow } from './PlayerShadow';
-import type { Ent, ItemType, EntityKind } from './world';
+import type { Ent, ItemType, EntityKind, WorldDoc } from './world';
 import {
   getFunFact,
   basePrice,
@@ -126,7 +125,8 @@ import {
   type InviteState,
   type TestSession,
 } from './quest/session';
-import { groundBare } from './ground';
+import { groundBare, showGround, type GroundDoc } from './ground';
+import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
 import { Sheet, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
 import { getMarkerPosition } from './sceneMarkers';
@@ -754,7 +754,8 @@ function Consent({ onAgree, onDecline }: { onAgree: () => void; onDecline: () =>
 }
 
 export default function App() {
-  const [started, setStarted] = useState(false);
+  // /start-editor (dev) goes straight to the map, with the editor open
+  const [started, setStarted] = useState(START_EDITOR);
   // a personal link that never started asks for consent on Start
   const [fresh, setFresh] = useState(false);
   const [consent, setConsent] = useState<'ask' | 'declined' | null>(null);
@@ -807,6 +808,8 @@ export default function App() {
   // Start fades the landing to black (0.5 s), then the game (and the intro
   // cinematic, which opens on black) takes over: no hard cut
   const [leaving, setLeaving] = useState(false);
+  // the start screen's own map (its own chunk; live from /start-editor in dev)
+  const startMap = useStartMap(!started);
   const leave = async (agreed = false) => {
     if (leaving) return;
     if (PERSONAL_LINK) {
@@ -839,7 +842,7 @@ export default function App() {
   if (started) return <Game />;
   return (
     <>
-      <Landing onStart={() => void leave()} />
+      {startMap && <Landing map={startMap} onStart={() => void leave()} />}
       <div className="landing-fade" style={{ opacity: leaving ? 1 : 0, transition: `opacity ${LANDING_FADE_MS}ms ease` }} />
     </>
   );
@@ -962,25 +965,75 @@ const HUD_AVATAR_FONT = 6; // px per row of the HUD head (.hud-avatar-art)
 // game, so he isn't pinned here. The layout (camera, zoom, the player's spot,
 // the title's place and size) and the start-screen-only objects come from
 // world.json, laid out in the editor's Start screen tab.
-const START_SCREEN: StartScreen = startScreenOf(WORLD_DOC);
+// The start screen's own map: src/data/startmap.json (a world document: its
+// objects and the start screen's layout) + startground.json (its ground
+// paint), edited on /start-editor. A chunk of its own (startmapData.ts): the
+// game never loads or uses it. Under `pnpm dev` an open start screen follows
+// /start-editor live, unsaved (useWorldEditor's broadcast).
+export interface StartMap {
+  doc: WorldDoc;
+  ground: GroundDoc | null; // null: the ground already showing (the editor's own preview)
+}
+function useStartMap(wanted: boolean): StartMap | null {
+  const [map, setMap] = useState<StartMap | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let alive = true;
+    void import('./startmapData').then((m) => {
+      if (alive) setMap((cur) => cur ?? { doc: m.START_MAP_DOC, ground: m.START_MAP_GROUND });
+    });
+    let ch: BroadcastChannel | null = null;
+    if (import.meta.env.DEV && typeof BroadcastChannel !== 'undefined') {
+      ch = new BroadcastChannel(START_MAP_CHANNEL);
+      ch.onmessage = (ev: MessageEvent<{ doc?: WorldDoc; ground?: GroundDoc; ask?: boolean }>) => {
+        const d = ev.data;
+        if (!d || d.ask) return;
+        setMap((cur) =>
+          cur ? { doc: d.doc ?? cur.doc, ground: d.ground ?? cur.ground } : d.doc && d.ground ? { doc: d.doc, ground: d.ground } : cur,
+        );
+      };
+      ch.postMessage({ ask: true }); // an open /start-editor answers with its unsaved state
+    }
+    return () => {
+      alive = false;
+      ch?.close();
+    };
+  }, [wanted]);
+  return map;
+}
+
 const LANDING_SKIP = new Set(['hotspot', 'blocker', 'cat']);
-function LandingWorld({ portrait }: { portrait: boolean }) {
-  const L = START_SCREEN;
+// `live`: the start editor's preview — the editor already shows this map's
+// objects and ground, so nothing is swapped
+function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map: StartMap; live?: boolean }) {
+  const L = useMemo(() => startScreenOf(map.doc), [map.doc]);
   const fieldRef = useRef<HTMLDivElement>(null);
-  // its own objects shape the ground too (glyphs kept clear, the shade under
-  // plants) while it's showing; the game gets its own layout back after
-  useState(() => {
-    if (!START_ONLY_ENTS.length) return;
-    setLiveStructEnts([...STRUCT_ENTS, ...START_ONLY_ENTS]);
-    resetTerrainStructs();
-  });
+  const allEnts = useMemo(() => buildStructEnts(map.doc), [map.doc]);
+  // Its own objects and ground paint shape the terrain while it's showing
+  // (glyphs kept clear, the shade under plants), set before the terrain is
+  // drawn; the game gets its own back after. A live update repaints.
+  const applied = useRef<{ ents: Ent[] | null; ground: GroundDoc | null; key: number }>({ ents: null, ground: null, key: 0 });
+  if (!live) {
+    const a = applied.current;
+    if (a.ents !== allEnts) {
+      setLiveStructEnts(allEnts);
+      resetTerrainStructs();
+      if (a.ents) a.key += 1;
+      a.ents = allEnts;
+    }
+    if (map.ground && a.ground !== map.ground) {
+      showGround(map.ground);
+      a.ground = map.ground;
+    }
+  }
   useEffect(
     () => () => {
-      if (!START_ONLY_ENTS.length) return;
+      if (live) return;
       setLiveStructEnts(STRUCT_ENTS);
+      showGround(null);
       resetTerrainStructs();
     },
-    [],
+    [live],
   );
   const [dims, setDims] = useState({ w: 940, h: 560, scale: 1, viewW: VIEW_W, viewH: VIEW_H, charW: 14 * CH_EM, lineH: 14 });
   useLayoutEffect(() => {
@@ -1016,7 +1069,7 @@ function LandingWorld({ portrait }: { portrait: boolean }) {
   const camX = clampCam(view.x * TILE_CH, viewW, GROUND_W);
   const camY = clampCam(view.y * TILE_LN, viewH, GROUND_H);
   const res = dims.scale * zoom * (window.devicePixelRatio || 1);
-  const ents = [...STRUCT_ENTS, ...START_ONLY_ENTS].filter((e) => !LANDING_SKIP.has(e.kind));
+  const ents = useMemo(() => allEnts.filter((e) => !LANDING_SKIP.has(e.kind)), [allEnts]);
   const frame = START_PLAYER_FRAME; // the player mid-step (world.ts)
   const playerK = startPlayerK(L); // the editor's size slider included
   const playerW = Math.max(...frame.sprite.map((l) => l.length));
@@ -1043,6 +1096,7 @@ function LandingWorld({ portrait }: { portrait: boolean }) {
               charW={dims.charW}
               lineH={dims.lineH}
               growthWindow={0}
+              structKey={applied.current.key}
             />
             {ents.map((e) =>
               e.kind === 'pond' ? (
@@ -1113,7 +1167,11 @@ function useScreen(): { w: number; portrait: boolean } {
   return scr;
 }
 
-function Landing({ onStart }: { onStart: () => void }) {
+// `preview`: the start editor's full-window preview (its map is already
+// showing); `uiOnly`: just the title and the buttons, drawn in the start
+// editor's frame on the map (EditorLayers StartLayer) — not clickable
+function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: () => void; map: StartMap; preview?: boolean; uiOnly?: boolean }) {
+  const START_SCREEN: StartScreen = useMemo(() => startScreenOf(map.doc), [map.doc]);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   // Computed once at mount — Landing only ever shows before Game exists, so
@@ -1169,6 +1227,7 @@ function Landing({ onStart }: { onStart: () => void }) {
   const keysRef = useRef({ actions, sel, confirmNewGame });
   keysRef.current = { actions, sel, confirmNewGame };
   useEffect(() => {
+    if (uiOnly) return; // the editor's frame: the keys are the editor's
     const onKey = (ev: KeyboardEvent) => {
       const k = keysRef.current;
       if (k.confirmNewGame) return;
@@ -1190,7 +1249,7 @@ function Landing({ onStart }: { onStart: () => void }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [uiOnly]);
 
   function handleExport() {
     const s = loadSave();
@@ -1213,8 +1272,8 @@ function Landing({ onStart }: { onStart: () => void }) {
     // behind it a live view of the island's east coast (LandingWorld); the
     // title image and the buttons where the editor's Start screen tab put
     // them (phones: one column, the title on top)
-    <div className="landing">
-      <LandingWorld portrait={portrait} />
+    <div className={'landing' + (uiOnly ? ' landing-in-frame' : '')}>
+      {!uiOnly && <LandingWorld portrait={portrait} map={map} live={preview} />}
       {/* the new design: the title in 16x8 Pxl Sans, one line, no subtitle
           (UMSETZUNGSPLAN 1b); /alt keeps the title image and the subtitle */}
       {NEW_DESIGN && !portrait && <h1 className="landing-pixeltitle">ASCIIA BAY</h1>}
@@ -1391,7 +1450,7 @@ const SKIP_INTRO_LINK = /^\/[12]\/?$/.test(PATH) || REVIEW; // (the review build
 const REVIEW_END = ['That’s the end of the game. Thank you for playing!', 'Finish the game to go back to the start screen.'];
 // /1 and /2 (the study orders) play it like / does: once for a new save,
 // never again once it's done (quest steps autosave)
-const INTRO_LINK: 'skip' | 'force' | 'default' = /^\/([034]|test)\/?$/.test(PATH)
+const INTRO_LINK: 'skip' | 'force' | 'default' = /^\/([034]|test|start-editor)\/?$/.test(PATH)
   ? 'skip'
   : /^\/intro(\/[0-4])?\/?$/.test(PATH) || INTRO_CINEMATIC || INTRO_OLD
     ? 'force'
@@ -1860,6 +1919,26 @@ function Game() {
   });
   const editorRef = useRef(editor);
   editorRef.current = editor;
+  // /start-editor: the start screen's real title + buttons in the frame, and
+  // its full-window preview (Esc closes it)
+  const [startPreview, setStartPreview] = useState(false);
+  const focusEditorTargetRef = useRef<((id: string) => void) | null>(null);
+  const startEditMap = useMemo<StartMap>(() => ({ doc: editor.doc, ground: null }), [editor.doc]);
+  const startUi = START_EDITOR ? <Landing map={startEditMap} uiOnly onStart={() => {}} /> : undefined;
+  // /start-editor opens on the start screen's frame
+  useEffect(() => {
+    if (!START_EDITOR) return;
+    const t = window.setTimeout(() => focusEditorTargetRef.current?.('start'), 400);
+    return () => window.clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (!startPreview) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setStartPreview(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [startPreview]);
   const editorOpen = editor.open;
   const editorOpenRef = useRef(editorOpen);
   editorOpenRef.current = editorOpen;
@@ -1939,6 +2018,8 @@ function Game() {
 
   // The world editor's "go to": pan the camera so an object (or a
   // `marker:<id>`) sits in the middle of the screen.
+  // (for the start editor's first focus, before this is declared)
+  focusEditorTargetRef.current = (id: string) => focusEditorTarget(id);
   function focusEditorTarget(id: string) {
     let cx: number;
     let cy: number;
@@ -6374,7 +6455,7 @@ function Game() {
   );
 
   return (
-    <div className={'app' + (cineLock ? ' cine-lock' : '')}>
+    <div className={'app' + (cineLock ? ' cine-lock' : '') + (START_EDITOR ? ' start-editor' : '')}>
       {/* HUD overlay — floats above the world; only its controls take clicks */}
       <div
         className="hud"
@@ -6583,7 +6664,20 @@ function Game() {
         {/* the world editor (dev only; press E) — see src/editor/ */}
         {import.meta.env.DEV && editor.open && (
           <>
-            <EditorPanel ed={editor} introTool={introNarrationTool} onFocus={focusEditorTarget} />
+            <EditorPanel
+              ed={editor}
+              introTool={introNarrationTool}
+              onFocus={focusEditorTarget}
+              onStartPreview={START_EDITOR ? () => setStartPreview(true) : undefined}
+            />
+            {START_EDITOR && startPreview && (
+              <div className="start-preview">
+                <Landing map={startEditMap} preview onStart={() => setStartPreview(false)} />
+                <button className="start-preview-close" onClick={() => setStartPreview(false)}>
+                  close preview (Esc)
+                </button>
+              </div>
+            )}
             {editor.cursor && (
               <div className="layout-readout">
                 {editor.cursor.x}, {editor.cursor.y}
@@ -6963,7 +7057,7 @@ function Game() {
                   markers. Children of .world, so they share the camera's
                   pan/zoom with everything they point at. */}
               {import.meta.env.DEV && editor.open && (
-                <EditorWorldLayers ed={editor} ents={structEnts} />
+                <EditorWorldLayers ed={editor} ents={structEnts} startUi={startUi} />
               )}
 
               {pickupMenuId &&

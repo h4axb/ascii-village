@@ -49,12 +49,14 @@ import type { SignSettings } from '../wayfinder';
 import { RAW_ASSETS, FIXED_ASSETS, ASSET_META, assetOf } from '../assets';
 import type { AssetDef, AssetMeta } from '../assets';
 import { resetTerrainStructs } from '../terrain';
-import { beginStroke, endStroke, strokeTo } from '../ground';
+import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit } from '../ground';
 import markerData from '../data/sceneMarkers.json';
 import { ALL_MARKER_IDS } from '../sceneMarkers';
 import type { MarkerPositions } from '../sceneMarkers';
 import type { CamSnapshot } from '../coords';
 import { docHash } from './docHash';
+import { START_EDITOR, START_MAP_CHANNEL } from '../mapSource';
+import { NEW_DESIGN } from '../design';
 
 // the islands by index (world.ts ISLANDS), for the Islands tab
 export const ISLAND_NAMES = ['Main island', 'Shop island', 'East islet', 'South-east islet', 'South island'];
@@ -417,8 +419,9 @@ export function useWorldEditor(opts: {
   const blockedRef = useRef(opts.blocked);
   blockedRef.current = opts.blocked;
 
-  const [open, setOpenState] = useState(false);
-  const [tab, setTab] = useState<EditorTab>('objects');
+  // /start-editor: open from the start, on the Start screen tab
+  const [open, setOpenState] = useState(START_EDITOR);
+  const [tab, setTab] = useState<EditorTab>(START_EDITOR ? 'start' : 'objects');
   const [state, setState] = useState<Snapshot>(() => ({ ...clone(LOADED) }));
   const [saved, setSaved] = useState<Snapshot>(LOADED); // what's on disk, as far as we know
   const [recovered, setRecovered] = useState(0);
@@ -441,8 +444,37 @@ export function useWorldEditor(opts: {
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  // bring in the old tools' unsaved work, once
+  // /start-editor: every change goes straight to the start screens open in
+  // other tabs (App.tsx useStartMap), unsaved — the layout and objects at
+  // once, the ground paint a moment after a stroke
+  const chanRef = useRef<BroadcastChannel | null>(null);
   useEffect(() => {
+    if (!START_EDITOR || typeof BroadcastChannel === 'undefined') return;
+    const ch = new BroadcastChannel(START_MAP_CHANNEL);
+    chanRef.current = ch;
+    // a start screen that opens asks for the current state
+    ch.onmessage = (ev: MessageEvent<{ ask?: boolean }>) => {
+      if (ev.data?.ask) ch.postMessage({ doc: stateRef.current.doc, ground: groundDoc() });
+    };
+    let t = 0;
+    const off = onGroundEdit(() => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => ch.postMessage({ ground: groundDoc() }), 300);
+    });
+    return () => {
+      off();
+      window.clearTimeout(t);
+      ch.close();
+      chanRef.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    chanRef.current?.postMessage({ doc: state.doc });
+  }, [state.doc]);
+
+  // bring in the old tools' unsaved work, once (the game's world only)
+  useEffect(() => {
+    if (START_EDITOR) return;
     const { doc, count } = recoverOldEdits(stateRef.current.doc);
     if (count > 0) {
       setState((s) => ({ ...s, doc }));
@@ -683,7 +715,7 @@ export function useWorldEditor(opts: {
         const x = d.horiz ? d.x0 + (d.sign ?? 1) * i * d.wT : d.x0;
         const y = d.horiz ? d.y0 : d.y0 + (d.sign ?? 1) * i * d.hT;
         if (x < 0 || y < 0) continue;
-        doc.added.push({ id, asset: d.slug, x, y, scale: def.scale, ...(tab === 'start' ? { startOnly: true as const } : {}) });
+        doc.added.push({ id, asset: d.slug, x, y, scale: def.scale, ...(tab === 'start' && !START_EDITOR ? { startOnly: true as const } : {}) });
       }
     }, first);
     d.ids = ids;
@@ -699,7 +731,7 @@ export function useWorldEditor(opts: {
     updateDoc((d) => {
       newId = nextId(slug, d);
       // placed in the Start screen tab: the start screen's own
-      d.added.push({ id: newId, asset: slug, x, y, scale: def.scale, ...(tab === 'start' ? { startOnly: true as const } : {}) });
+      d.added.push({ id: newId, asset: slug, x, y, scale: def.scale, ...(tab === 'start' && !START_EDITOR ? { startOnly: true as const } : {}) });
     });
     setSelected(newId);
   }
@@ -754,6 +786,9 @@ export function useWorldEditor(opts: {
     const px = p.x * TILE_CH, py = p.y * TILE_LN; // the sprite's top-left
     const pb = startPlayerBox(startScreen);
     if (wx >= px && wx <= px + pb.w && wy >= py && wy <= py + pb.h) return 'player';
+    // the new design places the title and the buttons itself (design-v2.css):
+    // nothing of them to drag
+    if (NEW_DESIGN) return null;
     // the subtitle (a thin line: a little slack round it)
     if (Math.abs(wx - f.sub.cx) <= f.sub.w / 2 + 1 && Math.abs(wy - f.sub.cy) <= f.sub.h / 2 + 0.5) return 'sub';
     if (wx >= f.ui.x && wx <= f.ui.x + f.ui.w && wy >= f.ui.y && wy <= f.ui.y + f.ui.h) return 'ui';
@@ -955,6 +990,21 @@ export function useWorldEditor(opts: {
   // ---- save / discard ----
   async function save() {
     if (saving) return;
+    // /start-editor: Ctrl+S saves the start map's ground paint too
+    if (START_EDITOR && groundDirty()) {
+      try {
+        const res = await fetch('/__dev/save-startground', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(groundDoc()),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        markGroundSaved();
+        if (!dirtyRef.current) return setStatus({ kind: 'ok', text: 'Saved src/data/startground.json — commit & push to update the start screen.' });
+      } catch (err) {
+        return setStatus({ kind: 'error', text: `Ground not saved: ${String(err)}` });
+      }
+    }
     if (!dirtyRef.current) {
       setStatus({ kind: 'info', text: 'Nothing to save.' });
       return;
@@ -966,8 +1016,11 @@ export function useWorldEditor(opts: {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          docs: { world: s.doc, markers: s.markers, meta: s.meta },
-          base: { world: docHash(saved.doc), markers: docHash(saved.markers), meta: docHash(saved.meta) },
+          // /start-editor writes the start map (startmap.json), never world.json
+          docs: START_EDITOR ? { startmap: s.doc, meta: s.meta } : { world: s.doc, markers: s.markers, meta: s.meta },
+          base: START_EDITOR
+            ? { startmap: docHash(saved.doc), meta: docHash(saved.meta) }
+            : { world: docHash(saved.doc), markers: docHash(saved.markers), meta: docHash(saved.meta) },
         }),
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string; files?: string[]; saved?: string[] };
@@ -1009,6 +1062,7 @@ export function useWorldEditor(opts: {
 
   // ---- open / close ----
   function setOpen(v: boolean) {
+    if (START_EDITOR && !v) return; // the start editor is only the editor
     setOpenState(v);
     if (!v) {
       dragRef.current = null;

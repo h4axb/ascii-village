@@ -12,6 +12,8 @@ import { DevImageTab } from '../DevImageTab';
 import { DevIntroTab } from '../DevIntroTab';
 import { ThemeTab } from './ThemeTab';
 import { GroundTab } from './GroundTab';
+import { START_EDITOR } from '../mapSource';
+import { NEW_DESIGN } from '../design';
 import type { IntroNarrationTool } from '../devIntroNarration';
 import type { ColorLook, Ent, EntityKind } from '../world';
 import { ISLAND_COUNT } from '../world';
@@ -32,6 +34,11 @@ const TABS: { id: EditorTab | 'image' | 'theme'; label: string }[] = [
   { id: 'start', label: 'Start screen' },
   { id: 'islands', label: 'Islands' },
 ];
+// /start-editor edits the start screen's own map: its layout, objects and
+// ground. The game's editor (E) has everything else; the start screen is no
+// longer part of the game's world.
+const START_TABS = new Set<string>(['start', 'objects', 'assets', 'ground']);
+const TABS_HERE = TABS.filter((t) => (START_EDITOR ? START_TABS.has(t.id) : t.id !== 'start'));
 
 // thumbnails: shrink a sprite to fit a 64x44 box (6.6 x 11 px per cell at
 // the panel's 11px font)
@@ -175,10 +182,14 @@ function Inspector({ ed, e }: { ed: WorldEditor; e: Ent }) {
       )}
       {added && (
         <div className="wed-row">
-          <label className="wed-check" title="drawn on the start screen only, never in the game">
-            <input type="checkbox" checked={!!added.startOnly} onChange={(ev) => ed.setStartOnly(e.id, ev.target.checked)} />
-            start screen only
-          </label>
+          {/* the start screen has its own map now (/start-editor): only an
+              object still marked from before can be unmarked here */}
+          {added.startOnly && !START_EDITOR && (
+            <label className="wed-check" title="drawn nowhere: the start screen has its own map (/start-editor)">
+              <input type="checkbox" checked onChange={() => ed.setStartOnly(e.id, false)} />
+              start screen only (unused)
+            </label>
+          )}
         </div>
       )}
       {e.palette && <LookControls ed={ed} id={e.id} look={added ? added.look : ed.doc.moved[e.id]?.look} />}
@@ -524,7 +535,7 @@ function IslandsTab({ ed }: { ed: WorldEditor }) {
 // The start screen's layout: the frame on the map (what it shows), the
 // player, the title + buttons, and the objects only it has. Everything here
 // is saved with the world (Save / Ctrl+S); reload the start screen to see it.
-function StartTab({ ed, onFocus }: { ed: WorldEditor; onFocus(id: string): void }) {
+function StartTab({ ed, onFocus, onPreview }: { ed: WorldEditor; onFocus(id: string): void; onPreview?(): void }) {
   const ss = ed.startScreen;
   const [upload, setUpload] = useState<string | null>(null);
   // a new title picture: written to public/start-title.png at once (vite's
@@ -561,12 +572,14 @@ function StartTab({ ed, onFocus }: { ed: WorldEditor; onFocus(id: string): void 
   return (
     <div>
       <div className="wed-hint">
-        The yellow frame is what the start screen shows. Drag its label to move it and its corner to zoom; drag the title, the
-        subtitle, the buttons box and the player inside it. Objects placed here are on the start screen only.
+        {START_EDITOR
+          ? 'This is the start screen’s own map: paint it (Ground) and place objects (Assets, or below) as you like — the game never loads it. The yellow frame is what the start screen shows, with its real title and buttons. Drag the frame’s label to move it, its corner to zoom, and the player. An open start screen (/) follows every change live; Ctrl+S saves startmap.json and startground.json.'
+          : 'The yellow frame is what the start screen shows. Drag its label to move it and its corner to zoom; drag the title, the subtitle, the buttons box and the player inside it.'}
       </div>
       <div className="wed-row wed-btns">
         <button onClick={() => onFocus('start')}>go to frame</button>
-        <button onClick={() => window.open('/', '_blank')} title="save first: the start screen reads the saved world">
+        {onPreview && <button onClick={onPreview}>preview (full window)</button>}
+        <button onClick={() => window.open('/', '_blank')} title={START_EDITOR ? 'follows this editor live, unsaved' : 'save first: the start screen reads the saved world'}>
           open start screen
         </button>
       </div>
@@ -586,6 +599,10 @@ function StartTab({ ed, onFocus }: { ed: WorldEditor; onFocus(id: string): void 
         </div>
         {slider('size', ss.player.scale, 0.3, 3, (scale) => ed.setStartScreen({ player: { ...ss.player, scale } }))}
       </div>
+      {NEW_DESIGN && (
+        <div className="wed-hint">The title and the buttons are placed by the design system (design-v2.css); the frame shows them as they are.</div>
+      )}
+      {!NEW_DESIGN && (<>
       <div className="wed-group">
         <div className="wed-group-name">Title</div>
         <div className="wed-hint">Drag the title on the map to move it.</div>
@@ -651,6 +668,7 @@ function StartTab({ ed, onFocus }: { ed: WorldEditor; onFocus(id: string): void 
         {slider('middle', ss.ui.y, 0.05, 0.95, (y) => ed.setStartScreen({ ui: { ...ss.ui, y } }))}
         <div className="wed-hint">Phones keep their own layout: the title on top, the player below the buttons.</div>
       </div>
+      </>)}
       {own.length > 0 && (
         <div className="wed-group">
           <div className="wed-group-name">On the start screen only</div>
@@ -673,7 +691,7 @@ function StartTab({ ed, onFocus }: { ed: WorldEditor; onFocus(id: string): void 
       )}
       <div className="wed-group">
         <div className="wed-group-name">Add</div>
-        <AssetsTab ed={ed} startScreen />
+        <AssetsTab ed={ed} startScreen={!START_EDITOR} />
       </div>
     </div>
   );
@@ -833,10 +851,12 @@ export function EditorPanel({
   ed,
   introTool,
   onFocus,
+  onStartPreview,
 }: {
   ed: WorldEditor;
   introTool: IntroNarrationTool;
   onFocus(id: string): void;
+  onStartPreview?(): void; // /start-editor: show the start screen full-window
 }) {
   const [tab, setTab] = useState<EditorTab | 'image' | 'theme'>(ed.tab);
   const [collapsed, setCollapsed] = useState(false);
@@ -849,7 +869,7 @@ export function EditorPanel({
   return (
     <div className={'wed-panel' + (collapsed ? ' collapsed' : '')}>
       <div className="wed-head">
-        <b>WORLD EDITOR</b>
+        <b>{START_EDITOR ? 'START SCREEN EDITOR' : 'WORLD EDITOR'}</b>
         {ed.dirty && <span className="wed-dirty" title="unsaved changes" />}
         <span className="wed-grow" />
         <button onClick={ed.undo} disabled={!ed.canUndo} title="Ctrl+Z">
@@ -858,7 +878,12 @@ export function EditorPanel({
         <button onClick={ed.redo} disabled={!ed.canRedo} title="Ctrl+Y">
           redo
         </button>
-        <button className="wed-save" onClick={ed.save} disabled={ed.saving || !ed.dirty} title="Ctrl+S">
+        {!START_EDITOR && (
+          <button onClick={() => window.open('/start-editor', '_blank')} title="the start screen has its own map and editor">
+            start screen ↗
+          </button>
+        )}
+        <button className="wed-save" onClick={ed.save} disabled={ed.saving || (!ed.dirty && !START_EDITOR)} title="Ctrl+S">
           {ed.saving ? 'saving…' : 'save'}
         </button>
         <button onClick={ed.discard} disabled={!ed.dirty} title="throw away unsaved changes">
@@ -881,7 +906,7 @@ export function EditorPanel({
       {!collapsed && (
         <>
           <div className="wed-tabs">
-            {TABS.map((t) => (
+            {TABS_HERE.map((t) => (
               <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => pick(t.id)}>
                 {t.label}
               </button>
@@ -900,7 +925,7 @@ export function EditorPanel({
             {tab === 'intro' && <DevIntroTab tool={introTool} />}
             {tab === 'ground' && <GroundTab />}
             {tab === 'theme' && <ThemeTab />}
-            {tab === 'start' && <StartTab ed={ed} onFocus={onFocus} />}
+            {tab === 'start' && <StartTab ed={ed} onFocus={onFocus} onPreview={onStartPreview} />}
             {tab === 'islands' && <IslandsTab ed={ed} />}
           </div>
           <div className="wed-keys">

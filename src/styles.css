@@ -5134,3 +5134,52 @@ pre {
 html.ds-v2 .ent.flowerplus span {
   background: currentColor;
 }
+
+/* the start editor (/start-editor): the start screen's title and buttons,
+   drawn in its frame on the map at the size of this window, scaled down
+   (EditorLayers StartLayer); not clickable */
+.landing.landing-in-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  background: transparent;
+  pointer-events: none;
+}
+.wed-start-live {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+.wed-start-live > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+/* the start editor's full-window preview */
+.start-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+}
+.start-preview-close {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 9001;
+  font: 600 13px/1 monospace;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 0;
+  background: #fff8e6;
+  color: #5a4a3a;
+  cursor: pointer;
+}
+/* the start editor edits a map, not a game: no HUD, no game player (the
+   start screen's own player is drawn in its frame) */
+.app.start-editor > .hud,
+.app.start-editor .field .world > .player-rig:not(.landing-world .player-rig) {
+  display: none !important;
+}

@@ -1,6 +1,7 @@
 ﻿import * as S from './sprites';
 import { GARDEN } from './farm';
 import worldDocData from './data/world.json';
+import { START_EDITOR_MAP } from './mapSource';
 import mainIslandData from './data/mainIsland.json';
 import shopIslandData from './data/shopIsland.json';
 import { assetOf, ASSET_OF_KIND } from './assets';
@@ -1193,7 +1194,9 @@ export interface WorldDoc {
   islands?: IslandOffsets;
 }
 
-export const WORLD_DOC: WorldDoc = worldDocData as unknown as WorldDoc;
+// the game's world; on /start-editor (dev) the start screen's own map instead
+// (mapSource.ts), so the editor edits that
+export const WORLD_DOC: WorldDoc = (START_EDITOR_MAP ?? worldDocData) as unknown as WorldDoc;
 
 // ---- Mitchy's look ----
 // One Mitchy, many possible looks: the world's cat entity, his portraits

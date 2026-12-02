@@ -9,10 +9,13 @@
 // /test is the testing link: the /1 quests plus free tokens of both
 // crafting variants (App.tsx TEST_LINK), never part of the study data.
 export type Link = '0' | '1' | '2' | '3' | '4' | 'test';
+// /start-editor (dev, mapSource.ts) runs on /test's save and settings, so
+// it never touches a player's own save on /
+const START_EDITOR_PATH = import.meta.env.DEV && /^\/start-editor\/?$/.test(window.location.pathname);
 
 const m = /^(?:\/intro)?\/([0-4]|test)\/?$/.exec(window.location.pathname);
 // (the review build plays the study flow, as /1, on every path: review.ts)
-export const LINK: Link = import.meta.env.VITE_APP_MODE === 'review' ? '1' : ((m?.[1] as Link | undefined) ?? '0');
+export const LINK: Link = import.meta.env.VITE_APP_MODE === 'review' ? '1' : ((m?.[1] as Link | undefined) ?? (START_EDITOR_PATH ? 'test' : '0'));
 
 export const linkKey = (base: string) => (LINK === '0' ? base : `${base}-${LINK}`);
 // the key `base` has on another link (an uploaded save that belongs there)

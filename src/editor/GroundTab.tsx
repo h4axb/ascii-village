@@ -11,6 +11,7 @@ import {
   MAT_MEADOW,
   MAT_STONE,
   MAT_SAND,
+  MAT_GRASS,
   brush,
   canRedoGround,
   canUndoGround,
@@ -25,7 +26,7 @@ import {
 } from '../ground';
 import { START_EDITOR } from '../mapSource';
 
-const TOOLS: { tool: BrushTool; label: string; hint: string }[] = [
+const GAME_TOOLS: { tool: BrushTool; label: string; hint: string }[] = [
   { tool: MAT_DIRT, label: 'Dirt', hint: 'bare earth with pebbles' },
   { tool: MAT_MEADOW, label: 'Meadow', hint: 'lighter grass with tiny flowers' },
   { tool: MAT_STONE, label: 'Stone', hint: 'stony ground' },
@@ -33,6 +34,20 @@ const TOOLS: { tool: BrushTool; label: string; hint: string }[] = [
   { tool: 'path', label: 'Stepping stones', hint: 'drag to lay flat stones along a path' },
   { tool: 'erase', label: 'Erase', hint: 'back to grass (also lifts stepping stones)' },
 ];
+// the start map (/start-editor): its island's shape too, and grass, sand and
+// stone paint anywhere on land, the beach included (startground.json paintsSand)
+const START_TOOLS: { tool: BrushTool; label: string; hint: string }[] = [
+  { tool: 'land', label: 'Land', hint: 'grow the island: paint land into the sea (the coast, sand rim and shallows follow)' },
+  { tool: 'water', label: 'Water', hint: 'take land away: paint sea into the island' },
+  { tool: MAT_GRASS, label: 'Grass', hint: 'the island’s grass, also over beach sand and bushes' },
+  { tool: MAT_SAND, label: 'Sand', hint: 'beach sand, anywhere on land' },
+  { tool: MAT_STONE, label: 'Stone', hint: 'stony ground, anywhere on land' },
+  { tool: MAT_DIRT, label: 'Dirt', hint: 'bare earth with pebbles' },
+  { tool: MAT_MEADOW, label: 'Meadow', hint: 'lighter grass with tiny flowers' },
+  { tool: 'path', label: 'Stepping stones', hint: 'drag to lay flat stones along a path' },
+  { tool: 'erase', label: 'Erase', hint: 'back to the ground as drawn (also lifts stepping stones; not the island’s shape)' },
+];
+const TOOLS = START_EDITOR ? START_TOOLS : GAME_TOOLS;
 
 let rev = 0;
 onGroundEdit(() => {

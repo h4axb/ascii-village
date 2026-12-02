@@ -16,7 +16,7 @@ import { START_EDITOR } from '../mapSource';
 import { NEW_DESIGN } from '../design';
 import type { IntroNarrationTool } from '../devIntroNarration';
 import type { ColorLook, Ent, EntityKind } from '../world';
-import { ISLAND_COUNT } from '../world';
+import { ISLAND_COUNT, START_DESIGN2_DEFAULT, type StartAlign, type StartDesign2 } from '../world';
 import { ASSETS, FIXED_ASSETS, type AssetDef } from '../assets';
 import { allSeats, saveSeats, setSeat, type SeatArea } from '../seats';
 import { PLACEABLE_KINDS, locksOf, isEditable, ISLAND_NAMES } from './useWorldEditor';
@@ -532,6 +532,72 @@ function IslandsTab({ ed }: { ed: WorldEditor }) {
   );
 }
 
+// The new design's start screen title and buttons (startScreen.design2):
+// size, padding and alignment; drag them in the frame to move them. Unset
+// values are the stylesheet's (design-v2.css), so "reset" goes back to it.
+function Design2Groups({ ed }: { ed: WorldEditor }) {
+  const d2 = ed.startScreen.design2;
+  const D = START_DESIGN2_DEFAULT;
+  const t = { ...D.title, ...d2.title };
+  const b = { ...D.buttons, ...d2.buttons };
+  const setT = (p: NonNullable<StartDesign2['title']>) => ed.setStartScreen({ design2: { ...d2, title: { ...d2.title, ...p } } });
+  const setB = (p: NonNullable<StartDesign2['buttons']>) => ed.setStartScreen({ design2: { ...d2, buttons: { ...d2.buttons, ...p } } });
+  // a share of the screen, shown in vw / vh
+  const share = (label: string, value: number, min: number, max: number, unit: 'vw' | 'vh', set: (v: number) => void) => (
+    <label className="wed-theme-slider">
+      <span>{label}</span>
+      <input type="range" min={min} max={max} step={0.0005} value={value} onChange={(ev) => set(Number(ev.target.value))} />
+      <span className="wed-dim">
+        {(value * 100).toFixed(1)}
+        {unit}
+      </span>
+    </label>
+  );
+  const align = (label: string, value: StartAlign, set: (a: StartAlign) => void) => (
+    <div className="wed-row wed-btns">
+      <span className="wed-dim">{label}</span>
+      {(['left', 'center', 'right'] as const).map((a) => (
+        <button key={a} className={value === a ? 'on' : ''} onClick={() => set(a)}>
+          {a === 'left' ? '⇤ left' : a === 'center' ? '↔ centre' : 'right ⇥'}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <>
+      <div className="wed-group">
+        <div className="wed-group-name">Title</div>
+        <div className="wed-hint">Drag the title in the frame to move it.</div>
+        {share('size', t.size, 0.03, 0.3, 'vw', (size) => setT({ size }))}
+        {share('letter spacing', t.spacing, -0.005, 0.02, 'vw', (spacing) => setT({ spacing }))}
+        {share('x', t.x, 0, 1, 'vw', (x) => setT({ x }))}
+        {share('y', t.y, 0, 1, 'vh', (y) => setT({ y }))}
+        {align('x is its', t.align, (a) => setT({ align: a }))}
+        <div className="wed-row wed-btns">
+          <button onClick={() => ed.setStartScreen({ design2: { ...d2, title: undefined } })}>reset title</button>
+        </div>
+      </div>
+      <div className="wed-group">
+        <div className="wed-group-name">Buttons</div>
+        <div className="wed-hint">Drag the buttons in the frame to move them.</div>
+        {share('width', b.width, 0.08, 0.6, 'vw', (width) => setB({ width }))}
+        {share('height', b.height, 0.02, 0.12, 'vw', (height) => setB({ height }))}
+        {share('text size', b.fontSize, 0.006, 0.05, 'vw', (fontSize) => setB({ fontSize }))}
+        {share('padding', b.padX, 0, 0.05, 'vw', (padX) => setB({ padX }))}
+        {share('gap between', b.gap, 0, 0.06, 'vw', (gap) => setB({ gap }))}
+        {share('x', b.x, 0, 1, 'vw', (x) => setB({ x }))}
+        {share('y', b.y, 0, 1, 'vh', (y) => setB({ y }))}
+        {align('x is the column’s', b.align, (a) => setB({ align: a }))}
+        {align('text', b.textAlign, (a) => setB({ textAlign: a }))}
+        <div className="wed-row wed-btns">
+          <button onClick={() => ed.setStartScreen({ design2: { ...d2, buttons: undefined } })}>reset buttons</button>
+        </div>
+      </div>
+      <div className="wed-hint">Phones keep their own layout: the title on top, the player below the buttons.</div>
+    </>
+  );
+}
+
 // The start screen's layout: the frame on the map (what it shows), the
 // player, the title + buttons, and the objects only it has. Everything here
 // is saved with the world (Save / Ctrl+S); reload the start screen to see it.
@@ -599,9 +665,7 @@ function StartTab({ ed, onFocus, onPreview }: { ed: WorldEditor; onFocus(id: str
         </div>
         {slider('size', ss.player.scale, 0.3, 3, (scale) => ed.setStartScreen({ player: { ...ss.player, scale } }))}
       </div>
-      {NEW_DESIGN && (
-        <div className="wed-hint">The title and the buttons are placed by the design system (design-v2.css); the frame shows them as they are.</div>
-      )}
+      {NEW_DESIGN && <Design2Groups ed={ed} />}
       {!NEW_DESIGN && (<>
       <div className="wed-group">
         <div className="wed-group-name">Title</div>

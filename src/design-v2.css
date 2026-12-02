@@ -78,6 +78,34 @@ html.ds-v2 .ds-option.landing-option:disabled {
   opacity: 1;
 }
 html.ds-v2 .ds-option.landing-option.sel::before { border-left-color: #ffffff; }
+/* the start editor's settings (startmap.json startScreen.design2, set as
+   variables on .landing by App.tsx Landing); unset = the values above.
+   Phones keep their own layout below. */
+@media not all and (max-aspect-ratio: 9/10) {
+  html.ds-v2 .landing-pixeltitle:not(.portrait) {
+    left: var(--st-title-x, 3.8vw);
+    top: var(--st-title-y, 6.4vh);
+    font-size: var(--st-title-size, 12.2vw);
+    letter-spacing: var(--st-title-spacing, 0.21vw);
+    transform: translateX(var(--st-title-shift, 0%));
+  }
+  html.ds-v2 .landing-col {
+    left: var(--st-btn-x, 4.5vw);
+    top: var(--st-btn-y, 38vh);
+    transform: translateX(var(--st-btn-shift, 0%));
+  }
+  html.ds-v2 .landing-actions {
+    width: var(--st-btn-w, clamp(240px, 21.4vw, 380px));
+    gap: var(--st-btn-gap, clamp(16px, 1.53vw, 28px));
+  }
+  html.ds-v2 .ds-option.landing-option {
+    height: var(--st-btn-h, clamp(52px, 4.6vw, 82px));
+    padding: 0 var(--st-btn-pad, 16px);
+    font-size: var(--st-btn-font, clamp(18px, 1.53vw, 27px));
+    text-align: var(--st-btn-text, center);
+    justify-content: var(--st-btn-justify, center);
+  }
+}
 @media (max-aspect-ratio: 9/10) {
   html.ds-v2 .landing-col {
     left: 0;

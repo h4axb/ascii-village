@@ -37,6 +37,7 @@ import {
   applyMitchyLook,
   startScreenOf,
   startFrame,
+  START_DESIGN2_DEFAULT,
   startPlayerBox,
   cleanLook,
   placedBoxes,
@@ -49,7 +50,7 @@ import type { SignSettings } from '../wayfinder';
 import { RAW_ASSETS, FIXED_ASSETS, ASSET_META, assetOf } from '../assets';
 import type { AssetDef, AssetMeta } from '../assets';
 import { resetTerrainStructs } from '../terrain';
-import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit } from '../ground';
+import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit, onLandEdit } from '../ground';
 import markerData from '../data/sceneMarkers.json';
 import { ALL_MARKER_IDS } from '../sceneMarkers';
 import type { MarkerPositions } from '../sceneMarkers';
@@ -381,8 +382,8 @@ type Drag =
   // the title + buttons box and the player dragged inside it
   | { type: 'startView'; wx0: number; wy0: number; view0: { x: number; y: number }; moved: boolean }
   | { type: 'startZoom'; left: number; top: number; moved: boolean }
-  | { type: 'startUi'; dx: number; dy: number; moved: boolean }
-  | { type: 'startTitle'; dx: number; dy: number; moved: boolean }
+  | { type: 'startUi'; dx: number; dy: number; moved: boolean; v2?: boolean }
+  | { type: 'startTitle'; dx: number; dy: number; moved: boolean; v2?: boolean }
   | { type: 'startSub'; dx: number; dy: number; moved: boolean }
   | { type: 'startPlayer'; dx: number; dy: number; moved: boolean }
   // the Colliders tab's boxes (in tiles): drawn from a corner, moved by the
@@ -457,12 +458,15 @@ export function useWorldEditor(opts: {
       if (ev.data?.ask) ch.postMessage({ doc: stateRef.current.doc, ground: groundDoc() });
     };
     let t = 0;
-    const off = onGroundEdit(() => {
+    const send = () => {
       window.clearTimeout(t);
       t = window.setTimeout(() => ch.postMessage({ ground: groundDoc() }), 300);
-    });
+    };
+    const off = onGroundEdit(send);
+    const offLand = onLandEdit(send);
     return () => {
       off();
+      offLand();
       window.clearTimeout(t);
       ch.close();
       chanRef.current = null;
@@ -747,6 +751,7 @@ export function useWorldEditor(opts: {
         ui: { ...cur.ui, ...patch.ui },
         title: { ...cur.title, ...patch.title },
         subtitle: { ...cur.subtitle, ...patch.subtitle },
+        design2: patch.design2 ?? cur.design2,
       };
     }, record);
   }
@@ -786,9 +791,25 @@ export function useWorldEditor(opts: {
     const px = p.x * TILE_CH, py = p.y * TILE_LN; // the sprite's top-left
     const pb = startPlayerBox(startScreen);
     if (wx >= px && wx <= px + pb.w && wy >= py && wy <= py + pb.h) return 'player';
-    // the new design places the title and the buttons itself (design-v2.css):
-    // nothing of them to drag
-    if (NEW_DESIGN) return null;
+    // the new design: the real title and buttons drawn in the frame
+    // (EditorLayers LiveStartUi), hit where the page has them
+    if (NEW_DESIGN) {
+      const live = document.querySelector('.wed-start-live');
+      if (!live) return null;
+      const lr = live.getBoundingClientRect();
+      if (!lr.width || !lr.height) return null;
+      const inBox = (sel: string) => {
+        const el = live.querySelector(sel);
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        const x0 = f.x + ((r.left - lr.left) / lr.width) * f.w, x1 = f.x + ((r.right - lr.left) / lr.width) * f.w;
+        const y0 = f.y + ((r.top - lr.top) / lr.height) * f.h, y1 = f.y + ((r.bottom - lr.top) / lr.height) * f.h;
+        return wx >= x0 && wx <= x1 && wy >= y0 && wy <= y1;
+      };
+      if (inBox('.landing-actions')) return 'ui';
+      if (inBox('.landing-pixeltitle')) return 'title';
+      return null;
+    }
     // the subtitle (a thin line: a little slack round it)
     if (Math.abs(wx - f.sub.cx) <= f.sub.w / 2 + 1 && Math.abs(wy - f.sub.cy) <= f.sub.h / 2 + 0.5) return 'sub';
     if (wx >= f.ui.x && wx <= f.ui.x + f.ui.w && wy >= f.ui.y && wy <= f.ui.y + f.ui.h) return 'ui';
@@ -1366,6 +1387,14 @@ export function useWorldEditor(opts: {
           dragRef.current = { type: 'startSub', dx: (w.wx - f.x) / f.w - ss.subtitle.x, dy: (w.wy - f.y) / f.h - ss.subtitle.y, moved: false };
           return;
         }
+        if (NEW_DESIGN && (h === 'title' || h === 'ui') && !e) {
+          // the new design's title / buttons: their x / y (startScreen.design2)
+          const f = startFrame(ss);
+          const cur = h === 'title' ? { ...START_DESIGN2_DEFAULT.title, ...ss.design2.title } : { ...START_DESIGN2_DEFAULT.buttons, ...ss.design2.buttons };
+          const dx = (w.wx - f.x) / f.w - cur.x, dy = (w.wy - f.y) / f.h - cur.y;
+          dragRef.current = h === 'title' ? { type: 'startTitle', dx, dy, moved: false, v2: true } : { type: 'startUi', dx, dy, moved: false, v2: true };
+          return;
+        }
         if (h === 'title' && !e) {
           const f = startFrame(ss);
           dragRef.current = { type: 'startTitle', dx: (w.wx - f.x) / f.w - ss.title.x, dy: (w.wy - f.y) / f.h - ss.title.y, moved: false };
@@ -1444,6 +1473,17 @@ export function useWorldEditor(opts: {
         const p = startScreen.player;
         if (p.x === x && p.y === y) return;
         setStartScreen({ player: { ...p, x, y } }, !d.moved);
+        d.moved = true;
+      } else if ((d.type === 'startUi' || d.type === 'startTitle') && d.v2) {
+        const f = startFrame(startScreen);
+        const r = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 400) / 400;
+        const x = r((w.wx - f.x) / f.w - d.dx);
+        const y = r((w.wy - f.y) / f.h - d.dy);
+        const d2 = startScreen.design2;
+        const part = d.type === 'startTitle' ? 'title' : 'buttons';
+        const cur = d2[part];
+        if (cur?.x === x && cur?.y === y) return;
+        setStartScreen({ design2: { ...d2, [part]: { ...cur, x, y } } }, !d.moved);
         d.moved = true;
       } else if (d.type === 'startUi') {
         const f = startFrame(startScreen);

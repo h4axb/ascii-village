@@ -18,7 +18,7 @@ import gameGroundData from './data/ground.json';
 import { START_EDITOR_GROUND } from './mapSource';
 // the game's ground; on /start-editor (dev) the start map's (mapSource.ts)
 const groundData = (START_EDITOR_GROUND ?? gameGroundData) as GroundDoc;
-import { GROUND_W, GROUND_H, TILE_CH, TILE_LN } from './world';
+import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, setPaintedLand } from './world';
 import { WORLD_ASPECT } from './font';
 
 export const MAT_NONE = 0;
@@ -26,7 +26,15 @@ export const MAT_DIRT = 1;
 export const MAT_MEADOW = 2;
 export const MAT_STONE = 3;
 export const MAT_SAND = 4; // beach sand, like the coast's
-export type Material = typeof MAT_DIRT | typeof MAT_MEADOW | typeof MAT_STONE | typeof MAT_SAND;
+export const MAT_GRASS = 5; // the island's own grass (over sand too, on the start map)
+export type Material = typeof MAT_DIRT | typeof MAT_MEADOW | typeof MAT_STONE | typeof MAT_SAND | typeof MAT_GRASS;
+
+// The island's shape, painted (the start map only: the start editor's Land and
+// Water brushes): per ground cell 0 as made, 1 land, 2 water. world.ts turns
+// it into coast (setPaintedLand).
+export const LAND_NONE = 0;
+export const LAND_LAND = 1;
+export const LAND_WATER = 2;
 
 // what a cell measures in the world's proportions (font.ts WORLD_ASPECT) —
 // brushes and stones are round on the ground, not in cells
@@ -47,11 +55,18 @@ export interface GroundDoc {
   h: number;
   cells: string;
   stones: Stone[];
+  // the start map only: the island's painted shape (run-length, like cells:
+  // one value per cell, see LAND_*), and whether paint covers the beach and
+  // the bushes too (the game's ground paints grass only)
+  land?: string;
+  paintsSand?: boolean;
 }
 
 const N = GROUND_W * GROUND_H;
 const mat = new Uint8Array(N);
 const wgt = new Uint8Array(N);
+const land = new Uint8Array(N);
+let paintsSand = false;
 let stones: Stone[] = [];
 let slab: Uint8Array | null = null; // 0 · 1 stone · 2 stone rim (from `stones`)
 
@@ -88,11 +103,56 @@ function decodeCells(b64: string) {
   }
 }
 
+// the painted island shape: runs of [count u16 LE, value u8, 0]
+function encodeLand(): string {
+  const out: number[] = [];
+  let i = 0;
+  while (i < N) {
+    const v = land[i];
+    let n = 1;
+    while (i + n < N && n < 65535 && land[i + n] === v) n++;
+    out.push(n & 255, n >> 8, v, 0);
+    i += n;
+  }
+  let s = '';
+  for (let k = 0; k < out.length; k += 8192) s += String.fromCharCode(...out.slice(k, k + 8192));
+  return btoa(s);
+}
+function decodeLand(b64: string | undefined) {
+  land.fill(0);
+  if (!b64) return;
+  const s = atob(b64);
+  let i = 0;
+  for (let k = 0; k + 3 < s.length && i < N; k += 4) {
+    const n = s.charCodeAt(k) | (s.charCodeAt(k + 1) << 8);
+    land.fill(s.charCodeAt(k + 2), i, Math.min(N, i + n));
+    i += n;
+  }
+}
+const hasLand = () => land.some((v) => v !== 0);
+// the island's shape changed: world.ts rebuilds its coast, terrain.ts redraws
+const landListeners = new Set<() => void>();
+export function onLandEdit(fn: () => void): () => void {
+  landListeners.add(fn);
+  return () => landListeners.delete(fn);
+}
+function landChanged() {
+  setPaintedLand(hasLand() ? land : null);
+  for (const fn of [...landListeners]) fn();
+}
+export const groundPaintsSand = () => paintsSand;
+
 let saved = JSON.stringify(groundData);
 function load(d: GroundDoc) {
-  if (d.w === GROUND_W && d.h === GROUND_H) decodeCells(d.cells);
+  const hadLand = hasLand();
+  if (d.w === GROUND_W && d.h === GROUND_H) {
+    decodeCells(d.cells);
+    decodeLand(d.land);
+  } else land.fill(0);
+  paintsSand = !!d.paintsSand;
   stones = (d.stones ?? []).map((s) => ({ ...s }));
   slab = null;
+  if (hadLand || hasLand()) landChanged();
 }
 load(groundData);
 
@@ -105,7 +165,15 @@ export function showGround(d: GroundDoc | null): void {
 }
 
 export function groundDoc(): GroundDoc {
-  return { version: 1, w: GROUND_W, h: GROUND_H, cells: encodeCells(), stones: stones.map((s) => ({ ...s })) };
+  return {
+    version: 1,
+    w: GROUND_W,
+    h: GROUND_H,
+    cells: encodeCells(),
+    stones: stones.map((s) => ({ ...s })),
+    ...(hasLand() ? { land: encodeLand() } : {}),
+    ...(paintsSand ? { paintsSand: true } : {}),
+  };
 }
 export const groundDirty = () => JSON.stringify(groundDoc()) !== saved;
 export function markGroundSaved() {
@@ -184,7 +252,7 @@ function slabMask(): Uint8Array {
 }
 
 // ---- the brush ----------------------------------------------------------------
-export type BrushTool = Material | 'path' | 'erase';
+export type BrushTool = Material | 'path' | 'erase' | 'land' | 'water';
 export interface Brush {
   tool: BrushTool;
   size: number; // radius, about map tiles
@@ -207,16 +275,20 @@ function emit(x0: number, y0: number, x1: number, y1: number) {
 interface Snap {
   mat: Uint8Array;
   wgt: Uint8Array;
+  land: Uint8Array;
   stones: Stone[];
 }
 const history: Snap[] = [];
 const future: Snap[] = [];
-const snap = (): Snap => ({ mat: mat.slice(), wgt: wgt.slice(), stones: stones.map((s) => ({ ...s })) });
+const snap = (): Snap => ({ mat: mat.slice(), wgt: wgt.slice(), land: land.slice(), stones: stones.map((s) => ({ ...s })) });
 function restore(s: Snap) {
+  const landMoved = s.land.some((v, i) => v !== land[i]);
   mat.set(s.mat);
   wgt.set(s.wgt);
+  land.set(s.land);
   stones = s.stones;
   slab = null;
+  if (landMoved) landChanged();
   emit(0, 0, GROUND_W - 1, GROUND_H - 1);
 }
 export const canUndoGround = () => history.length > 0;
@@ -237,6 +309,7 @@ export function redoGround() {
 let last: { x: number; y: number } | null = null;
 let lastStone: { x: number; y: number } | null = null;
 let strokeSeed = 1;
+let strokeLand = false; // this stroke changed the island's shape
 
 export function beginStroke(x: number, y: number) {
   history.push(snap());
@@ -245,11 +318,15 @@ export function beginStroke(x: number, y: number) {
   last = null;
   lastStone = null;
   strokeSeed = Math.floor(Math.random() * 1e6);
+  strokeLand = false;
   strokeTo(x, y);
 }
 export function endStroke() {
   last = null;
   lastStone = null;
+  // the coast is rebuilt once per stroke (a whole-map distance field)
+  if (strokeLand) landChanged();
+  strokeLand = false;
 }
 
 // Paint from the previous point to (x, y) (cells, fractional), in dabs a
@@ -279,6 +356,25 @@ function dab(cx: number, cy: number): Rect | null {
   const y1 = Math.min(GROUND_H - 1, Math.ceil(cy + ry));
   if (brush.tool === 'path') return stamp(cx, cy);
   const core = 1 - brush.softness;
+  if (brush.tool === 'land' || brush.tool === 'water') {
+    // the island's shape: a cell is in when the brush (soft edge frayed by
+    // noise) covers it at half strength
+    const v = brush.tool === 'land' ? LAND_LAND : LAND_WATER;
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const d = Math.hypot((x + 0.5 - cx) * CH_PX, (y + 0.5 - cy) * LN_PX) / rPx;
+        if (d > 1) continue;
+        const f = d <= core ? 1 : 1 - (d - core) / Math.max(0.001, 1 - core);
+        const jitter = (hash(x * 12.9898 + y * 78.233 + strokeSeed) - 0.5) * 0.3;
+        if (f * brush.strength + jitter < 0.5) continue;
+        const i = y * GROUND_W + x;
+        if (land[i] !== v) {
+          land[i] = v;
+          strokeLand = true;
+        }
+      }
+    return null;
+  }
   let touchedStones = false;
   if (brush.tool === 'erase') {
     // the eraser also lifts stepping stones whose centre it covers

@@ -102,15 +102,31 @@ its own, `src/startmapData.ts`), and nothing done here changes the game.
      start screen exactly as players see it (Esc closes it). In the new
      design the title and the buttons are placed by `design-v2.css`; under
      `/alt` (old design) they're dragged in the frame as before.
+     The **Title** and **Buttons** groups set, for the new design, the
+     title's size, letter spacing, place and alignment (which point of it
+     stands at x: left, centre, right), and the buttons' width, height, text
+     size, padding (inside each button), gap between them, place, the
+     column's alignment and the words' alignment; drag the title or the
+     buttons in the frame to move them. *reset* goes back to the
+     stylesheet's values. Saved in `startScreen.design2` (shares of the
+     screen); phones keep their own layout.
    - **Assets** — click an asset, then the map (Shift+click keeps placing).
    - **Objects** — select, move, scale, rotate, delete anything on the map.
-   - **Ground** — paint dirt, meadow, stone, sand and stepping stones.
+   - **Ground** — the island and its ground:
+     - **Land** grows the island: paint land into the sea and the coast, its
+       sand rim and the shallows follow. **Water** takes land away (the main
+       and the shop island, and painted land). The coast is rebuilt when a
+       stroke ends. Saved as `land` in `startground.json`.
+     - **Grass**, **Sand**, **Stone** (and Dirt, Meadow, stepping stones)
+       paint anywhere on land, the beach and the bushes included
+       (`paintsSand` in `startground.json`; the game's ground paints grass
+       only). Erase goes back to the ground as drawn, not the shape.
 3. **Live:** a start screen open in another tab (`/`) follows every change at
    once, before saving.
 4. **Ctrl+S** (or *save*) writes `startmap.json` and `startground.json`.
    Commit and push them to update the live start screen.
 
-The coastline (the islands' shapes and places) is shared with the game.
+The islands' shapes start as the game's; Land and Water change them for the start map only.
 
 ## Adding a new asset
 

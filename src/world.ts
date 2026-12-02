@@ -134,12 +134,20 @@ const BAKED: Baked[] = [bakedOf(mainIslandData as IslandGrid), bakedOf(shopIslan
 // 'g' grass, 's' sand, 'c' cliff face, 'r' a stone in the water; null off
 // every baked grid
 export function islandClass(cx: number, cy: number): string | null {
+  // the start map's painted shape (ground.ts land): painted land is grass,
+  // painted water takes a baked island's ground away
+  const pv = paintedAt(cx, cy);
+  if (pv === 1) return 'g';
   for (let i = 0; i < BAKED.length; i++) {
     const g = BAKED[i].g;
     const c = Math.floor(cx) - g.x0 - ISLAND_OFF[i].dx * TILE_CH;
     const r = Math.floor(cy) - g.y0 - ISLAND_OFF[i].dy * TILE_LN;
     if (r < 0 || r >= g.rows || c < 0 || c >= g.cols) continue;
+    // painted water, and the sea round painted land: drawn from the coast
+    // field (sand rim, shallows) instead of the picture
+    if (pv === 2) return null;
     const k = g.grid[r][c] ?? '.';
+    if (k === '.' && PAINT_ISL && paintedNd(cx / TILE_CH, cy / TILE_LN) < 1.3) return null;
     // grids may overlap at their sea margins: land wins
     if (k !== '.') return k;
     let landElsewhere: string | null = null;
@@ -207,6 +215,9 @@ function edt2d(inside: Uint8Array, W: number, H: number): Float64Array {
 function bakedField(b: Baked): Float32Array {
   if (b.field) return b.field;
   const { g, W, H } = b;
+  const bi = BAKED.indexOf(b);
+  const ox = g.x0 + ISLAND_OFF[bi].dx * TILE_CH - BAKED_PAD.x;
+  const oy = g.y0 + ISLAND_OFF[bi].dy * TILE_LN - BAKED_PAD.y;
   const land = new Uint8Array(W * H);
   const sea = new Uint8Array(W * H);
   for (let y = 0; y < H; y++)
@@ -214,7 +225,11 @@ function bakedField(b: Baked): Float32Array {
       const r = y - BAKED_PAD.y, c = x - BAKED_PAD.x;
       const ch = r >= 0 && r < g.rows && c >= 0 && c < g.cols ? g.grid[r][c] : '.';
       // (a stone in the water, 'r', is water for the coast: boats pass it)
-      const isLand = ch !== '.' && ch !== 'r' && ch !== undefined;
+      let isLand = ch !== '.' && ch !== 'r' && ch !== undefined;
+      // the start map's painted shape on top (ground.ts land)
+      const pv = PAINTED ? paintedAt(ox + x, oy + y) : 0;
+      if (pv === 1) isLand = true;
+      else if (pv === 2) isLand = false;
       land[y * W + x] = isLand ? 1 : 0;
       sea[y * W + x] = isLand ? 0 : 1;
     }
@@ -275,6 +290,71 @@ export function islandBounds(i: number, off?: IslandOffsets): IslandDef {
 }
 setIslandOffsets((worldDocData as { islands?: IslandOffsets }).islands);
 
+// ---- the start map's painted island shape (ground.ts land) ----
+// Only the start screen's own map has one (the start editor's Land and Water
+// brushes); the game's ground has none, and then nothing here runs.
+// Painted LAND is one more island, with its own coast field over the whole
+// map (nearestIsland takes the nearest, so it joins the island it touches);
+// painted WATER takes ground away from the baked islands (bakedField).
+let PAINTED: Uint8Array | null = null;
+let PAINT_FIELD: Float32Array | null = null;
+let PAINT_ISL: IslandDef | null = null;
+function paintedAt(cx: number, cy: number): number {
+  if (!PAINTED) return 0;
+  const x = Math.floor(cx), y = Math.floor(cy);
+  if (x < 0 || y < 0 || x >= GROUND_W || y >= GROUND_H) return 0;
+  return PAINTED[y * GROUND_W + x];
+}
+export function setPaintedLand(cells: Uint8Array | null): void {
+  PAINTED = cells;
+  PAINT_FIELD = null;
+  PAINT_ISL = null;
+  for (const b of BAKED) b.field = null;
+  if (!cells) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let y = 0; y < GROUND_H; y++)
+    for (let x = 0; x < GROUND_W; x++)
+      if (cells[y * GROUND_W + x] === 1) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+  if (x1 < 0) return; // only water painted
+  PAINT_ISL = {
+    cx: (x0 + x1 + 1) / 2 / TILE_CH,
+    cy: (y0 + y1 + 1) / 2 / TILE_LN,
+    rx: Math.max(1, (x1 - x0 + 1) / TILE_CH / 2),
+    ry: Math.max(1, (y1 - y0 + 1) / TILE_LN / 2),
+  };
+}
+function paintedField(): Float32Array {
+  if (PAINT_FIELD) return PAINT_FIELD;
+  const W = GROUND_W, H = GROUND_H;
+  const landM = new Uint8Array(W * H);
+  const seaM = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const l = PAINTED![i] === 1;
+    landM[i] = l ? 1 : 0;
+    seaM[i] = l ? 0 : 1;
+  }
+  const toLand = edt2d(landM, W, H);
+  const toSea = edt2d(seaM, W, H);
+  const f = new Float32Array(W * H);
+  for (let i = 0; i < f.length; i++) f[i] = 1 + (landM[i] ? -toSea[i] : toLand[i]) / BAKED_ND_SCALE;
+  return (PAINT_FIELD = f);
+}
+function paintedNd(tx: number, ty: number): number {
+  const f = paintedField();
+  const W = GROUND_W, H = GROUND_H;
+  const cx = Math.max(0, Math.min(W - 1.001, tx * TILE_CH - 0.5));
+  const cy = Math.max(0, Math.min(H - 1.001, ty * TILE_LN - 0.5));
+  const x0 = Math.floor(cx), y0 = Math.floor(cy);
+  const ax = cx - x0, ay = cy - y0;
+  const k = y0 * W + x0;
+  return f[k] * (1 - ax) * (1 - ay) + f[k + 1] * ax * (1 - ay) + f[k + W] * (1 - ax) * ay + f[k + W + 1] * ax * ay;
+}
+
 // Signed distance-ish field from ONE island's centre: <1 inland, ≈1 the
 // waterline, >1 open ocean. Same wobble on every island so they all read as
 // the same hand.
@@ -302,6 +382,11 @@ export function nearestIsland(tx: number, ty: number): { nd: number; isl: Island
       bestNd = nd;
       bestIdx = i;
     }
+  }
+  // the start map's painted land: one more island (its index past the rest)
+  if (PAINT_ISL) {
+    const nd = paintedNd(tx, ty);
+    if (nd < bestNd) return { nd, isl: PAINT_ISL, idx: ISLANDS.length };
   }
   return { nd: bestNd, isl: ISLANDS[bestIdx], idx: bestIdx };
 }
@@ -1037,6 +1122,57 @@ export interface StartScreenDoc {
   // font size in px on a 1920-wide screen (it scales with the window), and
   // its words
   subtitle?: { x: number; y: number; size?: number; text?: string };
+  // the new design's title and buttons (design-v2.css), set in the start
+  // editor; whatever isn't set keeps the stylesheet's own value
+  design2?: StartDesign2;
+}
+export type StartAlign = 'left' | 'center' | 'right';
+// sizes and places as shares of the screen: x, widths and sizes of its width
+// (vw / 100), y of its height (vh / 100)
+export interface StartDesign2 {
+  title?: { x?: number; y?: number; size?: number; spacing?: number; align?: StartAlign };
+  buttons?: {
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    fontSize?: number;
+    padX?: number; // inside each button, left and right
+    gap?: number; // between the buttons
+    align?: StartAlign; // which point of the column stands at x
+    textAlign?: StartAlign; // the words inside the buttons
+  };
+}
+// what design-v2.css draws when nothing is set (on a 1440 x 900 screen)
+export const START_DESIGN2_DEFAULT = {
+  title: { x: 0.038, y: 0.064, size: 0.122, spacing: 0.0021, align: 'left' as StartAlign },
+  buttons: { x: 0.045, y: 0.38, width: 0.214, height: 0.046, fontSize: 0.0153, padX: 0.0111, gap: 0.0153, align: 'left' as StartAlign, textAlign: 'center' as StartAlign },
+};
+// the CSS variables the start screen sets for it (design-v2.css reads them)
+export function startDesign2Vars(d: StartDesign2 | undefined): Record<string, string> {
+  const v: Record<string, string> = {};
+  const vw = (n: number) => `${+(n * 100).toFixed(3)}vw`;
+  const vh = (n: number) => `${+(n * 100).toFixed(3)}vh`;
+  const shift = (a: StartAlign) => (a === 'center' ? '-50%' : a === 'right' ? '-100%' : '0%');
+  const t = d?.title, b = d?.buttons;
+  if (t?.x !== undefined) v['--st-title-x'] = vw(t.x);
+  if (t?.y !== undefined) v['--st-title-y'] = vh(t.y);
+  if (t?.size !== undefined) v['--st-title-size'] = vw(t.size);
+  if (t?.spacing !== undefined) v['--st-title-spacing'] = vw(t.spacing);
+  if (t?.align) v['--st-title-shift'] = shift(t.align);
+  if (b?.x !== undefined) v['--st-btn-x'] = vw(b.x);
+  if (b?.y !== undefined) v['--st-btn-y'] = vh(b.y);
+  if (b?.width !== undefined) v['--st-btn-w'] = vw(b.width);
+  if (b?.height !== undefined) v['--st-btn-h'] = vw(b.height);
+  if (b?.fontSize !== undefined) v['--st-btn-font'] = vw(b.fontSize);
+  if (b?.padX !== undefined) v['--st-btn-pad'] = vw(b.padX);
+  if (b?.gap !== undefined) v['--st-btn-gap'] = vw(b.gap);
+  if (b?.align) v['--st-btn-shift'] = shift(b.align);
+  if (b?.textAlign) {
+    v['--st-btn-text'] = b.textAlign;
+    v['--st-btn-justify'] = b.textAlign === 'left' ? 'flex-start' : b.textAlign === 'right' ? 'flex-end' : 'center';
+  }
+  return v;
 }
 export interface StartScreen {
   view: { x: number; y: number };
@@ -1045,6 +1181,7 @@ export interface StartScreen {
   ui: { x: number; y: number; scale: number };
   title: { x: number; y: number; width: number; rotation: number; aspect: number; v: string };
   subtitle: { x: number; y: number; size: number; text: string };
+  design2: StartDesign2;
 }
 export const START_SCREEN_DEFAULT: StartScreen = {
   view: { x: 68, y: 58 },
@@ -1053,6 +1190,7 @@ export const START_SCREEN_DEFAULT: StartScreen = {
   ui: { x: 0.09, y: 0.62, scale: 1 },
   title: { x: 0.22, y: 0.235, width: 0.27, rotation: 0, aspect: 0.507, v: '' },
   subtitle: { x: 0.2, y: 0.43, size: 13, text: 'a tiny monochrome bay' },
+  design2: {},
 };
 // where the title image is served from (public/), with its upload version
 export const START_TITLE_FILE = 'start-title.png';
@@ -1067,6 +1205,7 @@ export function startScreenOf(doc: WorldDoc): StartScreen {
     ui: { x: s?.ui?.x ?? d.ui.x, y: s?.ui?.y ?? d.ui.y, scale: s?.ui?.scale ?? d.ui.scale },
     title: { ...d.title, ...s?.title },
     subtitle: { ...d.subtitle, ...s?.subtitle },
+    design2: s?.design2 ?? {},
   };
 }
 // The game's design view (world ch x lines), fitted to any screen with a

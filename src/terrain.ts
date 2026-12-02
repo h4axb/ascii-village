@@ -37,7 +37,7 @@ import {
 import { RAMP_DEFAULT } from './craft/materials';
 import { WORLD_ASPECT } from './font';
 import { onThemeChange, themeRgb, groundShadow } from './theme';
-import { MAT_DIRT, MAT_MEADOW, MAT_STONE, MAT_SAND, groundMat, groundWgt, onGroundEdit, slabAt } from './ground';
+import { MAT_DIRT, MAT_MEADOW, MAT_STONE, MAT_SAND, MAT_GRASS, groundMat, groundWgt, groundPaintsSand, onGroundEdit, onLandEdit, slabAt } from './ground';
 
 // ---- tiny math helpers ----------------------------------------------------
 
@@ -409,6 +409,8 @@ function sample(fx: number, fy: number, jit: number) {
   const mc = islandClass(fx * TILE_CH, fy * TILE_LN);
   if (mc !== null) {
     sampleMain(mc, fx, fy, n);
+    // the start map paints its beaches too (ground.ts paintsSand)
+    if (out.kind === KIND_SAND && groundPaintsSand()) paintGround(fx, fy);
     return;
   }
   // ragged, cell-scale shoreline: a little noise on where sand starts
@@ -539,7 +541,9 @@ const mixInto = (c: RGB, t: number) => {
 };
 function paintGround(fx: number, fy: number) {
   out.edge = 1;
-  if (out.kind !== KIND_GRASS && out.kind !== KIND_BUSH) return;
+  // the start map's paint covers the beach too (ground.ts paintsSand)
+  const onSand = out.kind === KIND_SAND && groundPaintsSand();
+  if (out.kind !== KIND_GRASS && out.kind !== KIND_BUSH && !onSand) return;
   const cx = Math.min(GROUND_W - 1, Math.floor(fx * TILE_CH));
   const cy = Math.min(GROUND_H - 1, Math.floor(fy * TILE_LN));
   const i = cy * GROUND_W + cx;
@@ -566,7 +570,15 @@ function paintGround(fx: number, fy: number) {
   const edge = clamp01((eff - 0.5) / 0.16);
   out.edge = edge;
   const v = 1 + (fbm(fx * 0.35, fy * 0.35, 700 + m) - 0.5) * 0.14;
-  if (m === MAT_MEADOW) {
+  if (m === MAT_GRASS) {
+    // the island's own grass (its two greens, patchy), over sand or bushes
+    const t = smooth(0.3, 0.72, vnoise(fx * 0.5, fy * 0.5, 31));
+    out.r = (P.grassDark[0] + (P.grassLight[0] - P.grassDark[0]) * t) * v;
+    out.g = (P.grassDark[1] + (P.grassLight[1] - P.grassDark[1]) * t) * v;
+    out.b = (P.grassDark[2] + (P.grassLight[2] - P.grassDark[2]) * t) * v;
+    out.patch = t;
+    out.kind = KIND_GRASS;
+  } else if (m === MAT_MEADOW) {
     // a lighter, sunnier grass, melting into the ground around it
     mixInto([P.meadow[0] * v, P.meadow[1] * v, P.meadow[2] * v], 0.35 + 0.5 * edge);
     out.kind = KIND_MEADOW;
@@ -930,6 +942,14 @@ function updateTerrainRegion(x0: number, y0: number, x1: number, y1: number) {
   for (const fn of [...regionListeners]) fn(x0, y0, x1, y1);
 }
 onGroundEdit(updateTerrainRegion);
+// The island's painted shape changed (the start map, ground.ts land): the
+// coast moved, so everything derived from it is rebuilt and the whole map
+// redrawn (TerrainCanvas repaints what onTerrainRegion reports).
+export function terrainLandChanged(): void {
+  resetTerrainStructs();
+  for (const fn of [...regionListeners]) fn(0, 0, GROUND_W - 1, GROUND_H - 1);
+}
+onLandEdit(terrainLandChanged);
 
 // ---- animated water: caustics + shore foam ----------------------------------
 

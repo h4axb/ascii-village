@@ -16,6 +16,7 @@ import {
   setLiveStructEnts,
   buildStructEnts,
   startScreenOf,
+  startDesign2Vars,
   VIEW_W,
   VIEW_H,
   clampCam,
@@ -1272,7 +1273,11 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
     // behind it a live view of the island's east coast (LandingWorld); the
     // title image and the buttons where the editor's Start screen tab put
     // them (phones: one column, the title on top)
-    <div className={'landing' + (uiOnly ? ' landing-in-frame' : '')}>
+    <div
+      className={'landing' + (uiOnly ? ' landing-in-frame' : '')}
+      // the new design's title and buttons as the start editor set them
+      style={NEW_DESIGN ? (startDesign2Vars(START_SCREEN.design2) as React.CSSProperties) : undefined}
+    >
       {!uiOnly && <LandingWorld portrait={portrait} map={map} live={preview} />}
       {/* the new design: the title in 16x8 Pxl Sans, one line, no subtitle
           (UMSETZUNGSPLAN 1b); /alt keeps the title image and the subtitle */}

@@ -11,7 +11,7 @@ Das Crafting-Panel wird als **neue Version neben den bestehenden** gebaut, in ei
 
 | Teil | Mockup | Werte / Quelle |
 |---|---|---|
-| **Panel mit Chat** | `crafting-panel-ref-mix-v89.png` (v87 + Geld-Kante als Drop-Shadow, nächste Nachricht hinter der Eingabe; Code `quelle-v87/mockup-v89.cjs`) | `quelle-v87/`: `basis-look.css` + Overrides und Layout-Schritte in `mockup-v87.cjs` (der Abschnitt „FINAL“ gilt zuletzt) |
+| **Panel mit Chat** | `crafting-panel-ref-mix-v90.png` (v87 + Geld-Kante als Drop-Shadow, Chat läuft hinter der Eingabe natürlich weiter, Craft-Button mit Kante; Code `quelle-v87/mockup-v90.cjs`) | `quelle-v87/`: `basis-look.css` + Overrides und Layout-Schritte in `mockup-v87.cjs` (der Abschnitt „FINAL“ gilt zuletzt) |
 | Geldanzeige (Zoom) | `geld-anzeige-v86.png` | Werte unten in Abschnitt 1 |
 | Chat-Bubble | `design/crafting-specs/bubble/bubble-plain.svg` | Ohr-Pfad aus der Referenz angepasst (`ohr-fit.py`, `ohr-scan.json`) |
 | Lade-Panel | `bauplan-silhouette.html` / `.gif` / `.mp4` / `-frames.png` | Konstanten oben im Script des HTML |
@@ -34,7 +34,7 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
   - Creme `rgba(246, 241, 227, 0.94)`, Radius 24.
   - Karo-Raster: Linien 1,5 px alle 22 px in Sand `rgba(214, 160, 92, 0.18)`, waagerecht und senkrecht.
   - Darüber ein radialer Creme-Verlauf von der Mitte zum Rand: 0 % in der Mitte, 20 % bei 40 %, 60 % bei 75 %, 92 % am Rand.
-  - Padding unten 36 px.
+  - Padding unten 36 px für den Streifen unter der Eingabe (siehe „Chat-Verlauf“).
 
 **Ecken-Buttons und Lasche** (alle Buttergelb `#ffda6e`, ohne Rand)
 - **Zurück, X:** Radius 12, Icon Ocker `#c0983f`, harte Kante unten rechts `box-shadow: 2px 3px 0 #8a6a24`.
@@ -76,14 +76,15 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
   | Letzte Nachricht zur Eingabe | mindestens 16 px |
 
 - **Chat-Verlauf und Anschnitt:**
-  - **Neu (v89):** Die nächste Nachricht folgt direkt unter der letzten und verschwindet hinter der Eingabe, sie wird an der Unterkante des Chats angeschnitten (Namensschild und Anfang der Bubble sichtbar). Kein Streifen mehr unter der Eingabe.
+  - Über der Eingabe wird **nie** etwas angeschnitten. Passt eine Nachricht nicht ganz hinein, steht sie dort nicht.
+  - **Unter der Eingabe geht der Chat natürlich weiter (v90):** Die nächste Nachricht liegt genau an der Stelle, an der sie im Verlauf stünde, läuft hinter der Eingabe durch und kommt darunter wieder hervor (Streifen bis zum Rahmenrand, leicht in Creme ausgeblendet).
   - Beim Öffnen steht Mitchys erste Nachricht oben.
 
 **Eingabe und Craft-Button**
 - **Eingabe:**
   - Fläche `#fffcf6`, Rand 1,5 px `#c9a99c`, Radius 14, kein Außenring, keine Eckklammern.
   - Text und Platzhalter Fredoka 400, 16 px, `#9b8278`; Zähler Fredoka 13 px.
-- **Craft-Button:** 170 × 58, Radius 22, ohne Rand; aktiv mit harter Kante `2px 3px 0 #8a6a24`, inaktiv ohne Kante; nur Text „Craft it!“ (kein Hammer), Fredoka 500, 23 px.
+- **Craft-Button:** 170 × 58, Radius 22, ohne Rand; harte Kante `2px 3px 0`: aktiv `#8a6a24`, inaktiv abgeschwächt `#dcc07e`; nur Text „Craft it!“ (kein Hammer), Fredoka 500, 23 px.
   - Aktiv: `#ffda6e`, Schrift `#8a6a24`.
   - Inaktiv: `#f8e8b8`, Schrift `#c2a66c`, kein Klick-Cursor.
 
@@ -284,6 +285,7 @@ Ein Fortschrittsbalken läuft über die Phasen 1 bis 4.
 - **Gilt in beiden Designs:** die Spielerfigur ohne Grauschleier (1c), weil sie schon vorher im Spiel war.
 
 **Noch offen (Stand Einbau):**
+- Im laufenden Chat gilt die Regel „über der Eingabe nie anschneiden, darunter natürlich weiter“ (v90) noch nicht.
 - Der Bauplan zieht bis zum Ergebnis eine ruhige Platzhalter-Kontur mit Stiftspitze, aber noch nicht den echten Umriss der Zeichnung.
 - Mitchys Chat-Avatar ist das feste Bild `mitchy.svg`; er folgt noch nicht `onMitchyLook`.
 

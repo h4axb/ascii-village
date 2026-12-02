@@ -14,17 +14,16 @@ const DIALOGUE = `<div class="ds-dialogue-wrap mk-dialogue"><div class="ds-dialo
   const b = await chromium.launch();
   for (const mode of ['aktuell', 'neu']) {
     const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
-    const look = async () => { if (mode === 'neu') { await p.addStyleTag({ content: NEW }); await p.evaluate(() => { const a = document.querySelector('.hud-coin-amount'); if (a) a.textContent = a.textContent.replace(/^[:\s]+/, ''); }); } await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(700); };
+    // since the design is in the game: "aktuell" = the old look on /alt/test, "neu" = the real game on /test (no overlay)
+    const look = async () => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(700); };
     const shot = (n) => p.screenshot({ path: `${out}/ui-${n}-${mode}.png` });
-    await p.goto('http://localhost:5199/test'); await p.waitForTimeout(2500); await p.click('.landing-option'); await p.waitForTimeout(3000); await look();
+    await p.goto(mode === 'neu' ? 'http://localhost:5199/test' : 'http://localhost:5199/alt/test'); await p.waitForTimeout(2500); await p.click('.landing-option'); await p.waitForTimeout(3000); await look();
     await shot('1-welt');
     await p.evaluate((h) => { document.querySelector('.app').insertAdjacentHTML('beforeend', h); }, DIALOGUE); await look(); await shot('2-dialog');
     await p.evaluate(() => document.querySelector('.mk-dialogue').remove());
     await p.click('.hud-avatar'); await p.waitForTimeout(800); await shot('3-menue');
     await p.click('.hud-orbit-btn[aria-label="INVENTORY"]'); await p.waitForTimeout(1200);
     // new: the inventory in the same frame as crafting and shop (Sheet's `fill`: top of the screen to the bottom)
-    if (mode === 'neu') await p.evaluate(() => { const s = document.querySelector('.ds-sheet'); s.classList.add('fill'); s.style.transform = ''; const st = document.createElement('style'); st.textContent = '.ds-sheet.fill{transform:none!important}'; document.head.appendChild(st);
-    });
     await look(); await shot('4-inventar');
     // to Mitchy: move the saved player next to him and come back
     await p.keyboard.press('Escape'); await p.waitForTimeout(400); await p.keyboard.press('Control+s'); await p.waitForTimeout(1200);

@@ -40,7 +40,7 @@ Alle Regeln gelten nur für die neue Version, etwa unter einer eigenen Klasse wi
 - **Zurück, X:** Radius 12, Icon Ocker `#c0983f`, harte Kante unten rechts `box-shadow: 2px 3px 0 #8a6a24`.
 - **Verlauf-Lasche:** 48 × 74, Icon 30 px `#c0983f`, Radius 0 12 12 0, Kerbe unten, `top: 32px`. Kante `drop-shadow(2px 3px 0 #8a6a24)` auf einer Hülle um die Lasche (nicht auf der Lasche selbst, sonst schneidet die Kerbe die Kante ab).
 - **Geldanzeige:**
-  - Pille `#ffda6e`, rechts voll rund (`999px`), harte Kante `2px 3px 0 #8a6a24` (wie Zurück/X); Padding 56 links, 20 rechts, min. 118 breit.
+  - Pille `#ffda6e`, rechts voll rund (`999px`), harte Kante `2px 3px 0 #8a6a24` (wie Zurück/X), **als `filter: drop-shadow` auf Pille + Beutel zusammen**: die Kante läuft außen um den Beutel und verbindet sich mit der Kante der Pille, ohne zwischen Beutel und Pille einzuschneiden; Padding 56 links, 20 rechts, min. 118 breit.
   - Münzbeutel `design/icons/coin-bag.svg`, 64 × 68, ragt links über die Pille (`left: -22px`, vertikal 44 %).
   - Zahl: Fredoka 500, 20 px, Ocker `#c0983f`, ohne Kontur.
   - Glanzlinie: 2,5 px `rgba(255, 251, 233, 0.95)`, innen an der Oberkante ab hinter dem Beutel (`left: 14px`, `top: 3.5px`), läuft durch die rechte Rundung bis zur halben Höhe und endet dort hart.
@@ -188,7 +188,7 @@ Vorschau: `sheet-ui-designsystem.png` (links aktuell, rechts neu), Einzelbilder 
 - **Auswahlpfeil weiß** `#ffffff`.
 
 **Mitchys Auswahl (`ds-panel`)**
-- Creme, Radius 24, ohne Rand. Reihenfolge: Avatar, darunter das Namensschild (überlappt den Avatar 8 px, berührt ihn), dann die Optionen.
+- Creme, Radius 24, ohne Rand. Reihenfolge: Avatar, darunter das Namensschild (überlappt den Avatar 8 px, berührt ihn), dann die Optionen. **Das Namensschild steht gerade (nicht gekippt).**
 - Avatar wie im Crafting-Panel: `design/avatars/mitchy.svg`, 92 × 92, 125 % vergrößert, weißer Rahmen 3,5 px, Radius 14.
 
 **Fenster im Sheet-Rahmen (Crafting, Shop, Inventar) – ein System**

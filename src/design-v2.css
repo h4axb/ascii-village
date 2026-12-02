@@ -200,6 +200,8 @@ html.ds-v2 .ds-panel > .ds-panel-art { order: 1; margin-bottom: 0 !important; }
 html.ds-v2 .ds-panel > .ds-panel-title { order: 2; }
 html.ds-v2 .ds-panel > :not(.ds-panel-art):not(.ds-panel-title):not(.ds-panel-x) { order: 3; }
 html.ds-v2 .ds-panel-title { display: block !important; align-self: center; position: relative; z-index: 2; margin: -8px 0 18px !important; background: var(--n-tag); color: #fff !important; border: 0 !important; border-radius: 999px; padding: 4px 22px !important; font-weight: 600 !important; font-size: 16px !important; transform: rotate(-3.5deg); }
+/* Mitchy's choice (the panel with the avatar): the name tag stands straight */
+html.ds-v2 .ds-panel:has(> .ds-panel-art) > .ds-panel-title { transform: none; }
 /* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14 */
 html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { width: 92px !important; height: 92px !important; padding: 0 !important; background: url('./assets/design/mitchy.svg') 50% 50% / 125% 125% no-repeat !important; border: 3.5px solid #fff !important; border-radius: 14px !important; overflow: hidden !important; box-sizing: border-box; }
 html.ds-v2 .ds-panel .ds-panel-face > * { visibility: hidden !important; }
@@ -507,4 +509,6 @@ html.ds-v2 .ds-bubble:has(.cw3-card:not(.bp)) { animation: bp-result-in 0.8s eas
 
 /* the hard coin-brown edge (as back / X) on the craft button and on every money pill */
 html.ds-v2 .cw3-craft:not(:disabled) { box-shadow: 2px 3px 0 #8a6a24 !important; }
-html.ds-v2 .ds-currency.ds-currency, html.ds-v2 .hud-coins.hud-coins { box-shadow: 2px 3px 0 #8a6a24 !important; }
+/* money: the edge is a drop-shadow of pill + bag together, so it runs around the bag on the outside
+   and joins the pill's edge, never cutting in between bag and pill */
+html.ds-v2 .ds-currency.ds-currency, html.ds-v2 .hud-coins.hud-coins { box-shadow: none !important; filter: drop-shadow(2px 3px 0 #8a6a24); }

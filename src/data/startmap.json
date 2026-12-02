@@ -256,29 +256,29 @@
     {
       "id": "grasshalm-7",
       "asset": "grasshalm",
-      "x": 47,
-      "y": 48,
+      "x": 54.63,
+      "y": 43.39,
       "scale": 0.2
     },
     {
       "id": "grasshalm-8",
       "asset": "grasshalm",
-      "x": 43,
-      "y": 47,
+      "x": 51.14,
+      "y": 49.88,
       "scale": 0.2
     },
     {
       "id": "flowerplus-4",
       "asset": "flowerplus",
-      "x": 47,
-      "y": 45,
+      "x": 57,
+      "y": 50.38,
       "scale": 0.5
     },
     {
       "id": "flowerplus-5",
       "asset": "flowerplus",
-      "x": 44,
-      "y": 48,
+      "x": 52.5,
+      "y": 48.13,
       "scale": 0.5
     },
     {
@@ -671,6 +671,20 @@
       "asset": "flowerplus-orange",
       "x": 34.625,
       "y": 67.375,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-8",
+      "asset": "flowerplus",
+      "x": 51.625,
+      "y": 48.125,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-5",
+      "asset": "flowerplus-orange",
+      "x": 52.5,
+      "y": 49.125,
       "scale": 0.5
     }
   ],
@@ -1407,13 +1421,13 @@
   ],
   "startScreen": {
     "view": {
-      "x": 50,
-      "y": 46
+      "x": 56.68,
+      "y": 46.91
     },
-    "zoom": 1.89,
+    "zoom": 1.54,
     "player": {
-      "x": 48,
-      "y": 45,
+      "x": 55,
+      "y": 47,
       "scale": 1.35
     },
     "ui": {
@@ -1434,6 +1448,16 @@
       "y": 0.4325,
       "size": 20.5,
       "text": "a cozy island"
+    },
+    "design2": {
+      "title": {
+        "size": 0.092
+      },
+      "buttons": {
+        "width": 0.094,
+        "y": 0.35,
+        "height": 0.036
+      }
     }
   },
   "mitchyLook": "mitchy-cat8",

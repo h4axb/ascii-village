@@ -256,29 +256,29 @@
     {
       "id": "grasshalm-7",
       "asset": "grasshalm",
-      "x": 54.63,
-      "y": 43.39,
+      "x": 56.63,
+      "y": 46.52,
       "scale": 0.2
     },
     {
       "id": "grasshalm-8",
       "asset": "grasshalm",
-      "x": 51.14,
-      "y": 49.88,
+      "x": 53.27,
+      "y": 52.26,
       "scale": 0.2
     },
     {
       "id": "flowerplus-4",
       "asset": "flowerplus",
-      "x": 57,
-      "y": 50.38,
+      "x": 57.13,
+      "y": 53.26,
       "scale": 0.5
     },
     {
       "id": "flowerplus-5",
       "asset": "flowerplus",
-      "x": 52.5,
-      "y": 48.13,
+      "x": 54.38,
+      "y": 48.26,
       "scale": 0.5
     },
     {
@@ -676,15 +676,15 @@
     {
       "id": "flowerplus-8",
       "asset": "flowerplus",
-      "x": 51.625,
-      "y": 48.125,
+      "x": 52.75,
+      "y": 49.75,
       "scale": 0.5
     },
     {
       "id": "flowerplus-orange-5",
       "asset": "flowerplus-orange",
-      "x": 52.5,
-      "y": 49.125,
+      "x": 59.13,
+      "y": 53.88,
       "scale": 0.5
     }
   ],
@@ -1421,13 +1421,13 @@
   ],
   "startScreen": {
     "view": {
-      "x": 56.68,
-      "y": 46.91
+      "x": 57.68,
+      "y": 49.91
     },
     "zoom": 1.54,
     "player": {
       "x": 55,
-      "y": 47,
+      "y": 50,
       "scale": 1.35
     },
     "ui": {
@@ -1451,15 +1451,16 @@
     },
     "design2": {
       "title": {
-        "size": 0.092,
+        "size": 0.1035,
         "y": 0.0545
       },
       "buttons": {
         "width": 0.1405,
-        "y": 0.3425,
+        "y": 0.3375,
         "height": 0.036,
         "padX": 0.0155,
-        "gap": 0.022
+        "gap": 0.022,
+        "x": 0.0375
       }
     }
   },

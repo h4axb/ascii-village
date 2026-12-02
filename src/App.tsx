@@ -1065,7 +1065,7 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
   // upright screens (phones) see only a narrow strip: centre it on the player
   // and the shore beside them, the player low, below the buttons
   const zoom = portrait ? 1 : L.zoom;
-  const view = portrait ? { x: L.player.x + 2, y: L.player.y - 6 } : L.view;
+  const view = portrait ? { x: L.player.x - 1, y: L.player.y - 6 } : L.view;
   const viewW = dims.viewW / zoom;
   const viewH = dims.viewH / zoom;
   const camX = clampCam(view.x * TILE_CH, viewW, GROUND_W);

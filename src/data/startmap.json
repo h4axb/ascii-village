@@ -256,29 +256,29 @@
     {
       "id": "grasshalm-7",
       "asset": "grasshalm",
-      "x": 56.63,
-      "y": 46.52,
+      "x": 57.4,
+      "y": 45.6,
       "scale": 0.2
     },
     {
       "id": "grasshalm-8",
       "asset": "grasshalm",
-      "x": 53.27,
-      "y": 52.26,
+      "x": 52.0,
+      "y": 51.6,
       "scale": 0.2
     },
     {
       "id": "flowerplus-4",
       "asset": "flowerplus",
-      "x": 57.13,
-      "y": 53.26,
+      "x": 57.6,
+      "y": 53.1,
       "scale": 0.5
     },
     {
       "id": "flowerplus-5",
       "asset": "flowerplus",
-      "x": 54.38,
-      "y": 48.26,
+      "x": 55.3,
+      "y": 53.1,
       "scale": 0.5
     },
     {
@@ -676,16 +676,44 @@
     {
       "id": "flowerplus-8",
       "asset": "flowerplus",
-      "x": 52.75,
-      "y": 49.75,
+      "x": 53.3,
+      "y": 52.9,
       "scale": 0.5
     },
     {
       "id": "flowerplus-orange-5",
       "asset": "flowerplus-orange",
-      "x": 59.13,
-      "y": 53.88,
+      "x": 56.6,
+      "y": 54.2,
       "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-11",
+      "asset": "flowerplus-white",
+      "x": 54.1,
+      "y": 53.3,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-12",
+      "asset": "flowerplus-white",
+      "x": 59.7,
+      "y": 53.0,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-5",
+      "asset": "flowerplus-purple",
+      "x": 58.9,
+      "y": 54.2,
+      "scale": 0.5
+    },
+    {
+      "id": "grasshalm-16",
+      "asset": "grasshalm",
+      "x": 60.9,
+      "y": 48.4,
+      "scale": 0.2
     }
   ],
   "colliders": {
@@ -1421,14 +1449,14 @@
   ],
   "startScreen": {
     "view": {
-      "x": 57.68,
-      "y": 49.91
+      "x": 55.9,
+      "y": 49.9
     },
     "zoom": 1.54,
     "player": {
-      "x": 55,
-      "y": 50,
-      "scale": 1.35
+      "x": 57.4,
+      "y": 49.5,
+      "scale": 1.45
     },
     "ui": {
       "x": 0.07,
@@ -1451,16 +1479,21 @@
     },
     "design2": {
       "title": {
-        "size": 0.1035,
-        "y": 0.0545
+        "x": 0.045,
+        "y": 0.075,
+        "size": 0.085,
+        "align": "left"
       },
       "buttons": {
-        "width": 0.1405,
-        "y": 0.3375,
-        "height": 0.036,
-        "padX": 0.0155,
-        "gap": 0.022,
-        "x": 0.0375
+        "x": 0.047,
+        "y": 0.35,
+        "width": 0.17,
+        "height": 0.04,
+        "fontSize": 0.0145,
+        "padX": 0.015,
+        "gap": 0.017,
+        "align": "left",
+        "textAlign": "center"
       }
     }
   },

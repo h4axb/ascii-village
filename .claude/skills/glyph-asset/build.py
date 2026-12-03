@@ -200,8 +200,92 @@ def pixels_from_detail(detail, dpp, fill=0.35):
     return out
 
 
+def enlarge_interactive(spec):
+    """`"interactiveScale": f` redraws every blob of interactive keys in the
+    detail map as a clean round disc f times its size (a fruit standing out
+    from the leaves): lit top-left, shaded bottom-right, in front of
+    everything; `"interactiveEyes": key` keeps three dots (a coconut's eyes)."""
+    f = spec.get('interactiveScale')
+    inter = spec.get('interactive') or []
+    if not f or not inter or 'detail' not in spec:
+        return
+    D = [list(r) for r in spec['detail']]
+    H, W = len(D), max(len(r) for r in D)
+    for r in D:
+        r.extend('.' * (W - len(r)))
+    eye = spec.get('interactiveEyes')
+    blob_keys = set(inter) | ({eye} if eye else set())
+    seen, blobs = set(), []
+    for y in range(H):
+        for x in range(W):
+            if D[y][x] in inter and (x, y) not in seen:
+                stack, cells = [(x, y)], []
+                seen.add((x, y))
+                while stack:
+                    cx, cy = stack.pop()
+                    cells.append((cx, cy))
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        nx, ny = cx + dx, cy + dy
+                        if 0 <= nx < W and 0 <= ny < H and (nx, ny) not in seen and D[ny][nx] in inter:
+                            seen.add((nx, ny))
+                            stack.append((nx, ny))
+                if len(cells) >= 6:
+                    blobs.append(cells)
+    # tones of the fruit, light -> dark
+    pal = spec['palette']
+    tones = sorted(inter, key=lambda k: -luma(pal[k]))
+    # one blob may be two touching fruit: split by its own width/height ratio
+    discs = []
+    for cells in blobs:
+        xs = [c[0] for c in cells]
+        ys = [c[1] for c in cells]
+        w, h = max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
+        # a lone disc fills ~0.79 of its box; two overlapping ones much less
+        two = len(cells) / (w * h) < 0.66 or max(w, h) / min(w, h) > 1.3
+        if two:
+            # two touching fruit: split with a 2-means on the cell positions
+            a, b = min(cells), max(cells)
+            for _ in range(8):
+                ga = [c for c in cells if math.dist(c, a) <= math.dist(c, b)]
+                gb = [c for c in cells if math.dist(c, a) > math.dist(c, b)]
+                if not ga or not gb:
+                    break
+                a = (sum(c[0] for c in ga) / len(ga), sum(c[1] for c in ga) / len(ga))
+                b = (sum(c[0] for c in gb) / len(gb), sum(c[1] for c in gb) / len(gb))
+            groups = [ga, gb]
+        else:
+            groups = [cells]
+        for g in groups:
+            if not g:
+                continue
+            cx = sum(c[0] for c in g) / len(g) + 0.5
+            cy = sum(c[1] for c in g) / len(g) + 0.5
+            r = math.sqrt(len(g) / math.pi)
+            discs.append((cx, cy, r * f))
+    for cells in blobs:  # the old fruit pixels: whatever was behind them shows
+        for x, y in cells:
+            nb = [D[y + dy][x + dx] for dx, dy in ((2, 0), (-2, 0), (0, -2)) if 0 <= y + dy < H and 0 <= x + dx < W and D[y + dy][x + dx] not in blob_keys]
+            D[y][x] = nb[0] if nb else '.'
+    for cx, cy, r in sorted(discs, key=lambda d: d[1]):
+        for y in range(max(0, int(cy - r - 1)), min(H, int(cy + r + 2))):
+            for x in range(max(0, int(cx - r - 1)), min(W, int(cx + r + 2))):
+                dd = math.hypot(x + 0.5 - cx, y + 0.5 - cy) / r
+                if dd > 1:
+                    continue
+                light = math.hypot(x + 0.5 - (cx - r * 0.35), y + 0.5 - (cy - r * 0.35)) / r
+                i = min(len(tones) - 1, int(light * len(tones) * 0.75))
+                D[y][x] = tones[i]
+        if eye:
+            for ex, ey in ((-0.22, -0.05), (0.22, -0.05), (0.0, 0.3)):
+                x, y = int(cx + ex * r), int(cy + ey * r)
+                if 0 <= x < W and 0 <= y < H:
+                    D[y][x] = eye
+    spec['detail'] = [''.join(r) for r in D]
+
+
 def build(spec):
     s = density(spec)
+    enlarge_interactive(spec)
     if 'detail' in spec and 'pixels' not in spec:
         spec['pixels'] = pixels_from_detail(spec['detail'], spec.get('detailPerPixel', 1), spec.get('detailFill', 0.35))
     out_pal, key_of = {}, {}

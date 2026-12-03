@@ -352,22 +352,29 @@ def big_interactive(sprite, fg, bg, spec, s):
                     #   holes   '●' + three '■' holes with a small '●' seed each
                     overlay.append({'x': round(c0, 3), 'y': round(r0, 3), 'ch': '◉' if look == 'fisheye' else '●', 'c': body, 's': em(dia)})
                     if look == 'face':
-                        # the coconut's three holes as in the reference, set on
-                        # the TOP of the nut along its curve: two half-moon eyes
-                        # (flat side up, tilted with the curve) and a round hole
-                        # between them, a little lower, in the outline tone. A
-                        # half-moon is a dark '●' whose top half a '■' in the
-                        # body tone covers (both turned by the same angle).
+                        # the coconut's three holes as in the reference, on the
+                        # TOP of the nut: two half-moon eyes and a round hole
+                        # between them, in the outline tone. The eyes' upper edge
+                        # follows the nut's own curve: each eye is a dark '●'
+                        # centred on a circle concentric with the nut, and the
+                        # band outside that circle is painted back in the body
+                        # tone with stacked '○' rings (a '○' is 0.64 of its font
+                        # size across, its stroke 0.1 of that).
+                        R = dia / 2  # rows
+                        r_e = 0.34 * dia  # where the eyes' upper edge runs
+                        d = dia * 0.24
                         for side in (-1, 1):
-                            ang = math.radians(36 * side)  # from the top of the nut
-                            ex, ey = math.sin(ang) * 0.31 * dia, -math.cos(ang) * 0.31 * dia  # rows, from centre
-                            x, y = c0 + ex / CH_EM, r0 + ey
-                            d = dia * 0.22
-                            rot = 36 * side * 0.75
-                            overlay.append({'x': round(x, 3), 'y': round(y, 3), 'ch': '●', 'c': dark, 's': em(d), 'r': rot})
-                            mx, my = math.sin(math.radians(rot)) * d * 0.5, -math.cos(math.radians(rot)) * d * 0.5
-                            overlay.append({'x': round(x + mx / CH_EM, 3), 'y': round(y + my, 3), 'ch': '■', 'c': body, 's': em(d * 1.06), 'r': rot})
-                        overlay.append({'x': round(c0, 3), 'y': round(r0 - 0.2 * dia, 3), 'ch': '●', 'c': dark, 's': em(dia * 0.15)})
+                            ang = math.radians(33 * side)
+                            ex, ey = math.sin(ang) * r_e, -math.cos(ang) * r_e
+                            overlay.append({'x': round(c0 + ex / CH_EM, 3), 'y': round(r0 + ey, 3), 'ch': '●', 'c': dark, 's': em(d)})
+                        ro = R
+                        while True:  # rings from the rim inward until they reach r_e
+                            ro = max(ro, r_e / 0.82)
+                            overlay.append({'x': round(c0, 3), 'y': round(r0, 3), 'ch': '○', 'c': body, 's': round(2 * ro / 0.64, 3)})
+                            if ro <= r_e / 0.82 + 1e-6:
+                                break
+                            ro -= 0.17 * ro
+                        overlay.append({'x': round(c0, 3), 'y': round(r0 - 0.19 * dia, 3), 'ch': '●', 'c': dark, 's': em(dia * 0.14)})
                     if look in ('shine', 'shine-square'):
                         overlay.append({'x': round(c0 - 0.2 * dia / CH_EM, 3), 'y': round(r0 - 0.2 * dia, 3), 'ch': '■' if look == 'shine-square' else '●',
                                         'c': shift(body, 0.5), 's': em(dia * (0.22 if look == 'shine-square' else 0.25))})

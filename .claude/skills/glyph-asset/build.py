@@ -28,7 +28,13 @@ import sys
 # look is anchored on. A new asset takes the density of where it sits
 # between them by size: `"between": ["Blume", "Spieler"]` (halfway, or
 # `"t": 0.3` toward the first), `"like": "Haus"`, or an explicit `"scale"`.
-ANCHORS = {'Blume': 0.5, 'Spieler': 0.15, 'Palme': 0.25, 'Haus': 0.36}
+ANCHORS = {'Blume': 0.5, 'Zaun': 1 / 3, 'Spieler': 0.15, 'Palme': 0.25, 'Haus': 0.36}
+# the glyph ramp each size settled on (used when a spec brings no `glyphs`);
+# see registers.md "Zeichendichte je Größe"
+RAMPS = {'Blume': '·∘+', 'Zaun': '·∘+', 'Spieler': '·∘+×', 'Palme': '·∘+', 'Haus': '·∘+×8'}  # no circles: those mark interactive things
+# interactive things (fruit, collectables) are drawn in circles, like the
+# palm's dates: '●' inside, 'o' on the rim — nothing else uses them
+CIRCLE_IN, CIRCLE_RIM = '●', 'o'
 REGISTERS = {'XS': 0.5, 'S': 1 / 3, 'M': 0.25, 'L': 0.2}  # legacy specs
 
 
@@ -84,6 +90,10 @@ def render(pixels, spec, s):
     cols = round(W / s)
     rows = round(H * CH_EM / s)
     glyphs = spec.get('glyphs', {})
+    anchor = spec.get('like') or (spec.get('between') or [None])[0]
+    default_ramp = RAMPS.get(anchor, '·∘oO8B')
+    interactive = set(spec.get('interactive', []))
+    lit_key = max(interactive, key=lambda kk: luma(spec['palette'][kk])) if interactive else None
     palette = spec['palette']
 
     def px(c, r):
@@ -106,6 +116,14 @@ def render(pixels, spec, s):
         dx = math.floor((c + 0.5) * s * dpp)
         ch = detail[dy][dx] if dx < len(detail[dy]) else '.'
         return '.' if ch in drop else ch
+
+    def draw_or(c, r, k):
+        if c < 0 or r < 0 or c >= cols or r >= rows:
+            return '.'
+        if fill_detail:
+            return draw(c, r)
+        x, y = px(c, r)
+        return pixels[y][x]
 
     def dkey(c, r, k):
         if not detail:
@@ -132,13 +150,20 @@ def render(pixels, spec, s):
             fy = (r + 0.5) / rows
             edge = sum(not filled(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
             light = 1 - (0.6 * fy + 0.4 * fx)
+            if k in interactive:
+                # circle glyphs mark what the player can interact with
+                inside = all(draw_or(c + dx, r + dy, k) in interactive for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                ch = CIRCLE_IN if inside else CIRCLE_RIM
+                fg = shift(palette[k], 0.45) if k == lit_key else shift(palette[k], -0.3) if luma(palette[k]) > 150 else shift(palette[k], 0.35)
+                srow.append(ch), frow.append(fg), brow.append(palette[k])
+                continue
             if 'pattern' in g:
                 pat = g['pattern']
                 ch = pat[r % len(pat)][c % len(pat[0])]
             elif 'char' in g:
                 ch = g['char']
             else:
-                ramp = g.get('ramp', '·∘oO8B')
+                ramp = g.get('ramp', default_ramp)
                 v = 0.55 + 0.35 * (1 - light) - 0.25 * min(edge, 2) / 2 + 0.25 * (hash01(c, r, ord(dk[0])) - 0.5)
                 ch = ramp[max(0, min(len(ramp) - 1, int(v * len(ramp))))]
             fg = g.get('fg', 'auto')

@@ -32,6 +32,8 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
   - oder `"like": "Haus"`;
   - `build.py` rechnet daraus den `scale`.
 - Die Dichten der Anker stehen in `registers.md` (`build.py`, `ANCHORS`). Ändert der User die Dichte eines Ankers, dort nachziehen.
+- **Dichte und Rampe je Größe sind festgehalten**: `registers.md`, „Zeichendichte je Größe“; `build.py`, `ANCHORS` / `RAMPS`. Neue Assets übernehmen sie. Gibt eine Spec keine eigenen `glyphs` an, nimmt `build.py` die Rampe des Ankers aus `like` / `between`.
+- **Interaktive Objekte** (Früchte, Sammelbares, alles, womit der Spieler etwas tun kann) bekommen Kreis-Glyphen: `●` innen, `o` am Rand. Der hellste Ton leuchtet wie die beleuchteten Datteln. In der Spec gibt man dafür `"interactive": [Tonschlüssel]` an. Alles andere nutzt **keine** Kreise, damit Interaktives sofort auffällt.
 
 ## Ablauf
 1. **Referenz ansehen.** Das ist das angehängte Bild oder ein Pfad, den du mit Read öffnest. Was ist es, wie heißt es (Slug), welche `kind`?

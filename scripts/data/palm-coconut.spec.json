@@ -1,0 +1,235 @@
+{
+ "slug": "palm-coconut",
+ "label": "Coconut palm",
+ "kind": "decor",
+ "group": "Nature",
+ "interactable": false,
+ "like": "Palme",
+ "fill": "detail",
+ "palette": {
+  "c": "#1c523b",
+  "e": "#195e45",
+  "f": "#196a4e",
+  "g": "#1b7253",
+  "h": "#8e3b33",
+  "i": "#197e57",
+  "j": "#1c815b",
+  "k": "#229265",
+  "l": "#30a476",
+  "m": "#ad4b41",
+  "n": "#78675d",
+  "o": "#b45c14",
+  "p": "#67cb8b",
+  "q": "#d95d4c",
+  "r": "#f29f2e",
+  "s": "#176146",
+  "t": "#176c4c",
+  "u": "#16523b",
+  "v": "#156a49",
+  "w": "#247957",
+  "x": "#155b43",
+  "y": "#194834",
+  "z": "#4a9264",
+  "A": "#ae7221",
+  "B": "#89460f",
+  "C": "#6d2d28",
+  "D": "#9c4337",
+  "E": "#584c45",
+  "F": "#7d362f"
+ },
+ "detail": [
+  ".................................egc...............................",
+  "................................kkggc..............................",
+  "...............................kkkgggc...ijjj......................",
+  "..............................kkkkgggc.jjjjig......................",
+  ".............................kkkkjggssjjigggf......................",
+  ".............................jkkkjgesjggggggf......................",
+  "............................ffkkkkgsjggggggge......................",
+  "............................ffgkkktjgggggggg.......................",
+  "....ppppppll................ggggkjtjgggggggg.......................",
+  "ncfijjjjppppllle............ggggkjjgggggggge......clllll...........",
+  ".eijjjjjjiilpplllle........cggggfiggggggggg......klllllljklllklpp..",
+  ".iijjjjjiiijilpplllfc......cggggkegggggggge.....llllllllllllllpppll",
+  ".ciijjjjjjjjjiilppliic......egggkegggggggec....glllllllppppppljjjjj",
+  "..cijjjjjjjjjjiipplliic......gggkeggggggeeujkc.llllllpppppjjjjjjjjj",
+  "...ijjjjietttvijipppiii......gggjegggggfeukllwllllpppplkkjjjjjjjjjg",
+  "....ictttvviiijjjjjjpiiic....gggjegggggeullllellppppjjjjjjjjjjjjjj.",
+  ".......vvcijjjjjjjjjjpiig...sgggjeggggeewllllllpppjjijjjjjifijjjjf.",
+  "........iijjjjjjjjjjjjligf.xsgggjegggeeukllllppkjijjjjjjjjjeeveji..",
+  "......ejijjjjjjjjjjjjjjlggfxxfggjeggeeucllllpljjjjjjjjjjjjjiictc...",
+  "......eijjjjjjjfffjjjjjikggfxeegjefeeuelllppjjjjjjjjjjjjjjjjjjf....",
+  ".......ejjjifeefjjjjjjjjjjggxceejeeecuilllpjijjjjjjjeejjjjjjjgc....",
+  ".........ictugjjjjjjjffffiifeueejeeeujjllpjjjjjjjjjjjjccejjfc......",
+  "............ejjjjjjgffffffjffueejeectjjppjjjjjjjjjjjjjjiuue........",
+  ".............ejjifffffffffjieuueieeuijipjjjjjjjjjjjjjjjje..........",
+  "...............ffffffffffffiieucgectjjpjjjjjjeecjjjjjjjc...........",
+  "................xxxxffffffffieusgeujjljjjjjjeecyyttttt.............",
+  "...............ecuuuxffffffeuzzzzztjjtwtttieuuycccxxxxn............",
+  "............fffffeeecxxxxexwppppppztwllllltvxcffffffff.............",
+  "..........ffffffiijiiiecuuclllllllpplljjjjjtffffffffffffe..........",
+  ".......cffffjiijjffeeeeeeulllllllllppjjjjjjtffffffffffffffe........",
+  ".....giiiiijjjjigffeeeeeeulllfelllllpjjjjjjtfffffffffijjffffc......",
+  ".....jijjjijggggffffeeeeeuljfeglllllpkjjjjjtffffffffgijjigffec.....",
+  "....ijjjjjfffffffffffeeeeueeelllllllpljjjjjtefffffxgjjjjjkkkkjf....",
+  "..ciijjffffffffffffffeccuucellllllllppijjjjtuceegjtijjijjjjjjjkg...",
+  "..iiiffffffffxfffeeffxAAAyuelllllellppjjjjityAAAtjtvjjcijjijjjjji..",
+  ".giffffffffecxfffucxArrrrouuclllellllpjjjjtBorrrrAttijcjjjgijjjjjj.",
+  ".cfffffffffxxfffexyhrrArorhyyekgelllpljjjftorrrArhovvijtijgcjjjjjji",
+  "..cfffffff.n.ffe.uArrrArAorAuucellllpjjjitBrrrrArArAh.i.ciiyjjjjjic",
+  "....eeeeec...e....rrrrrrrrroByuellllljjjtvorrrrrrrrr......ficije...",
+  "..................rrrrrArrroBCuuuellljjtAAAAArrrArrr...............",
+  "..................orrrrrrrroBhCCuufllithrrrrrhhrrrro...............",
+  "..................oorrrrrrooBhhCCxxckwArrrArArArrroo...............",
+  "...................oorrrroooBhhhhCyyyArrrrArArrAooo................",
+  "...................oooooooo..ChhhhCCArrrrrrhrrrAooo................",
+  ".....................ooooo....hhhhhCArrrrrrArrrBoo.................",
+  "..............................hhhhhhCorrrrrrrro....................",
+  "..............................hhhhhhCoorrrrrroo....................",
+  "..............................qqmhhhhBoorrrroo.....................",
+  "..............................hqqqqqqChooooooo.....................",
+  "..............................hmqqqqh...ooooh......................",
+  ".............................hhmmqqqh..............................",
+  ".............................hhmhmmqq..............................",
+  ".............................mhhhmmmm..............................",
+  ".............................qmhhhmmm..............................",
+  ".............................mqmmhhmmh.............................",
+  ".............................mqqqqqqqq.............................",
+  ".............................mmqqqqqqq.............................",
+  ".............................mmmqqqqDh.............................",
+  "............................hmmmmmqqqm.............................",
+  "............................hmmmmmmmqq.............................",
+  "............................qmmmmmmmmmm............................",
+  "............................mqqqmmmmmmm............................",
+  "............................hmqqqqmmmqq............................",
+  "............................hmmqqqqqqqq............................",
+  "............................hmmmqqqqqqq............................",
+  "...........................hhmmmmmmqqqm............................",
+  "...........................hqhmmmmmmmmmm...........................",
+  "........................nn.hqqmmmmmmmmmm.nn........................",
+  "......................nnnnEhhqqqmmmmmmmqEnnnnn.....................",
+  "......................nnnnEhhhqqqqmmmqqqEnnnnnnn...................",
+  "...................nnnnnnnEhhhmqqqqqqqqhEnnnnnnnn..................",
+  "..................nnnnnnnEDDChmmqqqqmhDDDEnnnnnnn..................",
+  "................nnnnnnnnnEqqqhFmmDDhqDqqqEnnnnnnnnn................",
+  "................nnnnnnnnnEDqqqqDDqqDDqqqDEnnnnnnnnnn...............",
+  "................nnnnnnnnnnEhmqqqqqqqmmhhEnnnnnnnnnnn...............",
+  "................nnnnnnnnnnnChhhqqmqqqhhCEnnnnnnnnnnn...............",
+  ".................nnnnnnnnnnEhhhhmmmmmmhEnnnnnnnnnnn................",
+  ".....................nnnnnnnEChhmmmmmhEnnnnnnnnnnn.................",
+  "....................nnnnnnnnnnEEEFFFEEnnnnnnnnn....................",
+  "....................nnnnnnnnnnnnnnnnnnnnnnnnnn.....................",
+  ".....................nnnnnnnnnnnnnnnnnnnnnnn.......................",
+  "......................nnnnnnnnnnnnnnnnnnnnn........................",
+  "........................nnnnnn..nnnnnnnnnn.........................",
+  "...................................nnnnnn.........................."
+ ],
+ "dropKeys": [
+  "n",
+  "E"
+ ],
+ "detailPerPixel": 4.667,
+ "solidKeys": [
+  "h",
+  "m",
+  "q",
+  "C",
+  "D",
+  "F"
+ ],
+ "glyphs": {
+  "c": {
+   "ramp": "·∘+"
+  },
+  "e": {
+   "ramp": "·∘+"
+  },
+  "f": {
+   "ramp": "·∘+"
+  },
+  "g": {
+   "ramp": "·∘+"
+  },
+  "h": {
+   "ramp": "·∘+"
+  },
+  "i": {
+   "ramp": "·∘+"
+  },
+  "j": {
+   "ramp": "·∘+"
+  },
+  "k": {
+   "ramp": "·∘+"
+  },
+  "l": {
+   "ramp": "·∘+"
+  },
+  "m": {
+   "ramp": "·∘+"
+  },
+  "n": {
+   "ramp": "·∘+"
+  },
+  "o": {
+   "ramp": "·∘+"
+  },
+  "p": {
+   "ramp": "·∘+"
+  },
+  "q": {
+   "ramp": "·∘+"
+  },
+  "r": {
+   "ramp": "·∘+"
+  },
+  "s": {
+   "ramp": "·∘+"
+  },
+  "t": {
+   "ramp": "·∘+"
+  },
+  "u": {
+   "ramp": "·∘+"
+  },
+  "v": {
+   "ramp": "·∘+"
+  },
+  "w": {
+   "ramp": "·∘+"
+  },
+  "x": {
+   "ramp": "·∘+"
+  },
+  "y": {
+   "ramp": "·∘+"
+  },
+  "z": {
+   "ramp": "·∘+"
+  },
+  "A": {
+   "ramp": "·∘+"
+  },
+  "B": {
+   "ramp": "·∘+"
+  },
+  "C": {
+   "ramp": "·∘+"
+  },
+  "D": {
+   "ramp": "·∘+"
+  },
+  "E": {
+   "ramp": "·∘+"
+  },
+  "F": {
+   "ramp": "·∘+"
+  }
+ },
+ "interactive": [
+  "r",
+  "o",
+  "A",
+  "B"
+ ],
+ "_analysis": "Traced from the pixel-art coconut palm reference with trace.cjs (--colors 18): 7 broad leaves with lighter ribs, 3 coconuts under the crown, trunk with light bands and a wider foot. Outline removed, ground shadow dropped (n, E), base specks removed. Fill per reference pixel (fill: detail), palm size and density, sparse ramp, coconuts as circles (interactive)."
+}

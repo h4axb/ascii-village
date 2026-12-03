@@ -15,6 +15,19 @@
 | Palme | ≈ 18 (zwischen Spieler und Haus) | 0.25 (zwischen Spieler und Haus) | `src/data/palm.json`, `PALM_SCALE` in `src/world.ts` |
 | Haus | ≈ 31 | 0.36 | `src/data/house.json` |
 
+## Zeichendichte je Größe (festgehalten)
+Jede Größe hat ihre feste Dichte: wie viele Zeichen auf einen Spielpixel kommen und mit welcher Rampe. Neue Assets übernehmen das von ihrem Nachbarn auf der Leiter.
+
+| Größe | scale | Zeichenspalten pro Spielpixel | Zeichenzeilen pro Spielpixel | Rampe (`RAMPS`) |
+|---|---|---|---|---|
+| Blume | 0.5 | 2 | 1.2 | `· ∘ +` |
+| Zaun | 0.333 | 3 | 1.8 | `· ∘ +` |
+| Spieler | 0.15 | 6.7 | 4 | `· ∘ + ×` |
+| Palme / Kokospalme | 0.25 | 4 | 2.4 | `· ∘ +` (Kokospalme Variante 2) |
+| Haus | 0.36 | 2.8 | 1.7 | `· ∘ + × 8` |
+
+Die Rampen enthalten keine Kreise. **Kreis-Glyphen `●` (innen) und `o` (Rand) sind interaktiven Dingen vorbehalten**, also Früchten und Sammelbarem, wie die Datteln der Palme oder die Kokosnüsse. In der Spec gibt man dafür `"interactive": [Tonschlüssel]` an.
+
 Diese Werte entsprechen der `ANCHORS`-Tabelle in `build.py`. Sie gelten so lange, bis der User etwas anderes sagt; dann hier und in `ANCHORS` nachziehen.
 
 Weitere Orientierung für das automatische Einsortieren (reale Größe → Höhe):

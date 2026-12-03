@@ -326,6 +326,31 @@ def big_interactive(sprite, fg, bg, spec, s):
                 for c in range(W):
                     if eyehex and B[r][c].lower() == eyehex and S[r][c] == ' ':
                         B[r][c] = '.'
+            if opt.get('count'):
+                # `"count": 4|5|6`: each fruit as a fixed pattern of a few
+                # big squares, sized from its own diameter (same outer size):
+                # 4 = 2x2, 5 = a plus like the flower, 6 = rows 2-2-2 on a
+                # 3-wide grid; top-left square light. The higher (back) fruit
+                # is drawn first and darker, the front one over it.
+                patterns = {
+                    4: (2, [(0, 0), (1, 0), (0, 1), (1, 1)]),
+                    5: (3, [(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)]),
+                    6: (3, [(0.5, 0), (1.5, 0), (0, 1), (1, 1), (2, 1), (1, 2)]),
+                }
+                grid, cells = patterns[opt['count']]
+                back = pal[sorted(inter, key=lambda k: -luma(pal[k]))[1 if len(inter) > 1 else 0]]
+                for i, (cx, cy, rad) in enumerate(sorted(discs, key=lambda d: d[1])):
+                    side = 2 * rad / grid  # one square, detail cells
+                    behind = any(abs(cx - ox) < rad * 1.6 and oy > cy + 0.5 for ox, oy, _ in discs)
+                    first = min(cells, key=lambda q: (q[1], q[0]))
+                    for gx, gy in cells:
+                        X = cx - rad + (gx + 0.5) * side
+                        Y = cy - rad + (gy + 0.5) * side
+                        col = back if behind else (light if (gx, gy) == first else main)
+                        overlay.append({'x': round(X / kx - 0.5, 3), 'y': round(Y / ky - 0.5, 3), 'ch': opt.get('ch', '■'),
+                                        'c': col, 's': round((side / ky) * opt.get('fill', 1.0) / CIRCLE_EM, 3)})
+                spec['_overlay'] = overlay
+                return [''.join(r) for r in S], F, B
             squares = {}
             for cx, cy, rad in discs:
                 for qy in range(int((cy - rad) // n) - 1, int((cy + rad) // n) + 2):

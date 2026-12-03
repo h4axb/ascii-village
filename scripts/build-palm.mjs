@@ -27,7 +27,8 @@
 // ---------------------------------------------------------------------------
 
 import { writeFile } from 'node:fs/promises';
-import { buildModel, render, crop, toSprite, toSolidMask, toAnim, toBunch, PALETTE as BASE_PALETTE } from './lib/palm.mjs';
+import { readFileSync } from 'node:fs';
+import { buildModel, parseLeaves, render, crop, toSprite, toSolidMask, toAnim, toBunch, PALETTE as BASE_PALETTE } from './lib/palm.mjs';
 import { buildCanaryModel, CANARY_PALETTE } from './lib/palm-canary.mjs';
 import { buildChibiModel, CHIBI_PALETTES } from './lib/palm-chibi.mjs';
 
@@ -56,7 +57,9 @@ const model =
     ? buildChibiModel({ rows: arg('rows', 32), seed, style, colors: colorway })
     : shape === 'canary'
       ? buildCanaryModel({ rows: arg('rows', 69), seed })
-      : buildModel({ cols, rows, seed, ascii, crown: strArg('crown', 'classic'), fronds: arg('fronds', 7), drip: arg('drip', 3) });
+      : buildModel({ cols, rows, seed, ascii, crown: strArg('crown', 'classic'), fronds: arg('fronds', 7), drip: arg('drip', 3),
+          leaves: strArg('crown', 'classic') === 'ref' ? parseLeaves(readFileSync(new URL('./data/palm-leaves-ref.txt', import.meta.url), 'utf8')) : null,
+          leafScale: arg('leafscale', 1.4) });
 const { grid, dx, dy } = crop(render(model, ascii));
 const { sprite, colors } = toSprite(grid);
 // Per request: the crown's leaves don't block movement, only the trunk and
@@ -83,7 +86,8 @@ const used = new Set(
 );
 const palette = Object.fromEntries(Object.entries(PALETTE).filter(([k]) => used.has(k)));
 
-const out = { generated: shape === 'chibi' ? { shape, rows: model.rows, seed, style, colors: colorway, scale: 1 / 3 } : shape === 'canary' ? { shape, rows: model.rows, seed, scale: 1 / 3 } : { cols, rows, seed, ascii, ...(strArg('crown', 'classic') === 'pixel' ? { crown: 'pixel', fronds: arg('fronds', 7), drip: arg('drip', 3) } : {}) }, trunk, palette, sprite, colors, solid, bunch, anim };
+const out = { generated: shape === 'chibi' ? { shape, rows: model.rows, seed, style, colors: colorway, scale: 1 / 3 } : shape === 'canary' ? { shape, rows: model.rows, seed, scale: 1 / 3 } : { cols, rows, seed, ascii, ...(strArg('crown', 'classic') === 'pixel' ? { crown: 'pixel', fronds: arg('fronds', 7), drip: arg('drip', 3) } : {}),
+      ...(strArg('crown', 'classic') === 'ref' ? { crown: 'ref', leaves: 'scripts/data/palm-leaves-ref.txt', leafScale: arg('leafscale', 1.4) } : {}) }, trunk, palette, sprite, colors, solid, bunch, anim };
 const json = JSON.stringify(out, null, 2);
 await writeFile(outFile ?? new URL('../src/data/palm.json', import.meta.url), json);
 

@@ -34,7 +34,7 @@ export const PALETTE = {
   d: '#a86a38', e: '#7d4a26', f: '#5a3419', // dead-frond curtain, shadow band
   g: '#e0a05a', h: '#c9803c', i: '#9a5f2a', // dead-frond curtain, sunlit band
   j: '#d9c08f', k: '#b89a68', l: '#8a7048', // trunk, lit -> shade
-  y: '#9be445', z: '#55c034', A: '#167f2a', // pixel crown: lime top, mid, deep-green underside
+  y: '#88e32e', z: '#55c034', A: '#006600', // pixel / ref crown: lime, mid, deep green (the reference's own)
   m: '#f5b731', n: '#ffe07a', // dates, and their lit faces
   p: '#e8c451', // bunch stems
 };
@@ -46,7 +46,7 @@ export const PALETTE = {
 // (pixelCrown) — two-tone fronds with jagged hanging tips. The classic head
 // loop still runs and draws its rnd() values, so the curtain, trunk and date
 // bundles come out exactly as in the classic tree.
-export function buildModel({ cols, rows, seed = 9, ascii = false, crown: crownStyle = 'classic', fronds: nPixel = 7, drip = 3 }) {
+export function buildModel({ cols, rows, seed = 9, ascii = false, crown: crownStyle = 'classic', fronds: nPixel = 7, drip = 3, leaves = null, leafScale = 1.4 }) {
   const rnd = mulberry32(seed);
   const s = cols / 64;
   const crown = { x: 0.5, y: 0.11 };
@@ -86,7 +86,7 @@ export function buildModel({ cols, rows, seed = 9, ascii = false, crown: crownSt
   }
 
   const cells = Array.from({ length: rows }, () => Array(cols).fill(null));
-  const pixel = crownStyle === 'pixel';
+  const pixel = crownStyle === 'pixel' || crownStyle === 'ref';
   for (const fr of pixel ? curtainFronds : [...headFronds, ...curtainFronds]) {
     const steps = 60;
     for (let st = 0; st <= steps; st++) {
@@ -175,8 +175,64 @@ export function buildModel({ cols, rows, seed = 9, ascii = false, crown: crownSt
     bundles.push({ ax: Math.floor(ax * cols), ay: Math.floor(ay * rows), stemLen, dates });
   }
 
+  if (crownStyle === 'ref') {
+    const M = { cells, rows, cols, bundles, fronds: curtainFronds, trunk: { x0: tx0, x1: tx1 } };
+    const head = refCrown(M, leaves, { crown, k: leafScale, seed });
+    return { ...M, fronds: [...head, ...curtainFronds] };
+  }
   const head = pixel ? pixelCrown(cells, { cols, rows, seed, crown, n: nPixel, drip }) : headFronds;
   return { cells, rows, cols, bundles, fronds: [...head, ...curtainFronds], trunk: { x0: tx0, x1: tx1 } };
+}
+
+// ---------------------------------------------------------------------------
+// REF CROWN — stamps a traced pixel map of leaves (scripts/data/palm-leaves-ref.txt:
+// L lime, D deep green) onto the tree, its attach point on the crown. Every
+// reference pixel becomes a square block of k glyph columns (k*0.6 rows), so
+// the leaf SHAPES are exactly the reference's. Rows are added on top when the
+// leaves reach above the grid (the bundles move down with everything else).
+// Leaves are split into fronds by direction from the attach point, so each
+// sways on its own.
+// ---------------------------------------------------------------------------
+export function parseLeaves(text) {
+  const lines = text.split('\n');
+  const m = lines.find((l) => l.startsWith('# attach'))?.match(/attach ([\d.]+) ([\d.]+)/);
+  const map = lines.filter((l) => l && !l.startsWith('#'));
+  return { map, ax: m ? +m[1] : map[0].length / 2, ay: m ? +m[2] : map.length / 2 };
+}
+function refCrown(M, leaves, { crown, k, seed }) {
+  const { map, ax, ay } = leaves;
+  const W = map[0].length, Hh = map.length;
+  const kr = k * CW; // rows per reference pixel (square pixels on screen)
+  const cx = crown.x * M.cols, cy = crown.y * M.rows; // attach, in cells
+  const top = Math.floor(cy - ay * kr);
+  if (top < 0) {
+    const pad = -top;
+    for (let i = 0; i < pad; i++) M.cells.unshift(Array(M.cols).fill(null));
+    M.rows += pad;
+    for (const b of M.bundles) b.ay += pad;
+  }
+  const oy = cy + Math.max(0, -top); // attach row after padding
+  const at = (px, py) => (py >= 0 && py < Hh && px >= 0 && px < W ? map[py][px] : '.');
+  const SECT = 6;
+  const sectorOf = (px, py) => {
+    const ang = Math.atan2(px + 0.5 - ax, -(py + 0.5 - ay)); // 0 up, ±PI down
+    return Math.max(0, Math.min(SECT - 1, Math.floor(((ang + Math.PI) / (2 * Math.PI)) * SECT)));
+  };
+  const x0 = Math.floor(cx - ax * k), x1 = Math.ceil(cx + (W - ax) * k);
+  const y0 = Math.floor(oy - ay * kr), y1 = Math.ceil(oy + (Hh - ay) * kr);
+  for (let y = Math.max(0, y0); y < Math.min(M.rows, y1); y++) {
+    for (let x = Math.max(0, x0); x < Math.min(M.cols, x1); x++) {
+      const px = Math.floor(ax + (x + 0.5 - cx) / k);
+      const py = Math.floor(ay + (y + 0.5 - oy) / kr);
+      const c = at(px, py);
+      if (c !== 'L' && c !== 'D') continue;
+      const open = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => at(px + dx, py + dy) === '.').length;
+      const gi = Math.max(0, Math.min(9, (c === 'D' ? 8 : 7) - open * 2 + Math.round((vnoise(x * 3, y * 3, seed) - 0.5) * 2)));
+      M.cells[y][x] = { k: 'leaf', layer: 'head', frond: sectorOf(px, py), col: c === 'L' ? 'y' : 'A', gi, dens: 1, edge: open > 0 };
+    }
+  }
+  const rnd = mulberry32(seed + 202);
+  return Array.from({ length: SECT }, (_, id) => ({ id, layer: 'head', phase: rnd() * Math.PI * 2, amp: 0.35 + rnd() * 0.35 }));
 }
 
 // ---------------------------------------------------------------------------

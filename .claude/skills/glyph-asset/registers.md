@@ -84,3 +84,21 @@ Ohne Eintrag gilt die Palmen-Rampe `·∘oO8B`.
 **`open`:** nur für `kind: "gate"`, die Pixelkarte im geöffneten Zustand, z. B. `{ "pixels": [...], "solid": true }`.
 
 **Ausgabe:** ein AssetDef im Repo-Format mit `scale`, `palette`, `sprite`, `colors`, `bg`, `solid` und optional `open`.
+
+## Ausgelesene Referenz (`trace.cjs` → `"fill": "detail"`)
+```json
+{
+  "like": "Palme",
+  "fill": "detail",
+  "palette": { "…": "aus trace.json" },
+  "detail": ["… aus trace.json …"],
+  "detailPerPixel": 4.7,
+  "dropKeys": ["n"],
+  "solidKeys": ["h", "m"],
+  "glyphs": { "a": { "ramp": "··∘" } }
+}
+```
+- **`detailPerPixel`:** Referenz-Pixel pro Spielpixel. Es ergibt sich aus Zeilen der Karte ÷ Zielhöhe in Spielpixeln.
+- **`dropKeys`:** Töne, die wegfallen sollen, z. B. der Bodenschatten.
+- **`solidKeys`:** Töne, die den Spieler blockieren, z. B. der Stamm. Alles andere ist begehbar.
+

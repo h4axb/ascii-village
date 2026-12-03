@@ -25,7 +25,8 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
 - **Unsicher** (Fantasieobjekt, Maßstab unklar, zwei Lesarten möglich): die Größe nicht raten. Eine Größenvorschau mit 2–3 Vorschlägen nebeneinander und den Referenzen erzeugen (Schritt 3), schicken und per AskUserQuestion fragen, welche Größe gilt. Erst danach die 3 Stilvarianten bauen.
 
 ## Dichte (wie viele Zeichen pro Spielpixel)
-- Die Hintergrundfarbe (`bg`) wird **immer pro Spielpixel** gefüllt, also ein Bodenblock: 1 Zeichen breit, 0.6 Zeilen hoch.
+- Die Hintergrundfarbe (`bg`) wird pro Spielpixel gefüllt, also ein Bodenblock: 1 Zeichen breit, 0.6 Zeilen hoch.
+- **Ausnahme: ausgelesene Referenzen** (`"fill": "detail"`, siehe Schritt 2). Dort wird jede Zelle wie das Referenz-Pixel gefüllt, damit Form und Details erhalten bleiben.
 - Die Glyphen darauf haben die Dichte der **Nachbarn auf der Größenleiter**:
   - in der Spec `"between": ["Blume", "Spieler"]`, optional mit `"t"`;
   - oder `"like": "Haus"`;
@@ -45,6 +46,19 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
    - **Licht und Farbe:** Woher kommt das Licht? Welche 3–4 Töne hat jedes Material? Wo sind die hellen Akzente (z. B. ein junger, gelbgrüner Kern)?
    - **Proportionen:** Die Teile in Bruchteilen der Gesamthöhe H ausmessen, z. B. Kronenansatz 0.42 H, Kronenbreite 0.86 H, Stamm 0.11 → 0.18 H breit, Früchte 0.09 H. Die Bildkoordinaten liest du am Bild ab.
    - **Was übernommen und was angepasst wird:** z. B. „Datteln bleiben, werden aber auf Fruchtgröße von Bild 2 verkleinert".
+   - **Pixel-Analyse (bei Pixel-Art oder klaren Formen immer):** Form und Details sind das Wichtigste. Das Bild nicht frei nachzeichnen, sondern Pixel für Pixel auslesen:
+     ```
+     node .claude/skills/glyph-asset/trace.cjs <bild> <trace.json> [--colors 18] [--px N]
+     ```
+     Das Skript erkennt das Pixelraster, verteilt die Farben auf Töne und entfernt die Außenkontur. Innere Konturlinien werden zum dunkleren Ton des Materials daneben. Sehr dunkle Töne werden auf einen tiefen Ton derselben Farbe angehoben. Vereinzelte Streu-Pixel fallen weg.
+     - Die ausgegebene Karte ansehen: Ist jedes Teil (Blatt, Rippe, Frucht, Stammband, Fuß) noch erkennbar?
+     - Sind zwei Materialien zusammengefallen (z. B. Fruchtschatten und Stamm), mit mehr `--colors` neu auslesen oder die Karte von Hand korrigieren.
+     - Bodenschatten oder Ränder mit `dropKeys` entfernen.
+   - **Form bleibt exakt, Zeichen bleiben sparsam:**
+     - In der Spec `"fill": "detail"` setzen. Dann wird jede Zelle aus der ausgelesenen Karte gefüllt, und Silhouette und Details bleiben Pixel für Pixel erhalten.
+     - Die Dichte so wählen, dass ein Referenz-Pixel etwa einer Zeichenspalte entspricht, also nicht feiner. Sonst wird es zu voll mit Zeichen.
+     - Lieber eine leichte Zeichenrampe (`··∘` oder `·∘o`) als eine dichte (`8B`). Die Form tragen die Farbflächen, die Zeichen geben nur Textur.
+   - **Keine Außenkontur und keine schwarzen oder sehr dunklen Linien.** Das ist richtig so: Schatten sind ein dunklerer Ton desselben Materials.
 
    Danach baust du die Form so, dass diese Maße erfüllt sind. Prüfe sie in der Vorschau nach.
 

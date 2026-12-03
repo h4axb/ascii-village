@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Build a game asset JSON from a pixel spec (see registers.md).
 
+`"fill": "detail"` fills every glyph cell from the detail map instead of
+per game pixel, so a traced reference keeps its exact shape and details
+(use a density where one reference pixel is about one glyph column);
+`dropKeys` removes keys (e.g. a ground shadow).
+
 Optional `detail` (a finer key map, e.g. a traced reference image) with
 `detailPerPixel` (detail cells per game pixel): the game pixels (`pixels`,
 the bg fill) are derived from it by majority, and each glyph cell takes the
@@ -92,13 +97,20 @@ def render(pixels, spec, s):
     detail = spec.get('detail')
     dpp = spec.get('detailPerPixel', 1)
 
-    def dkey(c, r, k):
-        # the finer detail map's key under this glyph cell (falls back to the pixel's)
-        if not detail:
-            return k
+    fill_detail = spec.get('fill') == 'detail'
+    drop = set(spec.get('dropKeys', []))
+
+    def draw(c, r):
+        # the finer detail map's key under this glyph cell ('.' if none)
         dy = min(len(detail) - 1, math.floor((r + 0.5) * s / CH_EM * dpp))
         dx = math.floor((c + 0.5) * s * dpp)
         ch = detail[dy][dx] if dx < len(detail[dy]) else '.'
+        return '.' if ch in drop else ch
+
+    def dkey(c, r, k):
+        if not detail:
+            return k
+        ch = draw(c, r)
         return k if ch in '. ' else ch
 
     sprite, fgk, bgk = [], [], []
@@ -107,6 +119,9 @@ def render(pixels, spec, s):
         for c in range(cols):
             x, y = px(c, r)
             k = pixels[y][x]
+            if fill_detail:
+                # fill per detail cell: the reference's own shape, edge for edge
+                k = draw(c, r)
             if k in '. ':
                 srow.append(' '), frow.append('.'), brow.append('.')
                 continue

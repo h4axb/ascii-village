@@ -35,6 +35,7 @@ RAMPS = {'Blume': '·∘+', 'Zaun': '·∘+', 'Spieler': '·∘+×', 'Palme': '�
 # interactive things (fruit, collectables) are drawn in circles, like the
 # palm's dates: '●' inside, 'o' on the rim — nothing else uses them
 CIRCLE_IN, CIRCLE_RIM = '●', 'o'
+CIRCLE_EM = 0.66  # a '●' is 0.66 of its font size across (measured in the game font)
 REGISTERS = {'XS': 0.5, 'S': 1 / 3, 'M': 0.25, 'L': 0.2}  # legacy specs
 
 
@@ -286,9 +287,35 @@ def big_interactive(sprite, fg, bg, spec, s):
     fruit = lambda c, r: 0 <= r < H and 0 <= c < W and B[r][c].lower() in ihex
     clear = [(c, r) for r in range(H) for c in range(W) if fruit(c, r) or (eyehex and B[r][c].lower() == eyehex
              and sum(fruit(c + dx, r + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 2)]
+    pixel_mode = opt.get('size') == 'pixel'
     for c, r in clear:
-        S[r][c], F[r][c], B[r][c] = ' ', '.', '.'
+        if pixel_mode and not fruit(c, r):
+            # the fruit's holes (eyes) keep their fill, just no glyph
+            S[r][c], F[r][c] = ' ', '.'
+        else:
+            S[r][c], F[r][c], B[r][c] = ' ', '.', '.'
     overlay = []
+    if pixel_mode:
+        # round, SQUARE fruit pixels: the traced fruit on a square grid of n
+        # reference pixels (a reference pixel is square on screen), one '●'
+        # per square that is at least half fruit, sized to fill it, in that
+        # square's own traced tone — no fill, so it reads apart from the
+        # tree's tall cells
+        n = opt.get('px', 1)
+        D = spec['detail']
+        side_em = n / ky  # one square, in sprite rows (= em)
+        fsize = round(side_em * opt.get('fill', 0.95) / CIRCLE_EM, 3)
+        for by in range(0, len(D), n):
+            for bx in range(0, max(len(r) for r in D), n):
+                ks = [D[y][x] for y in range(by, min(len(D), by + n)) for x in range(bx, bx + n) if x < len(D[y])]
+                fk = [k for k in ks if k in inter]
+                if not fk or len(fk) * 2 < n * n:
+                    continue
+                tone = max(set(fk), key=fk.count)
+                X, Y = bx + n / 2, by + n / 2  # square centre, detail cells
+                overlay.append({'x': round(X / kx - 0.5, 3), 'y': round(Y / ky - 0.5, 3), 'ch': '●', 'c': pal[tone], 's': fsize})
+        spec['_overlay'] = overlay
+        return [''.join(r) for r in S], F, B
     if opt.get('size') == 'date':
         # the old palm's dates: one '●' / 'o' per WORLD character cell (1/s
         # sprite rows tall), packed into each fruit's disc, lit side brighter

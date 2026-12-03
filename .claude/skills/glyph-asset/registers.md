@@ -1,31 +1,34 @@
-# Größenregister und Spec-Format
+# Größenleiter, Dichte, Spec-Format
 
 ## Spielpixel
 - Der Boden ist aus quadratischen Blöcken gebaut. Ein Block ist 1 Zeichen breit und 0.6 Zeilen hoch, weil eine Zeile 5/3 Zeichen hoch ist (`src/font.ts`, `WORLD_ASPECT`).
-- Bei 14-px-Schrift ist ein Block 8.4 × 8.4 px.
-- Jedes Asset zeichnet seine Hintergrundfüllung (`bg`) in genau diesen Blöcken. Dadurch passen Haus, Zaun, Blume usw. auf dasselbe Raster.
+- Jedes Asset füllt seinen Hintergrund (`bg`) in genau diesen Blöcken. `build.py` ordnet jede Glyphzelle über ihren Mittelpunkt einem Spielpixel zu.
+- Die **Höhe in Spielpixeln** errechnet sich so: Zeilen × scale / 0.6.
 
-## Register
-- Glyphzellen bei `scale = s` sind `s` Zeichen breit und `s` Zeilen hoch.
-- Ein Spielpixel umfasst also `1/s` Glyphspalten und `0.6/s` Glyphzeilen.
-- `build.py` ordnet jede Glyphzelle über ihren Mittelpunkt einem Spielpixel zu. Dadurch stimmt das Raster auch bei nicht ganzzahligen Zeilen.
+## Größenleiter (Höhe in Spielpixeln, Stand jetzt)
 
-| Register | scale | Spalten × Zeilen pro Spielpixel | Beispiele |
+| Objekt | Höhe | Dichte (scale) | Quelle |
 |---|---|---|---|
-| XS | 0.5 | 2 × 1.2 | Blume, Gras, Pilz, Item |
-| S | 0.333 | 3 × 1.8 | Spieler, NPC, Zaun, Bank, Schild |
-| M | 0.25 | 4 × 2.4 | Palme, Baum, Busch, Brunnen |
-| L | 0.2 | 5 × 3 | Haus, Shop, Boot |
+| Blume | ≈ 2.5 | 0.5 | `FLOWER_PLUS` in `src/sprites.ts` |
+| **Zaun** (Ziel: zwischen Blume und Spieler) | ≈ 4–5 | zwischen Blume und Spieler | `picket-*` |
+| Spieler | ≈ 7 | 0.15 | `src/data/player.json` |
+| Haus | ≈ 31 | 0.36 | `src/data/house.json` |
+| Palme | ≈ 38 | 0.33 (geplant; heute 1) | `src/data/palm.json`, `scripts/build-palm.mjs` |
 
-## Bestehende Assets außerhalb des Systems (Stand jetzt)
+Diese Werte entsprechen der `ANCHORS`-Tabelle in `build.py`. Sie gelten so lange, bis der User etwas anderes sagt; dann hier und in `ANCHORS` nachziehen.
 
-| Asset | scale heute | Register | Ziel-scale |
-|---|---|---|---|
-| Palme (`src/data/palm.json`) | 1 | M | 0.25 (mehr Dichte, Wunsch des Users) |
-| Haus (`src/data/house.json`) | 0.36 | L | 0.2 |
-| Spieler (`src/data/player.json`) | 0.15 | S | 0.333 |
-| Zaun (`picket-*`) | 0.125, platziert 0.08 | S | 0.333 |
-| Blume (FLOWER_PLUS) | 0.5 | XS | 0.5 ✓ |
+Weitere Orientierung für das automatische Einsortieren (reale Größe → Höhe):
+
+| reale Größe | Höhe in Spielpixeln |
+|---|---|
+| Gras, Pilz, Stein klein | 1–3 |
+| Item, Kiste, Eimer | 3–4 |
+| Zaun, Schild, Bank | 4–5 |
+| Busch | 4–6 |
+| Mensch, Tier groß | 6–8 |
+| kleiner Baum, Laterne | 12–20 |
+| Haus, Shop | ≈ 30 |
+| Palme, großer Baum | 35–40 |
 
 ## Spec-Format (Eingabe für `build.py`)
 ```json
@@ -35,14 +38,12 @@
   "kind": "fence",
   "group": "Fences",
   "interactable": false,
-  "register": "S",
+  "between": ["Blume", "Spieler"],
+  "t": 0.5,
   "palette": { "c": "#f2c48a", "p": "#d9965a", "s": "#c27f46", "r": "#e3a465", "q": "#cf8f55" },
   "pixels": [
     ".c...c...c.",
     "cpc.cpc.cpc",
-    "rprrrprrrpr",
-    "qsqqqsqqqsq",
-    ".p...p...p.",
     "rprrrprrrpr",
     "qsqqqsqqqsq",
     ".s...s...s."
@@ -54,17 +55,23 @@
     "r": { "char": "=" },
     "q": { "ramp": "-=≡", "fg": "#b06f3c" }
   },
-  "solid": true,
-  "open": { "pixels": ["..."], "solid": true }
+  "solid": true
 }
 ```
 
-**`pixels`:** eine Zeile pro Spielpixelzeile, ein Palettenschlüssel pro Spielpixel, `.` für leer.
+**Dichte**, eine der folgenden Angaben:
+- `"between": [A, B]` mit optionalem `"t"` (0 = A, 1 = B, Standard 0.5);
+- `"like": "Haus"`;
+- `"scale": 0.3`.
+
+**`pixels`:**
+- eine Zeile pro Spielpixelzeile, ein Palettenschlüssel pro Spielpixel, `.` für leer;
+- die Anzahl der Zeilen ist die Höhe auf der Größenleiter.
 
 **`glyphs`** legt pro Schlüssel eines davon fest:
 - `char`: eine feste Glyphe;
 - `ramp`: hell → dicht. Gewählt wird nach Licht (oben links) und Rand, mit leichtem Dither;
-- `pattern`: Kachelmuster in Glyphzellen, z. B. `["=-", "-="]`.
+- `pattern`: Kachelmuster, z. B. `["=-", "-="]`.
 
 Ohne Eintrag gilt die Palmen-Rampe `·∘oO8B`.
 
@@ -74,6 +81,6 @@ Ohne Eintrag gilt die Palmen-Rampe `·∘oO8B`.
 - Standard: alle gezeichneten Zellen blockieren;
 - `false`: nichts blockiert (Bodendeko).
 
-**`open`:** nur für `kind: "gate"`, die Pixelkarte im geöffneten Zustand.
+**`open`:** nur für `kind: "gate"`, die Pixelkarte im geöffneten Zustand, z. B. `{ "pixels": [...], "solid": true }`.
 
-**Ausgabe:** ein AssetDef im Repo-Format mit `scale`, `palette`, `sprite`, `colors`, `bg`, `solid` und optional `open`, direkt nutzbar in `src/data/assets/<slug>.json`.
+**Ausgabe:** ein AssetDef im Repo-Format mit `scale`, `palette`, `sprite`, `colors`, `bg`, `solid` und optional `open`.

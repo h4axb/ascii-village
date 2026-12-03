@@ -5,7 +5,7 @@ usage: python3 .claude/skills/glyph-asset/build.py <spec.json> <out.json>
 
 The spec draws the object in GAME PIXELS: one pixel = one ground block
 (1 character wide, 0.6 lines tall, a true square on screen). Every pixel
-becomes a block of glyph cells at the register's density; each cell takes
+becomes a block of glyph cells at the asset's density; each cell takes
 the pixel's colour as its `bg` and a glyph one tone lighter/darker on top,
 so all assets share the ground's pixel grid however fine their glyphs are.
 """
@@ -13,7 +13,24 @@ import json
 import math
 import sys
 
-REGISTERS = {'XS': 0.5, 'S': 1 / 3, 'M': 0.25, 'L': 0.2}
+# Glyph density (= the asset's scale) of the reference objects the game's
+# look is anchored on. A new asset takes the density of where it sits
+# between them by size: `"between": ["Blume", "Spieler"]` (halfway, or
+# `"t": 0.3` toward the first), `"like": "Haus"`, or an explicit `"scale"`.
+ANCHORS = {'Blume': 0.5, 'Spieler': 0.15, 'Palme': 1 / 3, 'Haus': 0.36}
+REGISTERS = {'XS': 0.5, 'S': 1 / 3, 'M': 0.25, 'L': 0.2}  # legacy specs
+
+
+def density(spec):
+    if 'scale' in spec:
+        return float(spec['scale'])
+    if 'like' in spec:
+        return ANCHORS[spec['like']]
+    if 'between' in spec:
+        a, b = (ANCHORS[n] for n in spec['between'])
+        t = spec.get('t', 0.5)
+        return a + (b - a) * t
+    return REGISTERS[spec['register']]
 CH_EM = 0.6  # a line is 1/0.6 character widths tall (src/font.ts WORLD_ASPECT)
 KEYS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
@@ -102,7 +119,7 @@ def render(pixels, spec, s):
 
 
 def build(spec):
-    s = REGISTERS[spec['register']]
+    s = density(spec)
     out_pal, key_of = {}, {}
 
     def key(h):
@@ -125,7 +142,7 @@ def build(spec):
     if spec.get('solid') is False:
         solid = [' ' * len(r) for r in sprite]
     asset = {
-        'generated': '.claude/skills/glyph-asset/build.py, register %s' % spec['register'],
+        'generated': '.claude/skills/glyph-asset/build.py, density %.3f, %d x %d game pixels' % (s, max(len(r) for r in spec['pixels']), len(spec['pixels'])),
         'label': spec.get('label', spec.get('slug', 'asset')),
         'kind': spec.get('kind', 'decor'),
         'group': spec.get('group', 'Decor'),
@@ -149,4 +166,4 @@ if __name__ == '__main__':
     spec = json.load(open(sys.argv[1]))
     asset = build(spec)
     json.dump(asset, open(sys.argv[2], 'w'), ensure_ascii=False, indent=1)
-    print('%s: %dx%d cells at scale %s (%s)' % (sys.argv[2], max(len(r) for r in asset['sprite']), len(asset['sprite']), asset['scale'], spec['register']))
+    print('%s: %dx%d game pixels -> %dx%d glyph cells at density %s' % (sys.argv[2], max(len(r) for r in spec['pixels']), len(spec['pixels']), max(len(r) for r in asset['sprite']), len(asset['sprite']), asset['scale']))

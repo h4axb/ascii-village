@@ -316,6 +316,27 @@ def big_interactive(sprite, fg, bg, spec, s):
                 tone = max(set(fk), key=fk.count)
                 X, Y = bx + n / 2, by + n / 2  # square centre, detail cells
                 squares[(bx // n, by // n)] = (X, Y, pal[tone])
+        # `"simple": true`: each fruit a clean disc of squares in two tones
+        # (its main tone, a light spot top-left) instead of the traced pixels
+        if opt.get('simple'):
+            discs = find_discs(D, set(inter))
+            main = pal[max(inter, key=lambda k: luma(pal[k]))]
+            light = shift(main, 0.3)
+            for r in range(H):  # simple fruit carry no eye holes
+                for c in range(W):
+                    if eyehex and B[r][c].lower() == eyehex and S[r][c] == ' ':
+                        B[r][c] = '.'
+            squares = {}
+            for cx, cy, rad in discs:
+                for qy in range(int((cy - rad) // n) - 1, int((cy + rad) // n) + 2):
+                    for qx in range(int((cx - rad) // n) - 1, int((cx + rad) // n) + 2):
+                        X, Y = qx * n + n / 2, qy * n + n / 2
+                        d = math.hypot(X - cx, Y - cy) / rad
+                        if d > 1.0:
+                            continue
+                        spot = math.hypot(X - (cx - rad * 0.4), Y - (cy - rad * 0.4)) / rad < 0.35
+                        if (qx, qy) not in squares or Y > squares[(qx, qy)][1]:
+                            squares[(qx, qy)] = (X, Y, light if spot else main)
         # `"separate": true`: where two fruit touch, the squares of the one
         # behind (the higher one) along the seam take the fruit's outline
         # tone (its darkest), so the two read as separate fruit

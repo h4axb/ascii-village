@@ -492,6 +492,8 @@ export interface Ent {
   colors?: string[];
   // each cell's own background colour (palette keys; assets.ts AssetDef.bg)
   bg?: string[];
+  // big single glyphs over the sprite (assets.ts AssetDef.overlay)
+  overlay?: import('./ColoredSprite').Overlay[];
   // palette keys whose glyphs sway left and right (an animated pond's water)
   sway?: string;
   // palette keys drawn without a backing (a pond's outer grass, see assets.ts)
@@ -1439,6 +1441,7 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
       sprite: art ? art.sprite : def.sprite,
       colors: art ? art.colors : def.colors,
       ...(def.bg && !art ? { bg: def.bg } : {}),
+      ...(def.overlay && !art ? { overlay: def.overlay } : {}),
       palette: a.look && def.palette ? lookPalette(def.palette, a.look) : def.palette,
       sway: def.sway,
       blend: def.blend,

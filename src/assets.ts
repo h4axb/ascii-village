@@ -23,6 +23,7 @@ import * as F from './fence';
 import type { EntityKind } from './world';
 import type { SignLayers } from './wayfinder';
 import metaData from './data/assets.meta.json';
+import type { Overlay } from './ColoredSprite';
 import { onThemeChange, stoneLook, themeSwatch, pondLook, themeColor } from './theme';
 
 export interface AssetDef {
@@ -35,6 +36,10 @@ export interface AssetDef {
   // usual darkened backing), for tiles drawn as a coloured square + a
   // lighter glyph (boardwalk-tiles)
   bg?: string[];
+  // big single glyphs drawn over the sprite (fruit to pick, see
+  // .claude/skills/glyph-asset): x/y the sprite cell they centre on, c a
+  // palette key, s their size in sprite rows
+  overlay?: Overlay[];
   palette?: Record<string, string>;
   // Collision mask in the sprite's own shape: a cell blocks where this has a
   // non-space character. Absent = blocks wherever a glyph is drawn.
@@ -135,6 +140,7 @@ interface AssetFile extends AssetMeta {
   sprite?: string[];
   colors?: string[];
   bg?: string[];
+  overlay?: Overlay[];
   palette?: Record<string, string>;
   solid?: string[];
   headRows?: number;
@@ -174,6 +180,7 @@ function fileAssets(): AssetDef[] {
       sprite: d.sprite,
       colors: d.colors,
       bg: d.bg,
+      overlay: d.overlay,
       palette: d.palette,
       solid: d.solid,
       scale: d.scale ?? 1,

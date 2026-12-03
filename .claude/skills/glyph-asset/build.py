@@ -221,6 +221,115 @@ def pixels_from_detail(detail, dpp, fill=0.35):
     return out
 
 
+def find_discs(detail, inter, eye=None):
+    """Round fruit in a detail map: each blob of interactive keys (touching
+    pairs split) as (cx, cy, r) in detail cells."""
+    D = [list(r) for r in detail]
+    H, W = len(D), max(len(r) for r in D)
+    for r in D:
+        r.extend('.' * (W - len(r)))
+    seen, discs = set(), []
+    for y in range(H):
+        for x in range(W):
+            if D[y][x] in inter and (x, y) not in seen:
+                stack, cells = [(x, y)], []
+                seen.add((x, y))
+                while stack:
+                    cx, cy = stack.pop()
+                    cells.append((cx, cy))
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                        nx, ny = cx + dx, cy + dy
+                        if 0 <= nx < W and 0 <= ny < H and (nx, ny) not in seen and D[ny][nx] in inter:
+                            seen.add((nx, ny))
+                            stack.append((nx, ny))
+                if len(cells) < 6:
+                    continue
+                xs = [c[0] for c in cells]
+                ys = [c[1] for c in cells]
+                w, h = max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
+                groups = [cells]
+                if len(cells) / (w * h) < 0.66 or max(w, h) / min(w, h) > 1.3:
+                    a, b = min(cells), max(cells)
+                    for _ in range(8):
+                        ga = [c for c in cells if math.dist(c, a) <= math.dist(c, b)]
+                        gb = [c for c in cells if math.dist(c, a) > math.dist(c, b)]
+                        if not ga or not gb:
+                            break
+                        a = (sum(c[0] for c in ga) / len(ga), sum(c[1] for c in ga) / len(ga))
+                        b = (sum(c[0] for c in gb) / len(gb), sum(c[1] for c in gb) / len(gb))
+                    groups = [g for g in (ga, gb) if g]
+                for g in groups:
+                    discs.append((sum(c[0] for c in g) / len(g) + 0.5, sum(c[1] for c in g) / len(g) + 0.5, math.sqrt(len(g) / math.pi)))
+    return discs
+
+
+def big_interactive(sprite, fg, bg, spec, s):
+    """`"interactiveBig": {"per": n, "size": f}`: fruit drawn as n BIG circle
+    glyphs per fruit (bigger and fewer than the sprite's glyphs), as the
+    asset's `overlay` (src/ColoredSprite.tsx draws them); the fruit's own
+    cells (and its eyes) are cleared, no fill."""
+    opt = spec['interactiveBig']
+    per, size = opt.get('per', 1), opt.get('size', 1.0)
+    pal = spec['palette']
+    inter = spec.get('interactive') or []
+    ihex = {pal[k].lower() for k in inter}
+    eyehex = pal[spec['interactiveEyes']].lower() if spec.get('interactiveEyes') else None
+    tones = sorted(inter, key=lambda k: -luma(pal[k]))
+    mid, lit = pal[tones[len(tones) // 3]], shift(pal[tones[0]], 0.35)
+    dpp = spec.get('detailPerPixel', 1)
+    kx, ky = s * dpp, s / CH_EM * dpp  # detail cells per sprite column / row
+    H = len(sprite)
+    W = max(len(r) for r in sprite)
+    S = [list(r.ljust(W)) for r in sprite]
+    F = [list(r) + ['.'] * (W - len(r)) for r in fg]
+    B = [list(r) + ['.'] * (W - len(r)) for r in bg]
+    fruit = lambda c, r: 0 <= r < H and 0 <= c < W and B[r][c].lower() in ihex
+    clear = [(c, r) for r in range(H) for c in range(W) if fruit(c, r) or (eyehex and B[r][c].lower() == eyehex
+             and sum(fruit(c + dx, r + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 2)]
+    for c, r in clear:
+        S[r][c], F[r][c], B[r][c] = ' ', '.', '.'
+    overlay = []
+    if opt.get('size') == 'date':
+        # the old palm's dates: one '●' / 'o' per WORLD character cell (1/s
+        # sprite rows tall), packed into each fruit's disc, lit side brighter
+        D = 1 / s  # a date's size, in sprite rows (em)
+        step_r, step_c = D * 0.62, D * 0.62 / 0.6  # a '●' is ~0.62 em across
+        for cx, cy, rad in find_discs(spec['detail'], set(inter)):
+            c0, r0 = cx / kx - 0.5, cy / ky - 0.5
+            rr, rc = rad / ky, rad / kx  # disc radius in sprite rows / cols
+            n = 0
+            y = -rr + step_r / 2
+            while y <= rr - step_r / 2 + 1e-6 or n == 0:
+                x = -rc + step_c / 2 + (step_c / 2 if round((y + rr) / step_r) % 2 else 0)
+                while x <= rc - step_c / 2 + 1e-6:
+                    if (x / rc) ** 2 + (y / rr) ** 2 <= 1.0:
+                        litp = (x / rc + y / rr) < -0.4
+                        ch = '●' if hash01(int(x * 10), int(y * 10), 5) < 0.6 else 'o'
+                        overlay.append({'x': round(c0 + x, 2), 'y': round(r0 + y, 2), 'ch': ch, 'c': lit if litp else mid, 's': round(D, 2)})
+                        n += 1
+                    x += step_c
+                y += step_r
+                if n == 0 and y > rr:
+                    overlay.append({'x': round(c0, 2), 'y': round(r0, 2), 'ch': '●', 'c': mid, 's': round(D, 2)})
+                    break
+        spec['_overlay'] = overlay
+        return [''.join(r) for r in S], F, B
+    for cx, cy, rad in find_discs(spec['detail'], set(inter)):
+        c0, r0 = cx / kx - 0.5, cy / ky - 0.5
+        drows = 2 * rad / ky  # fruit diameter in sprite rows
+        if per == 1:
+            spots = [(0, 0, 1.0)]
+        else:
+            spots = [(math.cos(a) * 0.32, math.sin(a) * 0.32, 0.55) for a in (math.pi * 2 * i / per - math.pi / 2 for i in range(per))]
+        for ox, oy, f in spots:
+            sz = round(drows * f * size / 0.62, 2)  # a '●' fills about 0.62 of its em
+            x, y = round(c0 + ox * drows / 0.6, 2), round(r0 + oy * drows, 2)
+            overlay.append({'x': x, 'y': y, 'ch': '●', 'c': mid, 's': sz})
+            overlay.append({'x': round(x - sz * 0.13 / 0.6, 2), 'y': round(y - sz * 0.15, 2), 'ch': '●', 'c': lit, 's': round(sz * 0.32, 2)})
+    spec['_overlay'] = overlay
+    return [''.join(r) for r in S], F, B
+
+
 def enlarge_interactive(spec):
     """`"interactiveScale": f` redraws every blob of interactive keys in the
     detail map as a clean round disc f times its size (a fruit standing out
@@ -389,6 +498,9 @@ def nofill_interactive(sprite, fg, bg, spec):
 
 def build(spec):
     s = density(spec)
+    if spec.get('interactiveBig'):
+        spec.pop('interactiveNoFill', None)  # the big circles replace the small fruit glyphs entirely
+        spec.pop('interactiveStyle', None)
     enlarge_interactive(spec)
     if 'detail' in spec and 'pixels' not in spec:
         spec['pixels'] = pixels_from_detail(spec['detail'], spec.get('detailPerPixel', 1), spec.get('detailFill', 0.35))
@@ -405,6 +517,8 @@ def build(spec):
 
     def pack(pixels):
         sprite, fg, bg = render(pixels, spec, s)
+        if spec.get('interactiveBig'):
+            sprite, fg, bg = big_interactive(sprite, fg, bg, spec, s)
         if spec.get('interactiveBlock'):
             sprite, fg, bg = block_interactive(sprite, fg, bg, spec)
         if spec.get('interactiveNoFill') and spec.get('interactiveStyle') != 'dates':
@@ -439,6 +553,8 @@ def build(spec):
         asset['open'] = {'sprite': o_sprite, 'colors': o_colors, 'bg': o_bg,
                          'solid': o_solid if spec['open'].get('solid', True) else [' ' * len(r) for r in o_sprite]}
     asset['palette'] = out_pal
+    if spec.get('_overlay'):
+        asset['overlay'] = spec['_overlay']
     if spec.get('_blend_hex'):
         asset['blend'] = ''.join(sorted(k for k, h in out_pal.items() if h in spec['_blend_hex']))
     return asset

@@ -1119,11 +1119,13 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
                   sprite={e.sprite}
                   colors={e.colors}
                   bg={e.bg}
+                  overlay={e.overlay}
                   palette={e.palette}
                   perCell={e.kind === 'flowerplus' || e.kind === 'house' || e.kind === 'cliff'}
                   sway={e.sway}
                   blend={e.blend}
-                  solidCells={['house', 'bridge', 'shop', 'palm', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench'].includes(e.kind)}
+                  // an asset with its own cell fills (bg) is drawn solid too, so the fills show
+                  solidCells={['house', 'bridge', 'shop', 'palm', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench'].includes(e.kind) || !!e.bg}
                 />
                 </Fragment>
               ),
@@ -6986,6 +6988,7 @@ function Game() {
                           : e.colors
                     }
                     bg={anim || bare ? undefined : e.bg}
+                    overlay={anim || bare ? undefined : e.overlay}
                     palette={themedPalette(e.palette)}
                     // the flower's '█' petals are ambiguous-width — pin each
                     // to one cell, same fix as the waterfall tile's glyphs.
@@ -7019,7 +7022,9 @@ function Game() {
                       e.kind === 'fence' ||
                       e.kind === 'gate' ||
                       e.kind === 'date' ||
-                      e.kind === 'bench'
+                      e.kind === 'bench' ||
+                      // an asset with its own cell fills (bg) is drawn solid too, so the fills show
+                      !!e.bg
                     }
                     onClick={
                       canInteract(e)

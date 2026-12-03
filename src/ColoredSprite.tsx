@@ -42,6 +42,45 @@ export function isWarmBrown(hex: string): boolean {
 }
 const EYE_BG = '#4A3028';
 
+// A big single glyph drawn over a sprite, centred on cell (x, y), `s` sprite
+// rows tall, in palette colour `c` — fruit that should read at a glance
+// (bigger and fewer than the sprite's own glyphs).
+export interface Overlay {
+  x: number;
+  y: number;
+  ch: string;
+  c: string;
+  s: number;
+}
+function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, string> | undefined): React.ReactNode {
+  if (!overlay?.length) return null;
+  // one cell is 0.6em wide and 1em tall at the sprite's own font size
+  return overlay.map((o, i) => (
+    // the outer span is placed in the sprite's own em (its font size), the
+    // inner one carries the big glyph's size — em on one element would mean
+    // the glyph's own size for both
+    <span
+      key={'ov' + i}
+      aria-hidden
+      style={{ position: 'absolute', left: `${(o.x + 0.5) * 0.6}em`, top: `${o.y + 0.5}em`, width: 0, height: 0, pointerEvents: 'none' }}
+    >
+      <span
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          transform: 'translate(-50%, -50%)',
+          fontSize: `${o.s}em`,
+          lineHeight: 1,
+          color: palette?.[o.c] ?? o.c,
+        }}
+      >
+        {o.ch}
+      </span>
+    </span>
+  ));
+}
+
 interface Props {
   sprite: string[];
   colors?: string[]; // same shape as sprite; each cell a palette key or '.'
@@ -49,6 +88,7 @@ interface Props {
   // '.' = the usual darkened backing). Solid cells only; a cell with a
   // background and no glyph is a plain coloured square.
   bg?: string[];
+  overlay?: Overlay[];
   palette?: Record<string, string>; // key → hex
   color?: string; // base colour for uncoloured cells / mono sprites
   className?: string;
@@ -99,6 +139,7 @@ function ColoredSpriteImpl({
   sprite,
   colors,
   bg,
+  overlay,
   palette,
   color,
   className,
@@ -189,6 +230,7 @@ function ColoredSpriteImpl({
             </React.Fragment>
           );
         })}
+        {overlayNodes(overlay, palette)}
       </pre>
     );
   }
@@ -326,6 +368,7 @@ function ColoredSpriteImpl({
   return (
     <pre className={fullClassName} style={preStyle} onClick={onClick} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
       {rows}
+      {overlayNodes(overlay, palette)}
     </pre>
   );
 }

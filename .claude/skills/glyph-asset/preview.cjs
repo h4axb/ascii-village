@@ -56,6 +56,10 @@ document.fonts.ready.then(()=>{
    else if(fh&&a.shade!=null){g.fillStyle=dk(fh,a.shade); g.fillRect(x0+ci*cw,y0+r*ch,cw+0.4,ch+0.4);}
    if(glyph!==' '){g.fillStyle=(fk&&pal[fk])||'#333'; g.fillText(glyph,x0+ci*cw+cw/2,y0+r*ch+ch/2);}
   });});
+  for(const o of (a.overlay||[])){ // big single glyphs (fruit), centred on a cell
+   g.font='500 '+(o.s*F*a.scale)+'px G, F, monospace'; g.textAlign='center'; g.textBaseline='middle';
+   g.fillStyle=(a.palette&&a.palette[o.c])||o.c; g.fillText(o.ch,x0+(o.x+0.5)*cw,y0+(o.y+0.5)*ch);
+  }
   g.font='600 11px Inter, system-ui, sans-serif'; g.fillStyle='rgba(255,255,255,.92)'; g.textAlign='left';
   g.fillText(a.name, x0, H-pad+14); g.fillText('scale '+(+a.scale).toFixed(2), x0, H-pad+28);
  }

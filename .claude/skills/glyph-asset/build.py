@@ -345,11 +345,23 @@ def big_interactive(sprite, fg, bg, spec, s):
                     #   plain   one '●'
                     #   shine   '●' + a small light '●' top-left
                     #   shine-square  the same with a small light '■'
+                    #   face    '●' + two half-moon eyes and a round hole (coconut)
                     #   eyes    '●' + three small dark '●'
                     #   ring    '●' + a lighter '●' inside it (a target)
                     #   fisheye one '◉'
                     #   holes   '●' + three '■' holes with a small '●' seed each
                     overlay.append({'x': round(c0, 3), 'y': round(r0, 3), 'ch': '◉' if look == 'fisheye' else '●', 'c': body, 's': em(dia)})
+                    if look == 'face':
+                        # the coconut's three holes as in the reference: two
+                        # half-moon eyes (flat side up) and a round one below,
+                        # in the fruit's outline tone. A half-moon is a dark '●'
+                        # with its top half covered by a '■' in the body tone.
+                        for hx in (-0.2, 0.2):
+                            x, y = round(c0 + hx * dia / CH_EM, 3), round(r0 - 0.1 * dia, 3)
+                            d = dia * 0.24
+                            overlay.append({'x': x, 'y': y, 'ch': '●', 'c': dark, 's': em(d)})
+                            overlay.append({'x': x, 'y': round(y - d * 0.5, 3), 'ch': '■', 'c': body, 's': em(d * 1.04)})
+                        overlay.append({'x': round(c0, 3), 'y': round(r0 + 0.07 * dia, 3), 'ch': '●', 'c': dark, 's': em(dia * 0.17)})
                     if look in ('shine', 'shine-square'):
                         overlay.append({'x': round(c0 - 0.2 * dia / CH_EM, 3), 'y': round(r0 - 0.2 * dia, 3), 'ch': '■' if look == 'shine-square' else '●',
                                         'c': shift(body, 0.5), 's': em(dia * (0.22 if look == 'shine-square' else 0.25))})

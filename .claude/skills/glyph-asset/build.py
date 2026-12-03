@@ -283,6 +283,54 @@ def enlarge_interactive(spec):
     spec['detail'] = [''.join(r) for r in D]
 
 
+def block_interactive(sprite, fg, bg, spec):
+    """`"interactiveBlock": [bx, by]`: interactive things (fruit) drawn coarser
+    than the rest — fewer, bigger pixels. Their cells are grouped into bx x by
+    blocks (3 x 2 is about square); a block more than half fruit is filled with
+    its commonest fruit tone and carries ONE circle glyph (● inside, o on the
+    rim, • where an eye is), the rest of the block is fill without a glyph."""
+    bx, by = spec['interactiveBlock']
+    pal = spec['palette']
+    inter = spec.get('interactive') or []
+    ihex = {pal[k].lower() for k in inter}
+    lit = max(ihex, key=luma) if ihex else None
+    eyehex = pal[spec['interactiveEyes']].lower() if spec.get('interactiveEyes') else None
+    H = len(sprite)
+    W = max(len(r) for r in sprite)
+    S = [list(r.ljust(W)) for r in sprite]
+    F = [list(r) + ['.'] * (W - len(r)) for r in fg]
+    B = [list(r) + ['.'] * (W - len(r)) for r in bg]
+    isfruit = lambda c, r: 0 <= r < H and 0 <= c < W and B[r][c].lower() in ihex
+
+    def iseye(c, r):
+        return eyehex and B[r][c].lower() == eyehex and any(isfruit(c + dx, r + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+    blocks = {}
+    for r in range(H):
+        for c in range(W):
+            if isfruit(c, r) or iseye(c, r):
+                blocks.setdefault((c // bx, r // by), []).append((c, r))
+    full = {}
+    for (gx, gy), cells in blocks.items():
+        n = sum(1 for c in range(gx * bx, gx * bx + bx) for r in range(gy * by, gy * by + by) if r < H and c < W)
+        tones = [B[r][c].lower() for c, r in cells if B[r][c].lower() in ihex]
+        if tones and len(cells) * 2 >= n:
+            full[(gx, gy)] = (max(set(tones), key=tones.count), any(iseye(c, r) for c, r in cells))
+    for (gx, gy), cells in blocks.items():  # thin fruit fringes that don't make a block
+        if (gx, gy) not in full:
+            for c, r in cells:
+                S[r][c], F[r][c], B[r][c] = ' ', '.', '.'
+    for (gx, gy), (tone, eye) in full.items():
+        rim = any((gx + dx, gy + dy) not in full for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        for r in range(gy * by, min(H, gy * by + by)):
+            for c in range(gx * bx, min(W, gx * bx + bx)):
+                S[r][c], F[r][c], B[r][c] = ' ', '.', tone
+        gc, gr = min(W - 1, gx * bx + bx // 2), gy * by
+        S[gr][gc] = '•' if eye else ('o' if rim else '●')
+        F[gr][gc] = shift(tone, -0.45) if eye else shift(tone, 0.45) if tone == lit else (shift(tone, -0.3) if luma(tone) > 150 else shift(tone, 0.35))
+    return [''.join(r) for r in S], F, B
+
+
 def build(spec):
     s = density(spec)
     enlarge_interactive(spec)
@@ -301,6 +349,8 @@ def build(spec):
 
     def pack(pixels):
         sprite, fg, bg = render(pixels, spec, s)
+        if spec.get('interactiveBlock'):
+            sprite, fg, bg = block_interactive(sprite, fg, bg, spec)
         colors = [''.join(key(h) for h in r) for r in fg]
         bgs = [''.join(key(h) for h in r) for r in bg]
         solid = [''.join('#' if ch != ' ' else ' ' for ch in r) for r in sprite]

@@ -48,13 +48,13 @@ document.fonts.ready.then(()=>{
   const s=size(a), x0=Math.round(a._x/PX)*PX, y0=H-pad-s.h, cw=CW*a.scale, ch=F*a.scale;
   g.font='500 '+(F*a.scale)+'px G, F, monospace'; g.textBaseline='middle'; g.textAlign='center';
   a.sprite.forEach((row,r)=>{[...row].forEach((glyph,ci)=>{
-   if(glyph===' ')return;
+   if(glyph===' '&&!(a.bg&&a.bg[r]&&a.bg[r][ci]&&a.bg[r][ci]!=='.'))return; // a blank cell with its own fill still draws (coarse fruit pixels)
    const bk=a.bg&&a.bg[r]&&a.bg[r][ci]; const fk=a.colors&&a.colors[r]&&a.colors[r][ci];
    const pal=a.palette||{};
    const fh=fk&&pal[fk];
    if(bk&&bk!=='.'&&pal[bk]){g.fillStyle=pal[bk]; g.fillRect(x0+ci*cw,y0+r*ch,cw+0.4,ch+0.4);}
    else if(fh&&a.shade!=null){g.fillStyle=dk(fh,a.shade); g.fillRect(x0+ci*cw,y0+r*ch,cw+0.4,ch+0.4);}
-   g.fillStyle=(fk&&pal[fk])||'#333'; g.fillText(glyph,x0+ci*cw+cw/2,y0+r*ch+ch/2);
+   if(glyph!==' '){g.fillStyle=(fk&&pal[fk])||'#333'; g.fillText(glyph,x0+ci*cw+cw/2,y0+r*ch+ch/2);}
   });});
   g.font='600 11px Inter, system-ui, sans-serif'; g.fillStyle='rgba(255,255,255,.92)'; g.textAlign='left';
   g.fillText(a.name, x0, H-pad+14); g.fillText('scale '+(+a.scale).toFixed(2), x0, H-pad+28);

@@ -17,7 +17,7 @@ import sys
 # look is anchored on. A new asset takes the density of where it sits
 # between them by size: `"between": ["Blume", "Spieler"]` (halfway, or
 # `"t": 0.3` toward the first), `"like": "Haus"`, or an explicit `"scale"`.
-ANCHORS = {'Blume': 0.5, 'Spieler': 0.15, 'Palme': 0.47, 'Haus': 0.36}
+ANCHORS = {'Blume': 0.5, 'Spieler': 0.15, 'Palme': 0.25, 'Haus': 0.36}
 REGISTERS = {'XS': 0.5, 'S': 1 / 3, 'M': 0.25, 'L': 0.2}  # legacy specs
 
 

@@ -16,7 +16,9 @@
 // byte-identical file. Re-roll the look with --seed, resize with --cols/--rows,
 // or swap the ambiguous-width glyphs for an ASCII ramp with --ascii.
 //
-// Defaults are 48x45 (-> 31x23 chars cropped, 8x12 tiles in-game): the size
+// Defaults are 88x82 (-> 57x44 chars, drawn at PALM_SCALE 0.25: denser glyphs,
+// same size in the world as the earlier 48x45 bake at 0.47). Before that:
+// 48x45 (-> 31x23 chars cropped, 8x12 tiles in-game): the size
 // the tree had been at, confirmed against `place-palms.mjs` output recorded
 // earlier in this session. A plain rebake with no flags had silently drifted
 // this back up to a since-abandoned 64x60 (-> 41x32, 11x16 tiles) at some
@@ -33,8 +35,8 @@ const arg = (name, dflt) => {
   const i = process.argv.indexOf('--' + name);
   return i >= 0 && process.argv[i + 1] ? Number(process.argv[i + 1]) : dflt;
 };
-const cols = arg('cols', 48);
-const rows = arg('rows', 45);
+const cols = arg('cols', 88);
+const rows = arg('rows', 82);
 const seed = arg('seed', 9);
 const ascii = process.argv.includes('--ascii');
 const shapeAt = process.argv.indexOf('--shape');

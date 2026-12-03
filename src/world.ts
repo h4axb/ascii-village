@@ -731,11 +731,13 @@ export function near(
 //   these numbers stays safe. Trees relocate the same way; they're just scatter.
 // How much smaller the palm is DRAWN than its character grid. The grid is the
 // reference's own (48-column bake), so shape and stipple are untouched — this
-// only shrinks how much of the map it occupies. 1 = full size. 0.47: about
-// 18 ground blocks tall, between the player (~7) and the house (~31) — the
-// size ladder of .claude/skills/glyph-asset. Placed palms (world.json,
+// only shrinks how much of the map it occupies. 1 = full size. The palm is
+// baked at 88x82 (-> 57x44 chars) and drawn at 0.25: about 18 ground blocks
+// tall, between the player (~7) and the house (~31), and its glyphs finer
+// than the house's (0.36) but coarser than the player's (0.15) — the size
+// ladder of .claude/skills/glyph-asset. Placed palms (world.json,
 // startmap.json) store the same scale; keep them in step.
-export const PALM_SCALE = 0.47;
+export const PALM_SCALE = 0.25;
 
 // The cottage HOUSE sprite (82x52 chars, doubled from house_simplified.svg's
 // full 41x52 glyph grid — this replaces the earlier house_taller.svg-derived

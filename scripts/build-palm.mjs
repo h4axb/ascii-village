@@ -2,6 +2,10 @@
 // BUILD-TIME — bake the date palm into src/data/palm.json
 //
 //   node scripts/build-palm.mjs [--cols 48] [--rows 45] [--seed 9] [--ascii]
+//   node scripts/build-palm.mjs --shape canary [--rows 69] [--seed 9] [--out file]
+//
+// --shape canary: the fountain-crown Canary date palm (scripts/lib/palm-canary.mjs),
+// chibi proportions, meant for scale 1/3 (3 glyphs per character cell).
 //
 // Offline and deterministic (no model call, unlike the other two build scripts)
 // — the seed alone decides the tree, so re-running with the same flags gives a
@@ -17,7 +21,8 @@
 // ---------------------------------------------------------------------------
 
 import { writeFile } from 'node:fs/promises';
-import { buildModel, render, crop, toSprite, toSolidMask, toAnim, toBunch, PALETTE } from './lib/palm.mjs';
+import { buildModel, render, crop, toSprite, toSolidMask, toAnim, toBunch, PALETTE as BASE_PALETTE } from './lib/palm.mjs';
+import { buildCanaryModel, CANARY_PALETTE } from './lib/palm-canary.mjs';
 
 const arg = (name, dflt) => {
   const i = process.argv.indexOf('--' + name);
@@ -27,8 +32,13 @@ const cols = arg('cols', 48);
 const rows = arg('rows', 45);
 const seed = arg('seed', 9);
 const ascii = process.argv.includes('--ascii');
+const shapeAt = process.argv.indexOf('--shape');
+const shape = shapeAt >= 0 ? process.argv[shapeAt + 1] : 'classic';
+const outAt = process.argv.indexOf('--out');
+const outFile = outAt >= 0 ? process.argv[outAt + 1] : null;
+const PALETTE = { ...BASE_PALETTE, ...CANARY_PALETTE };
 
-const model = buildModel({ cols, rows, seed, ascii });
+const model = shape === 'canary' ? buildCanaryModel({ rows: arg('rows', 69), seed }) : buildModel({ cols, rows, seed, ascii });
 const { grid, dx, dy } = crop(render(model, ascii));
 const { sprite, colors } = toSprite(grid);
 // Per request: the crown's leaves don't block movement, only the trunk and
@@ -55,14 +65,14 @@ const used = new Set(
 );
 const palette = Object.fromEntries(Object.entries(PALETTE).filter(([k]) => used.has(k)));
 
-const out = { generated: { cols, rows, seed, ascii }, trunk, palette, sprite, colors, solid, bunch, anim };
+const out = { generated: shape === 'canary' ? { shape, rows: model.rows, seed, scale: 1 / 3 } : { cols, rows, seed, ascii }, trunk, palette, sprite, colors, solid, bunch, anim };
 const json = JSON.stringify(out, null, 2);
-await writeFile(new URL('../src/data/palm.json', import.meta.url), json);
+await writeFile(outFile ?? new URL('../src/data/palm.json', import.meta.url), json);
 
 const w = sprite[0].length;
 const solidCells = solid.reduce((n, r) => n + [...r].filter((c) => c !== ' ').length, 0);
 console.log(
-  `Wrote src/data/palm.json — ${w}x${sprite.length} chars ` +
+  `Wrote ${outFile ?? 'src/data/palm.json'} — ${w}x${sprite.length} chars ` +
     `= ${Math.ceil(w / 4)}x${Math.ceil(sprite.length / 2)} tiles, ` +
     `trunk cols ${trunk.x0}-${trunk.x1}, ${Object.keys(palette).length} palette keys, ` +
     `${anim.fronds.length} animated fronds, ${anim.bundles.length} date bundles, ` +

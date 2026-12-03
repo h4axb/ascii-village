@@ -39,10 +39,20 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
      - `fence` / `gate` (fest, mit Gefüllt-Hintergrund);
      - `bridge`;
      - `palm`.
-2. **Größe festlegen**, wie oben beschrieben: Vorgabe des Users, sonst automatisch, im Zweifel nachfragen.
+2. **Referenz analysieren, bevor du zeichnest.** Das Ergebnis schreibst du als kurze Notiz: in den Scratchpad und als Kommentar oben in den Generator bzw. die Spec. Gibt es mehrere Referenzen, legst du zuerst fest, wofür jede steht, z. B. „Bild 1 = Form und Detail, Bild 2 = Proportionen".
+   - **Form:** Wie ist die Silhouette aufgebaut? Welche Hauptmassen gibt es? Wie laufen die Linien und wie fallen sie (z. B. Wedel strahlen aus einem Punkt, oben steil, seitlich gebogen, Spitzen hängen)?
+   - **Detail und Textur:** Welche Oberflächen gibt es (Fiedern, Schuppenmuster, Maserung)? Welche Glyphen geben sie wieder?
+   - **Licht und Farbe:** Woher kommt das Licht? Welche 3–4 Töne hat jedes Material? Wo sind die hellen Akzente (z. B. ein junger, gelbgrüner Kern)?
+   - **Proportionen:** Die Teile in Bruchteilen der Gesamthöhe H ausmessen, z. B. Kronenansatz 0.42 H, Kronenbreite 0.86 H, Stamm 0.11 → 0.18 H breit, Früchte 0.09 H. Die Bildkoordinaten liest du am Bild ab.
+   - **Was übernommen und was angepasst wird:** z. B. „Datteln bleiben, werden aber auf Fruchtgröße von Bild 2 verkleinert".
+
+   Danach baust du die Form so, dass diese Maße erfüllt sind. Prüfe sie in der Vorschau nach.
+
+   Beispiel: die Kanarische Dattelpalme in `scripts/lib/palm-canary.mjs`. Das Modell rechnet in Bildschirmeinheiten (eine Zelle ist 0.6 so breit wie hoch). Liegen schon Animationsdaten vor, etwa für Wiegen und Datteln bei der Palme, behält das neue Modell dieselbe Datenstruktur.
+3. **Größe festlegen**, wie oben beschrieben: Vorgabe des Users, sonst automatisch, im Zweifel nachfragen.
    - Daraus folgt die Höhe in Spielpixeln, abgelesen an der Leiter in `registers.md`.
    - Die Breite ergibt sich aus der Form.
-3. **Chibi-Pixelkarte(n) zeichnen:**
+4. **Chibi-Pixelkarte(n) zeichnen:**
    - **Form:**
      - große, runde Hauptform: Kopf, Krone, Dach überbetont, Körper und Stamm kurz;
      - abgerundete Ecken, also keine harten 90°-Ecken an der Silhouette;
@@ -53,11 +63,11 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
      - weiche, warme, gesättigte Töne;
      - Palette anlehnen an `src/data/theme.json`: Blume `#f09ab5`/`#f3c76b`, Holz um `#d9965a`, Laub um `#7fae4e`.
 
-   Für eine **Größenfrage** dieselbe Form in 2–3 Höhen bauen. Für die **Stilvarianten** 3 Specs, die sich sichtbar unterscheiden, z. B.:
+   Für eine **Größenfrage** dieselbe Form in 2–3 Höhen bauen. Für die **Stilvarianten** 3 Specs (bei einem Generator: 3 Seeds bzw. Parameter-Sätze), die sich sichtbar unterscheiden, z. B.:
    1. Form-Glyphen (`| ‖ = - ^ ∩ o`): klar, grafisch;
    2. Dichte-Rampe wie die Palme (`· ∘ o O 8 B`): weich, texturiert;
    3. andere Silhouette oder Farbstimmung bzw. Stippen (`· : ∘ •`) mit Muster (`pattern`).
-4. **Bauen und Vorschau zeigen:**
+5. **Bauen und Vorschau zeigen:**
    ```
    python3 .claude/skills/glyph-asset/build.py <spec.json> <out.json>     # je Variante
    node .claude/skills/glyph-asset/preview.cjs <sheet.png> <a.json> <b.json> <c.json>
@@ -68,7 +78,7 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
      - Sind die Zeichen lesbar?
      - Stimmt die Größe zu den Nachbarn auf der Leiter?
    - Danach das Blatt mit SendUserFile schicken und in einem Satz pro Variante erklären, worin sie sich unterscheiden und wo sie in der Größe eingeordnet ist.
-5. **Nach der Wahl einbauen:**
+6. **Nach der Wahl einbauen:**
    - `out.json` nach `src/data/assets/<slug>.json` kopieren; `label`, `group` und `interactable` prüfen.
    - Für `gate` gilt: `open` in der Spec angeben (eigene Pixelkarte, `solid` nur für die Pfosten).
    - `npx tsc --noEmit -p .` laufen lassen.

@@ -1,0 +1,16 @@
+{
+ "slug": "stone-mossy-3", "label": "Mossy stone 3", "kind": "boulder", "group": "Nature", "interactable": false,
+ "_analysis": "Variante 3 (andere Silhouette, Stippen): runder, niedriger Findling 7x4 Spielpixel mit dicker Moos-Kappe (chibi: Kappe ueberbetont), Stippen-Muster · : . Stein sandig (Sand aussen/Basis, Korn), Moos Grasbueschel-Gruen.",
+ "like": "Zaun",
+ "palette": {"L": "#efd8a8", "M": "#e2c79a", "S": "#c9a873", "D": "#a98a5e", "q": "#cddd87", "g": "#afc765", "k": "#7ea15b"},
+ "pixels": [
+  "..qgg..",
+  ".qggkS.",
+  "LLMMSSD",
+  "LMMSSDD"
+ ],
+ "glyphs": {
+  "L": {"pattern": ["·:", ":·"]}, "M": {"pattern": ["·:", ":·"]}, "S": {"pattern": [":·", "·:"]}, "D": {"char": ":"},
+  "q": {"char": "\""}, "g": {"pattern": ["\"'", "'\""]}, "k": {"char": "'"}
+ }
+}

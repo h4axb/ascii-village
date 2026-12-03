@@ -19,7 +19,7 @@ const [out, ...files] = process.argv.slice(2);
 const refs = [
   { name: 'Blume', scale: 0.5, shade: 0.3, sprite: ['  ██  ', '██████', '  ██  '], colors: ['..aa..', 'aabbaa', '..aa..'], palette: { a: '#f09ab5', b: '#f3c76b' } },
   { name: 'Spieler', scale: 0.15, shade: PLAYER_SHADE, ...rd('src/data/player.json') },
-  { name: 'Palme', scale: 0.25, shade: 0.2, ...rd('src/data/palm.json') },
+  { name: 'Palme', scale: 0.25, shade: 0.2, ...rd('src/data/assets/palm-coconut.json') },
   { name: 'Haus', scale: 0.36, shade: 0.3, ...rd('src/data/house.json') },
 ];
 const items = files.map((f, i) => ({ name: `Variante ${i + 1} · ${path.basename(f, '.json')}`, ...JSON.parse(fs.readFileSync(f, 'utf8')) }));

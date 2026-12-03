@@ -150,6 +150,13 @@ def render(pixels, spec, s):
             fy = (r + 0.5) / rows
             edge = sum(not filled(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
             light = 1 - (0.6 * fy + 0.4 * fx)
+            eye = spec.get('interactiveEyes')
+            if eye and k == eye and spec.get('interactiveNoFill') and spec.get('interactiveStyle') == 'dates' \
+                    and sum(draw_or(c + dx, r + dy, k) in interactive for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 2:
+                fg = shift(palette[k], -0.2)
+                spec.setdefault('_blend_hex', set()).add(fg.lower())
+                srow.append('•'), frow.append(fg), brow.append('.')
+                continue
             if k in interactive:
                 # circle glyphs mark what the player can interact with
                 if spec.get('interactiveStyle') == 'dates':
@@ -159,7 +166,12 @@ def render(pixels, spec, s):
                     lit = luma(palette[k]) >= luma(palette[lit_key]) - 25 or hash01(c, r, 7) < 0.3 and k == lit_key
                     ch = CIRCLE_IN if hash01(c, r, 3) < 0.5 else CIRCLE_RIM
                     fg = shift(palette[k], 0.4) if lit else palette[k]
-                    srow.append(ch), frow.append(fg), brow.append(shift(palette[k], -0.2))
+                    if spec.get('interactiveNoFill'):
+                        # no cell fill: the circles alone, drawn without backing (blend)
+                        spec.setdefault('_blend_hex', set()).add(fg.lower())
+                        srow.append(ch), frow.append(fg), brow.append('.')
+                    else:
+                        srow.append(ch), frow.append(fg), brow.append(shift(palette[k], -0.2))
                     continue
                 inside = all(draw_or(c + dx, r + dy, k) in interactive for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
                 ch = CIRCLE_IN if inside else CIRCLE_RIM
@@ -395,7 +407,7 @@ def build(spec):
         sprite, fg, bg = render(pixels, spec, s)
         if spec.get('interactiveBlock'):
             sprite, fg, bg = block_interactive(sprite, fg, bg, spec)
-        if spec.get('interactiveNoFill'):
+        if spec.get('interactiveNoFill') and spec.get('interactiveStyle') != 'dates':
             sprite, fg, bg = nofill_interactive(sprite, fg, bg, spec)
         colors = [''.join(key(h) for h in r) for r in fg]
         bgs = [''.join(key(h) for h in r) for r in bg]

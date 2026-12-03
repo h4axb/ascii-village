@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Build a game asset JSON from a pixel spec (see registers.md).
 
+Optional `detail` (a finer key map, e.g. a traced reference image) with
+`detailPerPixel` (detail cells per game pixel): the game pixels (`pixels`,
+the bg fill) are derived from it by majority, and each glyph cell takes the
+detail key under it for its glyph and glyph colour, so fine features (leaf
+ribs, trunk bands, a fruit's eyes) survive on the coarse fill.
+
 usage: python3 .claude/skills/glyph-asset/build.py <spec.json> <out.json>
 
 The spec draws the object in GAME PIXELS: one pixel = one ground block
@@ -83,6 +89,18 @@ def render(pixels, spec, s):
     def filled(x, y):
         return 0 <= y < H and 0 <= x < W and pixels[y][x] not in '. '
 
+    detail = spec.get('detail')
+    dpp = spec.get('detailPerPixel', 1)
+
+    def dkey(c, r, k):
+        # the finer detail map's key under this glyph cell (falls back to the pixel's)
+        if not detail:
+            return k
+        dy = min(len(detail) - 1, math.floor((r + 0.5) * s / CH_EM * dpp))
+        dx = math.floor((c + 0.5) * s * dpp)
+        ch = detail[dy][dx] if dx < len(detail[dy]) else '.'
+        return k if ch in '. ' else ch
+
     sprite, fgk, bgk = [], [], []
     for r in range(rows):
         srow, frow, brow = [], [], []
@@ -92,7 +110,8 @@ def render(pixels, spec, s):
             if k in '. ':
                 srow.append(' '), frow.append('.'), brow.append('.')
                 continue
-            g = glyphs.get(k, {})
+            dk = dkey(c, r, k)
+            g = glyphs.get(dk, glyphs.get(k, {}))
             # position inside the object: 0 at the top-left light, 1 at bottom-right shade
             fx = (c + 0.5) / cols
             fy = (r + 0.5) / rows
@@ -105,10 +124,12 @@ def render(pixels, spec, s):
                 ch = g['char']
             else:
                 ramp = g.get('ramp', '·∘oO8B')
-                v = 0.55 + 0.35 * (1 - light) - 0.25 * min(edge, 2) / 2 + 0.25 * (hash01(c, r, len(k)) - 0.5)
+                v = 0.55 + 0.35 * (1 - light) - 0.25 * min(edge, 2) / 2 + 0.25 * (hash01(c, r, ord(dk[0])) - 0.5)
                 ch = ramp[max(0, min(len(ramp) - 1, int(v * len(ramp))))]
             fg = g.get('fg', 'auto')
-            if fg == 'auto':
+            if fg == 'auto' and dk != k:
+                fg = palette[dk]  # the detail shows as glyph colour on the pixel's fill
+            elif fg == 'auto':
                 base = palette[k]
                 fg = shift(base, -0.28) if luma(base) > 150 else shift(base, 0.35)
             srow.append(ch), frow.append(fg), brow.append(palette[k])
@@ -118,8 +139,31 @@ def render(pixels, spec, s):
     return sprite, fgk, bgk
 
 
+def pixels_from_detail(detail, dpp, fill=0.35):
+    """Game pixels from a finer detail map: the most common key in each block
+    (a pixel is filled once `fill` of its block is drawn, so thin parts stay whole)."""
+    W = max(len(r) for r in detail)
+    H = len(detail)
+    detail = [r.ljust(W, '.') for r in detail]
+    out = []
+    for y in range(math.ceil(H / dpp)):
+        row = ''
+        for x in range(math.ceil(W / dpp)):
+            cnt = {}
+            for yy in range(math.floor(y * dpp), min(H, math.floor((y + 1) * dpp))):
+                for xx in range(math.floor(x * dpp), min(W, math.floor((x + 1) * dpp))):
+                    cnt[detail[yy][xx]] = cnt.get(detail[yy][xx], 0) + 1
+            tot = sum(cnt.values()) or 1
+            filled = {k: v for k, v in cnt.items() if k not in '. '}
+            row += max(filled, key=filled.get) if filled and sum(filled.values()) >= tot * fill else '.'
+        out.append(row)
+    return out
+
+
 def build(spec):
     s = density(spec)
+    if 'detail' in spec and 'pixels' not in spec:
+        spec['pixels'] = pixels_from_detail(spec['detail'], spec.get('detailPerPixel', 1), spec.get('detailFill', 0.35))
     out_pal, key_of = {}, {}
 
     def key(h):
@@ -136,6 +180,10 @@ def build(spec):
         colors = [''.join(key(h) for h in r) for r in fg]
         bgs = [''.join(key(h) for h in r) for r in bg]
         solid = [''.join('#' if ch != ' ' else ' ' for ch in r) for r in sprite]
+        if spec.get('solidKeys'):
+            # only these materials block (e.g. a trunk; the crown stays walkable)
+            hexes = {spec['palette'][k].lower() for k in spec['solidKeys']}
+            solid = [''.join('#' if h in hexes else ' ' for h in r) for r in bg]
         return sprite, colors, bgs, solid
 
     sprite, colors, bg, solid = pack(spec['pixels'])

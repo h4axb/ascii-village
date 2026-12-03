@@ -123,30 +123,30 @@
     {
       "id": "palm-1",
       "asset": "palm",
-      "x": 48.38,
-      "y": 8,
-      "scale": 1
+      "x": 50.43,
+      "y": 14.1,
+      "scale": 0.47
     },
     {
       "id": "palm-2",
       "asset": "palm",
-      "x": 46,
-      "y": 20.38,
-      "scale": 1
+      "x": 48.05,
+      "y": 26.48,
+      "scale": 0.47
     },
     {
       "id": "palm-3",
       "asset": "palm",
-      "x": 79,
-      "y": 25,
-      "scale": 1
+      "x": 81.05,
+      "y": 31.1,
+      "scale": 0.47
     },
     {
       "id": "palm-4",
       "asset": "palm",
-      "x": 41,
-      "y": 55,
-      "scale": 1
+      "x": 43.05,
+      "y": 61.1,
+      "scale": 0.47
     },
     {
       "id": "flowerplus-white-1",

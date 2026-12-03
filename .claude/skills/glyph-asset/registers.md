@@ -12,7 +12,7 @@
 | Blume | ≈ 2.5 | 0.5 | `FLOWER_PLUS` in `src/sprites.ts` |
 | **Zaun** (Ziel: zwischen Blume und Spieler) | ≈ 4–5 | zwischen Blume und Spieler | `picket-*` |
 | Spieler | ≈ 7 | 0.15 | `src/data/player.json` |
-| Palme (neu, chibi) | ≈ 18 (zwischen Spieler und Haus) | 0.33 | `scripts/build-palm.mjs --shape chibi` |
+| Palme | ≈ 18 (zwischen Spieler und Haus) | 0.47 | `src/data/palm.json`, `PALM_SCALE` in `src/world.ts` |
 | Haus | ≈ 31 | 0.36 | `src/data/house.json` |
 
 Diese Werte entsprechen der `ANCHORS`-Tabelle in `build.py`. Sie gelten so lange, bis der User etwas anderes sagt; dann hier und in `ANCHORS` nachziehen.

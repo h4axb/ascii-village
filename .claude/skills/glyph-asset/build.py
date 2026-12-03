@@ -326,6 +326,28 @@ def big_interactive(sprite, fg, bg, spec, s):
                 for c in range(W):
                     if eyehex and B[r][c].lower() == eyehex and S[r][c] == ' ':
                         B[r][c] = '.'
+            if opt.get('count') == 1:
+                # one big '●' per fruit at its own diameter; `holes`: three
+                # square holes ('■', the fruit's darkest tone) each with a
+                # small '●' seed inside. The higher (back) fruit first and
+                # darker, so the front one covers it and its holes.
+                back = pal[sorted(inter, key=lambda k: -luma(pal[k]))[1 if len(inter) > 1 else 0]]
+                dark = pal[min(inter, key=lambda k: luma(pal[k]))]
+                seed = shift(back, 0.15)
+                em = lambda d_rows: round(d_rows / CIRCLE_EM, 3)  # a glyph whose ink is d_rows across
+                for cx, cy, rad in sorted(discs, key=lambda d: d[1]):
+                    behind = any(abs(cx - ox) < rad * 1.6 and oy > cy + 0.5 for ox, oy, _ in discs)
+                    dia = 2 * rad / ky  # diameter in sprite rows
+                    c0, r0 = cx / kx - 0.5, cy / ky - 0.5
+                    overlay.append({'x': round(c0, 3), 'y': round(r0, 3), 'ch': '●', 'c': back if behind else main, 's': em(dia)})
+                    if opt.get('holes'):
+                        for hx, hy in ((-0.22, -0.18), (0.22, -0.18), (0.0, 0.18)):
+                            x = round(c0 + hx * dia / CH_EM, 3)  # columns are 0.6 em wide
+                            y = round(r0 + hy * dia, 3)
+                            overlay.append({'x': x, 'y': y, 'ch': '■', 'c': dark, 's': em(dia * 0.2)})
+                            overlay.append({'x': x, 'y': y, 'ch': '●', 'c': seed, 's': em(dia * 0.1)})
+                spec['_overlay'] = overlay
+                return [''.join(r) for r in S], F, B
             if opt.get('count'):
                 # `"count": 4|5|6`: each fruit as a fixed pattern of a few
                 # big squares, sized from its own diameter (same outer size):

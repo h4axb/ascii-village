@@ -292,7 +292,7 @@ def big_interactive(sprite, fg, bg, spec, s):
     if opt.get('size') == 'date':
         # the old palm's dates: one '●' / 'o' per WORLD character cell (1/s
         # sprite rows tall), packed into each fruit's disc, lit side brighter
-        D = 1 / s  # a date's size, in sprite rows (em)
+        D = opt.get('scale', 1.0) / s  # a date's size (times `scale`), in sprite rows (em)
         step_r, step_c = D * 0.62, D * 0.62 / 0.6  # a '●' is ~0.62 em across
         for cx, cy, rad in find_discs(spec['detail'], set(inter)):
             c0, r0 = cx / kx - 0.5, cy / ky - 0.5

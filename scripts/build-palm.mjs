@@ -3,6 +3,10 @@
 //
 //   node scripts/build-palm.mjs [--cols 48] [--rows 45] [--seed 9] [--ascii]
 //   node scripts/build-palm.mjs --shape canary [--rows 69] [--seed 9] [--out file]
+//   node scripts/build-palm.mjs --shape chibi [--rows 32] [--style veins|dots] [--colors game|ref] [--out file]
+//
+// --shape chibi: the broad-leaf cartoon palm (scripts/lib/palm-chibi.mjs),
+// between the player and the house in size, scale 1/3.
 //
 // --shape canary: the fountain-crown Canary date palm (scripts/lib/palm-canary.mjs),
 // chibi proportions, meant for scale 1/3 (3 glyphs per character cell).
@@ -23,6 +27,7 @@
 import { writeFile } from 'node:fs/promises';
 import { buildModel, render, crop, toSprite, toSolidMask, toAnim, toBunch, PALETTE as BASE_PALETTE } from './lib/palm.mjs';
 import { buildCanaryModel, CANARY_PALETTE } from './lib/palm-canary.mjs';
+import { buildChibiModel, CHIBI_PALETTES } from './lib/palm-chibi.mjs';
 
 const arg = (name, dflt) => {
   const i = process.argv.indexOf('--' + name);
@@ -36,9 +41,20 @@ const shapeAt = process.argv.indexOf('--shape');
 const shape = shapeAt >= 0 ? process.argv[shapeAt + 1] : 'classic';
 const outAt = process.argv.indexOf('--out');
 const outFile = outAt >= 0 ? process.argv[outAt + 1] : null;
-const PALETTE = { ...BASE_PALETTE, ...CANARY_PALETTE };
+const strArg = (name, dflt) => {
+  const i = process.argv.indexOf('--' + name);
+  return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : dflt;
+};
+const style = strArg('style', 'veins');
+const colorway = strArg('colors', 'game');
+const PALETTE = { ...BASE_PALETTE, ...(shape === 'chibi' ? CHIBI_PALETTES[colorway] : CANARY_PALETTE) };
 
-const model = shape === 'canary' ? buildCanaryModel({ rows: arg('rows', 69), seed }) : buildModel({ cols, rows, seed, ascii });
+const model =
+  shape === 'chibi'
+    ? buildChibiModel({ rows: arg('rows', 32), seed, style, colors: colorway })
+    : shape === 'canary'
+      ? buildCanaryModel({ rows: arg('rows', 69), seed })
+      : buildModel({ cols, rows, seed, ascii });
 const { grid, dx, dy } = crop(render(model, ascii));
 const { sprite, colors } = toSprite(grid);
 // Per request: the crown's leaves don't block movement, only the trunk and
@@ -65,7 +81,7 @@ const used = new Set(
 );
 const palette = Object.fromEntries(Object.entries(PALETTE).filter(([k]) => used.has(k)));
 
-const out = { generated: shape === 'canary' ? { shape, rows: model.rows, seed, scale: 1 / 3 } : { cols, rows, seed, ascii }, trunk, palette, sprite, colors, solid, bunch, anim };
+const out = { generated: shape === 'chibi' ? { shape, rows: model.rows, seed, style, colors: colorway, scale: 1 / 3 } : shape === 'canary' ? { shape, rows: model.rows, seed, scale: 1 / 3 } : { cols, rows, seed, ascii }, trunk, palette, sprite, colors, solid, bunch, anim };
 const json = JSON.stringify(out, null, 2);
 await writeFile(outFile ?? new URL('../src/data/palm.json', import.meta.url), json);
 

@@ -196,7 +196,7 @@ export function toAnim(M, crops, ascii = false) {
   return {
     ramp,
     // base (tree only, no date bundles) — the animation overlays bundles itself
-    base: grid((c) => (c ? (c.k === 'bark' ? c.g : ramp[c.gi % ramp.length]) : ' ')),
+    base: grid((c) => (c ? (c.k === 'bark' ? c.g : c.g ?? ramp[c.gi % ramp.length]) : ' ')),
     baseColors: grid((c) => (c ? c.col : '.')),
     gi: grid((c) => (c && c.k === 'leaf' ? String(c.gi % 10) : ' ')),
     frond: grid((c) => {
@@ -232,7 +232,7 @@ export function render(M, ascii = false) {
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const c = cells[y][x];
-      if (c) out[y][x] = { g: c.k === 'bark' ? c.g : ramp[c.gi % ramp.length], col: c.col, solid: c.k === 'bark' };
+      if (c) out[y][x] = { g: c.k === 'bark' ? c.g : c.g ?? ramp[c.gi % ramp.length], col: c.col, solid: c.k === 'bark' };
     }
   }
   for (const b of bundles) {

@@ -12,8 +12,8 @@
 | Blume | ≈ 2.5 | 0.5 | `FLOWER_PLUS` in `src/sprites.ts` |
 | **Zaun** (Ziel: zwischen Blume und Spieler) | ≈ 4–5 | zwischen Blume und Spieler | `picket-*` |
 | Spieler | ≈ 7 | 0.15 | `src/data/player.json` |
+| Palme (neu, chibi) | ≈ 18 (zwischen Spieler und Haus) | 0.33 | `scripts/build-palm.mjs --shape chibi` |
 | Haus | ≈ 31 | 0.36 | `src/data/house.json` |
-| Palme | ≈ 38 | 0.33 (geplant; heute 1) | `src/data/palm.json`, `scripts/build-palm.mjs` |
 
 Diese Werte entsprechen der `ANCHORS`-Tabelle in `build.py`. Sie gelten so lange, bis der User etwas anderes sagt; dann hier und in `ANCHORS` nachziehen.
 
@@ -28,7 +28,7 @@ Weitere Orientierung für das automatische Einsortieren (reale Größe → Höhe
 | Mensch, Tier groß | 6–8 |
 | kleiner Baum, Laterne | 12–20 |
 | Haus, Shop | ≈ 30 |
-| Palme, großer Baum | 35–40 |
+| Palme, Baum | 15–20 |
 
 ## Spec-Format (Eingabe für `build.py`)
 ```json

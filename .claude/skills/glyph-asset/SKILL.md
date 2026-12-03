@@ -18,7 +18,7 @@ Antworte auf Deutsch, kurz. Die Regeln aus `CLAUDE.md` und die Wünsche des User
 ## Grundsatz: Größe ist relativ
 Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Objekte im Verhältnis zueinander sind**. Die Größenleiter steht in `registers.md` und ist in Spielpixeln Höhe gemessen:
 
-> Blume < **Zaun** < Spieler < Haus < Palme
+> Blume < **Zaun** < Spieler < Palme < Haus
 
 - **Der User nennt eine Größe** (z. B. „zwischen Blume und Spieler", „so groß wie der Spieler", „halb so hoch wie das Haus"): genau so übernehmen. Diese Vorgabe hat Vorrang.
 - **Der User nennt keine Größe:** automatisch einsortieren, nach der realen Größe des Objekts im Verhältnis zu Blume, Mensch, Baum und Haus. Kurz sagen, wo es einsortiert wurde.

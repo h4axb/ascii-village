@@ -52,6 +52,10 @@ export interface Overlay {
   c: string;
   s: number;
   r?: number; // rotation in degrees (clockwise)
+  // keep only the part inside this circle: centre (cx, cy) and radius r in
+  // the sprite's em, relative to the glyph's centre (a coconut's eye cut
+  // along the coconut's own rim)
+  clip?: [number, number, number];
 }
 function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, string> | undefined): React.ReactNode {
   if (!overlay?.length) return null;
@@ -74,6 +78,9 @@ function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, st
           fontSize: `${o.s}em`,
           lineHeight: 1,
           color: palette?.[o.c] ?? o.c,
+          ...(o.clip
+            ? { clipPath: `circle(${o.clip[2] / o.s}em at calc(50% + ${o.clip[0] / o.s}em) calc(50% + ${o.clip[1] / o.s}em))` }
+            : {}),
         }}
       >
         {o.ch}

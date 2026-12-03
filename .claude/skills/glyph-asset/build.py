@@ -306,6 +306,7 @@ def big_interactive(sprite, fg, bg, spec, s):
         D = spec['detail']
         side_em = n / ky  # one square, in sprite rows (= em)
         fsize = round(side_em * opt.get('fill', 0.95) / CIRCLE_EM, 3)
+        squares = {}
         for by in range(0, len(D), n):
             for bx in range(0, max(len(r) for r in D), n):
                 ks = [D[y][x] for y in range(by, min(len(D), by + n)) for x in range(bx, bx + n) if x < len(D[y])]
@@ -314,7 +315,23 @@ def big_interactive(sprite, fg, bg, spec, s):
                     continue
                 tone = max(set(fk), key=fk.count)
                 X, Y = bx + n / 2, by + n / 2  # square centre, detail cells
-                overlay.append({'x': round(X / kx - 0.5, 3), 'y': round(Y / ky - 0.5, 3), 'ch': opt.get('ch', '●'), 'c': pal[tone], 's': fsize})
+                squares[(bx // n, by // n)] = (X, Y, pal[tone])
+        # `"separate": true`: where two fruit touch, the squares of the one
+        # behind (the higher one) along the seam take the fruit's outline
+        # tone (its darkest), so the two read as separate fruit
+        if opt.get('separate'):
+            discs = find_discs(D, set(inter))
+            outline = pal[min(inter, key=lambda k: luma(pal[k]))]
+            owner = {q: min(range(len(discs)), key=lambda i: math.dist((v[0], v[1]), discs[i][:2])) for q, v in squares.items()}
+            for (qx, qy), i in owner.items():
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)):
+                    j = owner.get((qx + dx, qy + dy))
+                    if j is not None and j != i and discs[i][1] < discs[j][1]:
+                        X, Y, _ = squares[(qx, qy)]
+                        squares[(qx, qy)] = (X, Y, outline)
+                        break
+        for (X, Y, col) in squares.values():
+            overlay.append({'x': round(X / kx - 0.5, 3), 'y': round(Y / ky - 0.5, 3), 'ch': opt.get('ch', '●'), 'c': col, 's': fsize})
         spec['_overlay'] = overlay
         return [''.join(r) for r in S], F, B
     if opt.get('size') == 'date':

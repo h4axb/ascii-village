@@ -33,7 +33,30 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
   - `build.py` rechnet daraus den `scale`.
 - Die Dichten der Anker stehen in `registers.md` (`build.py`, `ANCHORS`). Ändert der User die Dichte eines Ankers, dort nachziehen.
 - **Dichte und Rampe je Größe sind festgehalten**: `registers.md`, „Zeichendichte je Größe“; `build.py`, `ANCHORS` / `RAMPS`. Neue Assets übernehmen sie. Gibt eine Spec keine eigenen `glyphs` an, nimmt `build.py` die Rampe des Ankers aus `like` / `between`.
-- **Interaktive Objekte** (Früchte, Sammelbares, alles, womit der Spieler etwas tun kann) bekommen Kreis-Glyphen: `●` innen, `o` am Rand. Der hellste Ton leuchtet wie die beleuchteten Datteln. In der Spec gibt man dafür `"interactive": [Tonschlüssel]` an. Alles andere nutzt **keine** Kreise, damit Interaktives sofort auffällt. Früchte werden standardmäßig **als ein großer runder Kreis** gezeichnet (Kokospalme): ein `●` in Fruchtgröße, ein kleiner heller `■` als Glanz oben links, keine Füllung. Bei zwei überlappenden Früchten ist die hintere dunkler. Spec: `"interactiveBig": {"size": "pixel", "simple": true, "count": 1, "look": "shine-square"}`. Wenige, flächige Zeichen heben die Frucht vom texturierten Baum ab, so wie die Blume. Weitere `look`-Varianten: `plain`, `shine`, `eyes`, `ring`, `fisheye`, `holes`; `count` 4/5/6 für Quadrat-Muster. Jede Frucht bekommt eine Gruppe `g`: Ein Asset mit solchen Früchten ist im Spiel schüttelbar wie die Palme. Die Früchte fallen mit der Dattel-Animation (`fruitFall` in `src/palmAnim.ts`), bleiben am Fuß liegen und wachsen im nächsten Zeitfenster nach. `backBehind` legt eine hintere Frucht hinter die Blätter (`z: -1`), beim Landen wird sie hell (`cl`). `lift` hebt Früchte pro Frucht an (Reihenfolge links→rechts). Das Asset braucht dafür `interactable: true`.
+- **Interaktive Objekte** sind die Ausnahme von Dichte und Rampe, siehe den nächsten Abschnitt.
+
+## Interaktive Objekte: vereinfacht, 2D-Vektor-Stil
+Alles, womit der Spieler etwas tun kann (Früchte, Sammelbares, Schüttelbares), muss sich **auf einen Blick vom Rest abheben**. Vorbilder sind die **Blume** (`FLOWER_PLUS`: fünf flächige Quadrate, zwei Farben) und die **Kokosnüsse** der Kokospalme.
+- **Stil: flache 2D-Vektorformen** statt Glyph-Textur. Große, glatte Grundformen (Kreis, Quadrat, Plus), 1–3 Flächenfarben, **keine Rampe und keine Füllung pro Zelle**. Die Form tragen **wenige große Zeichen** (`●` `■` `◉`), keine vielen kleinen.
+- **Wenig Zeichen:** etwa 1–6 Zeichen pro Objekt. Details nur, wenn sie das Objekt erklären, z. B. die drei Löcher der Kokosnuss. Dann als klare Vektorform: Kreis bzw. Halbmond, **im Outline-Ton des Objekts** (ein dunklerer Ton derselben Farbe, nie Schwarz).
+- **Umsetzung:** große Einzelzeichen über dem Sprite (`overlay`, `src/ColoredSprite.tsx`). Jeder Eintrag hat Position, Größe `s`, optional Drehung `r`, Kreis-Clip `clip` (z. B. ein Rand, der dem Umriss folgt) und Ebene `z` (`-1` = hinter dem Sprite). Gebaut wird das mit `build.py` über `"interactiveBig"`. Vorbild ist die Kokosnuss in `scripts/data/palm-coconut.spec.json`: `{"size": "pixel", "simple": true, "count": 1, "look": "face"}`. Ein großer `●` in Fruchtgröße, die Löcher sind Halbmonde und ein runder Kreis, ihr oberer Rand folgt dem Fruchtrand mit kleinem sichtbarem Abstand.
+- **Weitere Formen:** `look` kennt `plain`, `shine`, `shine-square`, `eyes`, `ring`, `fisheye`, `holes` und `face`. `count` 4/5/6 ergibt Quadrat-Muster, 5 ist das Plus wie die Blume.
+- **Nicht-interaktive Assets** nutzen **keine** Kreise und keine flachen Vektorformen. Kontrast zwischen texturiert (Welt) und flach (interaktiv) ist das Signal.
+- **Schütteln:** Jede Frucht bekommt eine Gruppe `g`. Ein Asset mit solchen Früchten (`interactable: true`) lässt sich im Spiel schütteln wie die Palme. Die Früchte fallen mit der Dattel-Animation (`fruitFall` in `src/palmAnim.ts`) und bleiben am Fuß liegen, bis sie im nächsten Zeitfenster nachwachsen.
+  - `backBehind` legt eine hintere Frucht hinter die Blätter.
+  - `backTone: main` macht sie so hell wie die anderen.
+  - `lift` hebt Früchte an, pro Frucht von links nach rechts.
+
+## Farbharmonie
+Jedes neue Asset muss farblich zu den **Referenzen** passen: Spieler, Haus, Kokospalme, Wasser, Insel (Gras und Sand) und Blumen. Die Werte stehen in `registers.md` unter „Farbharmonie“; die Theme-Farben selbst liegen in `src/data/theme.json` (aktives Preset).
+- **Paletten nur aus der Familie der Referenzen ableiten:**
+  - Grün nahe am Gras der Insel oder dem Salbeigrün der Palme;
+  - Holz nahe am Haus bzw. am rosébraunen Stamm;
+  - Akzente nahe an Blumen oder Kokosnuss.
+  - Keine neuen, grellen Farbtöne, die in keiner Referenz vorkommen.
+- **Helligkeit und Sättigung** bleiben im weichen, warmen Bereich der Referenzen. Schatten sind ein dunklerer Ton desselben Materials, nie Schwarz oder Grau.
+- **Prüfen:** Die Vorschau (`preview.cjs`) zeigt Blume, Spieler, Palme und Haus. Zusätzlich gehört ein Screenshot im Start-Editor neben Wasser, Insel und Haus dazu (platzieren, nicht speichern).
+- **Farbvarianten** baut man mit `"recolor"` in der Spec (`leaf`, `trunk`, `nut`). Bei einer Farbfrage zeigt man 3–5 Varianten, die je eine Referenz betonen, z. B. Insel, Lagune, Haus, Spieler, Pastell.
 
 ## Ablauf
 1. **Referenz ansehen.** Das ist das angehängte Bild oder ein Pfad, den du mit Read öffnest. Was ist es, wie heißt es (Slug), welche `kind`?
@@ -68,7 +91,7 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
 3. **Größe festlegen**, wie oben beschrieben: Vorgabe des Users, sonst automatisch, im Zweifel nachfragen.
    - Daraus folgt die Höhe in Spielpixeln, abgelesen an der Leiter in `registers.md`.
    - Die Breite ergibt sich aus der Form.
-4. **Chibi-Pixelkarte(n) zeichnen:**
+4. **Chibi-Pixelkarte(n) zeichnen.** Interaktive Teile werden vereinfacht als 2D-Vektorformen gezeichnet (Abschnitt oben); die Farben folgen der Farbharmonie.
    - **Form:**
      - große, runde Hauptform: Kopf, Krone, Dach überbetont, Körper und Stamm kurz;
      - abgerundete Ecken, also keine harten 90°-Ecken an der Silhouette;

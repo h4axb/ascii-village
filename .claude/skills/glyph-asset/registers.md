@@ -115,3 +115,16 @@ Ohne Eintrag gilt die Palmen-Rampe `·∘oO8B`.
 - **`dropKeys`:** Töne, die wegfallen sollen, z. B. der Bodenschatten.
 - **`solidKeys`:** Töne, die den Spieler blockieren, z. B. der Stamm. Alles andere ist begehbar.
 
+## Farbharmonie (Referenzfarben)
+Neue Assets nehmen ihre Töne aus diesen Familien. Hex-Werte wie im Spiel, Stand jetzt.
+
+| Referenz | Töne | Quelle |
+|---|---|---|
+| Insel, Gras | `#afc765` Basis, `#7ea15b` dunkel, `#c9d77a` hell, `#94d651` / `#7cce50` Grasbüschel | `theme.json` `grass.*`, `grassTuft.*` |
+| Insel, Sand | `#eac48c` Basis, `#efd8a8` außen, `#c49a52` Korn | `theme.json` `sand.*` |
+| Wasser | `#8fd7d8` flach, `#58b9c8` Basis, `#3b93b2` tief, `#e6f3e8` Schaum | `theme.json` `water.*` |
+| Spieler | Haut `#ffe6cf` / `#ffe5bd`, Haar `#ee4e4e` / `#f1514f`, `#ff7164`, Hut `#f8ac72`, Weiß `#fffffe` | `src/data/player.json` |
+| Haus | Wand `#f9ecda` / `#efddc8`, Dach `#c67b53` / `#eb9263` / `#e7ab6c`, Holz `#9f6b4c` / `#8e654b` | `src/data/house.json` |
+| Kokospalme (Pastell) | Blätter `#4f7f6e → #dbeccb`, Stamm `#8c5f52 → #ecc5ab`, Kokosnuss `#f3c76b`, Löcher `#8f6a3a` | `scripts/data/palm-coconut.spec.json` (`recolor`) |
+| Blumen | rosa `#f09ab5`, weiß `#ece4d2`, lila `#a98bc0`, orange `#e39a5c`, Mitte `#f3c76b` | `theme.json` `flower.*` |
+

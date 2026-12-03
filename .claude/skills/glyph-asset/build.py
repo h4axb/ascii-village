@@ -331,6 +331,41 @@ def block_interactive(sprite, fg, bg, spec):
     return [''.join(r) for r in S], F, B
 
 
+def nofill_interactive(sprite, fg, bg, spec):
+    """`"interactiveNoFill": true`: interactive things (fruit) drawn like the
+    palm's dates — circle glyphs in the fruit's own colours and NO cell fill,
+    so they stand apart from the filled leaves and trunk. Eyes become a dark •.
+    The glyph colours go into the asset's `blend` keys (drawn without backing)."""
+    pal = spec['palette']
+    inter = spec.get('interactive') or []
+    ihex = {pal[k].lower() for k in inter}
+    lit = max(ihex, key=luma) if ihex else None
+    eyehex = pal[spec['interactiveEyes']].lower() if spec.get('interactiveEyes') else None
+    H = len(sprite)
+    W = max(len(r) for r in sprite)
+    S = [list(r.ljust(W)) for r in sprite]
+    F = [list(r) + ['.'] * (W - len(r)) for r in fg]
+    B = [list(r) + ['.'] * (W - len(r)) for r in bg]
+    fruit = lambda c, r: 0 <= r < H and 0 <= c < W and B[r][c].lower() in ihex
+    nofill = set()
+    for r in range(H):
+        for c in range(W):
+            t = B[r][c].lower()
+            if t in ihex:
+                inside = all(fruit(c + dx, r + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                S[r][c] = '●' if inside else 'o'
+                F[r][c] = shift(t, 0.35) if t == lit else t
+            elif eyehex and t == eyehex and sum(fruit(c + dx, r + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 2:
+                S[r][c] = '•'
+                F[r][c] = shift(t, -0.2)
+            else:
+                continue
+            B[r][c] = '.'
+            nofill.add(F[r][c].lower())
+    spec['_blend_hex'] = nofill
+    return [''.join(r) for r in S], F, B
+
+
 def build(spec):
     s = density(spec)
     enlarge_interactive(spec)
@@ -351,6 +386,8 @@ def build(spec):
         sprite, fg, bg = render(pixels, spec, s)
         if spec.get('interactiveBlock'):
             sprite, fg, bg = block_interactive(sprite, fg, bg, spec)
+        if spec.get('interactiveNoFill'):
+            sprite, fg, bg = nofill_interactive(sprite, fg, bg, spec)
         colors = [''.join(key(h) for h in r) for r in fg]
         bgs = [''.join(key(h) for h in r) for r in bg]
         solid = [''.join('#' if ch != ' ' else ' ' for ch in r) for r in sprite]
@@ -381,6 +418,8 @@ def build(spec):
         asset['open'] = {'sprite': o_sprite, 'colors': o_colors, 'bg': o_bg,
                          'solid': o_solid if spec['open'].get('solid', True) else [' ' * len(r) for r in o_sprite]}
     asset['palette'] = out_pal
+    if spec.get('_blend_hex'):
+        asset['blend'] = ''.join(sorted(k for k, h in out_pal.items() if h in spec['_blend_hex']))
     return asset
 
 

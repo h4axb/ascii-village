@@ -339,8 +339,24 @@ def big_interactive(sprite, fg, bg, spec, s):
                     behind = any(abs(cx - ox) < rad * 1.6 and oy > cy + 0.5 for ox, oy, _ in discs)
                     dia = 2 * rad / ky  # diameter in sprite rows
                     c0, r0 = cx / kx - 0.5, cy / ky - 0.5
-                    overlay.append({'x': round(c0, 3), 'y': round(r0, 3), 'ch': '●', 'c': back if behind else main, 's': em(dia)})
-                    if opt.get('holes'):
+                    body = back if behind else main
+                    look = opt.get('look', 'holes' if opt.get('holes') else 'plain')
+                    # `look`: how few glyphs draw the fruit (all centred on its disc)
+                    #   plain   one '●'
+                    #   shine   '●' + a small light '●' top-left
+                    #   eyes    '●' + three small dark '●'
+                    #   ring    '●' + a lighter '●' inside it (a target)
+                    #   fisheye one '◉'
+                    #   holes   '●' + three '■' holes with a small '●' seed each
+                    overlay.append({'x': round(c0, 3), 'y': round(r0, 3), 'ch': '◉' if look == 'fisheye' else '●', 'c': body, 's': em(dia)})
+                    if look == 'shine':
+                        overlay.append({'x': round(c0 - 0.2 * dia / CH_EM, 3), 'y': round(r0 - 0.2 * dia, 3), 'ch': '●', 'c': shift(body, 0.5), 's': em(dia * 0.25)})
+                    elif look == 'eyes':
+                        for hx, hy in ((-0.2, -0.15), (0.2, -0.15), (0.0, 0.17)):
+                            overlay.append({'x': round(c0 + hx * dia / CH_EM, 3), 'y': round(r0 + hy * dia, 3), 'ch': '●', 'c': dark, 's': em(dia * 0.16)})
+                    elif look == 'ring':
+                        overlay.append({'x': round(c0, 3), 'y': round(r0, 3), 'ch': '●', 'c': shift(body, 0.35), 's': em(dia * 0.55)})
+                    if look == 'holes':
                         for hx, hy in ((-0.22, -0.18), (0.22, -0.18), (0.0, 0.18)):
                             x = round(c0 + hx * dia / CH_EM, 3)  # columns are 0.6 em wide
                             y = round(r0 + hy * dia, 3)

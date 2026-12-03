@@ -20,6 +20,8 @@
 // which is what makes that possible.
 // ---------------------------------------------------------------------------
 
+import type { Overlay } from './ColoredSprite';
+
 export interface PalmAnim {
   ramp: string[]; // the generator's glyph ramp, so --ascii bakes flicker in ASCII
   base: string[];
@@ -134,4 +136,27 @@ export function palmFrame(a: PalmAnim, frame: number): { sprite: string[]; color
     sprite: g.map((r) => r.map((v) => v ?? ' ').join('')),
     colors: c.map((r) => r.map((v) => v ?? '.').join('')),
   };
+}
+
+// A shaken tree's FRUIT (an asset's overlay glyphs with a group `g`, e.g. the
+// coconut palm): each fruit falls straight down with the dates' own fall
+// (fallY, staggered per fruit) and stops when its lowest point reaches the
+// tree's foot; once down it shows in front and in its landed colour (`cl`).
+// frame = Infinity: every fruit already lying on the ground.
+export function fruitFall(overlay: Overlay[], frame: number, rows: number): Overlay[] {
+  const bottom = new Map<number, number>();
+  for (const o of overlay) {
+    if (o.g === undefined) continue;
+    const low = o.y + (o.s * 0.66) / 2; // a '●' is 0.66 of its size across
+    bottom.set(o.g, Math.max(bottom.get(o.g) ?? -Infinity, low));
+  }
+  return overlay.map((o) => {
+    if (o.g === undefined) return o;
+    const maxDrop = Math.max(0, rows - 0.5 - (bottom.get(o.g) ?? rows));
+    // the dates' accelerating curve, stretched so every fruit is down a
+    // couple of frames before the shake ends (fruit hang higher than dates)
+    const drop = maxDrop * Math.min(1, fallY(o.g, frame) / fallY(o.g, SHAKE_FRAMES - 3));
+    const down = drop >= maxDrop;
+    return { ...o, y: o.y + drop, ...(down ? { z: undefined, c: o.cl ?? o.c } : {}) };
+  });
 }

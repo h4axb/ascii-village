@@ -47,6 +47,12 @@ document.fonts.ready.then(()=>{
  for(const a of all){
   const s=size(a), x0=Math.round(a._x/PX)*PX, y0=H-pad-s.h, cw=CW*a.scale, ch=F*a.scale;
   g.font='500 '+(F*a.scale)+'px G, F, monospace'; g.textBaseline='middle'; g.textAlign='center';
+  const drawOv=(o)=>{ // a big single glyph (fruit), centred on a cell
+   g.font='500 '+(o.s*F*a.scale)+'px G, F, monospace'; g.textAlign='center'; g.textBaseline='middle';
+   g.fillStyle=(a.palette&&a.palette[o.c])||o.c; g.save(); g.translate(x0+(o.x+0.5)*cw,y0+(o.y+0.5)*ch); if(o.clip){const u=F*a.scale; g.beginPath(); g.arc(o.clip[0]*u,o.clip[1]*u,o.clip[2]*u,0,Math.PI*2); g.clip();} if(o.r) g.rotate(o.r*Math.PI/180); g.fillText(o.ch,0,0); g.restore();
+  };
+  for(const o of (a.overlay||[])) if((o.z||0)<0) drawOv(o); // behind the cells
+  g.font='500 '+(F*a.scale)+'px G, F, monospace'; g.textBaseline='middle'; g.textAlign='center';
   a.sprite.forEach((row,r)=>{[...row].forEach((glyph,ci)=>{
    if(glyph===' '&&!(a.bg&&a.bg[r]&&a.bg[r][ci]&&a.bg[r][ci]!=='.'))return; // a blank cell with its own fill still draws (coarse fruit pixels)
    const bk=a.bg&&a.bg[r]&&a.bg[r][ci]; const fk=a.colors&&a.colors[r]&&a.colors[r][ci];
@@ -56,10 +62,7 @@ document.fonts.ready.then(()=>{
    else if(fh&&a.shade!=null){g.fillStyle=dk(fh,a.shade); g.fillRect(x0+ci*cw,y0+r*ch,cw+0.4,ch+0.4);}
    if(glyph!==' '){g.fillStyle=(fk&&pal[fk])||'#333'; g.fillText(glyph,x0+ci*cw+cw/2,y0+r*ch+ch/2);}
   });});
-  for(const o of (a.overlay||[])){ // big single glyphs (fruit), centred on a cell
-   g.font='500 '+(o.s*F*a.scale)+'px G, F, monospace'; g.textAlign='center'; g.textBaseline='middle';
-   g.fillStyle=(a.palette&&a.palette[o.c])||o.c; g.save(); g.translate(x0+(o.x+0.5)*cw,y0+(o.y+0.5)*ch); if(o.clip){const u=F*a.scale; g.beginPath(); g.arc(o.clip[0]*u,o.clip[1]*u,o.clip[2]*u,0,Math.PI*2); g.clip();} if(o.r) g.rotate(o.r*Math.PI/180); g.fillText(o.ch,0,0); g.restore();
-  }
+  for(const o of (a.overlay||[])) if((o.z||0)>=0) drawOv(o);
   g.font='600 11px Inter, system-ui, sans-serif'; g.fillStyle='rgba(255,255,255,.92)'; g.textAlign='left';
   g.fillText(a.name, x0, H-pad+14); g.fillText('scale '+(+a.scale).toFixed(2), x0, H-pad+28);
  }

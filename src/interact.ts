@@ -81,6 +81,8 @@ export function describeInteraction(ref: InteractRef, ctx: InteractCtx): Interac
   // ref.kind === 'entity'
   const e = ctx.ents.find((x) => x.id === ref.id);
   if (!e || !e.interactable) return null;
+  // an asset tree with fruit (the coconut palm) is shaken like a palm
+  if (e.overlay?.some((o) => o.g !== undefined)) return { name: 'palm tree', question: 'Do you want to shake this palm tree?' };
   switch (e.kind) {
     case 'flower':
     case 'stone':
@@ -142,6 +144,10 @@ export function runInteraction(ref: InteractRef, ctx: InteractCtx, actions: Inte
   }
   const e = ctx.ents.find((x) => x.id === ref.id);
   if (!e || !e.interactable) return;
+  if (e.overlay?.some((o) => o.g !== undefined)) {
+    actions.shakeTree(e);
+    return;
+  }
   switch (e.kind) {
     case 'flower':
     case 'stone':

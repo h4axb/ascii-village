@@ -335,11 +335,18 @@ def big_interactive(sprite, fg, bg, spec, s):
                 dark = pal[min(inter, key=lambda k: luma(pal[k]))]
                 seed = shift(back, 0.15)
                 em = lambda d_rows: round(d_rows / CIRCLE_EM, 3)  # a glyph whose ink is d_rows across
-                for cx, cy, rad in sorted(discs, key=lambda d: d[1]):
+                # `lift`: rows to move fruit up, per fruit in left-to-right order
+                # (e.g. up to touch the leaves); fruit keep their group `g`
+                # (left to right) so the game can drop each one on a shake
+                by_x = sorted(range(len(discs)), key=lambda i: discs[i][0])
+                lift = opt.get('lift', [])
+                for gi, (cx, cy, rad) in sorted(enumerate(discs), key=lambda t: t[1][1]):
+                    g = by_x.index(gi)
                     behind = any(abs(cx - ox) < rad * 1.6 and oy > cy + 0.5 for ox, oy, _ in discs)
                     dia = 2 * rad / ky  # diameter in sprite rows
-                    c0, r0 = cx / kx - 0.5, cy / ky - 0.5
+                    c0, r0 = cx / kx - 0.5, cy / ky - 0.5 - (lift[g] if g < len(lift) else 0)
                     body = back if behind else main
+                    first = len(overlay)
                     look = opt.get('look', 'holes' if opt.get('holes') else 'plain')
                     # `look`: how few glyphs draw the fruit (all centred on its disc)
                     #   plain   one '●'
@@ -373,6 +380,13 @@ def big_interactive(sprite, fg, bg, spec, s):
                             overlay.append({'x': round(x, 3), 'y': round(y, 3), 'ch': '●', 'c': dark, 's': em(0.13 * dia),
                                             'clip': [round(-ex, 3), round(-ey, 3), round(r_e, 3)]})
                         overlay.append({'x': round(c0, 3), 'y': round(r0 - 0.38 * dia + gap - 0.012 * dia, 3), 'ch': '●', 'c': dark, 's': em(0.11 * dia)})
+                    for o in overlay[first:]:
+                        o['g'] = g  # this fruit: it falls as one when the tree is shaken
+                        if behind and opt.get('backBehind'):
+                            o['z'] = -1  # behind the leaves
+                    if behind:
+                        # once fallen it shows like the others
+                        overlay[first]['cl'] = main
                     if look in ('shine', 'shine-square'):
                         overlay.append({'x': round(c0 - 0.2 * dia / CH_EM, 3), 'y': round(r0 - 0.2 * dia, 3), 'ch': '■' if look == 'shine-square' else '●',
                                         'c': shift(body, 0.5), 's': em(dia * (0.22 if look == 'shine-square' else 0.25))})

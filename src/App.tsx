@@ -193,7 +193,7 @@ import {
 import { screenToTile } from './coords';
 import { ownedToPlaced, placedToOwned, placedToEnt, placementFits, waterPlacementFits } from './placement';
 import type { PlacedItem } from './placement';
-import { palmFrame, bundleLandingX, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
+import { palmFrame, bundleLandingX, fruitFall, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
 import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
 import CraftModal from './CraftModal';
 import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } from './feedback/client';
@@ -4985,9 +4985,11 @@ function Game() {
     // picked clean this window has nothing left to fall, so it gets the same
     // short CSS wobble every other tree uses, plus a message explaining why.
     const isPalm = tree.kind === 'palm';
+    // an asset tree with fruit (the coconut palm): its fruit fall the same way
+    const hasFruit = !!tree.overlay?.some((o) => o.g !== undefined);
     // palms regrow their dates each growth window
     const shakeKey = `${tree.id}@${growthWindow}`;
-    const hasDates = isPalm && !shaken.has(shakeKey);
+    const hasDates = (isPalm || hasFruit) && !shaken.has(shakeKey);
     if (hasDates) setShakeFrame(0);
     window.setTimeout(
       () => {
@@ -4995,8 +4997,8 @@ function Game() {
         setShakeFrame(null); // back to the static baked sprite
         if (hasDates) {
           setShaken((s) => new Set(s).add(shakeKey));
-          dropDates(tree);
-        } else if (isPalm) {
+          if (isPalm) dropDates(tree);
+        } else if (isPalm || hasFruit) {
           showNothing(tree.id, 'I already picked them up. They have to grow again.', 2400);
         } else {
           showNothing(tree.id);
@@ -6988,7 +6990,18 @@ function Game() {
                           : e.colors
                     }
                     bg={anim || bare ? undefined : e.bg}
-                    overlay={anim || bare ? undefined : e.overlay}
+                    overlay={
+                      anim || bare
+                        ? undefined
+                        : e.overlay?.some((o) => o.g !== undefined)
+                          ? // a fruit tree: its fruit falling (shake) or lying at its foot (shaken)
+                            shaking === e.id && shakeFrame !== null
+                            ? fruitFall(e.overlay, shakeFrame, e.sprite.length)
+                            : shaken.has(`${e.id}@${growthWindow}`)
+                              ? fruitFall(e.overlay, Infinity, e.sprite.length)
+                              : e.overlay
+                          : e.overlay
+                    }
                     palette={themedPalette(e.palette)}
                     // the flower's '█' petals are ambiguous-width — pin each
                     // to one cell, same fix as the waterfall tile's glyphs.

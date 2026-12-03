@@ -56,6 +56,9 @@ export interface Overlay {
   // the sprite's em, relative to the glyph's centre (a coconut's eye cut
   // along the coconut's own rim)
   clip?: [number, number, number];
+  g?: number; // the fruit this glyph belongs to (falls as one on a shake)
+  z?: number; // -1: behind the sprite's own cells (e.g. a fruit behind the leaves)
+  cl?: string; // its colour once the fruit has fallen
 }
 function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, string> | undefined): React.ReactNode {
   if (!overlay?.length) return null;
@@ -67,7 +70,7 @@ function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, st
     <span
       key={'ov' + i}
       aria-hidden
-      style={{ position: 'absolute', left: `${(o.x + 0.5) * 0.6}em`, top: `${o.y + 0.5}em`, width: 0, height: 0, pointerEvents: 'none' }}
+      style={{ position: 'absolute', left: `${(o.x + 0.5) * 0.6}em`, top: `${o.y + 0.5}em`, width: 0, height: 0, pointerEvents: 'none', zIndex: o.z }}
     >
       <span
         style={{
@@ -171,6 +174,8 @@ function ColoredSpriteImpl({
   }
   const hasColour = !!colors && !!palette && Object.keys(palette).length > 0;
   const preStyle: React.CSSProperties = color ? { color, ...style } : { ...style };
+  // overlay glyphs behind the cells (z -1) stay inside this sprite
+  if (overlay?.length) preStyle.isolation = 'isolate';
   const texClass = texture && texture !== 'matte' ? ` tex-${texture}` : '';
   const fullClassName = (className ?? '') + texClass;
 

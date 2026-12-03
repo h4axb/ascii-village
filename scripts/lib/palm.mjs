@@ -34,6 +34,7 @@ export const PALETTE = {
   d: '#a86a38', e: '#7d4a26', f: '#5a3419', // dead-frond curtain, shadow band
   g: '#e0a05a', h: '#c9803c', i: '#9a5f2a', // dead-frond curtain, sunlit band
   j: '#d9c08f', k: '#b89a68', l: '#8a7048', // trunk, lit -> shade
+  y: '#9be445', z: '#55c034', A: '#167f2a', // pixel crown: lime top, mid, deep-green underside
   m: '#f5b731', n: '#ffe07a', // dates, and their lit faces
   p: '#e8c451', // bunch stems
 };
@@ -41,7 +42,11 @@ export const PALETTE = {
 
 // `ascii` reaches in here only for the trunk's bark glyph, which is chosen
 // during the build rather than by the ramp in render().
-export function buildModel({ cols, rows, seed = 9, ascii = false }) {
+// `crown: 'pixel'` swaps the green head fronds for the pixel-art crown below
+// (pixelCrown) — two-tone fronds with jagged hanging tips. The classic head
+// loop still runs and draws its rnd() values, so the curtain, trunk and date
+// bundles come out exactly as in the classic tree.
+export function buildModel({ cols, rows, seed = 9, ascii = false, crown: crownStyle = 'classic', fronds: nPixel = 7, drip = 3 }) {
   const rnd = mulberry32(seed);
   const s = cols / 64;
   const crown = { x: 0.5, y: 0.11 };
@@ -81,7 +86,8 @@ export function buildModel({ cols, rows, seed = 9, ascii = false }) {
   }
 
   const cells = Array.from({ length: rows }, () => Array(cols).fill(null));
-  for (const fr of [...headFronds, ...curtainFronds]) {
+  const pixel = crownStyle === 'pixel';
+  for (const fr of pixel ? curtainFronds : [...headFronds, ...curtainFronds]) {
     const steps = 60;
     for (let st = 0; st <= steps; st++) {
       const u = st / steps;
@@ -169,7 +175,70 @@ export function buildModel({ cols, rows, seed = 9, ascii = false }) {
     bundles.push({ ax: Math.floor(ax * cols), ay: Math.floor(ay * rows), stemLen, dates });
   }
 
-  return { cells, rows, cols, bundles, fronds: [...headFronds, ...curtainFronds], trunk: { x0: tx0, x1: tx1 } };
+  const head = pixel ? pixelCrown(cells, { cols, rows, seed, crown, n: nPixel, drip }) : headFronds;
+  return { cells, rows, cols, bundles, fronds: [...head, ...curtainFronds], trunk: { x0: tx0, x1: tx1 } };
+}
+
+// ---------------------------------------------------------------------------
+// PIXEL CROWN — the green fronds after the pixel-art palm reference: a few
+// broad fronds from one point, the top fringe lime, the underside deep green,
+// jagged leaflet tips hanging straight down from the lower edge, tips bowing
+// down. No outline. Geometry in screen units (a cell is 0.6 as wide as tall).
+// Drawn over the curtain; returns the fronds (ids 0..n-1) for the sway.
+// ---------------------------------------------------------------------------
+const CW = 0.6;
+function pixelCrown(cells, { cols, rows, seed, crown, n, drip }) {
+  const rnd = mulberry32(seed + 101);
+  const C = { x: crown.x * cols * CW, y: crown.y * rows };
+  // angle from straight up (deg), length and droop as fractions of the height
+  const defs7 = [
+    [-115, 0.19, 0.55], [115, 0.19, 0.55],
+    [-84, 0.23, 0.5], [84, 0.23, 0.5],
+    [-48, 0.17, 0.4], [48, 0.17, 0.4],
+    [-6, 0.09, 0.25],
+  ];
+  const defs = n === 6 ? defs7.filter((_, i) => i !== 6).map((d, i) => (i >= 4 ? [d[0] * 0.75, d[1] * 1.05, d[2]] : d)) : defs7;
+  const fronds = [];
+  defs.forEach(([deg, lenF, droopF], id) => {
+    const a = ((deg + (rnd() - 0.5) * 8) * Math.PI) / 180;
+    const len = rows * lenF * (0.94 + rnd() * 0.12);
+    const droop = droopF + (rnd() - 0.5) * 0.08;
+    const dx = Math.sin(a), dy = -Math.cos(a);
+    const at = (u) => ({ x: C.x + dx * len * u, y: C.y + dy * len * u + droop * len * u * u });
+    const maxHalf = rows * 0.034;
+    const put = (sx, sy, cell) => {
+      const x = Math.floor(sx / CW), y = Math.floor(sy);
+      if (x < 0 || x >= cols || y < 0 || y >= rows) return;
+      cells[y][x] = { k: 'leaf', layer: 'head', frond: id, ...cell };
+    };
+    const steps = Math.ceil(len * 4);
+    for (let st = 0; st <= steps; st++) {
+      const u = st / steps;
+      const p = at(u), q = at(Math.min(1, u + 0.01));
+      let tx = q.x - p.x, ty = q.y - p.y;
+      const tl = Math.hypot(tx, ty) || 1;
+      tx /= tl; ty /= tl;
+      // the normal that points UP is the frond's top side
+      let nx = -ty, ny = tx;
+      if (ny > 0) { nx = -nx; ny = -ny; }
+      const half = maxHalf * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.08 + 0.04)), 0.6) * (1 - 0.25 * u);
+      for (let o = -half; o <= half + 0.01; o += 0.3) {
+        const e = Math.abs(o) / Math.max(half, 0.01); // 0 midrib .. 1 edge
+        const top = o > 0;
+        const col = top ? (e > 0.3 ? 'y' : 'z') : e < 0.25 ? 'z' : 'A';
+        const gi = Math.max(0, Math.min(9, Math.round(8 - e * 5 + (vnoise(st, o * 3, seed + id) - 0.5) * 3)));
+        put(p.x + nx * o, p.y + ny * o, { col, gi, dens: 1 - e, edge: e > 0.7 });
+      }
+      // jagged leaflet tips hanging from the underside, every other step
+      if (u > 0.18 && st % 3 === 0 && drip > 0) {
+        const bx = p.x - nx * half, by = p.y - ny * half;
+        const k = 1 + Math.floor(rnd() * drip * (0.4 + 0.6 * Math.sin(Math.PI * u)));
+        for (let i = 1; i <= k; i++) put(bx + tx * 0.2 * i, by + i, { col: 'A', gi: Math.max(1, 5 - i), dens: 0.3, edge: true });
+      }
+    }
+    fronds.push({ id, angle: a, len, layer: 'head', phase: rnd() * Math.PI * 2, amp: 0.4 + rnd() * 0.4 });
+  });
+  return fronds;
 }
 
 // ---------------------------------------------------------------------------

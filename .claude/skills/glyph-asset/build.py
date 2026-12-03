@@ -345,7 +345,8 @@ def big_interactive(sprite, fg, bg, spec, s):
                     behind = any(abs(cx - ox) < rad * 1.6 and oy > cy + 0.5 for ox, oy, _ in discs)
                     dia = 2 * rad / ky  # diameter in sprite rows
                     c0, r0 = cx / kx - 0.5, cy / ky - 0.5 - (lift[g] if g < len(lift) else 0)
-                    body = back if behind else main
+                    # `backTone: main`: the fruit behind is as light as the others
+                    body = back if behind and opt.get('backTone') != 'main' else main
                     first = len(overlay)
                     look = opt.get('look', 'holes' if opt.get('holes') else 'plain')
                     # `look`: how few glyphs draw the fruit (all centred on its disc)

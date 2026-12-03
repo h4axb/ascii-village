@@ -51,6 +51,7 @@ export interface Overlay {
   ch: string;
   c: string;
   s: number;
+  r?: number; // rotation in degrees (clockwise)
 }
 function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, string> | undefined): React.ReactNode {
   if (!overlay?.length) return null;
@@ -69,7 +70,7 @@ function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, st
           position: 'absolute',
           left: 0,
           top: 0,
-          transform: 'translate(-50%, -50%)',
+          transform: `translate(-50%, -50%)${o.r ? ` rotate(${o.r}deg)` : ''}`,
           fontSize: `${o.s}em`,
           lineHeight: 1,
           color: palette?.[o.c] ?? o.c,

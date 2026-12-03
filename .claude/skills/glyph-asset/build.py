@@ -152,6 +152,15 @@ def render(pixels, spec, s):
             light = 1 - (0.6 * fy + 0.4 * fx)
             if k in interactive:
                 # circle glyphs mark what the player can interact with
+                if spec.get('interactiveStyle') == 'dates':
+                    # the old palm dates: each cell a date, '●' or 'o' at random,
+                    # in the fruit's colour (the lit side brighter) on its own
+                    # colour darkened 20 % — the palm's backing
+                    lit = luma(palette[k]) >= luma(palette[lit_key]) - 25 or hash01(c, r, 7) < 0.3 and k == lit_key
+                    ch = CIRCLE_IN if hash01(c, r, 3) < 0.5 else CIRCLE_RIM
+                    fg = shift(palette[k], 0.4) if lit else palette[k]
+                    srow.append(ch), frow.append(fg), brow.append(shift(palette[k], -0.2))
+                    continue
                 inside = all(draw_or(c + dx, r + dy, k) in interactive for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
                 ch = CIRCLE_IN if inside else CIRCLE_RIM
                 fg = shift(palette[k], 0.45) if k == lit_key else shift(palette[k], -0.3) if luma(palette[k]) > 150 else shift(palette[k], 0.35)

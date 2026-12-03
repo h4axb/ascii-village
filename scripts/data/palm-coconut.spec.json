@@ -231,5 +231,6 @@
   "A",
   "B"
  ],
- "_analysis": "Traced from the pixel-art coconut palm reference with trace.cjs (--colors 18): 7 broad leaves with lighter ribs, 3 coconuts under the crown, trunk with light bands and a wider foot. Outline removed, ground shadow dropped (n, E), base specks removed. Fill per reference pixel (fill: detail), palm size and density, sparse ramp, coconuts as circles (interactive)."
+ "_analysis": "Traced from the pixel-art coconut palm reference with trace.cjs (--colors 18): 7 broad leaves with lighter ribs, 3 coconuts under the crown, trunk with light bands and a wider foot. Outline removed, ground shadow dropped (n, E), base specks removed. Fill per reference pixel (fill: detail), palm size and density, sparse ramp, coconuts as circles (interactive). Coconuts drawn like the old palm dates (interactiveStyle: dates).",
+ "interactiveStyle": "dates"
 }

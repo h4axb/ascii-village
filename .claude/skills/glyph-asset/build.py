@@ -665,6 +665,43 @@ def nofill_interactive(sprite, fg, bg, spec):
     return [''.join(r) for r in S], F, B
 
 
+def recolor_asset(asset, rc):
+    """`"recolor": {"leaf": [stops], "trunk": [stops], "nut": [main, mid, dark]}`:
+    a colour variant. Every palette tone goes to leaf (green hue) or trunk
+    (everything else) and is mapped by its brightness within that group onto
+    the target ramp (dark -> light); fruit overlay colours map main / mid /
+    dark (by brightness) onto `nut`."""
+    import colorsys
+
+    def ramp(stops, t):
+        t = max(0.0, min(1.0, t)) * (len(stops) - 1)
+        i = min(int(t), len(stops) - 2)
+        f = t - i
+        a, b = hex2rgb(stops[i]), hex2rgb(stops[i + 1])
+        return rgb2hex([x + (y - x) * f for x, y in zip(a, b)])
+
+    pal = asset['palette']
+    groups = {'leaf': [], 'trunk': []}
+    for k, h in pal.items():
+        hh = colorsys.rgb_to_hls(*(v / 255 for v in hex2rgb(h)))[0]
+        groups['leaf' if 0.2 < hh < 0.55 else 'trunk'].append(k)
+    for g, keys in groups.items():
+        if not keys or g not in rc:
+            continue
+        lo = min(luma(pal[k]) for k in keys)
+        hi = max(luma(pal[k]) for k in keys)
+        new = {k: ramp(rc[g], (luma(pal[k]) - lo) / max(1, hi - lo)) for k in keys}
+        pal.update(new)
+    if rc.get('nut') and asset.get('overlay'):
+        tones = sorted({o['c'].lower() for o in asset['overlay']} | {o['cl'].lower() for o in asset['overlay'] if o.get('cl')}, key=lambda h: -luma(h))
+        n = rc['nut']
+        m = {h: n[0] if i == 0 else n[-1] if i == len(tones) - 1 else n[min(1, len(n) - 1)] for i, h in enumerate(tones)}
+        for o in asset['overlay']:
+            o['c'] = m.get(o['c'].lower(), o['c'])
+            if o.get('cl'):
+                o['cl'] = m.get(o['cl'].lower(), o['cl'])
+
+
 def build(spec):
     s = density(spec)
     if spec.get('interactiveBig'):
@@ -724,6 +761,8 @@ def build(spec):
     asset['palette'] = out_pal
     if spec.get('_overlay'):
         asset['overlay'] = spec['_overlay']
+    if spec.get('recolor'):
+        recolor_asset(asset, spec['recolor'])
     if spec.get('_blend_hex'):
         asset['blend'] = ''.join(sorted(k for k, h in out_pal.items() if h in spec['_blend_hex']))
     return asset

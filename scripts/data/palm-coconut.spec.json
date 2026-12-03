@@ -231,7 +231,7 @@
   "A",
   "B"
  ],
- "_analysis": "Traced from the pixel-art coconut palm reference with trace.cjs (--colors 18): 7 broad leaves with lighter ribs, 3 coconuts under the crown, trunk with light bands and a wider foot. Outline removed, ground shadow dropped (n, E), base specks removed. Fill per reference pixel (fill: detail), palm size and density, sparse ramp, coconuts as circles (interactive). Coconuts: one big ● each with the three holes of the reference coconut (two half-moon eyes, one round) in the outline tone, no fill; the back nut of the right pair darker (interactiveBig count 1, look face); right fruit lifted to touch the leaves, the back one behind the leaves; shaking drops them like the dates.",
+ "_analysis": "Traced from the pixel-art coconut palm reference with trace.cjs (--colors 18): 7 broad leaves with lighter ribs, 3 coconuts under the crown, trunk with light bands and a wider foot. Outline removed, ground shadow dropped (n, E), base specks removed. Fill per reference pixel (fill: detail), palm size and density, sparse ramp, coconuts as circles (interactive). Coconuts: one big ● each with the three holes of the reference coconut (two half-moon eyes, one round) in the outline tone, no fill; the back nut of the right pair darker (interactiveBig count 1, look face); right fruit lifted to touch the leaves, the back one behind the leaves; shaking drops them like the dates. Colours: variant \"Pastell\" (recolor).",
  "interactiveEyes": "h",
  "interactiveBig": {
   "size": "pixel",
@@ -249,5 +249,25 @@
    1.6
   ],
   "backTone": "main"
+ },
+ "recolor": {
+  "leaf": [
+   "#4f7f6e",
+   "#6c9c84",
+   "#8fbc9a",
+   "#b6d6b0",
+   "#dbeccb"
+  ],
+  "trunk": [
+   "#8c5f52",
+   "#b07c6a",
+   "#d29e86",
+   "#ecc5ab"
+  ],
+  "nut": [
+   "#f3c76b",
+   "#c99a4e",
+   "#8f6a3a"
+  ]
  }
 }

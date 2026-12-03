@@ -35,7 +35,7 @@ RAMPS = {'Blume': '·∘+', 'Zaun': '·∘+', 'Spieler': '·∘+×', 'Palme': '�
 # interactive things (fruit, collectables) are drawn in circles, like the
 # palm's dates: '●' inside, 'o' on the rim — nothing else uses them
 CIRCLE_IN, CIRCLE_RIM = '●', 'o'
-CIRCLE_EM = 0.66  # a '●' is 0.66 of its font size across (measured in the game font)
+CIRCLE_EM = 0.66  # a '●' (and a '■') is 0.66 of its font size across (measured in the game font)
 REGISTERS = {'XS': 0.5, 'S': 1 / 3, 'M': 0.25, 'L': 0.2}  # legacy specs
 
 
@@ -300,7 +300,8 @@ def big_interactive(sprite, fg, bg, spec, s):
         # reference pixels (a reference pixel is square on screen), one '●'
         # per square that is at least half fruit, sized to fill it, in that
         # square's own traced tone — no fill, so it reads apart from the
-        # tree's tall cells
+        # tree's tall cells. `"ch": "■"` fills the squares with square
+        # glyphs instead (pixel fills like the flower), `fill` 1.0 makes them touch
         n = opt.get('px', 1)
         D = spec['detail']
         side_em = n / ky  # one square, in sprite rows (= em)
@@ -313,7 +314,7 @@ def big_interactive(sprite, fg, bg, spec, s):
                     continue
                 tone = max(set(fk), key=fk.count)
                 X, Y = bx + n / 2, by + n / 2  # square centre, detail cells
-                overlay.append({'x': round(X / kx - 0.5, 3), 'y': round(Y / ky - 0.5, 3), 'ch': '●', 'c': pal[tone], 's': fsize})
+                overlay.append({'x': round(X / kx - 0.5, 3), 'y': round(Y / ky - 0.5, 3), 'ch': opt.get('ch', '●'), 'c': pal[tone], 's': fsize})
         spec['_overlay'] = overlay
         return [''.join(r) for r in S], F, B
     if opt.get('size') == 'date':

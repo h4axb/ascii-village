@@ -395,160 +395,6 @@
         "scale": 0.5
       },
       {
-        "id": "picket-front-left-1",
-        "asset": "picket-front-left",
-        "x": 29.25,
-        "y": 16.5,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-gate-1",
-        "asset": "picket-gate",
-        "x": 33.25,
-        "y": 16.5,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-front-1",
-        "asset": "picket-front",
-        "x": 31.25,
-        "y": 16.5,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-front-right-1",
-        "asset": "picket-front-right",
-        "x": 38.75,
-        "y": 16.5,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-front-left-2",
-        "asset": "picket-front-left",
-        "x": 29.25,
-        "y": 9.0,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-front-right-2",
-        "asset": "picket-front-right",
-        "x": 37.25,
-        "y": 9.0,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-left-1",
-        "asset": "picket-stick-left",
-        "x": 29.25,
-        "y": 13.8,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-left-2",
-        "asset": "picket-stick-left",
-        "x": 29.25,
-        "y": 13.2,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-left-3",
-        "asset": "picket-stick-left",
-        "x": 29.25,
-        "y": 12.3,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-left-4",
-        "asset": "picket-stick-left",
-        "x": 29.25,
-        "y": 11.1,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-left-5",
-        "asset": "picket-stick-left",
-        "x": 29.25,
-        "y": 10.2,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-left-6",
-        "asset": "picket-stick-left",
-        "x": 29.25,
-        "y": 9.3,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-left-7",
-        "asset": "picket-stick-left",
-        "x": 29.25,
-        "y": 14.7,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-front-2",
-        "asset": "picket-front",
-        "x": 36.25,
-        "y": 16.5,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-front-3",
-        "asset": "picket-front",
-        "x": 37.25,
-        "y": 16.5,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-right-1",
-        "asset": "picket-stick-right",
-        "x": 40.25,
-        "y": 14.7,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-right-2",
-        "asset": "picket-stick-right",
-        "x": 40.25,
-        "y": 13.8,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-right-3",
-        "asset": "picket-stick-right",
-        "x": 40.25,
-        "y": 12.9,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-front-right-3",
-        "asset": "picket-front-right",
-        "x": 38.75,
-        "y": 12.3,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-right-4",
-        "asset": "picket-stick-right",
-        "x": 38.75,
-        "y": 11.1,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-right-5",
-        "asset": "picket-stick-right",
-        "x": 38.75,
-        "y": 10.2,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-right-6",
-        "asset": "picket-stick-right",
-        "x": 38.75,
-        "y": 9.3,
-        "scale": 0.3333
-      },
-      {
         "id": "grasshalm-12",
         "asset": "grasshalm",
         "x": 29.75,
@@ -561,20 +407,6 @@
         "x": 29.875,
         "y": 11.375,
         "scale": 0.2
-      },
-      {
-        "id": "picket-stick-left-8",
-        "asset": "picket-stick-left",
-        "x": 29.25,
-        "y": 15.6,
-        "scale": 0.3333
-      },
-      {
-        "id": "picket-stick-left-9",
-        "asset": "picket-stick-left",
-        "x": 40.25,
-        "y": 15.6,
-        "scale": 0.3333
       },
       {
         "id": "bench-1",
@@ -674,6 +506,210 @@
         "x": 10.26,
         "y": 39.33,
         "scale": 0.5
+      },
+      {
+        "id": "fz-post-29-9",
+        "asset": "fence-post-light",
+        "x": 29,
+        "y": 9
+      },
+      {
+        "id": "fz-post-40-9",
+        "asset": "fence-post-light",
+        "x": 40,
+        "y": 9
+      },
+      {
+        "id": "fz-post-29-16",
+        "asset": "fence-post-light",
+        "x": 29,
+        "y": 16
+      },
+      {
+        "id": "fz-post-40-16",
+        "asset": "fence-post-light",
+        "x": 40,
+        "y": 16
+      },
+      {
+        "id": "fz-rail-30-9",
+        "asset": "fence-rail-light",
+        "x": 30,
+        "y": 9
+      },
+      {
+        "id": "fz-rail-31-9",
+        "asset": "fence-rail-light",
+        "x": 31,
+        "y": 9
+      },
+      {
+        "id": "fz-rail-32-9",
+        "asset": "fence-rail-light",
+        "x": 32,
+        "y": 9
+      },
+      {
+        "id": "fz-rail-33-9",
+        "asset": "fence-rail-light",
+        "x": 33,
+        "y": 9
+      },
+      {
+        "id": "fz-rail-34-9",
+        "asset": "fence-rail-light",
+        "x": 34,
+        "y": 9
+      },
+      {
+        "id": "fz-rail-35-9",
+        "asset": "fence-rail-light",
+        "x": 35,
+        "y": 9
+      },
+      {
+        "id": "fz-rail-36-9",
+        "asset": "fence-rail-light",
+        "x": 36,
+        "y": 9
+      },
+      {
+        "id": "fz-rail-37-9",
+        "asset": "fence-rail-light",
+        "x": 37,
+        "y": 9
+      },
+      {
+        "id": "fz-rail-38-9",
+        "asset": "fence-rail-light",
+        "x": 38,
+        "y": 9
+      },
+      {
+        "id": "fz-rail-39-9",
+        "asset": "fence-rail-light",
+        "x": 39,
+        "y": 9
+      },
+      {
+        "id": "fz-upright-29-10",
+        "asset": "fence-upright-light",
+        "x": 29,
+        "y": 10
+      },
+      {
+        "id": "fz-upright-40-10",
+        "asset": "fence-upright-light",
+        "x": 40,
+        "y": 10
+      },
+      {
+        "id": "fz-upright-29-11",
+        "asset": "fence-upright-light",
+        "x": 29,
+        "y": 11
+      },
+      {
+        "id": "fz-upright-40-11",
+        "asset": "fence-upright-light",
+        "x": 40,
+        "y": 11
+      },
+      {
+        "id": "fz-upright-29-12",
+        "asset": "fence-upright-light",
+        "x": 29,
+        "y": 12
+      },
+      {
+        "id": "fz-upright-40-12",
+        "asset": "fence-upright-light",
+        "x": 40,
+        "y": 12
+      },
+      {
+        "id": "fz-upright-29-13",
+        "asset": "fence-upright-light",
+        "x": 29,
+        "y": 13
+      },
+      {
+        "id": "fz-upright-40-13",
+        "asset": "fence-upright-light",
+        "x": 40,
+        "y": 13
+      },
+      {
+        "id": "fz-upright-29-14",
+        "asset": "fence-upright-light",
+        "x": 29,
+        "y": 14
+      },
+      {
+        "id": "fz-upright-40-14",
+        "asset": "fence-upright-light",
+        "x": 40,
+        "y": 14
+      },
+      {
+        "id": "fz-upright-29-15",
+        "asset": "fence-upright-light",
+        "x": 29,
+        "y": 15
+      },
+      {
+        "id": "fz-upright-40-15",
+        "asset": "fence-upright-light",
+        "x": 40,
+        "y": 15
+      },
+      {
+        "id": "fz-rail-30-16",
+        "asset": "fence-rail-light",
+        "x": 30,
+        "y": 16
+      },
+      {
+        "id": "fz-rail-31-16",
+        "asset": "fence-rail-light",
+        "x": 31,
+        "y": 16
+      },
+      {
+        "id": "fz-rail-32-16",
+        "asset": "fence-rail-light",
+        "x": 32,
+        "y": 16
+      },
+      {
+        "id": "fz-rail-37-16",
+        "asset": "fence-rail-light",
+        "x": 37,
+        "y": 16
+      },
+      {
+        "id": "fz-rail-38-16",
+        "asset": "fence-rail-light",
+        "x": 38,
+        "y": 16
+      },
+      {
+        "id": "fz-rail-39-16",
+        "asset": "fence-rail-light",
+        "x": 39,
+        "y": 16
+      },
+      {
+        "id": "fz-gate-33-16",
+        "asset": "fence-gate-light",
+        "x": 33,
+        "y": 16
+      },
+      {
+        "id": "fz-sign-38.2-17",
+        "asset": "sign-board-notice",
+        "x": 38.2,
+        "y": 17
       }
     ],
     "colliders": {

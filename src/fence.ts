@@ -464,7 +464,7 @@ function gateArt(open: boolean): FenceArt {
     const mx = Math.floor(mid);
     g.flat(mx, 3, 'x');
     g.flat(mx + 1, 3, 'x');
-    grass(g, 0, GW - 1, seed);
+    // no grass at the gate: the leaves stand clear on the ground
     g.block(0, TILE_H - 1);
   } else {
     // swung inward (away from the viewer): each leaf a narrow panel at its
@@ -478,7 +478,6 @@ function gateArt(open: boolean): FenceArt {
         g.flat(x, Math.round((top + bot) / 2), 'r');
       }
     }
-    grass(g, 0, GW - 1, seed, TILE_H - 1, [TILE_W, GW - TILE_W - 1]);
     // only the posts' tiles block: the middle two tiles are the way through
     g.block(0, TILE_H - 1, 0, TILE_W - 1);
     g.block(0, TILE_H - 1, GW - TILE_W, GW - 1);

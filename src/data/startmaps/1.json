@@ -374,22 +374,22 @@
         "scale": 0.425
       },
       {
-        "id": "fence-upright-light-1",
-        "asset": "fence-upright-light",
+        "id": "fence-upright-brown-1",
+        "asset": "fence-upright-brown",
         "x": 26,
         "y": 35,
         "scale": 0.5
       },
       {
-        "id": "fence-upright-light-2",
-        "asset": "fence-upright-light",
+        "id": "fence-upright-brown-2",
+        "asset": "fence-upright-brown",
         "x": 16,
         "y": 32,
         "scale": 0.5
       },
       {
-        "id": "fence-upright-light-4",
-        "asset": "fence-upright-light",
+        "id": "fence-upright-brown-4",
+        "asset": "fence-upright-brown",
         "x": 37,
         "y": 43,
         "scale": 0.5
@@ -409,15 +409,15 @@
         "scale": 0.3333
       },
       {
-        "id": "fence-upright-light-5",
-        "asset": "fence-upright-light",
+        "id": "fence-upright-brown-5",
+        "asset": "fence-upright-brown",
         "x": 39,
         "y": 48,
         "scale": 0.5
       },
       {
-        "id": "fence-upright-light-6",
-        "asset": "fence-upright-light",
+        "id": "fence-upright-brown-6",
+        "asset": "fence-upright-brown",
         "x": 37,
         "y": 46,
         "scale": 0.5

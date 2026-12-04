@@ -1,0 +1,188 @@
+{
+ "generated": {
+  "source": "the user's Mitchy reference sheet (scale 0.15)",
+  "transcribedBy": "claude",
+  "note": "scripts/data/mitchy-glyph.gen.py: Mitchy rebuilt from the reference (31 pixel rows, sampled per character so the square pixels keep their shape), without the brows and the strokes below the ears; 7 game pixels tall like the player via mitchyScaleFor. Made his look by world.json mitchyLook. Variant (--pupils): only the pupils of the eyes left, the rest of the eyes fur."
+ },
+ "label": "Mitchy: glyph shopkeeper, pupils only",
+ "kind": "cat",
+ "interactable": true,
+ "headRows": 18,
+ "palette": {
+  "A": "#4c4f6e",
+  "B": "#3f4160",
+  "C": "#33354f",
+  "D": "#2a2b42",
+  "E": "#f0956c",
+  "e": "#d9774f",
+  "y": "#8a4b22",
+  "G": "#c8d4ef",
+  "g": "#98a8d2",
+  "S": "#fbe9d2",
+  "s": "#efd6b8",
+  "t": "#d9bc98",
+  "V": "#9a5a35",
+  "v": "#874d2d",
+  "u": "#6e3d24",
+  "O": "#f6c84e",
+  "T": "#7a45b5",
+  "U": "#5f3596",
+  "X": "#ffd65a"
+ },
+ "sprite": [
+  "       ···                    ···",
+  "       ····                  ····",
+  "      ·······              ∘······",
+  "      ·········          ·········",
+  "    ·············      ·············",
+  "    ·············      ·············",
+  "    ····∘∘··························",
+  "    ································",
+  "    ································",
+  "      ····························",
+  "     ······························",
+  "    ································",
+  "    ································",
+  "········································",
+  "     ······························",
+  "      ····························",
+  "   ·∘∘ ∘························· ∘∘·",
+  "         ···∘∘···············∘∘",
+  "             ·············+",
+  "            ··++············",
+  "          ····+++······+······",
+  "        ···············+·······+",
+  "        ·····+++······++·······+",
+  "        ····++++++···+××········",
+  "        ······++·········×++··∘·   ····",
+  "        ∘∘··++······++++++·····∘  ·····",
+  "         ∘······++++······++··∘  ······",
+  "            ·+··+·++··+··×·×···········",
+  "             ······  ·····∘···········",
+  "            ····∘∘·  ···············",
+  "           ∘·······  ∘·····∘·"
+ ],
+ "colors": [
+  "       BBA                    ABB",
+  "       AEEB                  BEEA",
+  "      ABEEEBB              BBEEEBA",
+  "      AEEEEAAAB          BAAAEEEEA",
+  "    AAEEEEEEEAABB      BBAAEEEEEEEAA",
+  "    AAEEEEEEEAAAB      BAAAEEEEEEEAA",
+  "    AAeeBBBeeAAABBAAAABBAAAeeBBBeeAA",
+  "    AAeeBBBAAAAAAAAAAAAAAAAAABBBeeAA",
+  "    BBeeBBAAAAAAAAAAAAAAAAAAAABBeeBB",
+  "      BBAAAAAeeAAAAAAAAAAeeAAAAABB",
+  "     BBBAAAAAAAeAAAAAAAAeAAAAAAABBB",
+  "    BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB",
+  "    BBAAAAAAAyyAAAAAAAAAAyyAAAAAAABB",
+  "CCCCCBAAAAAAAyyAAAAAAAAAAyyAAAAAAABCCCCC",
+  "     CAAAAAAAAAAAAAAAAAAAAAAAAAAAAC",
+  "      CBBAAAAAAAAAAAAAAAAAAAAAABBC",
+  "   CCC CBBBBBBBBBBBBBBBBBBBBBBBBC CCC",
+  "         CCBBBBBBBBBBBBBBBBBBCC",
+  "             VCCBBBBBBBBCCv",
+  "            SSVVSSTTTUSSvvst",
+  "          sSSSVVVTTTTUUvvvSsst",
+  "        sSSSSsVVVTTTTUUvvvsSSsst",
+  "        sSSSstVVVVTTUUvvvvtsssst",
+  "        tsssttVVVVVUUvuuuuttsttt",
+  "        BAABVVVVVVVVvvuvvuvvBBBC   BAAB",
+  "        BBABVVVVVVVVvvvvvvvvCBBC  AAAAA",
+  "         CBCVVVVVVVvvvvvvvvvCCC  BAABBB",
+  "            vVvuvVvvuvvVvuvuAAAABAAAABB",
+  "             BBBBBB  BBBBBBCBBAAAAAABB",
+  "            BAAABBC  BAAABBCBBBBBBBC",
+  "           CBBBBBCD  CBBBBBCD"
+ ],
+ "overlay": [
+  {
+   "x": 19.5,
+   "y": 14.92,
+   "ch": "",
+   "c": "g",
+   "s": 1.94,
+   "arc": [
+    212,
+    328
+   ],
+   "w": 0.2
+  },
+  {
+   "x": 16.5,
+   "y": 14.5,
+   "ch": "●",
+   "c": "g",
+   "s": 3.6
+  },
+  {
+   "x": 16.5,
+   "y": 14.5,
+   "ch": "●",
+   "c": "G",
+   "s": 3.0
+  },
+  {
+   "x": 22.5,
+   "y": 14.5,
+   "ch": "●",
+   "c": "g",
+   "s": 3.6
+  },
+  {
+   "x": 22.5,
+   "y": 14.5,
+   "ch": "●",
+   "c": "G",
+   "s": 3.0
+  },
+  {
+   "x": 19.5,
+   "y": 20.5,
+   "ch": "",
+   "c": "X",
+   "s": 1.7,
+   "bar": 0.34,
+   "r": 90
+  },
+  {
+   "x": 19.5,
+   "y": 20.5,
+   "ch": "",
+   "c": "X",
+   "s": 1.7,
+   "bar": 0.34,
+   "r": 30
+  },
+  {
+   "x": 19.5,
+   "y": 20.5,
+   "ch": "",
+   "c": "X",
+   "s": 1.7,
+   "bar": 0.34,
+   "r": 150
+  },
+  {
+   "x": 16.6,
+   "y": 22.35,
+   "ch": "●",
+   "c": "O",
+   "s": 1.5
+  },
+  {
+   "x": 16.6,
+   "y": 23.75,
+   "ch": "●",
+   "c": "O",
+   "s": 1.5
+  },
+  {
+   "x": 16.6,
+   "y": 25.35,
+   "ch": "●",
+   "c": "O",
+   "s": 1.5
+  }
+ ]
+}

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Mitchy, the shopkeeper cat, rebuilt from the reference in the glyph art direction.
 
-usage: python3 scripts/data/mitchy-glyph.gen.py [out.json]
-       (default: src/data/assets/mitchy-glyph.json)
+usage: python3 scripts/data/mitchy-glyph.gen.py [--pupils] [out.json]
+       (default: src/data/assets/mitchy-glyph.json; --pupils: the variant
+       mitchy-glyph-pupils.json, only the pupils of the eyes left)
 
 Reference: the user's Mitchy sheet ("Mitchy, scale 0.15", a pixel-art cat on
 the grass grid). Rebuilt to be the same picture, except (as asked) without
@@ -171,9 +172,29 @@ def build():
     }
 
 
+def pupils_only():
+    """The variant with only the pupils left: lid, orange and yellow bands
+    and the in-between tone become fur (the face's light tone)."""
+    global MAP
+    rows = []
+    for y, r in enumerate(MAP):
+        if 10 <= y <= 15:
+            r = ''.join('A' if k in 'zYq' or (k == 'y' and y == 11) else k for k in r)
+        rows.append(r)
+    MAP = rows
+
+
 if __name__ == '__main__':
-    out = sys.argv[1] if len(sys.argv) > 1 else 'src/data/assets/mitchy-glyph.json'
+    # --pupils: the variant src/data/assets/mitchy-glyph-pupils.json
+    variant = '--pupils' in sys.argv
+    args = [a for a in sys.argv[1:] if a != '--pupils']
+    out = args[0] if args else 'src/data/assets/mitchy-glyph%s.json' % ('-pupils' if variant else '')
+    if variant:
+        pupils_only()
     asset = build()
+    if variant:
+        asset['label'] = 'Mitchy: glyph shopkeeper, pupils only'
+        asset['generated']['note'] += ' Variant (--pupils): only the pupils of the eyes left, the rest of the eyes fur.'
     with open(out, 'w') as f:
         json.dump(asset, f, ensure_ascii=False, indent=1)
         f.write('\n')

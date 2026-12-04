@@ -540,15 +540,23 @@ function IslandsTab({ ed }: { ed: WorldEditor }) {
 // The start editor's saved layouts (src/data/startmaps/<name>.json, each the
 // whole start screen: map, layout, ground). "save as" keeps what the editor
 // shows now under a name; "load" puts a layout back in the editor (then
-// Ctrl+S makes it the live start screen); switching is load + save.
+// Ctrl+S makes it the live start screen); "use as start screen" is load +
+// save in one go. The list marks the layout the start screen uses now
+// (live: its map and ground are startmap.json + startground.json).
 interface LayoutRow {
   name: string;
   savedAt: string;
+  live?: boolean;
 }
 function LayoutsGroup({ ed }: { ed: WorldEditor }) {
   const [rows, setRows] = useState<LayoutRow[] | null>(null);
   const [name, setName] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [pick, setPick] = useState('');
+  // the layout last loaded into the editor, and one to save once it is in
+  const [inEditor, setInEditor] = useState<string | null>(null);
+  const [useNext, setUseNext] = useState<string | null>(null);
+  const live = rows?.find((r) => r.live)?.name ?? null;
   const refresh = async () => {
     try {
       const r = await fetch('/__dev/start-layouts');
@@ -579,15 +587,41 @@ function LayoutsGroup({ ed }: { ed: WorldEditor }) {
     if (res.ok) setName('');
     void refresh();
   }
-  async function load(n: string) {
-    if (ed.dirty && !window.confirm('Load this layout? What the editor shows now is replaced (save it as a layout first to keep it).')) return;
+  async function load(n: string, use = false): Promise<boolean> {
+    if (
+      ed.dirty &&
+      !window.confirm(
+        `${use ? 'Use' : 'Load'} this layout? What the editor shows now is replaced (save it as a layout first to keep it).`,
+      )
+    )
+      return false;
     const res = await fetch(`/__dev/start-layouts?name=${encodeURIComponent(n)}`);
-    if (!res.ok) return setMsg(`Could not load "${n}".`);
+    if (!res.ok) {
+      setMsg(`Could not load "${n}".`);
+      return false;
+    }
     const d = (await res.json()) as { doc: WorldDoc; ground: GroundDoc };
     ed.loadDoc(d.doc);
     showGround(d.ground);
-    setMsg(`Loaded "${n}". Ctrl+S makes it the live start screen.`);
+    setInEditor(n);
+    setMsg(use ? `Switching the start screen to "${n}"…` : `Loaded "${n}". Ctrl+S makes it the live start screen.`);
+    return true;
   }
+  // the start screen uses a layout: load it, then (once the editor has it)
+  // save it as startmap.json + startground.json, the way Ctrl+S does
+  async function use(n: string) {
+    if (await load(n, true)) setUseNext(n);
+  }
+  useEffect(() => {
+    if (!useNext) return;
+    const n = useNext;
+    setUseNext(null);
+    void (async () => {
+      await ed.save();
+      await refresh();
+      setMsg(`The start screen now uses "${n}".`);
+    })();
+  }, [useNext]);
   async function remove(n: string) {
     if (!window.confirm(`Delete the layout "${n}"?`)) return;
     await fetch('/__dev/start-layouts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n, remove: true }) });
@@ -599,6 +633,32 @@ function LayoutsGroup({ ed }: { ed: WorldEditor }) {
       <div className="wed-hint">
         Keep different start screens side by side: save what you see as a layout, try something new, and load any layout back.
         The live start screen is whatever you save with Ctrl+S.
+      </div>
+      <div className="wed-layout-live">
+        <span className="wed-dim">start screen uses</span>
+        <strong>{rows === null ? '…' : (live ?? 'no saved layout (edited)')}</strong>
+        {inEditor && inEditor !== live && <span className="wed-dim">· editor shows “{inEditor}”</span>}
+      </div>
+      <div className="wed-row">
+        <label className="wed-field wed-grow">
+          <span>switch to</span>
+          <select value={pick || live || ''} onChange={(ev) => setPick(ev.target.value)} disabled={!rows?.length}>
+            {!live && <option value="">choose a layout…</option>}
+            {rows?.map((r) => (
+              <option key={r.name} value={r.name}>
+                {r.name}
+                {r.live ? '  ● live' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          onClick={() => void use(pick || live || '')}
+          disabled={!(pick || live) || (pick || live) === live || ed.saving}
+          title="load the layout and save it as the start screen (startmap.json + startground.json)"
+        >
+          use as start screen
+        </button>
       </div>
       <div className="wed-row">
         <label className="wed-field wed-grow">
@@ -614,11 +674,22 @@ function LayoutsGroup({ ed }: { ed: WorldEditor }) {
         {rows === null && <div className="wed-dim">…</div>}
         {rows?.length === 0 && <div className="wed-dim">No saved layouts yet.</div>}
         {rows?.map((r) => (
-          <div key={r.name} className="wed-list-row">
-            <span>{r.name}</span>
+          <div key={r.name} className={`wed-list-row${r.live ? ' on' : ''}`}>
+            <span>
+              {r.name}
+              {r.live && <span className="wed-live-badge">live</span>}
+              {r.name === inEditor && !r.live && <span className="wed-dim"> · in editor</span>}
+            </span>
             <span className="wed-dim">{new Date(r.savedAt).toLocaleString()}</span>
             <span className="wed-grow" />
-            <button onClick={() => void load(r.name)}>load</button>
+            <button onClick={() => void load(r.name)} title="put it in the editor to change it (Ctrl+S makes it live)">
+              load
+            </button>
+            {!r.live && (
+              <button onClick={() => void use(r.name)} title="make it the start screen now">
+                use
+              </button>
+            )}
             <button onClick={() => void saveAs(r.name)} title="overwrite it with what the editor shows now">
               update
             </button>

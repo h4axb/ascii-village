@@ -9,8 +9,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { FitSprite, type SpriteLook } from './FitSprite';
 import { NEW_DESIGN } from '../design';
-import { pixelAvatarUrl } from './pixelAvatar';
-import mitchyAvatar from '../assets/design/mitchy.svg';
+import { mitchyAvatarUrl, pixelAvatarUrl } from './pixelAvatar';
 
 // the speaker of the message a bubble is in: its name tag (new design)
 const SpeakerName = createContext('');
@@ -31,7 +30,7 @@ export function Portrait({ who, side = 'left' }: { who: Speaker; side?: 'left' |
       <div className="ds-portrait">
         <div
           className="ds-portrait-box ds-avatar"
-          style={{ backgroundImage: side === 'left' && who.name === 'Mitchy' ? `url(${mitchyAvatar})` : pixelAvatarUrl(who.look, side === 'left' ? '#fbc08f' : '#a5d89a') }}
+          style={{ backgroundImage: side === 'left' && who.name === 'Mitchy' ? mitchyAvatarUrl() : pixelAvatarUrl(who.look, side === 'left' ? '#fbc08f' : '#a5d89a') }}
           role="img"
           aria-label={who.name}
         />

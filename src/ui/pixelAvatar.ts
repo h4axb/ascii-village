@@ -2,7 +2,9 @@
 // (the sprites draw each pixel as two glyphs), in the sprite's own colours, on a pastel square.
 // The logic of design/avatars/make-avatars.cjs with its parameters {"l0":0,"lk":1,"sk":1,"sa":0,"smax":1}
 // (colours unchanged); built at run time from the current sprite, so the player's outfit shows.
+import type { CSSProperties } from 'react';
 import type { SpriteLook } from './FitSprite';
+import * as S from '../sprites';
 
 const cache = new WeakMap<string[], Map<string, string>>();
 
@@ -40,3 +42,11 @@ export function pixelAvatarUrl(look: SpriteLook, bg: string, { head = 20, headOn
   byLook.set(key, url);
   return url;
 }
+
+// Mitchy's avatar from his current look (world.json mitchyLook): his whole
+// sprite, the head (MITCHY_FACE) setting the size, on his pastel square
+export const MITCHY_AVATAR_BG = '#fbc08f';
+export const mitchyAvatarUrl = (): string => pixelAvatarUrl(S.MITCHY_LOOK, MITCHY_AVATAR_BG, { head: S.MITCHY_FACE.length });
+// for a .ds-panel-face (design-v2.css), which draws Mitchy as its background
+export const mitchyAvatarStyle = (): CSSProperties =>
+  ({ '--mitchy-face': mitchyAvatarUrl(), '--mitchy-face-size': '100% 100%' }) as CSSProperties;

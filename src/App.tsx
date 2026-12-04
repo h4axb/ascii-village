@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMitchyLook } from './useMitchyLook';
+import { mitchyAvatarStyle } from './ui/pixelAvatar';
 import * as S from './sprites';
 import {
   TILE_CH,
@@ -7943,7 +7944,7 @@ function Game() {
             <ChoicePanel
               title="Mitchy"
               art={
-                <div className="ds-portrait-box ds-panel-face">
+                <div className="ds-portrait-box ds-panel-face" style={mitchyAvatarStyle()}>
                   <FitSprite look={S.MITCHY_FACE_LOOK} solid={{}} fill={0.92} maxScale={3} />
                 </div>
               }
@@ -9159,8 +9160,10 @@ function EntSprite({
         // furniture: a lighter backing, so its painted colours don't sink into
         // darkness; in the new design the palm (20 %) and the grass tufts (10 %)
         // too, so their new colours carry (UMSETZUNGSPLAN 1d, 1f)
-        shade={kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
-        outline={kind === 'cat' ? undefined : null}
+        // Mitchy (kind 'cat') is drawn like the player: the same light backing
+        // and no dark glyph ring, so the two read as one rendering system
+        shade={kind === 'cat' ? PLAYER_SHADE : kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
+        outline={null}
         look={look}
         charW={charW}
         lineH={lineH}

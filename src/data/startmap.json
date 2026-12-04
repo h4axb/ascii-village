@@ -41,8 +41,7 @@
     "palm2",
     "palm3",
     "palm4",
-    "palm5",
-    "garden-bed"
+    "palm5"
   ],
   "added": [
     {
@@ -82,8 +81,8 @@
     {
       "id": "stone-mossy-7-1",
       "asset": "stone-mossy-7",
-      "x": 22,
-      "y": 32,
+      "x": 50,
+      "y": 50.26,
       "scale": 0.3333
     },
     {
@@ -123,31 +122,17 @@
     },
     {
       "id": "palm-1",
-      "asset": "palm-coconut",
-      "x": 50.47,
-      "y": 14.0,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-2",
-      "asset": "palm-coconut",
-      "x": 48.09,
-      "y": 26.38,
-      "scale": 0.25
+      "asset": "palm",
+      "x": 48.38,
+      "y": 8,
+      "scale": 1
     },
     {
       "id": "palm-3",
-      "asset": "palm-coconut",
-      "x": 81.09,
-      "y": 31.0,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-4",
-      "asset": "palm-coconut",
-      "x": 43.09,
-      "y": 61.0,
-      "scale": 0.25
+      "asset": "palm",
+      "x": 79,
+      "y": 25,
+      "scale": 1
     },
     {
       "id": "flowerplus-white-1",
@@ -236,15 +221,15 @@
     {
       "id": "grasshalm-4",
       "asset": "grass-new-meadow-a",
-      "x": 43,
-      "y": 30.375,
+      "x": 50.26,
+      "y": 44.26,
       "scale": 0.425
     },
     {
       "id": "grasshalm-5",
       "asset": "grass-new-meadow-b",
-      "x": 38.125,
-      "y": 32.875,
+      "x": 40.25,
+      "y": 35.75,
       "scale": 0.425
     },
     {
@@ -253,6 +238,27 @@
       "x": 30,
       "y": 30.875,
       "scale": 0.425
+    },
+    {
+      "id": "grasshalm-7",
+      "asset": "grass-new-meadow-a",
+      "x": 88.375,
+      "y": 55.375,
+      "scale": 0.425
+    },
+    {
+      "id": "grasshalm-8",
+      "asset": "grass-new-meadow-b",
+      "x": 53.375,
+      "y": 52.125,
+      "scale": 0.425
+    },
+    {
+      "id": "flowerplus-4",
+      "asset": "flowerplus",
+      "x": 90.02,
+      "y": 57.16,
+      "scale": 0.5
     },
     {
       "id": "flowerplus-white-3",
@@ -326,22 +332,22 @@
     },
     {
       "id": "grasshalm-9",
-      "asset": "grass-new-meadow-a",
+      "asset": "grass-new-meadow-c",
       "x": 22,
-      "y": 48.375,
+      "y": 48.875,
       "scale": 0.425
     },
     {
       "id": "grasshalm-10",
-      "asset": "grass-new-meadow-b",
-      "x": 20.125,
-      "y": 43.875,
+      "asset": "grass-new-meadow-a",
+      "x": 20,
+      "y": 43.375,
       "scale": 0.425
     },
     {
       "id": "grasshalm-11",
-      "asset": "grass-new-meadow-c",
-      "x": 15,
+      "asset": "grass-new-meadow-b",
+      "x": 15.125,
       "y": 43.875,
       "scale": 0.425
     },
@@ -362,8 +368,8 @@
     {
       "id": "fence-upright-light-4",
       "asset": "fence-upright-light",
-      "x": 37,
-      "y": 43,
+      "x": 55.26,
+      "y": 56.01,
       "scale": 0.5
     },
     {
@@ -383,29 +389,29 @@
     {
       "id": "fence-upright-light-5",
       "asset": "fence-upright-light",
-      "x": 39,
-      "y": 48,
+      "x": 58.01,
+      "y": 51.5,
       "scale": 0.5
     },
     {
       "id": "fence-upright-light-6",
       "asset": "fence-upright-light",
-      "x": 37,
-      "y": 46,
+      "x": 55.63,
+      "y": 45.63,
       "scale": 0.5
     },
     {
       "id": "grasshalm-12",
-      "asset": "grass-new-meadow-a",
+      "asset": "grass-new-meadow-c",
       "x": 29.75,
-      "y": 13.75,
+      "y": 14.25,
       "scale": 0.425
     },
     {
       "id": "grasshalm-13",
-      "asset": "grass-new-meadow-b",
-      "x": 30,
-      "y": 11.25,
+      "asset": "grass-new-meadow-a",
+      "x": 29.875,
+      "y": 10.75,
       "scale": 0.425
     },
     {
@@ -425,29 +431,22 @@
     {
       "id": "bush-simple-6",
       "asset": "bush-simple",
-      "x": 35.13,
-      "y": 48.75,
+      "x": 43.51,
+      "y": 55.76,
       "scale": 0.3
     },
     {
-      "id": "flowerplus-7",
-      "asset": "flowerplus",
-      "x": 35.125,
-      "y": 57.125,
-      "scale": 0.5
-    },
-    {
       "id": "grasshalm-14",
-      "asset": "grass-new-meadow-c",
-      "x": 38.75,
-      "y": 49.5,
+      "asset": "grass-new-meadow-b",
+      "x": 55.5,
+      "y": 47.88,
       "scale": 0.425
     },
     {
       "id": "grasshalm-15",
-      "asset": "grass-new-meadow-a",
+      "asset": "grass-new-meadow-c",
       "x": 25.25,
-      "y": 52.375,
+      "y": 52.875,
       "scale": 0.425
     },
     {
@@ -479,101 +478,17 @@
       "scale": 0.5
     },
     {
-      "id": "boardwalk-tiles-1",
-      "asset": "boardwalk-tiles",
-      "x": 56.88,
-      "y": 51.51,
-      "scale": 0.5,
-      "rotation": 3
-    },
-    {
-      "id": "ref-flowerplus-1",
+      "id": "flowerplus-8",
       "asset": "flowerplus",
-      "x": 27.2,
-      "y": 20.6,
+      "x": 56.52,
+      "y": 54.41,
       "scale": 0.5
     },
     {
-      "id": "ref-flowerplus-2",
-      "asset": "flowerplus",
-      "x": 27.9,
-      "y": 21.3,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-flowerplus-white-3",
-      "asset": "flowerplus-white",
-      "x": 26.6,
-      "y": 21.9,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-flowerplus-white-4",
-      "asset": "flowerplus-white",
-      "x": 34.6,
-      "y": 21,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-flowerplus-white-5",
-      "asset": "flowerplus-white",
-      "x": 35.4,
-      "y": 21.6,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-flowerplus-6",
-      "asset": "flowerplus",
-      "x": 37.3,
-      "y": 19.6,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-flowerplus-7",
-      "asset": "flowerplus",
-      "x": 38,
-      "y": 20.2,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-grasshalm-8",
-      "asset": "grass-new-meadow-b",
-      "x": 26.125,
-      "y": 19.25,
-      "scale": 0.425
-    },
-    {
-      "id": "ref-grasshalm-9",
-      "asset": "grass-new-meadow-c",
-      "x": 32.5,
-      "y": 21.5,
-      "scale": 0.425
-    },
-    {
-      "id": "ref-grasshalm-10",
-      "asset": "grass-new-meadow-a",
-      "x": 36.5,
-      "y": 17.875,
-      "scale": 0.425
-    },
-    {
-      "id": "ref-grasshalm-11",
-      "asset": "grass-new-meadow-b",
-      "x": 31.5,
-      "y": 22.5,
-      "scale": 0.425
-    },
-    {
-      "id": "ref-bush-simple-12",
-      "asset": "bush-simple",
-      "x": 38.2,
-      "y": 20.6
-    },
-    {
-      "id": "ref-flowerplus-white-13",
-      "asset": "flowerplus-white",
-      "x": 29,
-      "y": 21.9,
+      "id": "flowerplus-orange-5",
+      "asset": "flowerplus-orange",
+      "x": 46.51,
+      "y": 45.64,
       "scale": 0.5
     },
     {
@@ -1354,6 +1269,51 @@
     "31,25",
     "31,26"
   ],
+  "startScreen": {
+    "view": {
+      "x": 54.56,
+      "y": 50.47
+    },
+    "zoom": 1.17,
+    "player": {
+      "x": 55,
+      "y": 51,
+      "scale": 1.35
+    },
+    "ui": {
+      "x": 0.07,
+      "y": 0.63,
+      "scale": 1.13
+    },
+    "title": {
+      "x": 0.16,
+      "y": 0.225,
+      "width": 0.22,
+      "rotation": 0,
+      "aspect": 0.652,
+      "v": "mv9dysbq"
+    },
+    "subtitle": {
+      "x": 0.1625,
+      "y": 0.4325,
+      "size": 20.5,
+      "text": "a cozy island"
+    },
+    "design2": {
+      "title": {
+        "size": 0.117,
+        "y": 0.07
+      },
+      "buttons": {
+        "width": 0.1405,
+        "y": 0.3775,
+        "height": 0.036,
+        "padX": 0.0155,
+        "gap": 0.0205,
+        "x": 0.0375
+      }
+    }
+  },
   "mitchyLook": "mitchy-cat8",
   "colliderBoxes": [
     {
@@ -1373,37 +1333,6 @@
     "2": {
       "dx": -23,
       "dy": 1
-    }
-  },
-  "startScreen": {
-    "view": {
-      "x": 27.6,
-      "y": 13.8
-    },
-    "zoom": 1,
-    "player": {
-      "x": 29.13,
-      "y": 17.71,
-      "scale": 1.3
-    },
-    "design2": {
-      "title": {
-        "x": 0.065,
-        "y": 0.09,
-        "size": 0.085,
-        "align": "left"
-      },
-      "buttons": {
-        "x": 0.105,
-        "y": 0.35,
-        "width": 0.24,
-        "height": 0.05,
-        "fontSize": 0.019,
-        "padX": 0.02,
-        "gap": 0.014,
-        "align": "left",
-        "textAlign": "center"
-      }
     }
   }
 }

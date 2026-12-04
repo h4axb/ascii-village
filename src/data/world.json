@@ -11,8 +11,8 @@
       "scale": 0.35
     },
     "shop": {
-      "x": 64.5,
-      "y": 9
+      "x": 65.64,
+      "y": 11.06
     },
     "cat": {
       "x": 47,
@@ -88,8 +88,8 @@
     {
       "id": "stone-mossy-10-1",
       "asset": "stone-mossy-10",
-      "x": 11,
-      "y": 35,
+      "x": 11.88,
+      "y": 36.5,
       "scale": 0.3333
     },
     {
@@ -123,8 +123,8 @@
     {
       "id": "palm-1",
       "asset": "palm-coconut",
-      "x": 50.47,
-      "y": 14.0,
+      "x": 50.85,
+      "y": 14.25,
       "scale": 0.25
     },
     {
@@ -138,14 +138,14 @@
       "id": "palm-3",
       "asset": "palm-coconut",
       "x": 81.09,
-      "y": 31.0,
+      "y": 31,
       "scale": 0.25
     },
     {
       "id": "palm-4",
       "asset": "palm-coconut",
-      "x": 43.09,
-      "y": 61.0,
+      "x": 45.72,
+      "y": 60.75,
       "scale": 0.25
     },
     {
@@ -172,57 +172,57 @@
     {
       "id": "flowerplus-2",
       "asset": "flowerplus",
-      "x": 39,
-      "y": 14,
+      "x": 38.38,
+      "y": 14.25,
       "scale": 0.5
     },
     {
       "id": "flowerplus-3",
       "asset": "flowerplus",
-      "x": 38,
-      "y": 14,
+      "x": 37.38,
+      "y": 14.25,
       "scale": 0.5
     },
     {
       "id": "flowerplus-orange-1",
       "asset": "flowerplus-orange",
-      "x": 39,
-      "y": 15,
+      "x": 38.38,
+      "y": 15.25,
       "scale": 0.5
     },
     {
       "id": "flowerplus-purple-1",
       "asset": "flowerplus-purple",
-      "x": 38,
-      "y": 15,
+      "x": 37.38,
+      "y": 15.25,
       "scale": 0.5
     },
     {
       "id": "flowerplus-purple-2",
       "asset": "flowerplus-purple",
-      "x": 26,
-      "y": 14,
+      "x": 23.88,
+      "y": 15.13,
       "scale": 0.5
     },
     {
       "id": "flowerplus-purple-3",
       "asset": "flowerplus-purple",
-      "x": 27,
-      "y": 15,
+      "x": 24.88,
+      "y": 16.13,
       "scale": 0.5
     },
     {
       "id": "grasshalm-1",
       "asset": "grass-new-meadow-a",
-      "x": 27,
-      "y": 13.375,
+      "x": 24.88,
+      "y": 14.5,
       "scale": 0.425
     },
     {
       "id": "grasshalm-2",
       "asset": "grass-new-meadow-b",
-      "x": 26.125,
-      "y": 14.875,
+      "x": 24.01,
+      "y": 16,
       "scale": 0.425
     },
     {
@@ -396,8 +396,8 @@
     {
       "id": "grasshalm-12",
       "asset": "grass-new-meadow-a",
-      "x": 29.75,
-      "y": 13.75,
+      "x": 38.76,
+      "y": 10.76,
       "scale": 0.425
     },
     {
@@ -450,13 +450,6 @@
       "scale": 0.425
     },
     {
-      "id": "bush-1-1",
-      "asset": "bush-1",
-      "x": 36.375,
-      "y": 65.125,
-      "scale": 0.26
-    },
-    {
       "id": "flowerplus-orange-2",
       "asset": "flowerplus-orange",
       "x": 34.75,
@@ -488,26 +481,26 @@
     {
       "id": "fz-post-29-9",
       "asset": "fence-post-light",
-      "x": 29,
+      "x": 29.5,
       "y": 9
     },
     {
       "id": "fz-post-40-9",
       "asset": "fence-post-light",
-      "x": 40,
-      "y": 9
+      "x": 39.38,
+      "y": 9.51
     },
     {
       "id": "fz-post-29-16",
       "asset": "fence-post-light",
-      "x": 29,
-      "y": 16
+      "x": 29.5,
+      "y": 12.13
     },
     {
       "id": "fz-post-40-16",
       "asset": "fence-post-light",
-      "x": 40,
-      "y": 16
+      "x": 39.38,
+      "y": 15.76
     },
     {
       "id": "fz-rail-30-9",
@@ -566,80 +559,80 @@
     {
       "id": "fz-rail-39-9",
       "asset": "fence-rail-light",
-      "x": 39,
-      "y": 9
+      "x": 38.75,
+      "y": 9.63
     },
     {
       "id": "fz-upright-29-10",
       "asset": "fence-upright-light",
-      "x": 29,
-      "y": 10
+      "x": 29.5,
+      "y": 9.88
     },
     {
       "id": "fz-upright-40-10",
       "asset": "fence-upright-light",
-      "x": 40,
-      "y": 10
+      "x": 39.38,
+      "y": 10.38
     },
     {
       "id": "fz-upright-29-11",
       "asset": "fence-upright-light",
-      "x": 29,
-      "y": 11
+      "x": 29.5,
+      "y": 10.75
     },
     {
       "id": "fz-upright-40-11",
       "asset": "fence-upright-light",
-      "x": 40,
-      "y": 11
+      "x": 39.38,
+      "y": 11.26
     },
     {
       "id": "fz-upright-29-12",
       "asset": "fence-upright-light",
-      "x": 29,
-      "y": 12
+      "x": 29.5,
+      "y": 11.5
     },
     {
       "id": "fz-upright-40-12",
       "asset": "fence-upright-light",
-      "x": 40,
-      "y": 12
+      "x": 39.38,
+      "y": 12.27
     },
     {
       "id": "fz-upright-29-13",
       "asset": "fence-upright-light",
-      "x": 29,
-      "y": 13
+      "x": 27.63,
+      "y": 12.63
     },
     {
       "id": "fz-upright-40-13",
       "asset": "fence-upright-light",
-      "x": 40,
-      "y": 13
+      "x": 39.38,
+      "y": 13.13
     },
     {
       "id": "fz-upright-29-14",
       "asset": "fence-upright-light",
-      "x": 29,
-      "y": 14
+      "x": 27.63,
+      "y": 13.63
     },
     {
       "id": "fz-upright-40-14",
       "asset": "fence-upright-light",
-      "x": 40,
-      "y": 14
+      "x": 39.38,
+      "y": 14.01
     },
     {
       "id": "fz-upright-29-15",
       "asset": "fence-upright-light",
-      "x": 29,
-      "y": 15
+      "x": 27.63,
+      "y": 14.63
     },
     {
       "id": "fz-upright-40-15",
       "asset": "fence-upright-light",
-      "x": 40,
-      "y": 15
+      "x": 39.38,
+      "y": 14.89
     },
     {
       "id": "fz-rail-30-16",
@@ -686,8 +679,71 @@
     {
       "id": "fz-sign-38.2-17",
       "asset": "sign-board-notice",
-      "x": 38.2,
-      "y": 17
+      "x": 37.95,
+      "y": 17.75
+    },
+    {
+      "id": "fence-upright-light-1",
+      "asset": "fence-upright-light",
+      "x": 38.375,
+      "y": 9.5,
+      "scale": 0.3333333333333333
+    },
+    {
+      "id": "fence-upright-light-2",
+      "asset": "fence-upright-light",
+      "x": 27.63,
+      "y": 15.38,
+      "scale": 0.3333333333333333
+    },
+    {
+      "id": "fence-rail-light-1",
+      "asset": "fence-rail-light",
+      "x": 29.01,
+      "y": 12.13,
+      "scale": 0.3333333333333333
+    },
+    {
+      "id": "fence-rail-light-2",
+      "asset": "fence-rail-light",
+      "x": 28.01,
+      "y": 12.13,
+      "scale": 0.3333333333333333
+    },
+    {
+      "id": "fence-rail-light-3",
+      "asset": "fence-rail-light",
+      "x": 29,
+      "y": 16,
+      "scale": 0.3333333333333333
+    },
+    {
+      "id": "fence-rail-light-4",
+      "asset": "fence-rail-light",
+      "x": 28,
+      "y": 16,
+      "scale": 0.3333333333333333
+    },
+    {
+      "id": "fence-post-light-1",
+      "asset": "fence-post-light",
+      "x": 27.625,
+      "y": 15.875,
+      "scale": 0.3333333333333333
+    },
+    {
+      "id": "fence-post-light-2",
+      "asset": "fence-post-light",
+      "x": 27.625,
+      "y": 12.125,
+      "scale": 0.3333333333333333
+    },
+    {
+      "id": "bush-simple-7",
+      "asset": "bush-simple",
+      "x": 37,
+      "y": 66,
+      "scale": 0.3003
     }
   ],
   "colliders": {
@@ -1203,7 +1259,7 @@
     "31,25",
     "31,26"
   ],
-  "mitchyLook": "mitchy-cat8",
+  "mitchyLook": "mitchy-glyph",
   "colliderBoxes": [
     {
       "id": "box-mv83y8nl",
@@ -1223,5 +1279,16 @@
       "dx": -23,
       "dy": 1
     }
-  }
+  },
+  "groups": [
+    {
+      "id": "group-1",
+      "members": [
+        "grasshalm-1",
+        "flowerplus-purple-3",
+        "grasshalm-2",
+        "flowerplus-purple-2"
+      ]
+    }
+  ]
 }

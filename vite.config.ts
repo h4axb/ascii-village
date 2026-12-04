@@ -223,9 +223,18 @@ function jsonSavePlugin(name: string, route: string, file: string, valid: (v: un
 // Dev-only: the start editor's saved layouts (/start-editor, Layouts): each a
 // whole start screen — its map (startmap.json) and its ground
 // (startground.json) — in src/data/startmaps/<name>.json, so layouts can be
-// kept side by side and loaded back. GET lists them (or ?name= reads one),
+// kept side by side and loaded back. GET lists them, each marked live when
+// it is what the start screen uses now (or ?name= reads one),
 // POST {name, doc, ground} saves one, POST {name, remove: true} deletes it.
 // Not hot-reloaded on write.
+// JSON text with sorted keys, so two documents compare by content
+function canonJson(v: unknown): string {
+  return JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : x,
+  );
+}
 function startLayoutsPlugin(): Plugin {
   const dir = path.resolve(__dirname, 'src/data/startmaps');
   const safe = (n: unknown) => typeof n === 'string' && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(n);
@@ -249,9 +258,25 @@ function startLayoutsPlugin(): Plugin {
               if (!safe(name)) return reply(400, { error: 'bad name' });
               return reply(200, JSON.parse(await readFile(path.join(dir, `${name}.json`), 'utf-8')));
             }
+            // live: the layout is what the start screen uses now (its map and
+            // ground are startmap.json and startground.json)
+            const readJson = (f: string) => readFile(f, 'utf-8').then((t) => JSON.parse(t) as unknown, () => null);
+            const [liveDoc, liveGround] = await Promise.all([
+              readJson(path.resolve(__dirname, 'src/data/startmap.json')),
+              readJson(path.resolve(__dirname, 'src/data/startground.json')),
+            ]);
+            const liveKey = canonJson({ doc: liveDoc, ground: liveGround });
             const files = (await readdir(dir)).filter((f) => f.endsWith('.json'));
             const list = await Promise.all(
-              files.map(async (f) => ({ name: f.slice(0, -5), savedAt: (await stat(path.join(dir, f))).mtime.toISOString() })),
+              files.map(async (f) => {
+                const file = path.join(dir, f);
+                const l = (await readJson(file)) as { doc?: unknown; ground?: unknown } | null;
+                return {
+                  name: f.slice(0, -5),
+                  savedAt: (await stat(file)).mtime.toISOString(),
+                  live: !!l && canonJson({ doc: l.doc, ground: l.ground }) === liveKey,
+                };
+              }),
             );
             list.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
             return reply(200, list);

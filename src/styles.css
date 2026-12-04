@@ -5030,7 +5030,7 @@ pre {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.2; /* the player's shadow's 0.3, softened ~35 % for objects */
+  opacity: 0.2; /* SHADOW.opacity.object (src/shadows.ts), set inline */
 }
 .fence-shadows > i {
   position: absolute;
@@ -5221,4 +5221,20 @@ html.ds-v2 .ent.flowerplus span {
 .app.start-editor > .hud,
 .app.start-editor .field .world > .player-rig:not(.landing-world .player-rig) {
   display: none !important;
+}
+/* the start editor's Layouts: which layout the start screen uses */
+.wed-layout-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+.wed-live-badge {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: 0.85em;
+  background: rgba(154, 220, 196, 0.25);
+  color: #9adcc4;
 }

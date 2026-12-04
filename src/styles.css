@@ -5030,7 +5030,7 @@ pre {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.2; /* the player's shadow's 0.3, softened ~35 % for objects */
+  opacity: 0.2; /* SHADOW.opacity.object (src/shadows.ts), set inline */
 }
 .fence-shadows > i {
   position: absolute;

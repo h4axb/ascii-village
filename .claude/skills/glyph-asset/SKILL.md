@@ -109,6 +109,25 @@ Jedes neue Asset muss farblich zu den **Referenzen** passen: Spieler, Haus, Koko
 - **Prüfen:** Die Vorschau (`preview.cjs`) zeigt Blume, Spieler, Palme und Haus. Zusätzlich gehört ein Screenshot im Start-Editor neben Wasser, Insel und Haus dazu (platzieren, nicht speichern).
 - **Farbvarianten** baut man mit `"recolor"` in der Spec (`leaf`, `trunk`, `nut`). Bei einer Farbfrage zeigt man 3–5 Varianten, die je eine Referenz betonen, z. B. Insel, Lagune, Haus, Spieler, Pastell.
 
+## Schatten (ein System, `src/shadows.ts`)
+Zwei Dinge heißen „Schatten“, sie bleiben getrennt:
+- **Schattierung im Sprite:** ein dunklerer Ton desselben Materials, Licht oben links, nie Schwarz, keine Kontur.
+- **Bodenschatten unter dem Objekt:** ein gemeinsames Design für alles, was auf dem Boden steht, definiert in `src/shadows.ts`, beschrieben in `docs/ArtStyleGuide.md` §5a.
+
+Der Bodenschatten ist immer:
+- eine flache **Pixelform auf dem Bodenraster** (Pixel = ein halber Bodenblock, gestufte Enden, kein Verlauf);
+- **eine Farbe** (`player.shadow` aus dem Theme), **eine Deckkraft pro Kategorie**, nie nach Größe;
+- **nur unter dem Fuß**, etwas breiter als er, klein: Er erdet das Objekt, er ist kein Schlagschatten.
+
+| Kategorie | Bodenschatten |
+|---|---|
+| Spieler | Kontakt-Oval, 4 Zeilen, Deckkraft 0.3 |
+| B Funktional (Haus, Shop, Palmen, Bank, Zaunteile, Tore) | gestuftes Oval unter dem Fuß, Deckkraft 0.2 (`SHADOW_SHAPES`) |
+| A Umgebung (Steine, Büsche, Pflanzen, modularer Zaun) | kein Oval: das Gelände dunkelt einen unruhigen Ring um den Fuß ab (`terrain.ts` `AO`); Grasbüschel ihr eigener Halm-Schatten |
+| C Sammelbar | keiner |
+
+Beim Einbau: Ein neues B-Asset bekommt seinen Schatten über einen Eintrag in `SHADOW_SHAPES` (Art oder Slug: `rows`, `pad`, `foot`, `lift`). **Keinen Schatten in das Sprite zeichnen** (auch nicht als `dropKeys`-Rest einer Referenz) und keine eigene Schattenebene anlegen.
+
 ## Platzierung
 Reihenfolge der Aufmerksamkeit: 1 Spieler und Interaktion → 2 Sammelbares → 3 funktionale Objekte/Landmarken → 4 Deko → 5 Gelände und Wasser.
 - **Gruppieren:** Blumen, Büschel, Büsche in organischen Gruppen mit unterschiedlichen Abständen, nicht gleichmäßig über die Insel streuen.
@@ -181,6 +200,7 @@ Reihenfolge der Aufmerksamkeit: 1 Spieler und Interaktion → 2 Sammelbares → 
 6. **Nach der Wahl einbauen:**
    - `out.json` nach `src/data/assets/<slug>.json` kopieren; `label`, `group` und `interactable` prüfen.
    - Für `gate` gilt: `open` in der Spec angeben (eigene Pixelkarte, `solid` nur für die Pfosten).
+   - Den Bodenschatten prüfen: B-Assets brauchen einen Eintrag in `SHADOW_SHAPES` (`src/shadows.ts`), A und C keinen (Abschnitt „Schatten“).
    - Die Art in `KIND_LOOK` (`src/artDirection.ts`) prüfen; braucht das Asset eigene Werte oder eine flache Interaktionsstelle (`flat`, `accents`), dort einen Eintrag in `SLUG_LOOK` anlegen.
    - `npx tsc --noEmit -p .` laufen lassen.
    - Im Dev-Server (`npx vite --port 5199`) ansehen und einen Screenshot zeigen.

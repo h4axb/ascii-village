@@ -26,6 +26,8 @@ Jede Größe hat ihre feste Dichte: wie viele Zeichen auf einen Spielpixel komme
 | Palme / Kokospalme | 0.25 | 4 | 2.4 | `· ∘ +` (Kokospalme Variante 2) |
 | Haus | 0.36 | 2.8 | 1.7 | `· ∘ + × 8` |
 
+**Seit der Art Direction (`src/artDirection.ts`, SKILL.md „Visuelle Kategorien“):** Die Rampen oben sind die Obergrenze, nicht die Regel. Neue Assets nehmen ihre Glyphen aus dem **Material-Vokabular** (Holz `· — =`, Stein `· : ∘`, Laub `· / +`, Wasser `· ~ ∘`, Stoff `· + ×`, bemalt `·`) und ihre Komplexität aus der Kategorie (A Umgebung, B Funktional, C Sammelbar ohne Glyphen). Im Spiel setzt der Renderer Dichte, Glyph-Kontrast, Größe und Flächen-Zusammenfassung pro Art um (`KIND_LOOK`).
+
 Die Rampen enthalten keine Kreise. **Kreis-Glyphen `●` (innen) und `o` (Rand) sind interaktiven Dingen vorbehalten**, also Früchten und Sammelbarem, wie die Datteln der Palme oder die Kokosnüsse. In der Spec gibt man dafür `"interactive": [Tonschlüssel]` an.
 
 Diese Werte entsprechen der `ANCHORS`-Tabelle in `build.py`. Sie gelten so lange, bis der User etwas anderes sagt; dann hier und in `ANCHORS` nachziehen.

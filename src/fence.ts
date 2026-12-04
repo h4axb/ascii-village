@@ -62,7 +62,7 @@
 // texture), like the flower and the coconuts, against the textured posts.
 //
 // Keys: a lit wood, b wood, c shaded wood, d deep shade (still wood), e paint
-// fleck; p q r x the gate's flat plank / seam / brace / latch tones; w m the
+// fleck; p q r x y the gate's flat plank / seam / brace / latch (lit, shaded) tones; w m the
 // notice paper; g h i blade greens (tip, mid, base), s t the ground's shade
 // (darker, lighter), k l bare blade tips (no backing).
 // ---------------------------------------------------------------------------
@@ -137,8 +137,11 @@ const DESIGNS: Record<FenceDesign, DesignSpec> = {
     bladeMax: 1,
     grassCover: 0.15, // only a few tufts: the painted pickets stay clear
     woods: {
-      red: { a: '#f8cfc2', b: '#eeb1a0', c: '#d99482', d: '#bf7c6c', e: '#fde3da', p: '#f4c0b1', q: '#dc9c8a', r: '#fbd9ce', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
-      light: { a: '#fbf1df', b: '#f1dfc4', c: '#dcc3a0', d: '#c2a680', e: '#fff8ec', p: '#f6e8d0', q: '#dcc4a2', r: '#fdf5e6', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
+      red: { a: '#efc4b6', b: '#e3a796', c: '#cf8b79', d: '#b67466', e: '#f6d8ce', p: '#f6c3a6', q: '#e09f82', r: '#fbd6bf', x: '#f3c76b', y: '#d9a24a', w: '#f3ecdc', m: '#dccdb3' },
+      // the static pieces a step less bright (they stay subordinate to the
+      // gate); the gate's leaves (p q r) warmer and cleaner, its latch (x, y)
+      // the ochre interaction accent (src/artDirection.ts ACCENT)
+      light: { a: '#efe2c9', b: '#e3cfb0', c: '#ccb38f', d: '#b39773', e: '#f5ead6', p: '#f3d9ae', q: '#e2bf8e', r: '#f7e2bf', x: '#f3c76b', y: '#d9a24a', w: '#f3ecdc', m: '#dccdb3' },
     },
   },
 };
@@ -441,7 +444,9 @@ function gateArt(open: boolean): FenceArt {
     for (let x = L0; x <= L1; x++) {
       const m = Math.abs(x - mid) / half; // 0 middle .. 1 the posts
       const top = FENCE_DESIGN === 'rustic' ? 1 : m < 0.45 ? 0 : m < 0.85 ? 1 : 2;
-      const seam = (x - L0) % 5 === 4 || Math.abs(x - mid) < 0.6; // between planks, the leaves' meeting line
+      // one clean surface per leaf: only the leaves' meeting line (the
+      // plank seams are gone, fewer construction details)
+      const seam = Math.abs(x - mid) < 0.6;
       for (let y = top; y < TILE_H; y++) g.flat(x, y, seam ? 'q' : 'p');
     }
     // a brace on each leaf, bottom outside to top inside (flat, lighter)
@@ -456,14 +461,11 @@ function gateArt(open: boolean): FenceArt {
         g.flat(x, y, 'r');
       }
     }
-    // hinge straps by the posts and the latch in the middle (flat)
-    for (const x of [L0, L0 + 1, L1 - 1, L1]) {
-      g.flat(x, 2, 'q');
-      g.flat(x, 4, 'q');
-    }
+    // the latch in the middle: the gate's interaction point, a simple ochre
+    // handle (lit top, shaded foot) — the hinge straps are gone
     const mx = Math.floor(mid);
-    g.flat(mx, 3, 'x');
-    g.flat(mx + 1, 3, 'x');
+    for (const x of [mx - 1, mx, mx + 1, mx + 2]) g.flat(x, 3, 'x');
+    for (const x of [mx, mx + 1]) g.flat(x, 4, 'y');
     // no grass at the gate: the leaves stand clear on the ground
     g.block(0, TILE_H - 1);
   } else {

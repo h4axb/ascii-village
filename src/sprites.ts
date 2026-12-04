@@ -867,7 +867,7 @@ export const TITLE = [
 ];
 
 // Ready-made looks (sprite + colours + palette) for Mitchy's portraits.
-export let MITCHY_LOOK = { sprite: MITCHY, colors: MITCHY_COLORS, palette: MITCHY_PALETTE };
+export let MITCHY_LOOK: { sprite: string[]; colors: string[]; palette: Record<string, string>; overlay?: MitchyArt['overlay'] } = { sprite: MITCHY, colors: MITCHY_COLORS, palette: MITCHY_PALETTE };
 export let MITCHY_FACE_LOOK = { sprite: MITCHY_FACE, colors: MITCHY_FACE_COLORS, palette: MITCHY_PALETTE };
 // The chat portrait: a close-up from the brow down to the top of the
 // shoulders, the ear tips and the cheeks' outer edge cut off (for cat8: rows
@@ -889,6 +889,8 @@ export interface MitchyArt {
   colors: string[];
   palette: Record<string, string>;
   headRows: number;
+  // big single glyphs over the cells (flat vector shapes: his glasses)
+  overlay?: import('./ColoredSprite').Overlay[];
 }
 let mitchyRev = 0;
 const mitchyListeners = new Set<() => void>();
@@ -899,7 +901,7 @@ export function setMitchyArt(a: MitchyArt) {
   MITCHY_PALETTE = a.palette;
   MITCHY_FACE = a.sprite.slice(0, a.headRows);
   MITCHY_FACE_COLORS = a.colors.slice(0, a.headRows);
-  MITCHY_LOOK = { sprite: MITCHY, colors: MITCHY_COLORS, palette: MITCHY_PALETTE };
+  MITCHY_LOOK = { sprite: MITCHY, colors: MITCHY_COLORS, palette: MITCHY_PALETTE, overlay: a.overlay };
   MITCHY_FACE_LOOK = { sprite: MITCHY_FACE, colors: MITCHY_FACE_COLORS, palette: MITCHY_PALETTE };
   MITCHY_PORTRAIT_LOOK = { ...portraitCrop(a.sprite, a.colors, a.headRows), palette: MITCHY_PALETTE };
   mitchyRev += 1;

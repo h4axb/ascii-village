@@ -9165,6 +9165,9 @@ function EntSprite({
         shade={kind === 'cat' ? PLAYER_SHADE : kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
         outline={null}
         look={look}
+        // Mitchy's vector details (his glasses); other kinds keep their
+        // overlays on the DOM path
+        overlay={kind === 'cat' ? p.overlay : undefined}
         charW={charW}
         lineH={lineH}
         res={res}

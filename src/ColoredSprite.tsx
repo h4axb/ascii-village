@@ -60,11 +60,17 @@ export interface Overlay {
   g?: number; // the fruit this glyph belongs to (falls as one on a shake)
   z?: number; // -1: behind the sprite's own cells (e.g. a fruit behind the leaves)
   cl?: string; // its colour once the fruit has fallen
+  // a stroked arc instead of a glyph (canvas only, see renderSolid): from
+  // arc[0] to arc[1] degrees (0 = right, clockwise), diameter s lines, line
+  // width w lines, round ends — e.g. the bridge of Mitchy's glasses
+  arc?: [number, number];
+  w?: number;
 }
 function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, string> | undefined): React.ReactNode {
   if (!overlay?.length) return null;
   // one cell is 0.6em wide and 1em tall at the sprite's own font size
-  return overlay.map((o, i) => (
+  // (arcs are canvas-only: SolidSpriteCanvas draws them)
+  return overlay.filter((o) => !o.arc).map((o, i) => (
     // the outer span is placed in the sprite's own em (its font size), the
     // inner one carries the big glyph's size — em on one element would mean
     // the glyph's own size for both
@@ -465,6 +471,8 @@ interface SolidCanvasProps {
   bare?: string; // palette keys drawn without the backing (a pond's soft grass edge)
   // the art direction's texture parameters for this object (artDirection.ts)
   look?: AssetLook;
+  // big single glyphs over the cells (flat vector shapes, see Overlay)
+  overlay?: Overlay[];
   onClick?: (e: React.MouseEvent) => void;
   onMouseEnter?: (e: React.MouseEvent) => void;
   onMouseLeave?: (e: React.MouseEvent) => void;
@@ -496,6 +504,7 @@ function renderSolid(
   bare = '',
   bg?: string[],
   look?: AssetLook,
+  overlay?: Overlay[],
 ): HTMLCanvasElement {
   const cols = Math.max(0, ...sprite.map((l) => l.length));
   const rows = sprite.length;
@@ -603,6 +612,26 @@ function renderSolid(
       ctx.fillText(ch, x, y);
     }
   }
+  // flat vector shapes over the cells: big single glyphs (overlayNodes' look,
+  // drawn on the canvas), e.g. Mitchy's round glasses
+  for (const o of overlay ?? []) {
+    ctx.save();
+    ctx.translate((o.x + 0.5) * charW * r, (o.y + 0.5) * lineH * r);
+    if (o.r) ctx.rotate((o.r * Math.PI) / 180);
+    if (o.arc) {
+      ctx.beginPath();
+      ctx.arc(0, 0, (o.s / 2) * lineH * r, (o.arc[0] * Math.PI) / 180, (o.arc[1] * Math.PI) / 180);
+      ctx.lineWidth = (o.w ?? 0.15) * lineH * r;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = palette[o.c] ?? o.c;
+      ctx.stroke();
+    } else {
+      ctx.font = `${lineH * r * o.s}px ${font}`;
+      ctx.fillStyle = palette[o.c] ?? o.c;
+      ctx.fillText(o.ch, 0, 0);
+    }
+    ctx.restore();
+  }
   return c;
 }
 
@@ -623,6 +652,7 @@ export function SolidSpriteCanvas({
   shade = 0.55,
   bare = '',
   look,
+  overlay,
   onClick,
   onMouseEnter,
   onMouseLeave,
@@ -639,7 +669,7 @@ export function SolidSpriteCanvas({
     const base = cs.color || '#fff';
     const ring = outline ? cs.getPropertyValue(outline).trim() || '#000' : null;
     const font = cs.fontFamily || 'monospace';
-    const key = `${r}|${charW}|${lineH}|${eyeRow}|${eyes}|${font}|${base}|${ring}|${solid}|${shade}|${bare}|${bg ? 'bg' : ''}|${look ? look.category + JSON.stringify(look.glyph) : ''}`;
+    const key = `${r}|${charW}|${lineH}|${eyeRow}|${eyes}|${font}|${base}|${ring}|${solid}|${shade}|${bare}|${bg ? 'bg' : ''}|${look ? look.category + JSON.stringify(look.glyph) : ''}|${overlay ? JSON.stringify(overlay) : ''}`;
     let byColors = solidCache.get(sprite);
     if (!byColors) solidCache.set(sprite, (byColors = new WeakMap()));
     let byPalette = byColors.get(colors);
@@ -647,7 +677,7 @@ export function SolidSpriteCanvas({
     let cached = byPalette.get(palette);
     if (!cached || cached.key !== key) {
       if (cached) cached.img.width = cached.img.height = 0; // old resolution: free it now
-      cached = { key, img: renderSolid(sprite, colors, palette, eyeRow, eyes, charW, lineH, r, font, base, ring, solid, shade, bare, bg, look) };
+      cached = { key, img: renderSolid(sprite, colors, palette, eyeRow, eyes, charW, lineH, r, font, base, ring, solid, shade, bare, bg, look, overlay) };
       byPalette.set(palette, cached);
     }
     const { img } = cached;
@@ -656,7 +686,7 @@ export function SolidSpriteCanvas({
       c.height = img.height;
     } else ctx.clearRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0);
-  }, [sprite, colors, palette, eyeRow, eyes, charW, lineH, r, outline, solid, shade, bare, bg, look]);
+  }, [sprite, colors, palette, eyeRow, eyes, charW, lineH, r, outline, solid, shade, bare, bg, look, overlay]);
   return (
     <canvas
       ref={ref}

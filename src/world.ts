@@ -1371,7 +1371,7 @@ export interface MitchyLook {
 export function mitchyLookOf(slug: string | undefined): MitchyLook {
   const def = slug && slug !== 'mitchy' ? assetOf(slug) : undefined;
   if (def && def.kind === 'cat' && def.colors && def.palette) {
-    const art = { sprite: def.sprite, colors: def.colors, palette: def.palette, headRows: def.headRows ?? Math.ceil(def.sprite.length * 0.6) };
+    const art = { sprite: def.sprite, colors: def.colors, palette: def.palette, headRows: def.headRows ?? Math.ceil(def.sprite.length * 0.6), overlay: def.overlay };
     return { slug: def.slug, art, scale: mitchyScaleFor(def.sprite.length) };
   }
   return { slug: 'mitchy', art: S.MITCHY_ORIGINAL, scale: mitchyScaleFor(S.MITCHY_ORIGINAL.sprite.length) };
@@ -1417,7 +1417,7 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
     if (base.id === 'cat') {
       // his chosen look (keeps any moved pose; the scale follows the art)
       const look = mitchyLookOf(doc.mitchyLook);
-      e = { ...e, asset: look.slug, sprite: look.art.sprite, colors: look.art.colors, palette: look.art.palette, scale: look.scale };
+      e = { ...e, asset: look.slug, sprite: look.art.sprite, colors: look.art.colors, palette: look.art.palette, overlay: look.art.overlay, scale: look.scale };
     }
     const own = doc.moved[base.id];
     if (own) {

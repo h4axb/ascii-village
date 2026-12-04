@@ -1,106 +1,118 @@
 #!/usr/bin/env python3
-"""Mitchy, the shopkeeper cat, redrawn for the glyph art direction.
+"""Mitchy, the shopkeeper cat, rebuilt from the reference in the glyph art direction.
 
 usage: python3 scripts/data/mitchy-glyph.gen.py [out.json]
        (default: src/data/assets/mitchy-glyph.json)
 
-Reference: assets/refs/mitchy-cat-ref.webp (traced with
-.claude/skills/glyph-asset/trace.cjs; the map below is redrawn by hand at the
-player's resolution, not copied from the trace).
+Reference: the user's Mitchy sheet ("Mitchy, scale 0.15", a pixel-art cat on
+the grass grid). Rebuilt to be the same picture, except (as asked) without
+the small slanted strokes below the ears, nose and mouth.
 
-Two references (re-analysed after the first draft lost the cat's
-proportions): image 1, the green glyph preview the user picked, gives the
-SHAPE LANGUAGE and proportions; image 2, assets/refs/mitchy-cat-ref.webp,
-gives the EARS (tall, pointed, a narrow terracotta strip on the outer side).
-Measured on image 1 (H = ear tip to sole = 402 px), in this 28-row grid
-(a cell is 1.2 rows wide, centre between columns 11 and 12):
-- ears: 5 rows (image 2: tip 0.17 H above the head top), tip 1 cell wide,
-  outer edge near vertical, inner edge sloping in; orange rows 1-6.
-- head 0.57 H tall with the ears (rows 0-15), 0.66 H wide (16 cells,
-  columns 4-19); fluffy cheek tufts and short whiskers at rows 11-13.
-- brows slanting down inward (rows 8-9): the serious look.
-- eyes rows 10-12, columns 6-9 / 14-17: a dark amber upper lid, amber iris,
-  slit pupil on the inner side, highlight.
-- glasses small, on the bridge of the nose, overlapping the inner eye
-  corners (rows 12-13, columns 9-10 / 13-14, bridge 11-12).
-- nose row 14, mouth row 15, collar + tie knot rows 16-17, tie a drop with
-  the gold asterisk at row 19; cream sleeves rows 17-20, big dark mitts
-  rows 21-23; vest columns 8-15 with three gold buttons and a pocket flap;
-  short trousers row 25, feet rows 26-27; a J-shaped tail on the right
-  (rows 21-25, tip at columns 19-20).
-- kept simple: no outlines, no folds, whiskers one stub per side.
+Analysis of the reference:
+- its pixel grid is 13.8 px (the two brow squares, the ear steps, the eye
+  bands): 31 pixel rows from ear tip to sole, about 22 pixels wide with the
+  tail and whiskers.
+- form: big pointed ears with a salmon inside (rows 0-9), a broad head with
+  cheek fluff and whiskers (to row 17), eyes as a dark lid band, an orange
+  band with the dark pupil block and a yellow lower band; small round
+  glasses on the nose (vector circles; nose and mouth left out); cream shirt with big sleeves,
+  brown vest, purple tie with the gold asterisk logo, three single gold
+  buttons, a pocket; dark mitts, dark legs and feet, a thick J-tail.
+- light: soft, from the top left; no outlines.
 
-Size: the player's own grid. 28 rows x 24 cells (columns doubled, like
-src/data/player.json), so at the player's scale (0.15, see mitchyScaleFor in
-src/world.ts) he is 7 game pixels tall, ears included, with about the same
-number of pixels as the player. Drawn like the player: one colour per cell,
-the backing is that colour a shade darker (PLAYER_SHADE), the glyph a quiet
-material texture on top (fur · ∘, cloth · + ×). The strong contrasts are kept
-for the eyes, the glasses and the tie's gold emblem. No ground shadow in the
-sprite (src/shadows.ts draws it).
+The map below is the reference sampled row by row (one row = one reference
+pixel row) and per CHARACTER across (a character is 0.6 of a row wide, so
+the square reference pixels keep their shape), then cleaned by hand:
+head mirrored to be symmetric, the
+tie's asterisk as a gold plus 3 rows tall, the buttons one row apart.
+31 rows at the player's height: mitchyScaleFor (src/world.ts) makes him
+7 game pixels tall like the player (scale 0.15 x 28/31).
+
+Drawn like the player: one colour per character, the backing a shade darker
+(PLAYER_SHADE), a quiet material glyph on top (fur · ∘, cloth · + ×), the
+strong contrasts kept for eyes, glasses and the gold logo. No ground shadow
+in the sprite (src/shadows.ts draws it).
 """
 import json
 import sys
 
 PALETTE = {
-    # fur: navy-charcoal, light top left -> shade bottom right
-    'A': '#4c5275', 'B': '#3e4364', 'C': '#33374f', 'D': '#2a2d44',
-    # ear insides / brows: terracotta (the house roof family)
-    'E': '#e8996b', 'e': '#c9774f',
-    # eyes: amber iris, warm dark slit, highlight
-    'Y': '#f8bf45', 'z': '#b8652e', 'P': '#4a3226', 'H': '#fff6dc',
-    # glasses: pale blue-grey frame
-    'G': '#e4ecfa', 'L': '#a3afd0',  # glint, rim / bridge
-    'N': '#e38a73',  # nose
-    'W': '#8a90b0',  # whisker stubs
-    # shirt: cream (the house wall / player skin family)
-    'S': '#fff1dc', 's': '#efdcc2', 't': '#d8c0a0',
-    # vest and trousers: brown (the house wood family)
-    'V': '#b27d57', 'v': '#966446', 'u': '#7c5038',
-    'O': '#f6c95c',  # gold buttons
-    # tie: purple (the lilac flower family), gold asterisk
-    'T': '#9b7cc0', 'U': '#7d5ea6', 'K': '#694e92', 'X': '#f6c95c',
+    # fur: navy-charcoal, light -> deep (no black)
+    'A': '#4c4f6e', 'B': '#3f4160', 'C': '#33354f', 'D': '#2a2b42',
+    # ear insides: salmon (the house roof family)
+    'E': '#f0956c', 'e': '#d9774f',
+    # eyes: dark lid / pupil, orange band, yellow band
+    'y': '#8a4b22', 'z': '#e98f2c', 'Y': '#f9c13f',
+    # glasses: pale blue glass, its rim and the bridge
+    'G': '#c8d4ef', 'g': '#98a8d2',
+    # shirt: cream (house wall / player skin family)
+    'S': '#fbe9d2', 's': '#efd6b8', 't': '#d9bc98',
+    # vest: brown (house wood family)
+    'V': '#9a5a35', 'v': '#874d2d', 'u': '#6e3d24',
+    'O': '#f6c84e',  # gold buttons
+    # tie: purple (lilac family), knot, the gold asterisk logo
+    'T': '#7a45b5', 'U': '#5f3596', 'K': '#52308a', 'X': '#ffd65a',
 }
 
-# one char per cell (doubled on output); drawn as (row, column, keys) runs
-# on a 24-column grid, '.' = empty
-RUNS = [
-    (0, 5, 'A'), (0, 18, 'C'),                      # ear tips
-    (1, 4, 'AEB'), (1, 17, 'BeC'),
-    (2, 4, 'AEEB'), (2, 16, 'BeeC'),
-    (3, 4, 'AEEBB'), (3, 15, 'BBeeC'),
-    (4, 4, 'AEeBBB'), (4, 14, 'BBBeeC'),
-    (5, 4, 'AEeBAAAAAAAABeeC'),                     # top of the head
-    (6, 4, 'AeBAAAAAAABBBBeC'),
-    (7, 4, 'ABAAAAABBBBBBBBC'),
-    (8, 4, 'ABAAeBBBBBBeBBBC'),                     # brows, lowered inward
-    (9, 4, 'ABBBBeBBBBeBBBBC'),
-    (10, 4, 'ABzzzBBBBBBzzzBC'),                    # eyes: dark upper lid (almond, outer side up)
-    (11, 3, 'ABBYHPYBBBBYPHYBCC'),                  # iris, slit, highlight; cheek tufts
-    (12, 2, 'WBBBBYPGLLLGLPYBBCCW'),                # glasses on the nose (glint top left), whiskers
-    (13, 3, 'BBBBBBLLBBLLBBBBCC'),
-    (14, 4, 'ABBBBBBNNBBBBBCC'),                    # nose
-    (15, 5, 'BBBBBBCCBBBBBC'),                      # mouth (a shade only), chin
-    (16, 8, 'VVSKKsvv'),                            # collar, tie knot
-    (17, 6, 'SSVVSTTsvvst'),
-    (18, 6, 'SsVVTTTUvvst'),
-    (19, 6, 'SsVVTXXUvvst'),                        # the gold asterisk
-    (20, 6, 'stVVOUUvvvtt'),
-    (21, 6, 'ABVVVVvuuvBC'), (21, 19, 'BC'),        # mitts, pocket flap; tail tip
-    (22, 6, 'BBVVOVvvvvCC'), (22, 19, 'ABC'),
-    (23, 6, 'CCVVVVvvvvCD'), (23, 19, 'BCC'),
-    (24, 8, 'VVOuuvvv'), (24, 18, 'BCC'),           # vest hem
-    (25, 8, 'vvv'), (25, 13, 'uuu'), (25, 16, 'ABBCC'),  # trousers, tail
-    (26, 8, 'BBC'), (26, 13, 'BCC'),                # feet
-    (27, 8, 'CCD'), (27, 13, 'CDD'),
+# one key per CHARACTER (not doubled), '.' = empty; 31 rows
+MAP = [
+    '.......BBA....................ABB........',
+    '.......AEEB..................BEEA........',
+    '......ABEEEBB..............BBEEEBA.......',
+    '......AEEEEAAAB..........BAAAEEEEA.......',
+    '....AAEEEEEEEAABB......BBAAEEEEEEEAA.....',
+    '....AAEEEEEEEAAAB......BAAAEEEEEEEAA.....',
+    '....AAeeBBBeeAAABBAAAABBAAAeeBBBeeAA.....',
+    '....AAeeBBBAAAAAAAAAAAAAAAAAABBBeeAA.....',
+    '....BBeeBBAAAAAAAAAAAAAAAAAAAABBeeBB.....',
+    '......BBAAAAAeeAAAAAAAAAAeeAAAAABB.......',
+    '.....BBBAAAAAAAeAAAAAAAAeAAAAAAABBB......',
+    '....BAAAAyyyyAAAAAAAAAAAAAAyyyyAAAAB.....',
+    '....BBAAzzzzzyyzzAAAAAAzzyyzzzzzAABB.....',
+    '..BBCBAAAYYYYyyYYAAAAAAYYyyYYYYAAABCBB...',
+    '.....CAAAAAYYYYYYAAAAAAYYYYYYAAAAAC......',
+    '....BBCBBAAAAAAAAAAAAAAAAAAAAAABBCBB.....',
+    '....B..CBAAAAAAAAAAAAAAAAAAAAAABC..B.....',
+    '.........BBBCBBBBBBBBBBBBBBCBBB..........',
+    '.............VVSSSSKKSSSSvv..............',
+    '............SSVVSSTTTUSSvvst.............',
+    '..........sSSSVVVTTTTUUvvvSsst...........',
+    '........sSSSSsVVVTTTTUUvvvsSSsst.........',
+    '........sSSSstVVVVTTUUvvvvtsssst.........',
+    '........tsssttVVVVVUUvuuuuttsttt.........',
+    '........BAABVVVVVVVVvvuvvuvvBBBC...BAAB..',
+    '........BBABVVVVVVVVvvvvvvvvCBBC..AAAAA..',
+    '.........CBCVVVVVVVvvvvvvvvvCCC..BAABBB..',
+    '............vVvuvVvvuvvVvuvuAAAABAAAABB..',
+    '.............BBBBBB..BBBBBBCBBAAAAAABB...',
+    '.............BBBABB.BBBAAABCBBBBBBBC.....',
+    '.............CCBBCC.CBBBBCC..............',
 ]
-MAP = [['.'] * 24 for _ in range(28)]
-for _r, _c, _keys in RUNS:
-    for _i, _k in enumerate(_keys):
-        assert MAP[_r][_c + _i] == '.', (_r, _c + _i)
-        MAP[_r][_c + _i] = _k
-MAP = [''.join(r) for r in MAP]
-HEAD_ROWS = 16  # rows 0-15: ears to chin (the portrait crop)
+HEAD_ROWS = 18  # rows 0-17: ears to chin (the portrait crop)
+
+# Flat vector shapes over the cells (the asset's `overlay`, like the
+# coconuts): the glasses (each lens a filled circle with a slightly darker
+# rim, the bridge a stroked arc), the tie's asterisk and the three buttons. (x, y) is the character cell the shape is centred on
+# (+0.5), s its size in lines ('●' is 0.66 of it across). Measured on the
+# reference: lens centres at characters 17 and 23, row 14.7, 2 rows across.
+OVERLAY = [
+    # the bridge first, so the lenses cover its ends: a stroked arc (as thick
+    # as the rims) from the inner edge of one lens to the other, its top
+    # 0.55 rows above the lens centres
+    {'x': 19.5, 'y': 14.92, 'ch': '', 'c': 'g', 's': 1.94, 'arc': [212, 328], 'w': 0.2},
+    {'x': 16.5, 'y': 14.5, 'ch': '●', 'c': 'g', 's': 3.6},  # left lens: rim
+    {'x': 16.5, 'y': 14.5, 'ch': '●', 'c': 'G', 's': 3.0},  #            glass
+    {'x': 22.5, 'y': 14.5, 'ch': '●', 'c': 'g', 's': 3.6},  # right lens
+    {'x': 22.5, 'y': 14.5, 'ch': '●', 'c': 'G', 's': 3.0},
+    # the tie's logo: the coin's six-armed asterisk, three bars at 0/60/120 degrees
+    {'x': 19.5, 'y': 20.5, 'ch': '━', 'c': 'X', 's': 2.8, 'r': 90},
+    {'x': 19.5, 'y': 20.5, 'ch': '━', 'c': 'X', 's': 2.8, 'r': 30},
+    {'x': 19.5, 'y': 20.5, 'ch': '━', 'c': 'X', 's': 2.8, 'r': 150},
+    # three single gold buttons, left of the tie
+    {'x': 16.6, 'y': 22.35, 'ch': '●', 'c': 'O', 's': 1.5},
+    {'x': 16.6, 'y': 23.75, 'ch': '●', 'c': 'O', 's': 1.5},
+    {'x': 16.6, 'y': 25.35, 'ch': '●', 'c': 'O', 's': 1.5},
+]
 
 FUR = set('ABCD')
 CLOTH = set('VvuSst')
@@ -113,47 +125,37 @@ def h(x, y, s=0):
 
 
 def glyph(k, x, y):
-    p = h(x, y, ord(k))
+    p = h(x // 2, y, ord(k))  # the same glyph on both characters of a pair, like the player
     if k == 'X':
-        return '*'  # the tie's asterisk
-    if k == 'W':
-        return '—'
+        return '·'  # the tie's asterisk logo: flat gold pixels, the shape is the sign
     if k in FUR:
-        # quiet fur: mostly dots, a few rings on the darker tones
         return '∘' if (k in 'CD' and p < 0.3) or (k == 'B' and p < 0.12) else '·'
     if k in CLOTH:
         if k in 'Ss':
             return '·'
         return '×' if k == 'u' and p < 0.4 else '+' if p < 0.3 else '·'
-    return '·'  # eyes, glasses, ears, tie, buttons: clean flat cells
+    return '·'  # eyes, glasses, ears, nose, tie, buttons: clean flat cells
 
 
 def build():
+    assert len(MAP) == 31, len(MAP)
     W = max(len(r) for r in MAP)
-    assert len(MAP) == 28, len(MAP)
-    for i, r in enumerate(MAP):
-        assert len(r) == W, (i, len(r))
-    # crop the empty columns on both sides
-    used = [x for x in range(W) if any(r[x] != '.' for r in MAP)]
+    used = [x for x in range(W) if any(x < len(r) and r[x] != '.' for r in MAP)]
     x0, x1 = min(used), max(used) + 1
     sprite, colors = [], []
     for y, r in enumerate(MAP):
-        srow, crow = [], []
-        for x in range(x0, x1):
-            k = r[x]
-            if k == '.':
-                srow.append('  '), crow.append('  ')
-            else:
-                g = glyph(k, x, y)
-                srow.append(g * 2), crow.append(k * 2)
-        sprite.append(''.join(srow).rstrip())
-        colors.append(''.join(crow).rstrip())
-    used_keys = {k for r in MAP for k in r if k != '.'}
+        r = r.ljust(W, '.')
+        srow = ''.join(' ' if r[x] == '.' else glyph(r[x], x, y) for x in range(x0, x1))
+        crow = ''.join(' ' if r[x] == '.' else r[x] for x in range(x0, x1))
+        sprite.append(srow.rstrip())
+        colors.append(crow.rstrip())
+    overlay = [dict(o, x=o['x'] - x0) for o in OVERLAY]
+    used_keys = {k for r in MAP for k in r if k != '.'} | {o['c'] for o in OVERLAY}
     return {
         'generated': {
-            'source': 'assets/refs/mitchy-cat-ref.webp',
+            'source': "the user's Mitchy reference sheet (scale 0.15)",
             'transcribedBy': 'claude',
-            'note': 'scripts/data/mitchy-glyph.gen.py: Mitchy in the glyph art direction, drawn on the player\'s grid (28 rows, columns doubled like player.json), 7 game pixels tall at the player\'s scale. Made his look by world.json mitchyLook.',
+            'note': 'scripts/data/mitchy-glyph.gen.py: Mitchy rebuilt from the reference (31 pixel rows, sampled per character so the square pixels keep their shape), without the brows and the strokes below the ears; 7 game pixels tall like the player via mitchyScaleFor. Made his look by world.json mitchyLook.',
         },
         'label': 'Mitchy: glyph shopkeeper',
         'kind': 'cat',
@@ -162,6 +164,8 @@ def build():
         'palette': {k: v for k, v in PALETTE.items() if k in used_keys},
         'sprite': sprite,
         'colors': colors,
+        # flat vector shapes over the cells (the glasses)
+        'overlay': overlay,
     }
 
 
@@ -171,4 +175,4 @@ if __name__ == '__main__':
     with open(out, 'w') as f:
         json.dump(asset, f, ensure_ascii=False, indent=1)
         f.write('\n')
-    print('%s: %d rows x %d cells' % (out, len(asset['sprite']), max(len(r) for r in asset['sprite']) // 2))
+    print('%s: %d rows x %d chars' % (out, len(asset['sprite']), max(len(r) for r in asset['sprite'])))

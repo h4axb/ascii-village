@@ -89,9 +89,13 @@ const blank = (sprite: string[]) => sprite.map((l) => ' '.repeat(l.length));
 // the fence pieces and the sign board (src/fence.ts), in both woods. Their
 // grass keys are the theme's ground and grass-tuft greens (graded, like the
 // ground itself), refreshed in place when the theme changes.
-const fencePalettes: Record<F.FenceWood, Record<string, string>> = { red: F.fencePalette('red', themeMix), light: F.fencePalette('light', themeMix) };
+const fencePalettes: Record<F.FenceWood, Record<string, string>> = {
+  red: F.fencePalette('red', themeMix),
+  light: F.fencePalette('light', themeMix),
+  brown: F.fencePalette('brown', themeMix),
+};
 onThemeChange(() => {
-  for (const w of ['red', 'light'] as const) Object.assign(fencePalettes[w], F.fencePalette(w, themeMix));
+  for (const w of ['red', 'light', 'brown'] as const) Object.assign(fencePalettes[w], F.fencePalette(w, themeMix));
 });
 const fenceAssets = (): AssetDef[] => {
   const out: AssetDef[] = [];
@@ -131,6 +135,9 @@ const fenceAssets = (): AssetDef[] => {
       },
     );
   }
+  // the loose upright in the south-east keeps its old honey-brown wood, apart
+  // from the cream garden fence round the house (fence-upright-light)
+  out.push(piece('fence-upright-brown', 'Fence upright (brown wood)', F.FENCE_UPRIGHT, 'brown', F.fenceUpright));
   out.push(
     piece('sign-board', 'Sign board', F.SIGN_BOARD, 'red', F.signBoard),
     piece('sign-board-notice', 'Sign board with notice', F.SIGN_NOTICE, 'red', F.signNotice),

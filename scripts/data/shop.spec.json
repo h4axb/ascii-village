@@ -1,0 +1,362 @@
+{
+ "slug": "shop",
+ "label": "Shop",
+ "kind": "shop",
+ "group": "Buildings",
+ "interactable": true,
+ "_analysis": "The shop in the unified glyph design: the ORIGINAL shop drawing (shape and\ndetails cell for cell, from the shop SVG transcription) with only its colour\ntones and its texture density changed.\n\nAnalyse (glyph-asset, Schritt 2):\n- Form: unchanged. The original 58 x 120 colour grid (columns doubled) is the\n  detail map; build.py's \"fill\": \"detail\" keeps every cell's shape.\n- Size: unchanged footprint (48 x 38.7 game pixels = 12 x 11.6 tiles), now at\n  the house's glyph density (0.36) instead of 0.4.\n- Colour: every original tone is moved into the reference family it belongs\n  to (registers.md, Farbharmonie), keeping its relative lightness: the slate\n  purples to the lilac flower, browns to the house wood / roof, greens to the\n  island grass, near-whites to the house wall cream. No near-black tones any\n  more: the darkest step of each family is a deep tone of that material.\n- Texture: a light ramp (·∘+) on the pixel's own colour instead of the dense\n  §¤Ø&@ glyphs; each cell gets its colour as bg like every glyph asset.\n- Collision: the original rule — the art solid, the deck rows (51+ of the\n  original) walkable.",
+ "like": "Haus",
+ "fill": "detail",
+ "detailPerPixel": 2.5,
+ "palette": {
+  "0": "#bbb1cb",
+  "1": "#7a7088",
+  "2": "#a49ab6",
+  "4": "#8e85a0",
+  "7": "#bbb1cb",
+  "9": "#7a7088",
+  "d": "#8e85a0",
+  "e": "#d3cbe0",
+  "g": "#8e85a0",
+  "n": "#7a7088",
+  "B": "#bbb1cb",
+  "C": "#bbb1cb",
+  "F": "#8e85a0",
+  "K": "#a49ab6",
+  "L": "#7a7088",
+  "V": "#8e85a0",
+  "W": "#7a7088",
+  "Y": "#a49ab6",
+  "Z": "#bbb1cb",
+  "3": "#dcc3a0",
+  "o": "#fbf6ea",
+  "U": "#efddc8",
+  "5": "#6a9448",
+  "a": "#94b45f",
+  "u": "#7ea15b",
+  "w": "#afc765",
+  "Q": "#c9d77a",
+  "6": "#946a50",
+  "8": "#80604c",
+  "b": "#80604c",
+  "c": "#e8c294",
+  "f": "#80604c",
+  "h": "#a87a56",
+  "i": "#946a50",
+  "j": "#e8c294",
+  "k": "#946a50",
+  "l": "#a87a56",
+  "m": "#946a50",
+  "p": "#c08d62",
+  "q": "#c08d62",
+  "r": "#d6a676",
+  "s": "#80604c",
+  "t": "#a87a56",
+  "v": "#e8c294",
+  "x": "#80604c",
+  "y": "#80604c",
+  "z": "#a87a56",
+  "A": "#80604c",
+  "D": "#946a50",
+  "E": "#946a50",
+  "G": "#d6a676",
+  "H": "#a87a56",
+  "I": "#a87a56",
+  "J": "#c08d62",
+  "M": "#946a50",
+  "N": "#80604c",
+  "O": "#80604c",
+  "P": "#946a50",
+  "R": "#c08d62",
+  "S": "#a87a56",
+  "T": "#946a50",
+  "X": "#e8c294"
+ },
+ "detail": [
+  "                                FF  ff                      NNNN                                                        ",
+  "                                FF  ff                      NNNN                                                        ",
+  "                              AAAAyyyyAA                NN444444ggyy                                                    ",
+  "                              AAAAyyyyAA                NN444444ggyy                                                    ",
+  "                              ee0000CC00            ff4444447777nn4444AA                                                ",
+  "                              ee0000CC00            ff4444447777nn4444AA                                                ",
+  "                                rrrrrrrr        ff4444nn7777oo777777WW4444ff                                            ",
+  "                              AA333333vv    AA4444NN77HH337733777733AA77gg4444yy                                        ",
+  "                              AA333333vv    AA4444NN77HH337733777733AA77gg4444yy                                        ",
+  "                              vv33333333ff4444gg77rr33333377ssAAss333333yy774444ggvv                                    ",
+  "                              vv33333333ff4444gg77rr33333377ssAAss333333yy774444ggvv                                    ",
+  "                          eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee                        ",
+  "                          0000000000000000000000000000BB0000000000000000000000000000000000000000                        ",
+  "                          0000000000000000000000000000BB0000000000000000000000000000000000000000                        ",
+  "                        FFggggggggggggggddggggddgggg44gg4444ggggdd44ggggggggggggggddddgggggggggggg                      ",
+  "                        FFggggggggggggggddggggddgggg44gg4444ggggdd44ggggggggggggggddddgggggggggggg                      ",
+  "                        vv1111111111111111111111111111111111111111111111111111111111111111111111vv    HH                ",
+  "                          7777777777777777777777777777777777777777777777777777777777777777777777      RR88              ",
+  "                          7777777777777777777777777777777777777777777777777777777777777777777777      RR88              ",
+  "                          7733vvvv33ZZ33AA33vvnn337733vvff33ZZ33yyoo337733VV33vvff33ZZ33VVoo3377  JJHHSSHHHH            ",
+  "                          7733vvvv33ZZ33AA33vvnn337733vvff33ZZ33yyoo337733VV33vvff33ZZ33VVoo3377  JJHHSSHHHH            ",
+  "                          77rrHHSSJJYYJJffJJJJWWrr77rrJJAAJJ77rrNNJJJJRRrrVVrrJJAArr77rrAAJJJJ7722VVjjjjttss            ",
+  "                ww        22FF2222FF22222222FF222222FFFF2222FFFFFF22FFFFFFFFFFFFFFFF22222222bbFFdd  UUoooo              ",
+  "                ww        22FF2222FF22222222FF222222FFFF2222FFFFFF22FFFFFFFFFFFFFFFF22222222bbFFdd  UUoooo              ",
+  "            aassaa        000000000000000000000000000000000000CCxxuu00000000000000000000BBxx22BB11  bbGGcc              ",
+  "            aassaa        000000000000000000000000000000000000CCxxuu00000000000000000000BBxx22BB11  bbGGcc              ",
+  "            RRHHHHSSSSSSyy0000BB444444ddddgggggg0000OO44444444ddwwssyyYYff11111111WW11bb11iiHHBBJJ    YYVV              ",
+  "    rraaaaffyyyy    AAgg110000BBffrrrrrrrrrrrrgg0000OOrrrrrrAArrHHbbyySSQQMMbbIIhhIIIIrrww5555cc5555                    ",
+  "    rraaaaffyyyy    AAgg110000BBffrrrrrrrrrrrrgg0000OOrrrrrrAArrHHbbyySSQQMMbbIIhhIIIIrrww5555cc5555                    ",
+  "    ssQQMMbbmm66DDss  LLgg0000BBffvvvvvvvvvv33gg000099vvvvvvAAvvyywwyy55JJSSrrjjjjjj8888aaoouuwwaaaaMM                  ",
+  "    ssQQMMbbmm66DDss  LLgg0000BBffvvvvvvvvvv33gg000099vvvvvvAAvvyywwyy55JJSSrrjjjjjj8888aaoouuwwaaaaMM                  ",
+  "  yyaaoobbii666666ccxx  WW0000BBffvvvveeyyvv33dd0000OOvvvv33eevvvv88OONNRRAAvvjjIIjj88vvbbaaDDiiuuww33                  ",
+  "  ssMMDD666666666666jjxx  0000BBff3333eeff3333dd00CCLL333333ee33335599ssppddvvjjjjjjbb33ffttttllbbaaaa                  ",
+  "  ssMMDD666666666666jjxx  0000BBff3333eeff3333dd00CCLL333333ee33335599ssppddvvjjjjjjbb33ffttttllbbaaaa                  ",
+  "aaaaaa55sspp666699cc66cc88CC0000AA333333333333dd0000OO333333ff333333OO00KKdd333333333333AA2222FF55bb                    ",
+  "aaaaaa55sspp666699cc66cc88CC0000AA333333333333dd0000OO333333ff333333OO00KKdd333333333333AA2222FF55bb                    ",
+  "  oo55bbqq1199yyLLggEE6688CCCCBBAAffoooo33yyoodd0000LL33AA33yyooyy33OOCCCC44oonn33ooooNNNNCCCCCCQQ55                    ",
+  "  uuaa66ll99nn99nnnn666688CCCCNNffrrAARRoo333344CC00NN33YY33ff33JJooNNCC0044333333HHff33ffAACCKKAAbb                    ",
+  "  uuaa66ll99nn99nnnn666688CCCCNNffrrAARRoo333344CC00NN33YY33ff33JJooNNCC0044333333HHff33ffAACCKKAAbb                    ",
+  "ww55cc66LL99999999nnmm6688CCCCKKAAooLLoooooooo44CCCCssooooooAAoooo33OOCCKK44oooooo33NN33NNKKCCCC  ww                    ",
+  "ww55cc66LL99999999nnmm6688CCCCKKAAooLLoooooooo44CCCCssooooooAAoooo33OOCCKK44oooooo33NN33NNKKCCCC  ww                    ",
+  "ff55jjkk99ccHHhhcc99EE6688CCCCMMyyrr33yyMMOOUUHH00CCMMuussxxyyooUUwwccKKCCHH33OOAAyy33wwccVVCC00                        ",
+  "  aaSScc6666ff99ff66IIDD8800CC55wwccuuaayy55uu5500CCssccuuhhbbjj55ii5555KKMMwwccwwuu55QQ55aaCC00                        ",
+  "  aaSScc6666ff99ff66IIDD8800CC55wwccuuaayy55uu5500CCssccuuhhbbjj55ii5555KKMMwwccwwuu55QQ55aaCC00                        ",
+  "  SSuuff666666666666mm    00KK55jj55ii88ww88QQ5522CCbbaaxxwwkk88bbDDxxssVVbbccaabbiiii88wwaaMM00                        ",
+  "  SSuuff666666666666mm    00KK55jj55ii88ww88QQ5522CCbbaaxxwwkk88bbDDxxssVVbbccaabbiiii88wwaaMM00                        ",
+  "    aauuJJii66666688      0000ss5555xxmmmmmmiiff000088kkiiDDmmmmmmmmbbKK00ss5555mmmmmmmmiibb7700                        ",
+  "    HHaaaa                eeeeBBaa8822KKKKKKKK22eeeeBB22KK222222KKKK22eeee22aa88KKKKCCKKKKKKeeee                        ",
+  "    HHaaaa                eeeeBBaa8822KKKKKKKK22eeeeBB22KK222222KKKK22eeee22aa88KKKKCCKKKKKKeeee                        ",
+  "        nn              2222dd11WWww1111111111111111111111111111111111ddFF1111wwnn1111111111ddFFFFHH                    ",
+  "        nn              2222dd11WWww1111111111111111111111111111111111ddFF1111wwnn1111111111ddFFFFHH                    ",
+  "                        44444444444444gggggg4444gggg44gg44gg4444444444444444444444gg44gggg444444ggHH                    ",
+  "                        FF2222222222222222222222222222222222222222222222222222222222222222222222FF                      ",
+  "                        FF2222222222222222222222222222222222222222222222222222222222222222222222FF                      ",
+  "                        44FF1144dddddd44dddd44dddd4444dddddddddddddddddddddddddddddddddddddddddddd                  EEss",
+  "                        44FF1144dddddd44dddd44dddd4444dddddddddddddddddddddddddddddddddddddddddddd                  EEss",
+  "                    YYFFOOnnmmmmEEmmDDmmmmmmDD1122nnnnLLnnnnnnLLnnnnnnLLLLnnnnLLnnWWnnnnnnnnLLnnLLssssOOOOTTTTTTOOOOTTAA",
+  "                    ffffff11mmmmII66kk66hhmmmm4400nnGGJJJJppHHHHxxPPPPzz6699mm6666DDmm6699JJRRJJLLvvyyyy        8855    ",
+  "                    ffffff11mmmmII66kk66hhmmmm4400nnGGJJJJppHHHHxxPPPPzz6699mm6666DDmm6699JJRRJJLLvvyyyy        8855    ",
+  "                  88YYHH9944mmffkkDDmmmmkkhhmmddBBnnGGSSuu66QQaakkzzqqqqPP99iiiiiiDDiixx99GGGGGGLLOOuu55    RRww  aaaa  ",
+  "                  88YYHH9944mmffkkDDmmmmkkhhmmddBBnnGGSSuu66QQaakkzzqqqqPP99iiiiiiDDiixx99GGGGGGLLOOuu55    RRww  aaaa  ",
+  "                  PPzzxxff11mm66iiGGffGG66kkxxddBBnnXXpphhhhiizzzzhhoojjll11llEEhhqqhhhhWWhhGGppLLssoo  88qq  QQ  aaccuu",
+  "                  ooooHHnn44kk6688GGyyXXiikkxxddBBnn99NNnnNNnnNN9999999999NN999999LLLL99NN99LLnn99AAUUrr        8855ssaa",
+  "                  ooooHHnn44kk6688GGyyXXiikkxxddBBnn99NNnnNNnnNN9999999999NN999999LLLL99NN99LLnn99AAUUrr        8855ssaa",
+  "                  88zzvvWW11kk6688ffccAAffkkxxddBBnnGGppccppttII556655zzGGGGGGttqqqqppjjGGxxzzppQQ88aaaa          aabbaa",
+  "                  88zzvvWW11kk6688ffccAAffkkxxddBBnnGGppccppttII556655zzGGGGGGttqqqqppjjGGxxzzppQQ88aaaa          aabbaa",
+  "                    JJ  nn11kkkkffXXyyffTT66xxddBBnnccqqjjooppqqII66TTlliiJJjjEEqqccoojjzzppGGpp99wwuuaa88        88vvaa",
+  "              MM8888iiwwyy44DDkkppppqqppqqkkxx44BBnnjjppqqjjppppllqqYYll77ccccRRppqqUUjjqqqqzzll99ssaazztttttt    aayy88",
+  "              MM8888iiwwyy44DDkkppppqqppqqkkxx44BBnnjjppqqjjppppllqqYYll77ccccRRppqqUUjjqqqqzzll99ssaazztttttt    aayy88",
+  "              wwjjaabbccss44DDkkEE666666mmkkxx44BBnnwwQQttqqqqzzcccc66zz777777RRqqzzjjccppaaSSpp99ss88jjuuuujj        rr",
+  "              wwjjaabbccss44DDkkEE666666mmkkxx44BBnnwwQQttqqqqzzcccc66zz777777RRqqzzjjccppaaSSpp99ss88jjuuuujj        rr",
+  "              aa55qqIIDDbb11mmkk6666EE66mmkkxxddBBLLwwxxccccccDDccccppttpp7777GGqqxx55wwaa55ssEELLwwbbjjjjjjjj        uu",
+  "              QQ55    SSbb11kkkkkkDDmmmmkkEExx44ee99PPzzDDjjjjcccchhGGzzXXGGGGIIhhxxssOOmmkkTTzz992288ttttttll          ",
+  "              QQ55    SSbb11kkkkkkDDmmmmkkEExx44ee99PPzzDDjjjjcccchhGGzzXXGGGGIIhhxxssOOmmkkTTzz992288ttttttll          ",
+  "              yy        QQ44kkEEbbbbbbbbiissii44eeLLttqqqqccccGGGGppxxPPuucciibbppbbDDiixxxxxxDD9900ww  ff              ",
+  "              yy        QQ44kkEEbbbbbbbbiissii44eeLLttqqqqccccGGGGppxxPPuucciibbppbbDDiixxxxxxDD9900ww  ff              ",
+  "            ff  ffaa    2244EEEEjjcccccc88DDii11BBnnxxxxiiDDiiiiiiccccccbbllzzllhhzzIIiiMMOOHHii99BBMMssff  lltt        ",
+  "          JJ55  aaww    KK44EEkkEEEEEEmmEE88ii11BBnnppuuIIiiPPPP66llttllkk66QQQQuukkkkccccccpppp99KKhhTTMMppqqIIrr88    ",
+  "          JJ55  aaww    KK44EEkkEEEEEEmmEE88ii11BBnnppuuIIiiPPPP66llttllkk66QQQQuukkkkccccccpppp99KKhhTTMMppqqIIrr88    ",
+  "        yy  55uu55uuyycc7744mmhhkkEEEEEEEEllii11BBnnUUDDjjppjjjjmmIIIIttii55uubb66iiiiHHaa55vvxx99BBuu5588ppqqrrHH      ",
+  "        yy  55uu55uuyycc7744mmhhkkEEEEEEEEllii11BBnnUUDDjjppjjjjmmIIIIttii55uubb66iiiiHHaa55vvxx99BBuu5588ppqqrrHH      ",
+  "        5555ss5588uu55cc8811DDmmEEEE66kkEEEEii11BBLL99nn99999999999999999999999999999999999999UUGGBBuu5588ppppss        ",
+  "    uuyy  vvMMff55ss5555ss11bbxxkkkk66kkkkkkDD11BB2222222222FF2222KK22jjjj2222wwMMwwwwFFqqqqxxbbggjjjjXX88ppGGGGww55    ",
+  "    uuyy  vvMMff55ss5555ss11bbxxkkkk66kkkkkkDD11BB2222222222FF2222KK22jjjj2222wwMMwwwwFFqqqqxxbbggjjjjXX88ppGGGGww55    ",
+  "    ss55ffMMuu55AAffuuNN5511jjjjii66kkkkkkEEii99BBggaaccuuddaa22555522jjjjaaddwwwwuussFFDD66iiDDDDUUjjGGjjjjjjGGpp55MM  ",
+  "    ss55ffMMuu55AAffuuNN5511jjjjii66kkkkkkEEii99BBggaaccuuddaa22555522jjjjaaddwwwwuussFFDD66iiDDDDUUjjGGjjjjjjGGpp55MM  ",
+  "    JJsshhllllllllDDppssMMuu88wwaaiiEEkk66iiiiyyBBaauuffccaaffllDDPPccbbtt55uuNNssMMyyssqqqqPPkkzztthhhhttqqttqqttttll  ",
+  "    iillmmllllllllkkbbss55XX55OOccaabbmmEEEEDDAA00ZZwwuu5555qqqqqqIIccccccpp88qqPPzzzziibbeeeeeeNN22PPIIzzhhqqRRJJRRRRRR",
+  "    iillmmllllllllkkbbss55XX55OOccaabbmmEEEEDDAA00ZZwwuu5555qqqqqqIIccccccpp88qqPPzzzziibbeeeeeeNN22PPIIzzhhqqRRJJRRRRRR",
+  "    zzllllbbllbbll66aawwss55jjuuwwcc55ooooooooffBBff88bbkk66bbttttttttQQQQQQmmxx66kkDDiiVVXX8855555555bbxxhhbbGGoooohhOO",
+  "    zzllllbbllbbll66aawwss55jjuuwwcc55ooooooooffBBff88bbkk66bbttttttttQQQQQQmmxx66kkDDiiVVXX8855555555bbxxhhbbGGoooohhOO",
+  "    llllllxxbbaa55uu88ss88aa55zzzzqqzzrrrrrrrrAABBAA88qqttkkbbhhtthhttIIQQIIxxIIqqqqttttllpphhbb88bbttzztthhhhpppppphhff",
+  "    hhhhhh88ccaaccxxssllzzPPaaPPttzzrrvvvvvvvvvvBBff88hhttIIbbhhhhhhhhhhbblliillqqqqzzII66PPuukkbb88zzPPhhhhhh888888bb88",
+  "    hhhhhh88ccaaccxxssllzzPPaaPPttzzrrvvvvvvvvvvBBff88hhttIIbbhhhhhhhhhhbblliillqqqqzzII66PPuukkbb88zzPPhhhhhh888888bb88",
+  "    llllzzbbuuMMiiaallllIIll66ppppttJJrrrrrrrrrr77AAffllhh6688hhhhhhhhhhffhh66bb66IImmPPiillhhttbbttttIIlltthhIIPPIIPP  ",
+  "    llllzzbbuuMMiiaallllIIll66ppppttJJrrrrrrrrrr77AAffllhh6688hhhhhhhhhhffhh66bb66IImmPPiillhhttbbttttIIlltthhIIPPIIPP  ",
+  "        SSRRTTMM88ffbb                                    8888HHHHHHSSSS8888            RR88bbzzbbxx88TT                "
+ ],
+ "glyphs": {
+  "0": {
+   "ramp": "·∘+"
+  },
+  "1": {
+   "ramp": "·∘+"
+  },
+  "2": {
+   "ramp": "·∘+"
+  },
+  "4": {
+   "ramp": "·∘+"
+  },
+  "7": {
+   "ramp": "·∘+"
+  },
+  "9": {
+   "ramp": "·∘+"
+  },
+  "d": {
+   "ramp": "·∘+"
+  },
+  "e": {
+   "ramp": "·∘+"
+  },
+  "g": {
+   "ramp": "·∘+"
+  },
+  "n": {
+   "ramp": "·∘+"
+  },
+  "B": {
+   "ramp": "·∘+"
+  },
+  "C": {
+   "ramp": "·∘+"
+  },
+  "F": {
+   "ramp": "·∘+"
+  },
+  "K": {
+   "ramp": "·∘+"
+  },
+  "L": {
+   "ramp": "·∘+"
+  },
+  "V": {
+   "ramp": "·∘+"
+  },
+  "W": {
+   "ramp": "·∘+"
+  },
+  "Y": {
+   "ramp": "·∘+"
+  },
+  "Z": {
+   "ramp": "·∘+"
+  },
+  "3": {
+   "ramp": "·∘+"
+  },
+  "o": {
+   "ramp": "·∘+"
+  },
+  "U": {
+   "ramp": "·∘+"
+  },
+  "5": {
+   "ramp": "·∘+"
+  },
+  "a": {
+   "ramp": "·∘+"
+  },
+  "u": {
+   "ramp": "·∘+"
+  },
+  "w": {
+   "ramp": "·∘+"
+  },
+  "Q": {
+   "ramp": "·∘+"
+  },
+  "6": {
+   "ramp": "·∘+"
+  },
+  "8": {
+   "ramp": "·∘+"
+  },
+  "b": {
+   "ramp": "·∘+"
+  },
+  "c": {
+   "ramp": "·∘+"
+  },
+  "f": {
+   "ramp": "·∘+"
+  },
+  "h": {
+   "ramp": "·∘+"
+  },
+  "i": {
+   "ramp": "·∘+"
+  },
+  "j": {
+   "ramp": "·∘+"
+  },
+  "k": {
+   "ramp": "·∘+"
+  },
+  "l": {
+   "ramp": "·∘+"
+  },
+  "m": {
+   "ramp": "·∘+"
+  },
+  "p": {
+   "ramp": "·∘+"
+  },
+  "q": {
+   "ramp": "·∘+"
+  },
+  "r": {
+   "ramp": "·∘+"
+  },
+  "s": {
+   "ramp": "·∘+"
+  },
+  "t": {
+   "ramp": "·∘+"
+  },
+  "v": {
+   "ramp": "·∘+"
+  },
+  "x": {
+   "ramp": "·∘+"
+  },
+  "y": {
+   "ramp": "·∘+"
+  },
+  "z": {
+   "ramp": "·∘+"
+  },
+  "A": {
+   "ramp": "·∘+"
+  },
+  "D": {
+   "ramp": "·∘+"
+  },
+  "E": {
+   "ramp": "·∘+"
+  },
+  "G": {
+   "ramp": "·∘+"
+  },
+  "H": {
+   "ramp": "·∘+"
+  },
+  "I": {
+   "ramp": "·∘+"
+  },
+  "J": {
+   "ramp": "·∘+"
+  },
+  "M": {
+   "ramp": "·∘+"
+  },
+  "N": {
+   "ramp": "·∘+"
+  },
+  "O": {
+   "ramp": "·∘+"
+  },
+  "P": {
+   "ramp": "·∘+"
+  },
+  "R": {
+   "ramp": "·∘+"
+  },
+  "S": {
+   "ramp": "·∘+"
+  },
+  "T": {
+   "ramp": "·∘+"
+  },
+  "X": {
+   "ramp": "·∘+"
+  }
+ }
+}

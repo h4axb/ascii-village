@@ -380,11 +380,11 @@
       "scale": 0.3333
     },
     {
-      "id": "post-wood-1",
-      "asset": "post-wood",
+      "id": "fence-upright-brown-1",
+      "asset": "fence-upright-brown",
       "x": 39,
       "y": 48,
-      "scale": 0.3333
+      "scale": 0.5
     },
     {
       "id": "fence-upright-light-6",

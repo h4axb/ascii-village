@@ -1,1 +1,73 @@
-{"generated":{"source":"a picket-fence sheet (cut by scripts/cut-fence.py, baked by the Glyph Generator baker)","note":"8 glyph cells wide at 0.125: three pickets = 3 tiles"},"label":"Picket fence, right side stick","kind":"fence","group":"Fences","scale":0.125,"interactable":false,"palette":{"0":"#ccccc6","1":"#cccccb","2":"#b9a694","3":"#fffffe","4":"#97806b","5":"#b7a897","6":"#e4d1b9","7":"#927a5e","8":"#b8a896","9":"#fffff6","A":"#fffffb","B":"#b9a895","C":"#e6d4bd","D":"#ebdbc3","E":"#ad8e6e","F":"#f1e0c9","G":"#e8d6be","H":"#8e745e","I":"#fffff9","J":"#86715c","K":"#e8d7bf","L":"#e9d7c0","M":"#b4a594","N":"#918170","O":"#8f7f6d","P":"#e7d4bd","Q":"#fffff3","R":"#917d6c","S":"#927d6b","T":"#85705d","U":"#8e7c68","V":"#fffff0","W":"#e3ceb7","X":"#ffffed","Y":"#93816f","Z":"#e0ccb6","a":"#e0cbb5","b":"#ffffe4","c":"#ccc1a6","d":"#3a2516","e":"#ffffea","f":"#ffffe9","g":"#816a52","h":"#a48666","i":"#ccbca4","j":"#745c46","k":"#ccad87","l":"#ccb89a"},"sprite":["      ¥¥@@","      ¥¥@@","    ‡‡@@@@::","  ‡‡‡‡ØØ@@@@::","  ‡‡‡‡¥¥¥¥@@@@","‡‡‡‡‡‡¥¥¥¥¥¥@@@@","‡‡‡‡‡‡¥¥¥¥¥¥@@@@","==**‡‡¥¥¥¥¥¥@@@@","··‡‡‡‡¥¥¥¥¥¥¥¥ØØ","··‡‡‡‡¥¥¥¥¥¥¥¥¥¥","··‡‡‡‡¥¥¥¥¥¥¥¥¥¥","··‡‡‡‡¥¥¥¥¥¥¥¥¥¥","††‡‡‡‡¥¥¥¥¥¥¥¥¥¥","::‡‡‡‡¥¥¥¥¥¥¥¥ØØ","::‡‡‡‡¥¥¥¥¥¥¥¥ØØ","::‡‡‡‡¥¥¥¥¥¥¥¥@@","::‡‡‡‡¥¥¥¥¥¥¥¥@@","::‡‡‡‡¥¥¥¥¥¥¥¥@@","::‡‡‡‡¥¥¥¥¥¥¥¥@@","::‡‡‡‡¥¥¥¥¥¥¥¥@@","··‡‡‡‡¥¥&&&&¥¥@@","::‡‡‡‡&&&&&&&&@@","::‡‡‡‡&&&&&&&&@@","··‡‡‡‡&&&&&&&&@@","··‡‡††&&&&&&&&ØØ","::‡‡††&&&&&&&&ØØ","::††††&&&&&&&&ØØ","::††††&&&&&&&&ØØ","::††††&&&&&&&&@@","::††††&&&&%%&&§§","··††††&&&&&&&&ØØ","  ··¥¥¥¥··¥¥¥¥"],"colors":["      0011","      0011","    22333344","  556633333377","  886699AA3311","BBCCDD99AAAA3311","BBCCDD99AAAA3311","EEFFGG99AAAA3311","HHGGGG99AAAAII00","JJKKCC99IIIIII00","JJLLCC9999II9900","JJLLCC9999II9900","MMLLDD99IIII9900","NNGGKK9999999911","OOGGCC9999999911","OOPPCC9999999911","OOCCCC99QQ999911","OOCCCC99QQ999911","RRCCCCQQQQQQQQ11","SSCCCCQQQQQQQQ11","TTPPCCQQQQQQQQ11","UUPPCCQQVVVVQQ11","UUPPCCQQVVVVQQ11","TTCC66VVVVVVVV11","JJ66WWVVXXVVVV11","YYWWWWXXXXXXVV11","NNWWWWXXXXXXXX11","NNWWWWXXXXXXXX11","OOWWZZXXXXXXVV11","YYaaZZXXXXbbVVcc","ddaaaaeeeeVVff11","  gghhiijjkkll"],"solid":["          ","          ","            ","              ","              ","                ","                ","                ","                ","                ","                ","                ","                ","                ","                ","                ","                ","                ","                ","                ","··‡‡‡‡¥¥&&&&¥¥@@","::‡‡‡‡&&&&&&&&@@","::‡‡‡‡&&&&&&&&@@","··‡‡‡‡&&&&&&&&@@","··‡‡††&&&&&&&&ØØ","::‡‡††&&&&&&&&ØØ","::††††&&&&&&&&ØØ","::††††&&&&&&&&ØØ","::††††&&&&&&&&@@","::††††&&&&%%&&§§","··††††&&&&&&&&ØØ","  ··¥¥¥¥··¥¥¥¥"]}
+{
+ "generated": ".claude/skills/glyph-asset/build.py from picket-stick-right.spec.json (v2, Honigholz, fein geneigt (Dach / Holz)), density 1/3, 2 x 5 game pixels",
+ "label": "Picket fence, right side stick",
+ "kind": "fence",
+ "group": "Fences",
+ "scale": 0.3333,
+ "interactable": false,
+ "palette": {
+  "0": "#cd7c52",
+  "1": "#daa686",
+  "2": "#caa486",
+  "3": "#c19c81",
+  "4": "#b69881",
+  "5": "#98c467",
+  "6": "#97ba8c",
+  "7": "#a5be88",
+  "8": "#9fba87",
+  "9": "#aec38c",
+  "a": "#eb9263",
+  "b": "#c67b53",
+  "c": "#ad7853",
+  "d": "#9f6b4c",
+  "e": "#8e654b",
+  "f": "#5f9a5c",
+  "g": "#74a057",
+  "h": "#6c9a55",
+  "i": "#82a85c"
+ },
+ "sprite": [
+  " ∩∩∩∩ ",
+  " ∘∘∘+ ",
+  " ∘+++ ",
+  " ++++ ",
+  " ∘+++ ",
+  " ++'+ ",
+  " ++|+ ",
+  "      ",
+  "      "
+ ],
+ "colors": [
+  ".0001.",
+  ".2334.",
+  ".2334.",
+  ".2334.",
+  ".2334.",
+  ".2354.",
+  ".23647",
+  "887887",
+  ".9999."
+ ],
+ "bg": [
+  ".aaab.",
+  ".cdde.",
+  ".cdde.",
+  ".cdde.",
+  ".cdde.",
+  ".cdde.",
+  ".cdfeg",
+  "hhghhg",
+  ".iiii."
+ ],
+ "solid": [
+  "      ",
+  "      ",
+  "      ",
+  "      ",
+  "      ",
+  "      ",
+  "######",
+  "######",
+  "######"
+ ]
+}

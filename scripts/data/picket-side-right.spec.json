@@ -1,0 +1,177 @@
+{
+ "slug": "picket-side-right",
+ "label": "Picket fence, side (right)",
+ "kind": "fence",
+ "group": "Fences",
+ "interactable": false,
+ "like": "Zaun",
+ "fill": "detail",
+ "detailPerPixel": 9,
+ "note": "v2 - Honigholz, fein geneigt (Dach / Holz), 3 x 5 game px (gen.py; Formel im Kopf von gen.py)",
+ "palette": {
+  "0": "#5f9a5c",
+  "1": "#98c467",
+  "2": "#98c467",
+  "3": "#cfe08a",
+  "4": "#cfe08a",
+  "5": "#cfe08a",
+  "6": "#e7ab6c",
+  "7": "#d9965a",
+  "8": "#d9965a",
+  "9": "#9f6b4c",
+  "a": "#ad7853",
+  "b": "#8e654b",
+  "c": "#c27f46",
+  "d": "#eb9263",
+  "e": "#c67b53",
+  "f": "#74a057",
+  "g": "#6c9a55",
+  "h": "#82a85c",
+  "i": "#e7ab6c",
+  "j": "#d9965a",
+  "k": "#9f6b4c",
+  "l": "#ad7853",
+  "m": "#8e654b",
+  "n": "#b9774a",
+  "o": "#a8693f",
+  "p": "#c27f46",
+  "q": "#f2c48a"
+ },
+ "detail": [
+  "...........................",
+  "..............ddddddee.....",
+  "..............ddddddee.....",
+  "..............ddddddee.....",
+  "............ddddddddeeee...",
+  "............ddddddddeeee...",
+  "............ddddddddeeee...",
+  "............ddddddddeeee...",
+  "nn..........llllkkkkmmmm...",
+  "nnnnn.......llllkkkkmmmm...",
+  "oonqnnnn....llllkkkkmmmm...",
+  "ooqqqnnnnnn.llllkkkkmmmm...",
+  ".qqqqqonnnnnllllkkkkmmmm...",
+  ".ijjjppooonnllllkkkkmmmm...",
+  "iijjjppp.ooollllkkkkmmmm...",
+  "iijjjppp....llllkkkkmmmm...",
+  "iijjjpppp...llllkkkkmmmm...",
+  "iijjjpppp...aaalkkkkmmmm...",
+  "iijjjpppp...aaalkkkkmmmm...",
+  "iijj7ccpp...aaalkkkkmmmm...",
+  "iijjjcccp...aaalkkkkmmmm...",
+  "iijjj7ccp...aaalkkkkmmmm...",
+  "iijjjjccc...aaalkkk9bbmm...",
+  "iijjjjccc...222lkkkkbbbm...",
+  "iijjjjp111..222lkkkkmbb433.",
+  "i668jjp111..222lkkkkmb445..",
+  "i668jjpp111n222lkkkkmm111..",
+  "666jjjpp111n222lkkkkmm111..",
+  "222jjjpp222o222lkkkkmm2111.",
+  "222jjjpp222o222lkkkkm22111.",
+  "222jjjppp000000lkkkkm22222.",
+  "222jjjppp000000lkkkkm222000",
+  "000jjjggg000000lkkkkm000000",
+  "000jjjggg000000lkkggg000000",
+  "000jjjggg000000lkkggg000000",
+  "fffjjjgggfffffflkkgggffffff",
+  "fffjjjgggfffffflkkgggffffff",
+  "ffffffgggffffffggggggffffff",
+  "ffffffgggffffffggggggffffff",
+  "ffffffgggffffffggggggffffff",
+  "ffffffgggffffffggggggffffff",
+  "hhhhhhhhhhhhhhhhhhhhhhhhhhh",
+  "hhhhhhhhhhhhhhhhhhhhhhhhhhh",
+  "hhhhhhhhhhhhhhhhhhhhhhhhhhh",
+  "hhhhhhhhhhhhhhhhhhhhhhhhhhh"
+ ],
+ "glyphs": {
+  "0": {
+   "char": "|"
+  },
+  "1": {
+   "char": "\\"
+  },
+  "2": {
+   "char": "|"
+  },
+  "3": {
+   "char": "/"
+  },
+  "4": {
+   "char": "\\"
+  },
+  "5": {
+   "char": "'"
+  },
+  "6": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "7": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "8": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "9": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "a": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "b": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "c": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "d": {
+   "char": "∩"
+  },
+  "e": {
+   "char": "∩"
+  },
+  "f": {
+   "char": " "
+  },
+  "g": {
+   "char": " "
+  },
+  "h": {
+   "char": " "
+  },
+  "i": {
+   "ramp": "·∘+"
+  },
+  "j": {
+   "ramp": "·∘+"
+  },
+  "k": {
+   "ramp": "∘+"
+  },
+  "l": {
+   "ramp": "∘+"
+  },
+  "m": {
+   "ramp": "∘+"
+  },
+  "n": {
+   "char": "-"
+  },
+  "o": {
+   "char": "-"
+  },
+  "p": {
+   "ramp": "·∘+"
+  },
+  "q": {
+   "char": "^"
+  }
+ }
+}

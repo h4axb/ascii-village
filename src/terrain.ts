@@ -252,8 +252,11 @@ export const AO = {
   dark: 0.12, // darker per step (of the colour)
   noise: 1.0, // how ragged the ring is (of its reach)
 };
-// only plants and stones are shaded: not buildings, ponds or the small stuff
+// only plants and stones are shaded: not buildings, ponds or the small stuff;
+// and the modular fence (src/fence.ts, the fence pieces with grass keys in
+// `blend`), so its grass foot grows out of a shaded ground, not a hard edge
 const AO_KINDS = new Set(['palm', 'boulder', 'stone', 'cactus', 'fern', 'date']);
+const aoShaded = (e: { kind: string; blend?: string }) => AO_KINDS.has(e.kind) || ((e.kind === 'fence' || e.kind === 'gate') && !!e.blend);
 let AO_FIELD: Float32Array | null = null;
 const AO_W = GROUND_W;
 const AO_H = Math.round(GROUND_H * WORLD_ASPECT);
@@ -262,9 +265,12 @@ function aoField(): Float32Array {
   const f = new Float32Array(AO_W * AO_H);
   const ASP = WORLD_ASPECT; // blocks per character row
   for (const e of liveStructEnts()) {
-    if (!AO_KINDS.has(e.kind) || (e.asset && /^pond/.test(e.asset)) || e.rotation) continue;
+    if (!aoShaded(e) || (e.asset && /^pond/.test(e.asset)) || e.rotation) continue;
     const k = e.scale ?? 1;
-    const rows = e.sprite.map((line) => {
+    // a fence piece's foot is its tile's bottom (its solid rows), not the
+    // grass hanging below it, so the shade starts behind the grass
+    const shape = !AO_KINDS.has(e.kind) && e.solidMask ? e.solidMask : e.sprite;
+    const rows = shape.map((line) => {
       const a = line.search(/\S/);
       return a < 0 ? null : [a, line.trimEnd().length - 1];
     });

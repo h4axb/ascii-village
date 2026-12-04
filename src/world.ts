@@ -498,6 +498,9 @@ export interface Ent {
   sway?: string;
   // palette keys drawn without a backing (a pond's outer grass, see assets.ts)
   blend?: string;
+  // rows of grass below the object's own tiles (a fence piece's foot,
+  // src/fence.ts): drawn, but not part of where it stands (footprint)
+  foot?: number;
   // Optional CSS render scale. The generated palm keeps its full character grid
   // — every glyph and tone of the reference — and is simply DRAWN smaller, which
   // is the only way to shrink it without changing its shape. spriteTiles() and
@@ -568,8 +571,10 @@ export function footprint(e: {
   sprite: string[];
   scale?: number;
   rotation?: 0 | 1 | 2 | 3;
+  foot?: number;
 }) {
-  const { wT, hT } = spriteTiles(e.sprite, e.scale, e.rotation);
+  // a fence piece's grass foot hangs below the tile it stands on
+  const { wT, hT } = spriteTiles(e.foot ? e.sprite.slice(0, -e.foot) : e.sprite, e.scale, e.rotation);
   return { row: e.y + hT - 1, x0: e.x, x1: e.x + wT - 1 };
 }
 
@@ -1432,23 +1437,26 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
       if (import.meta.env.DEV) console.warn(`[world] "${a.id}" uses unknown asset "${a.asset}" — skipped`);
       continue;
     }
+    // a fence piece: its own variant for where it stands (src/fence.ts)
+    const v = def.variant ? def.variant(a.x, a.y) : null;
     out.push({
       id: a.id,
       kind: a.kind ?? def.kind,
       asset: def.slug,
       x: a.x,
       y: a.y,
-      sprite: art ? art.sprite : def.sprite,
-      colors: art ? art.colors : def.colors,
-      ...(def.bg && !art ? { bg: def.bg } : {}),
+      sprite: art ? art.sprite : v ? v.sprite : def.sprite,
+      colors: art ? art.colors : v ? v.colors : def.colors,
+      ...(v ? { bg: v.bg } : def.bg && !art ? { bg: def.bg } : {}),
       ...(def.overlay && !art ? { overlay: def.overlay } : {}),
       palette: a.look && def.palette ? lookPalette(def.palette, a.look) : def.palette,
       sway: def.sway,
       blend: def.blend,
-      scale: a.scale ?? def.scale,
+      ...(def.footRows ? { foot: def.footRows } : {}),
+      scale: def.fixedScale ? def.scale : (a.scale ?? def.scale),
       rotation: a.rotation,
       interactable: a.interactable ?? def.interactable,
-      solidMask: colliderFor(doc, def.slug, def.sprite) ?? def.solid,
+      solidMask: colliderFor(doc, def.slug, def.sprite) ?? (v ? v.solid : def.solid),
       ...(a.startOnly ? { startOnly: true as const } : {}),
     });
   }

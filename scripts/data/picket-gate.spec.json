@@ -1,0 +1,166 @@
+{
+ "slug": "picket-gate",
+ "label": "Picket fence gate",
+ "kind": "gate",
+ "group": "Fences",
+ "interactable": true,
+ "like": "Zaun",
+ "fill": "detail",
+ "detailPerPixel": 9,
+ "note": "v2 - Honigholz, fein geneigt (Dach / Holz), 12 x 5 game px (gen.py; Formel im Kopf von gen.py)",
+ "palette": {
+  "0": "#5f9a5c",
+  "1": "#98c467",
+  "2": "#98c467",
+  "3": "#cfe08a",
+  "4": "#cfe08a",
+  "5": "#d9965a",
+  "6": "#9f6b4c",
+  "7": "#9f6b4c",
+  "8": "#9f6b4c",
+  "9": "#ad7853",
+  "a": "#ad7853",
+  "b": "#8e654b",
+  "c": "#8e654b",
+  "d": "#eb9263",
+  "e": "#c67b53",
+  "f": "#74a057",
+  "g": "#6c9a55",
+  "h": "#d9965a",
+  "i": "#f2c48a",
+  "j": "#f3c76b",
+  "k": "#82a85c",
+  "l": "#9f6b4c",
+  "m": "#ad7853",
+  "n": "#8e654b"
+ },
+ "detail": [
+  ".....ddddddee...............................................................................................",
+  ".....ddddddee..................................................................................ddddddee.....",
+  ".....ddddddee..................................................................................ddddddee.....",
+  "...ddddddddeeee................................................................................ddddddee.....",
+  "...ddddddddeeee..............................................................................ddddddddeeee...",
+  "...ddddddddeeee..............................................................................ddddddddeeee...",
+  "...ddddddddeeee..............................................................................ddddddddeeee...",
+  "...mmmmllllnnnn..........................hhhh......h....h......hhhh..........................ddddddddeeee...",
+  "...mmmmllllnnnn........................hhhhhh......h....h......hhhhhh........................mmmmllllnnnn...",
+  "...mmmmllllnnnn..............hhhh......hhhhhh......h....h......hhhhhh......hhhh..............mmmmllllnnnn...",
+  "...mmmmllllnnnn............hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh............mmmmllllnnnn...",
+  "...mmmmllllnnnn............hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh............mmmmllllnnnn...",
+  "...mmmmllllnnnn...hhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhh...mmmmllllnnnn...",
+  "...mmmmllllnnnnhhhhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhhhhhmmmmllllnnnn...",
+  "...mmmmllllnnnnhhhhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhhhhhmmmmllllnnnn...",
+  "...mmmmllllnnnnhhhhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhhhhhmmmmllllnnnn...",
+  "...maaallllnnnniiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii....iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimmmmllllnnnn...",
+  "...maaallllnnnniiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii....iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimmmmllllnnnn...",
+  "...maaallllnnnniiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii....iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimmmmllllnnnn...",
+  "...maaa666lnnnniiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiijj....jjiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimmmmllllnnnn...",
+  "...mma44377nnnnhhhhhh......hhhhhh......hhhhhh.....jj....jj.....hhhhhh......hhhhhh......hhhhhhmmmmllllnnnn...",
+  "...mma44377nnnnhhhhhh......hhhhhh......hhhhhh.....jj....jj.....hhhhhh......hhhhhh......hhhhhhmmmmllllnnnn...",
+  "...mm222l77bnnnhhhhhh......hhhhhh......hhhhhh.....jj....jj.....hhhhhh......hhhhhh......hhhhhhmmmmllllnbbb...",
+  "...mm222l77bnnnhhhhhh......hhhhhh......hhhhhh.....jj....jj.....hhhhhh......hhhhhh......hhhhhhmmmmllllnnbb3..",
+  "...mm222ll7bbnnhhhhhh......hhhhhh......hhhhhh.....jj....jj.....hhhhhh......hhhhhh......hhhhhhmmmmllllnnbb3..",
+  "...m2222ll111nnhhhhhh......hhhhhh......hhhhhh.....jj....jj.....hhhhhh......hhhhhh......hhhhhhmmmmllllnnbb3..",
+  "...m2222377111c55hhhh......hhhhhh......hhhhhh.....jj....jj.....hhhhhh......hhhhhh......hhhhhhmmmmllllbbb111.",
+  "...m2222488111c55hhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhhhhhmmm977llccc222.",
+  "...m2222488222c55hhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhhhhhmmmm777lccc222.",
+  "...22200222222222hhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhhhhhmmmm777l222222.",
+  "...000000222222222iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii....iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimmmml111n222222",
+  "...000000222000222iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii....iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimmmml111n222000",
+  "...000000000000000iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii....iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimmmmll222222000",
+  "...000000000000000iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii....iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimmmfff000000000",
+  "...000000000000000iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii....iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiimmmfff000000000",
+  "...ffffffffffffhhhhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhhhhhmmmfffgggfff...",
+  "...ffffffffffffhhhhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhhhhhgggfffgggfff...",
+  "...ffffffffffffhhhhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhh......hhhhhhgggfffgggfff...",
+  "...ffffffffffffhhhhhh......hhhhhh......hhhhhh......h....h......hhhhhh......hhhhhhfff...hhhhhhgggfffgggfff...",
+  "...ffffffffffffhhhhhhggg...hhhfff...fffhhhhhh...gggh....h......ffffff...gggfffgggfffffffffggggggfffgggfff...",
+  "...ffffffffffff...gggggg......ffffffffffffggg...gggffffff...fffffffffggggggfffgggfffffffffggggggfffgggfff...",
+  "kkkkkkkkkkkkkkk...kkk...kkkkkkkkkkkkkkkkkk......kkk.........kkkkkk............kkkkkkkkk...kkkkkkkkkkkkkkkkkk",
+  "kkkkkkkkkkkkkkk...kkk...kkkkkkkkkkkkkkkkkk......kkk.........kkkkkk............kkkkkkkkk...kkkkkkkkkkkkkkkkkk",
+  "kkkkkkkkkkkkkkk...kkk...kkkkkkkkkkkkkkkkkk......kkk.........kkkkkk............kkkkkkkkk...kkkkkkkkkkkkkkkkkk",
+  "kkkkkkkkkkkkkkk...kkk...kkkkkkkkkkkkkkkkkk......kkk.........kkkkkk............kkkkkkkkk...kkkkkkkkkkkkkkkkkk"
+ ],
+ "glyphs": {
+  "0": {
+   "char": "|"
+  },
+  "1": {
+   "char": "\\"
+  },
+  "2": {
+   "char": "|"
+  },
+  "3": {
+   "char": "\\"
+  },
+  "4": {
+   "char": "'"
+  },
+  "5": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "6": {
+   "char": "/",
+   "fg": "#98c467"
+  },
+  "7": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "8": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "9": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "a": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "b": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "c": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "d": {
+   "char": "∩"
+  },
+  "e": {
+   "char": "∩"
+  },
+  "f": {
+   "char": " "
+  },
+  "g": {
+   "char": " "
+  },
+  "h": {
+   "char": " "
+  },
+  "i": {
+   "char": " "
+  },
+  "j": {
+   "char": " "
+  },
+  "k": {
+   "char": " "
+  },
+  "l": {
+   "ramp": "∘+"
+  },
+  "m": {
+   "ramp": "∘+"
+  },
+  "n": {
+   "ramp": "∘+"
+  }
+ }
+}

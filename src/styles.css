@@ -4586,6 +4586,29 @@ pre {
   left: 0;
   bottom: 100%;
 }
+/* several objects selected (Shift+click, a group): each outlined, and a box
+   round them all; solid amber for a group, faint while one member is picked */
+.wed-sel-multi {
+  outline: 1px solid #9adcc4;
+}
+.wed-group-box {
+  position: absolute;
+  z-index: 4999;
+  box-sizing: border-box;
+  outline: 1px dashed #f0c060;
+  outline-offset: 4px;
+  pointer-events: none;
+}
+.wed-group-box.grouped {
+  outline: 2px solid #f0c060;
+}
+.wed-group-box.faint {
+  outline: 1px dashed rgba(240, 192, 96, 0.55);
+}
+.wed-group-box .wed-sel-label {
+  bottom: calc(100% + 4px);
+  background: rgba(120, 80, 0, 0.85);
+}
 .wed-col-tile {
   position: absolute;
   z-index: 4000;

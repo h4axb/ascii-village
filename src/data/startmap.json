@@ -11,8 +11,8 @@
       "scale": 0.35
     },
     "shop": {
-      "x": 64.5,
-      "y": 9
+      "x": 65.64,
+      "y": 11.06
     },
     "cat": {
       "x": 47,
@@ -81,8 +81,8 @@
     {
       "id": "stone-mossy-7-1",
       "asset": "stone-mossy-7",
-      "x": 50,
-      "y": 50.26,
+      "x": 33.63,
+      "y": 60.65,
       "scale": 0.3333
     },
     {
@@ -221,8 +221,8 @@
     {
       "id": "grasshalm-4",
       "asset": "grass-new-meadow-a",
-      "x": 50.26,
-      "y": 44.26,
+      "x": 53.39,
+      "y": 47.02,
       "scale": 0.425
     },
     {
@@ -249,8 +249,8 @@
     {
       "id": "grasshalm-8",
       "asset": "grass-new-meadow-b",
-      "x": 53.375,
-      "y": 52.125,
+      "x": 52.63,
+      "y": 52.63,
       "scale": 0.425
     },
     {
@@ -352,22 +352,22 @@
       "scale": 0.425
     },
     {
-      "id": "fence-upright-light-1",
-      "asset": "fence-upright-light",
+      "id": "fence-upright-brown-1",
+      "asset": "fence-upright-brown",
       "x": 26,
       "y": 35,
       "scale": 0.5
     },
     {
-      "id": "fence-upright-light-2",
-      "asset": "fence-upright-light",
+      "id": "fence-upright-brown-2",
+      "asset": "fence-upright-brown",
       "x": 16,
       "y": 32,
       "scale": 0.5
     },
     {
-      "id": "fence-upright-light-4",
-      "asset": "fence-upright-light",
+      "id": "fence-upright-brown-4",
+      "asset": "fence-upright-brown",
       "x": 55.26,
       "y": 56.01,
       "scale": 0.5
@@ -387,15 +387,15 @@
       "scale": 0.3333
     },
     {
-      "id": "fence-upright-light-5",
-      "asset": "fence-upright-light",
+      "id": "fence-upright-brown-5",
+      "asset": "fence-upright-brown",
       "x": 58.01,
       "y": 51.5,
       "scale": 0.5
     },
     {
-      "id": "fence-upright-light-6",
-      "asset": "fence-upright-light",
+      "id": "fence-upright-brown-6",
+      "asset": "fence-upright-brown",
       "x": 55.63,
       "y": 45.63,
       "scale": 0.5
@@ -431,8 +431,8 @@
     {
       "id": "bush-simple-6",
       "asset": "bush-simple",
-      "x": 43.51,
-      "y": 55.76,
+      "x": 49.39,
+      "y": 55.89,
       "scale": 0.3
     },
     {
@@ -487,8 +487,8 @@
     {
       "id": "flowerplus-orange-5",
       "asset": "flowerplus-orange",
-      "x": 46.51,
-      "y": 45.64,
+      "x": 40.14,
+      "y": 49.27,
       "scale": 0.5
     },
     {
@@ -1301,13 +1301,13 @@
     },
     "design2": {
       "title": {
-        "size": 0.117,
+        "size": 0.084,
         "y": 0.07
       },
       "buttons": {
-        "width": 0.1405,
-        "y": 0.3775,
-        "height": 0.036,
+        "width": 0.1585,
+        "y": 0.3025,
+        "height": 0.0375,
         "padX": 0.0155,
         "gap": 0.0205,
         "x": 0.0375

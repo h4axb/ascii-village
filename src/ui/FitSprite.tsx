@@ -11,6 +11,9 @@ export interface SpriteLook {
   palette?: Record<string, string>;
   color?: string;
   texture?: TextureModifier;
+  // flat vector shapes over the cells (Mitchy's glasses, tie logo, buttons);
+  // drawn by pixelAvatarUrl
+  overlay?: import('../ColoredSprite').Overlay[];
 }
 
 export function FitSprite({

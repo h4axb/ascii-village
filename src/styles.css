@@ -4586,6 +4586,29 @@ pre {
   left: 0;
   bottom: 100%;
 }
+/* several objects selected (Shift+click, a group): each outlined, and a box
+   round them all; solid amber for a group, faint while one member is picked */
+.wed-sel-multi {
+  outline: 1px solid #9adcc4;
+}
+.wed-group-box {
+  position: absolute;
+  z-index: 4999;
+  box-sizing: border-box;
+  outline: 1px dashed #f0c060;
+  outline-offset: 4px;
+  pointer-events: none;
+}
+.wed-group-box.grouped {
+  outline: 2px solid #f0c060;
+}
+.wed-group-box.faint {
+  outline: 1px dashed rgba(240, 192, 96, 0.55);
+}
+.wed-group-box .wed-sel-label {
+  bottom: calc(100% + 4px);
+  background: rgba(120, 80, 0, 0.85);
+}
 .wed-col-tile {
   position: absolute;
   z-index: 4000;
@@ -5007,7 +5030,7 @@ pre {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.2; /* the player's shadow's 0.3, softened ~35 % for objects */
+  opacity: 0.2; /* SHADOW.opacity.object (src/shadows.ts), set inline */
 }
 .fence-shadows > i {
   position: absolute;
@@ -5198,4 +5221,20 @@ html.ds-v2 .ent.flowerplus span {
 .app.start-editor > .hud,
 .app.start-editor .field .world > .player-rig:not(.landing-world .player-rig) {
   display: none !important;
+}
+/* the start editor's Layouts: which layout the start screen uses */
+.wed-layout-live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+.wed-live-badge {
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: 0.85em;
+  background: rgba(154, 220, 196, 0.25);
+  color: #9adcc4;
 }

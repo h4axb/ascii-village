@@ -14,6 +14,7 @@
 | Spieler | ≈ 7 | 0.15 | `src/data/player.json` |
 | Palme | ≈ 18 (zwischen Spieler und Haus) | 0.25 (zwischen Spieler und Haus) | `src/data/palm.json`, `PALM_SCALE` in `src/world.ts` |
 | Haus | ≈ 31 | 0.36 | `src/data/house.json` |
+| Shop | ≈ 31 (so hoch wie das Haus) | 0.36 | `src/data/shop.json` (`scripts/data/shop-recolor.gen.py`) |
 
 ## Zeichendichte je Größe (festgehalten)
 Jede Größe hat ihre feste Dichte: wie viele Zeichen auf einen Spielpixel kommen und mit welcher Rampe. Neue Assets übernehmen das von ihrem Nachbarn auf der Leiter.
@@ -25,6 +26,8 @@ Jede Größe hat ihre feste Dichte: wie viele Zeichen auf einen Spielpixel komme
 | Spieler | 0.15 | 6.7 | 4 | `· ∘ + ×` |
 | Palme / Kokospalme | 0.25 | 4 | 2.4 | `· ∘ +` (Kokospalme Variante 2) |
 | Haus | 0.36 | 2.8 | 1.7 | `· ∘ + × 8` |
+
+**Seit der Art Direction (`src/artDirection.ts`, SKILL.md „Visuelle Kategorien“):** Die Rampen oben sind die Obergrenze, nicht die Regel. Neue Assets nehmen ihre Glyphen aus dem **Material-Vokabular** (Holz `· — =`, Stein `· : ∘`, Laub `· / +`, Wasser `· ~ ∘`, Stoff `· + ×`, bemalt `·`) und ihre Komplexität aus der Kategorie (A Umgebung, B Funktional, C Sammelbar ohne Glyphen). Im Spiel setzt der Renderer Dichte, Glyph-Kontrast, Größe und Flächen-Zusammenfassung pro Art um (`KIND_LOOK`).
 
 Die Rampen enthalten keine Kreise. **Kreis-Glyphen `●` (innen) und `o` (Rand) sind interaktiven Dingen vorbehalten**, also Früchten und Sammelbarem, wie die Datteln der Palme oder die Kokosnüsse. In der Spec gibt man dafür `"interactive": [Tonschlüssel]` an.
 
@@ -128,3 +131,12 @@ Neue Assets nehmen ihre Töne aus diesen Familien. Hex-Werte wie im Spiel, Stand
 | Kokospalme (Pastell) | Blätter `#4f7f6e → #dbeccb`, Stamm `#8c5f52 → #ecc5ab`, Kokosnuss `#f3c76b`, Löcher `#8f6a3a` | `scripts/data/palm-coconut.spec.json` (`recolor`) |
 | Blumen | rosa `#f09ab5`, weiß `#ece4d2`, lila `#a98bc0`, orange `#e39a5c`, Mitte `#f3c76b` | `theme.json` `flower.*` |
 
+
+## Bodenschatten (`src/shadows.ts`)
+| Kategorie | Form | Deckkraft | Quelle |
+|---|---|---|---|
+| Spieler | Oval, 4 Zeilen | 0.3 | `PlayerShadow.tsx` |
+| B Funktional (Haus, Shop, Palme, Bank) | Oval `[1,0,1]` unter dem ganzen Fuß | 0.2 | `SHADOW_SHAPES` |
+| B Zaunteile, Tore | Oval `[0,1]` pro Fuß-Abschnitt | 0.2 | `SHADOW_SHAPES` |
+| A Umgebung | Gelände-Ring (`AO`), Grasbüschel eigenes Oval | `AO.dark` | `terrain.ts`, `GrassShadow.tsx` |
+| C Sammelbar | keiner | – | – |

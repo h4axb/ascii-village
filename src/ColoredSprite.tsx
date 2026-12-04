@@ -4,6 +4,7 @@
 // back to the base `color`. With no colour data it's just a mono <pre>, so it's
 // a drop-in replacement for `<pre style={{ color }}>{sprite.join('\n')}</pre>`.
 import React from 'react';
+import { type AssetLook, type CellRect, simplifyStructure, patchNoise, cellHash, materialOf, materialGlyph, glyphTone } from './artDirection';
 
 // The four crafting "finish" effects a player's prompt can imply (see
 // craft/spec.ts's textureModifierFor, derived from the SAME finish
@@ -59,11 +60,20 @@ export interface Overlay {
   g?: number; // the fruit this glyph belongs to (falls as one on a shake)
   z?: number; // -1: behind the sprite's own cells (e.g. a fruit behind the leaves)
   cl?: string; // its colour once the fruit has fallen
+  // a stroked arc instead of a glyph (canvas only, see renderSolid): from
+  // arc[0] to arc[1] degrees (0 = right, clockwise), diameter s lines, line
+  // width w lines, round ends — e.g. the bridge of Mitchy's glasses
+  arc?: [number, number];
+  w?: number;
+  // a stroked straight bar instead of a glyph (canvas only): s lines long,
+  // `bar` lines wide, round ends, turned by r about its centre (o.x, o.y)
+  bar?: number;
 }
 function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, string> | undefined): React.ReactNode {
   if (!overlay?.length) return null;
   // one cell is 0.6em wide and 1em tall at the sprite's own font size
-  return overlay.map((o, i) => (
+  // (arcs and bars are canvas-only: SolidSpriteCanvas draws them)
+  return overlay.filter((o) => !o.arc && !o.bar).map((o, i) => (
     // the outer span is placed in the sprite's own em (its font size), the
     // inner one carries the big glyph's size — em on one element would mean
     // the glyph's own size for both
@@ -462,6 +472,10 @@ interface SolidCanvasProps {
   solid?: boolean; // opaque darkened backing per cell (ColoredSprite's solidCells)
   shade?: number; // how much darker that backing is than the glyph's own colour (0..1)
   bare?: string; // palette keys drawn without the backing (a pond's soft grass edge)
+  // the art direction's texture parameters for this object (artDirection.ts)
+  look?: AssetLook;
+  // big single glyphs over the cells (flat vector shapes, see Overlay)
+  overlay?: Overlay[];
   onClick?: (e: React.MouseEvent) => void;
   onMouseEnter?: (e: React.MouseEvent) => void;
   onMouseLeave?: (e: React.MouseEvent) => void;
@@ -492,6 +506,8 @@ function renderSolid(
   shade: number,
   bare = '',
   bg?: string[],
+  look?: AssetLook,
+  overlay?: Overlay[],
 ): HTMLCanvasElement {
   const cols = Math.max(0, ...sprite.map((l) => l.length));
   const rows = sprite.length;
@@ -503,9 +519,22 @@ function renderSolid(
   ctx.font = `${lineH * r}px ${font}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  // The art direction's texture parameters (src/artDirection.ts): calmer
+  // colour clusters, a material's own glyphs, fewer and softer glyphs, flat
+  // interaction components. Collectible cells ('●', the dates) are never
+  // touched: they stay flat graphical shapes in full colour.
+  const G = look && look.category !== 'C' ? look.glyph : undefined;
+  const collectible = new Set<string>();
+  if (G) {
+    for (let y = 0; y < rows; y++) for (let x = 0; x < sprite[y].length; x++) if (sprite[y][x] === '●') collectible.add(colors[y]?.[x] ?? '');
+    ({ colors, palette } = simplifyStructure(colors, palette, G.structure, (k) => collectible.has(k) || bare.includes(k)));
+    shade = G.contrast;
+  }
+  const inRect = (rs: CellRect[] | undefined, x: number, y: number) => !!rs?.some((q) => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h);
   // cells in paint order: every background first, then every glyph's
   // outline, then the glyphs — the order the browser paints the spans in
   const glyphs: [string, number, number, string][] = [];
+  const fixed: [string, number, number, string][] = []; // collectible glyphs, as drawn
   const eyeSet = new Set(eyes ? eyes.split(' ') : []);
   for (let y = 0; y < rows; y++) {
     const line = sprite[y];
@@ -522,16 +551,47 @@ function renderSolid(
       if (ch === ' ' && !eye && !bgHex) continue;
       const x0 = Math.floor(x * charW * r);
       const x1 = Math.floor((x + 1) * charW * r);
+      let back: string | undefined;
       if (solid && bgHex && !eye) {
         // the cell's own background colour
-        ctx.fillStyle = bgHex;
-        ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+        back = bgHex;
       } else if (solid && (eye || hex) && !(key && bare.includes(key))) {
-        ctx.fillStyle = eye ? EYE_BG : darken(hex!, shade);
+        back = eye ? EYE_BG : darken(hex!, shade);
+      }
+      // the graphical interactive component: flat and clean, no glyph
+      const flat = !!G && !!hex && inRect(look!.flat, x, y);
+      if (flat) back = bgHex ?? darken(hex!, shade * 0.45);
+      if (back) {
+        ctx.fillStyle = back;
         ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
       }
-      if (!eye && ch !== ' ') glyphs.push([ch, (x0 + x1) / 2, (y0 + y1) / 2, hex ?? base]);
+      if (eye || ch === ' ' || flat) continue;
+      const at: [number, number] = [(x0 + x1) / 2, (y0 + y1) / 2];
+      if (!G || !hex || collectible.has(key) || (key && bare.includes(key))) {
+        (G && collectible.has(key) ? fixed : glyphs).push([ch, at[0], at[1], hex ?? base]);
+        continue;
+      }
+      // texture: only inside the covered patches, at the given density —
+      // a little richer along the edges of colour clusters (the details)
+      const edge = crow[x - 1] !== key || crow[x + 1] !== key || colors[y - 1]?.[x] !== key || colors[y + 1]?.[x] !== key;
+      const zone = patchNoise(x, y) < 0.22 + G.coverage * 0.56;
+      const p = cellHash(x, y);
+      if (!(zone ? p < G.density : edge && p < G.density * 0.5)) continue;
+      const mat = look!.material ?? materialOf(hex);
+      const gch = materialGlyph(mat, ch, G.variation);
+      if (gch === ' ') continue;
+      glyphs.push([gch, at[0], at[1], glyphTone(back ?? hex, G.opacity)]);
     }
+  }
+  if (G) {
+    // the interaction accents (a door handle, a latch): flat colour cells
+    for (const a of look!.accents ?? []) {
+      ctx.fillStyle = a.c;
+      const ax0 = Math.floor(a.x * charW * r), ax1 = Math.floor((a.x + a.w) * charW * r);
+      const ay0 = Math.floor(a.y * lineH * r), ay1 = Math.floor((a.y + a.h) * lineH * r);
+      ctx.fillRect(ax0, ay0, ax1 - ax0, ay1 - ay0);
+    }
+    ctx.font = `${lineH * r * G.size}px ${font}`;
   }
   if (ring) {
     const o = r; // the CSS ring is 1px at the sprite's own scale
@@ -547,6 +607,42 @@ function renderSolid(
   for (const [ch, x, y, hex] of glyphs) {
     if (hex !== last) ctx.fillStyle = last = hex;
     ctx.fillText(ch, x, y);
+  }
+  if (fixed.length) {
+    ctx.font = `${lineH * r}px ${font}`;
+    for (const [ch, x, y, hex] of fixed) {
+      if (hex !== last) ctx.fillStyle = last = hex;
+      ctx.fillText(ch, x, y);
+    }
+  }
+  // flat vector shapes over the cells: big single glyphs (overlayNodes' look,
+  // drawn on the canvas), e.g. Mitchy's round glasses
+  for (const o of overlay ?? []) {
+    ctx.save();
+    ctx.translate((o.x + 0.5) * charW * r, (o.y + 0.5) * lineH * r);
+    if (o.r) ctx.rotate((o.r * Math.PI) / 180);
+    if (o.arc) {
+      ctx.beginPath();
+      ctx.arc(0, 0, (o.s / 2) * lineH * r, (o.arc[0] * Math.PI) / 180, (o.arc[1] * Math.PI) / 180);
+      ctx.lineWidth = (o.w ?? 0.15) * lineH * r;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = palette[o.c] ?? o.c;
+      ctx.stroke();
+    } else if (o.bar) {
+      const h = (o.s / 2) * lineH * r;
+      ctx.beginPath();
+      ctx.moveTo(-h, 0);
+      ctx.lineTo(h, 0);
+      ctx.lineWidth = o.bar * lineH * r;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = palette[o.c] ?? o.c;
+      ctx.stroke();
+    } else {
+      ctx.font = `${lineH * r * o.s}px ${font}`;
+      ctx.fillStyle = palette[o.c] ?? o.c;
+      ctx.fillText(o.ch, 0, 0);
+    }
+    ctx.restore();
   }
   return c;
 }
@@ -567,6 +663,8 @@ export function SolidSpriteCanvas({
   solid = true,
   shade = 0.55,
   bare = '',
+  look,
+  overlay,
   onClick,
   onMouseEnter,
   onMouseLeave,
@@ -583,24 +681,24 @@ export function SolidSpriteCanvas({
     const base = cs.color || '#fff';
     const ring = outline ? cs.getPropertyValue(outline).trim() || '#000' : null;
     const font = cs.fontFamily || 'monospace';
-    const key = `${r}|${charW}|${lineH}|${eyeRow}|${eyes}|${font}|${base}|${ring}|${solid}|${shade}|${bare}|${bg ? 'bg' : ''}`;
+    const key = `${r}|${charW}|${lineH}|${eyeRow}|${eyes}|${font}|${base}|${ring}|${solid}|${shade}|${bare}|${bg ? 'bg' : ''}|${look ? look.category + JSON.stringify(look.glyph) : ''}|${overlay ? JSON.stringify(overlay) : ''}`;
     let byColors = solidCache.get(sprite);
     if (!byColors) solidCache.set(sprite, (byColors = new WeakMap()));
     let byPalette = byColors.get(colors);
     if (!byPalette) byColors.set(colors, (byPalette = new WeakMap()));
-    let look = byPalette.get(palette);
-    if (!look || look.key !== key) {
-      if (look) look.img.width = look.img.height = 0; // old resolution: free it now
-      look = { key, img: renderSolid(sprite, colors, palette, eyeRow, eyes, charW, lineH, r, font, base, ring, solid, shade, bare, bg) };
-      byPalette.set(palette, look);
+    let cached = byPalette.get(palette);
+    if (!cached || cached.key !== key) {
+      if (cached) cached.img.width = cached.img.height = 0; // old resolution: free it now
+      cached = { key, img: renderSolid(sprite, colors, palette, eyeRow, eyes, charW, lineH, r, font, base, ring, solid, shade, bare, bg, look, overlay) };
+      byPalette.set(palette, cached);
     }
-    const { img } = look;
+    const { img } = cached;
     if (c.width !== img.width || c.height !== img.height) {
       c.width = img.width;
       c.height = img.height;
     } else ctx.clearRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0);
-  }, [sprite, colors, palette, eyeRow, eyes, charW, lineH, r, outline, solid, shade, bare, bg]);
+  }, [sprite, colors, palette, eyeRow, eyes, charW, lineH, r, outline, solid, shade, bare, bg, look, overlay]);
   return (
     <canvas
       ref={ref}

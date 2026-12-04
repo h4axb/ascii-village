@@ -1,0 +1,264 @@
+{
+ "slug": "shop",
+ "label": "Shop",
+ "kind": "shop",
+ "group": "Buildings",
+ "interactable": true,
+ "_analysis": "Generate the shop's glyph-asset spec (scripts/data/shop-glyph.spec.json).\n\nAnalyse (glyph-asset, Schritt 2): Mitchy's shop, redrawn in the unified\nglyph design (bush, fence, palm): flat game pixels with a light glyph\ntexture, no dark outline, shade = a darker tone of the same material.\n- Size: like the house (density \"Haus\", 0.36). Footprint kept from the old\n  shop: 48 x 39 game pixels = 12 x 11.7 tiles, base row unchanged.\n- Form (chibi): an oversized rounded terracotta roof with a gold \"SHOP\"\n  board, a pink/cream striped awning with a scalloped edge, a short cream\n  wall with two big shop windows, flower boxes and a round-topped door in\n  the middle, a crate of fruit and a potted bush on the deck in front.\n- Colours from the references only: roof/timber = house, awning = pink\n  flower + house wall cream, sign/knob = flower centre gold, glass = water,\n  plants = island grass / bush greens, deck = sand / light wood.\n- Collision: the building is solid, the deck and steps (rows 33+) walkable,\n  like the old shop and the house deck.",
+ "like": "Haus",
+ "palette": {
+  "C": "#b5704c",
+  "c": "#d9965a",
+  "Y": "#f0a774",
+  "R": "#e08a5c",
+  "Z": "#c67b53",
+  "f": "#fbf1df",
+  "T": "#d9a24f",
+  "S": "#f3c76b",
+  "L": "#9f6b4c",
+  "P": "#f09ab5",
+  "Q": "#d98aa3",
+  "W": "#fbf1df",
+  "X": "#efddc8",
+  "w": "#fbf1df",
+  "v": "#efddc8",
+  "u": "#dcc3a0",
+  "b": "#9f6b4c",
+  "B": "#c4955a",
+  "g": "#8fd7d8",
+  "G": "#58b9c8",
+  "h": "#e6f3e8",
+  "o": "#c98a5e",
+  "O": "#b5704c",
+  "k": "#f3c76b",
+  "m": "#f0a774",
+  "n": "#7fae4e",
+  "M": "#a9cf72",
+  "N": "#6a9448",
+  "e": "#f3c76b",
+  "r": "#ee7f6a",
+  "K": "#d9965a",
+  "J": "#b5704c",
+  "p": "#d9965a",
+  "s": "#c9a576",
+  "t": "#c4955a",
+  "D": "#e6c99c",
+  "E": "#c9a576",
+  "F": "#f1dfc0"
+ },
+ "pixels": [
+  "...................................CCCCCC.......",
+  "....................................cccC........",
+  "...............YYYYYYYYYRRRRRRZZZ...cccC........",
+  "............YYYYYYYYYYYRRRRRRRRRRZZZcccC........",
+  "..........ZYZZZYZZZYZZZRZZZRZZZRZZZZZZcC........",
+  "........YYYYYYYYYYYYYRRRRRRRRRRRRRRRRZZZ........",
+  "......YYYYYYYYTTTTTTTTTTTTTTTTTTTTRRRRRZZZ......",
+  "....ZZYZZZYZZZTSSLLLSLSLSLLLSLLLSTRZZZRZZZZZ....",
+  "..YYYYYYYYYYYYTSSLSSSLSLSLSLSLSLSTRRRRRRRRRZZZ..",
+  ".RRRRRRRRRRRRRTSSLLLSLLLSLSLSLLLSTRRRRRRRRRRZZZ.",
+  ".RZZZRZZZRZZZRTSSSSLSLSLSLSLSLSSSTZZZRZZZRZZZZZ.",
+  ".RRRRRRRRRRRRRTSSLLLSLSLSLLLSLSSSTRRRRRRRRRRZZZ.",
+  ".RRRRRRRRRRRRRTTTTTTTTTTTTTTTTTTTTRRRRRRRRRRZZZ.",
+  ".ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ.",
+  ".ffffffffffffffffffffffffffffffffffffffffffffff.",
+  ".PPPQWWWXPPPQWWWXPPPQWWWXPPPQWWWXPPPQWWWXPPPQWW.",
+  ".PPPQWWWXPPPQWWWXPPPQWWWXPPPQWWWXPPPQWWWXPPPQWW.",
+  ".PPPQWWWXPPPQWWWXPPPQWWWXPPPQWWWXPPPQWWWXPPPQWW.",
+  ".PPPQWWWXPPPQWWWXPPPQWWWXPPPQWWWXPPPQWWWXPPPQWW.",
+  "..PP..WW..PP..WW..PP..WW..PP..WW..PP..WW..PP..W.",
+  "....Bbuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuubb....",
+  "....Bbwwwwwwwwwwwwwwvbbbbbbvvvvvvvvvvvvvvvbb....",
+  "....BbwwBBBBBBBBBBwvboooooobvvBBBBBBBBBBvvbb....",
+  "....BbwwBhhgBBhggBvvbohgggobvvBhhgBBhggBvvbb....",
+  "....BbwwBhggBBGGGBvvboggggobvvBhggBBGGGBvvbb....",
+  "....BbwwBgggBBGGGBvvboooooobvvBgggBBGGGBvvbb....",
+  "....BbvvBgggBBGGGBvvboOooOobvvBgggBBGGGBvnMMn...",
+  "....BbvvBBBBBBBBBBvvboOookobvvBBBBBBBBBBnMMnnN..",
+  "....BbvvPnenmnPnenvvboOooOobvvPnenmnPnenMnnnnNN.",
+  "...erbevKKKKKKKKKJvvboOooOobvvKKKKKKKKKnnnnnNNN.",
+  ".ereererevvvvvvvvvvvboOooOobvvvvvvvvvvvvnnnNNN..",
+  ".KKKKKKKJbbbbbbbbbbbboooooobbbbbbbbbbbbJJJJJJJJ.",
+  ".JJJJJJJJstsssstsssstsssstsssstsssstsssspppppJ..",
+  ".KKKKKKKJFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFpppppJF.",
+  ".KKKKKKKJDDDDDEDDDDDDEDDDDDDEDDDDDDEDDDDpppppJD.",
+  ".DDDDDDEDDDDDDEDDDDDDEDDDDDDEDDDDDDEDDDDDDEDDDD.",
+  ".EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE.",
+  "...................DDDDDDDDDD...................",
+  "...................EEEEEEEEEE..................."
+ ],
+ "glyphs": {
+  "Y": {
+   "pattern": [
+    "∩·",
+    "·∩"
+   ]
+  },
+  "R": {
+   "pattern": [
+    "∩·",
+    "·∩"
+   ]
+  },
+  "Z": {
+   "char": "="
+  },
+  "C": {
+   "char": "="
+  },
+  "c": {
+   "pattern": [
+    "=-",
+    "-="
+   ]
+  },
+  "f": {
+   "char": "-"
+  },
+  "T": {
+   "char": "+"
+  },
+  "S": {
+   "ramp": "·∘"
+  },
+  "L": {
+   "char": "×"
+  },
+  "P": {
+   "char": "|"
+  },
+  "Q": {
+   "char": "|"
+  },
+  "W": {
+   "char": "|"
+  },
+  "X": {
+   "char": "|"
+  },
+  "w": {
+   "ramp": "··∘"
+  },
+  "v": {
+   "ramp": "··∘"
+  },
+  "u": {
+   "char": "·"
+  },
+  "b": {
+   "char": "‖"
+  },
+  "B": {
+   "char": "|"
+  },
+  "g": {
+   "ramp": "·∘"
+  },
+  "G": {
+   "ramp": "·∘"
+  },
+  "h": {
+   "char": "/"
+  },
+  "o": {
+   "char": "|"
+  },
+  "O": {
+   "char": "‖"
+  },
+  "k": {
+   "char": "+"
+  },
+  "m": {
+   "char": "*"
+  },
+  "e": {
+   "char": "*"
+  },
+  "r": {
+   "char": "*"
+  },
+  "n": {
+   "pattern": [
+    "\"'",
+    "'\""
+   ]
+  },
+  "M": {
+   "char": "\""
+  },
+  "N": {
+   "char": "'"
+  },
+  "K": {
+   "pattern": [
+    "+-",
+    "-+"
+   ]
+  },
+  "J": {
+   "char": "+"
+  },
+  "p": {
+   "pattern": [
+    "=-",
+    "-="
+   ]
+  },
+  "s": {
+   "pattern": [
+    "·:",
+    ":·"
+   ]
+  },
+  "t": {
+   "char": ":"
+  },
+  "D": {
+   "char": "="
+  },
+  "E": {
+   "char": "-"
+  },
+  "F": {
+   "char": "="
+  }
+ },
+ "solidKeys": [
+  "C",
+  "c",
+  "Y",
+  "R",
+  "Z",
+  "f",
+  "T",
+  "S",
+  "L",
+  "P",
+  "Q",
+  "W",
+  "X",
+  "w",
+  "v",
+  "u",
+  "b",
+  "B",
+  "g",
+  "G",
+  "h",
+  "o",
+  "O",
+  "k",
+  "m",
+  "n",
+  "M",
+  "N",
+  "e",
+  "r",
+  "K",
+  "J",
+  "p",
+  "s",
+  "t"
+ ]
+}

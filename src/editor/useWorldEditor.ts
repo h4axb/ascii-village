@@ -211,7 +211,7 @@ export interface WorldEditor {
   saving: boolean;
   status: EditorStatus | null;
   recovered: number; // old-editor changes brought in as unsaved edits
-  save(): void;
+  save(): Promise<void>;
   discard(): void;
 
   // wiring for App.tsx
@@ -1866,7 +1866,7 @@ export function useWorldEditor(opts: {
     saving,
     status,
     recovered,
-    save: () => void save(),
+    save: () => save(),
     discard,
     onKey,
     onWheelScale,

@@ -127,7 +127,17 @@ export const KIND_LOOK: Record<string, AssetLook> = {
       accents: [{ x: 51, y: 35, w: 2, h: 3, c: ACCENT.handle }],
     },
   ),
-  shop: look('B', { structure: 0.6, density: 0.5, opacity: 0.42, contrast: 0.24 }),
+  // Shop: as tall as the house (scripts/data/shop-recolor.gen.py), slate,
+  // wood and leaves calm; its front door is the flat interaction point with
+  // the same ochre handle as the house (cells in src/data/shop.json).
+  shop: look(
+    'B',
+    { structure: 0.6, density: 0.5, opacity: 0.42, contrast: 0.24 },
+    {
+      flat: [{ x: 23, y: 31, w: 20, h: 14 }],
+      accents: [{ x: 38, y: 37, w: 2, h: 3, c: ACCENT.handle }],
+    },
+  ),
   // Palm: leaf shading in larger clusters, a calmer trunk; the dates ('●')
   // are collectible and stay flat and untouched.
   palm: look('B', { structure: 0.55, density: 0.5, opacity: 0.48, contrast: 0.2, coverage: 0.75 }, { material: 'foliage' }),

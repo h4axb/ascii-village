@@ -82,7 +82,9 @@ export interface FenceArt {
   solid: string[];
 }
 
-export type FenceWood = 'red' | 'light';
+// 'brown': the honey-brown wood the light pieces had before the pastel
+// design — only the loose upright in the south-east uses it (fence-upright-brown)
+export type FenceWood = 'red' | 'light' | 'brown';
 
 // ---- the three designs ------------------------------------------------------
 // 1 'latte'  Lattenzaun after the reference: square capped posts, pointed
@@ -117,6 +119,7 @@ const DESIGNS: Record<FenceDesign, DesignSpec> = {
     woods: {
       red: { a: '#eaa57a', b: '#c67b53', c: '#a3613f', d: '#83503a', e: '#f2b98f', p: '#d98c62', q: '#b5704c', r: '#eaa77c', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
       light: { a: '#f6e6c8', b: '#e6c99c', c: '#c9a576', d: '#a6845c', e: '#fbf0dc', p: '#ead1a6', q: '#c9a879', r: '#f6e5c4', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
+      brown: { a: '#e8c899', b: '#c99f6c', c: '#a57e52', d: '#86663f', e: '#f1dbb6', p: '#dcb886', q: '#b48b5c', r: '#efd4a8', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
     },
   },
   rustic: {
@@ -128,6 +131,7 @@ const DESIGNS: Record<FenceDesign, DesignSpec> = {
     woods: {
       red: { a: '#cf9068', b: '#a8704f', c: '#8a5a43', d: '#6f4838', e: '#ddb08a', p: '#c68560', q: '#9f6b4c', r: '#dba27a', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
       light: { a: '#e8c899', b: '#c99f6c', c: '#a57e52', d: '#86663f', e: '#f1dbb6', p: '#dcb886', q: '#b48b5c', r: '#efd4a8', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
+      brown: { a: '#e8c899', b: '#c99f6c', c: '#a57e52', d: '#86663f', e: '#f1dbb6', p: '#dcb886', q: '#b48b5c', r: '#efd4a8', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
     },
   },
   pastel: {
@@ -142,6 +146,7 @@ const DESIGNS: Record<FenceDesign, DesignSpec> = {
       // gate); the gate's leaves (p q r) warmer and cleaner, its latch (x, y)
       // the ochre interaction accent (src/artDirection.ts ACCENT)
       light: { a: '#efe2c9', b: '#e3cfb0', c: '#ccb38f', d: '#b39773', e: '#f5ead6', p: '#f3d9ae', q: '#e2bf8e', r: '#f7e2bf', x: '#f3c76b', y: '#d9a24a', w: '#f3ecdc', m: '#dccdb3' },
+      brown: { a: '#e8c899', b: '#c99f6c', c: '#a57e52', d: '#86663f', e: '#f1dbb6', p: '#dcb886', q: '#b48b5c', r: '#efd4a8', x: '#f3c76b', y: '#d9a24a', w: '#f3ecdc', m: '#dccdb3' },
     },
   },
 };

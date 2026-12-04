@@ -43,6 +43,7 @@ PALETTE = {
     'E': '#f0956c', 'e': '#d9774f',
     # eyes: dark lid / pupil, orange band, yellow band
     'y': '#8a4b22', 'z': '#e98f2c', 'Y': '#f9c13f',
+    'q': '#ad5a20',  # the orange beside the pupil, inner side: between orange and pupil
     # glasses: pale blue glass, its rim and the bridge
     'G': '#c8d4ef', 'g': '#98a8d2',
     # shirt: cream (house wall / player skin family)
@@ -68,12 +69,12 @@ MAP = [
     '......BBAAAAAeeAAAAAAAAAAeeAAAAABB.......',
     '.....BBBAAAAAAAeAAAAAAAAeAAAAAAABBB......',
     '....BAAAAyyyyAAAAAAAAAAAAAAyyyyAAAAB.....',
-    '....BBAAzzzzzyyzzAAAAAAzzyyzzzzzAABB.....',
-    '..BBCBAAAYYYYyyYYAAAAAAYYyyYYYYAAABCBB...',
+    '....BBAAzzzzzyyqqAAAAAAqqyyzzzzzAABB.....',
+    'CCCCCBAAAYYYYyyYYAAAAAAYYyyYYYYAAABCCCCC.',
     '.....CAAAAAYYYYYYAAAAAAYYYYYYAAAAAC......',
     '....BBCBBAAAAAAAAAAAAAAAAAAAAAABBCBB.....',
-    '....B..CBAAAAAAAAAAAAAAAAAAAAAABC..B.....',
-    '.........BBBCBBBBBBBBBBBBBBCBBB..........',
+    '...CC..CBAAAAAAAAAAAAAAAAAAAAAABC..CC....',
+    '......CCCBBBCBBBBBBBBBBBBBBCBBBCCC.......',
     '.............VVSSSSKKSSSSvv..............',
     '............SSVVSSTTTUSSvvst.............',
     '..........sSSSVVVTTTTUUvvvSsst...........',
@@ -85,8 +86,8 @@ MAP = [
     '.........CBCVVVVVVVvvvvvvvvvCCC..BAABBB..',
     '............vVvuvVvvuvvVvuvuAAAABAAAABB..',
     '.............BBBBBB..BBBBBBCBBAAAAAABB...',
-    '.............BBBABB.BBBAAABCBBBBBBBC.....',
-    '.............CCBBCC.CBBBBCC..............',
+    '............BAAABBC..BAAABBCBBBBBBBC.....',
+    '...........CBBBBBCD..CBBBBBCD............',
 ]
 HEAD_ROWS = 18  # rows 0-17: ears to chin (the portrait crop)
 
@@ -104,10 +105,11 @@ OVERLAY = [
     {'x': 16.5, 'y': 14.5, 'ch': '●', 'c': 'G', 's': 3.0},  #            glass
     {'x': 22.5, 'y': 14.5, 'ch': '●', 'c': 'g', 's': 3.6},  # right lens
     {'x': 22.5, 'y': 14.5, 'ch': '●', 'c': 'G', 's': 3.0},
-    # the tie's logo: the coin's six-armed asterisk, three bars at 0/60/120 degrees
-    {'x': 19.5, 'y': 20.5, 'ch': '━', 'c': 'X', 's': 2.8, 'r': 90},
-    {'x': 19.5, 'y': 20.5, 'ch': '━', 'c': 'X', 's': 2.8, 'r': 30},
-    {'x': 19.5, 'y': 20.5, 'ch': '━', 'c': 'X', 's': 2.8, 'r': 150},
+    # the tie's logo: the coin's six-armed asterisk, three stroked bars
+    # (length s, width `bar`, round ends) turned about ONE centre
+    {'x': 19.5, 'y': 20.5, 'ch': '', 'c': 'X', 's': 1.7, 'bar': 0.34, 'r': 90},
+    {'x': 19.5, 'y': 20.5, 'ch': '', 'c': 'X', 's': 1.7, 'bar': 0.34, 'r': 30},
+    {'x': 19.5, 'y': 20.5, 'ch': '', 'c': 'X', 's': 1.7, 'bar': 0.34, 'r': 150},
     # three single gold buttons, left of the tie
     {'x': 16.6, 'y': 22.35, 'ch': '●', 'c': 'O', 's': 1.5},
     {'x': 16.6, 'y': 23.75, 'ch': '●', 'c': 'O', 's': 1.5},

@@ -65,12 +65,15 @@ export interface Overlay {
   // width w lines, round ends — e.g. the bridge of Mitchy's glasses
   arc?: [number, number];
   w?: number;
+  // a stroked straight bar instead of a glyph (canvas only): s lines long,
+  // `bar` lines wide, round ends, turned by r about its centre (o.x, o.y)
+  bar?: number;
 }
 function overlayNodes(overlay: Overlay[] | undefined, palette: Record<string, string> | undefined): React.ReactNode {
   if (!overlay?.length) return null;
   // one cell is 0.6em wide and 1em tall at the sprite's own font size
-  // (arcs are canvas-only: SolidSpriteCanvas draws them)
-  return overlay.filter((o) => !o.arc).map((o, i) => (
+  // (arcs and bars are canvas-only: SolidSpriteCanvas draws them)
+  return overlay.filter((o) => !o.arc && !o.bar).map((o, i) => (
     // the outer span is placed in the sprite's own em (its font size), the
     // inner one carries the big glyph's size — em on one element would mean
     // the glyph's own size for both
@@ -622,6 +625,15 @@ function renderSolid(
       ctx.beginPath();
       ctx.arc(0, 0, (o.s / 2) * lineH * r, (o.arc[0] * Math.PI) / 180, (o.arc[1] * Math.PI) / 180);
       ctx.lineWidth = (o.w ?? 0.15) * lineH * r;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = palette[o.c] ?? o.c;
+      ctx.stroke();
+    } else if (o.bar) {
+      const h = (o.s / 2) * lineH * r;
+      ctx.beginPath();
+      ctx.moveTo(-h, 0);
+      ctx.lineTo(h, 0);
+      ctx.lineWidth = o.bar * lineH * r;
       ctx.lineCap = 'round';
       ctx.strokeStyle = palette[o.c] ?? o.c;
       ctx.stroke();

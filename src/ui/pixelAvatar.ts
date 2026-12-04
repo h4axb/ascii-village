@@ -48,9 +48,9 @@ export function pixelAvatarUrl(look: SpriteLook, bg: string, { head = 20, headOn
       shapes += `<path d="M${p(a0)} A${rr.toFixed(2)} ${rr.toFixed(2)} 0 0 1 ${p(a1)}" fill="none" stroke="${fill}" stroke-width="${((o.w ?? 0.15) * ph).toFixed(2)}" stroke-linecap="round"/>`;
     } else if (o.ch === '●') {
       shapes += `<circle cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${((o.s * 0.66 * ph) / 2).toFixed(2)}" fill="${fill}"/>`;
-    } else if (o.ch === '━') {
-      const len = 0.6 * o.s * ph, th = 0.14 * o.s * ph;
-      shapes += `<rect x="${(-len / 2).toFixed(2)}" y="${(-th / 2).toFixed(2)}" width="${len.toFixed(2)}" height="${th.toFixed(2)}" rx="${(th / 2).toFixed(2)}" fill="${fill}" transform="translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(${o.r ?? 0})"/>`;
+    } else if (o.bar) {
+      const h = (o.s / 2) * ph;
+      shapes += `<line x1="${(-h).toFixed(2)}" y1="0" x2="${h.toFixed(2)}" y2="0" stroke="${fill}" stroke-width="${(o.bar * ph).toFixed(2)}" stroke-linecap="round" transform="translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(${o.r ?? 0})"/>`;
     }
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" shape-rendering="crispEdges"><rect width="100" height="100" fill="${bg}"/>${cells}<g shape-rendering="geometricPrecision">${shapes}</g></svg>`;

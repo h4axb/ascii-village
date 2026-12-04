@@ -35,19 +35,70 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
 - **Dichte und Rampe je Größe sind festgehalten**: `registers.md`, „Zeichendichte je Größe“; `build.py`, `ANCHORS` / `RAMPS`. Neue Assets übernehmen sie. Gibt eine Spec keine eigenen `glyphs` an, nimmt `build.py` die Rampe des Ankers aus `like` / `between`.
 - **Interaktive Objekte** sind die Ausnahme von Dichte und Rampe, siehe den nächsten Abschnitt.
 
-## Interaktive Objekte: vereinfacht, 2D-Vektor-Stil
-Alles, womit der Spieler etwas tun kann (Früchte, Sammelbares, Schüttelbares), muss sich **auf einen Blick vom Rest abheben**. Vorbilder sind die **Blume** (`FLOWER_PLUS`: fünf flächige Quadrate, zwei Farben) und die **Kokosnüsse** der Kokospalme.
-- **Stil: flache 2D-Vektorformen** statt Glyph-Textur. Große, glatte Grundformen (Kreis, Quadrat, Plus), 1–3 Flächenfarben, **keine Rampe und keine Füllung pro Zelle**. Die Form tragen **wenige große Zeichen** (`●` `■` `◉`), keine vielen kleinen.
-- **Wenig Zeichen:** etwa 1–6 Zeichen pro Objekt. Details nur, wenn sie das Objekt erklären, z. B. die drei Löcher der Kokosnuss. Dann als klare Vektorform: Kreis bzw. Halbmond, **im Outline-Ton des Objekts** (ein dunklerer Ton derselben Farbe, nie Schwarz).
-- **Umsetzung:** große Einzelzeichen über dem Sprite (`overlay`, `src/ColoredSprite.tsx`). Jeder Eintrag hat Position, Größe `s`, optional Drehung `r`, Kreis-Clip `clip` (z. B. ein Rand, der dem Umriss folgt) und Ebene `z` (`-1` = hinter dem Sprite). Gebaut wird das mit `build.py` über `"interactiveBig"`. Vorbild ist die Kokosnuss in `scripts/data/palm-coconut.spec.json`: `{"size": "pixel", "simple": true, "count": 1, "look": "face"}`. Ein großer `●` in Fruchtgröße, die Löcher sind Halbmonde und ein runder Kreis, ihr oberer Rand folgt dem Fruchtrand mit kleinem sichtbarem Abstand.
+## Visuelle Kategorien A/B/C (Art Direction)
+Leitsatz: **Textur zeigt Material, Farbe zeigt Wichtigkeit, Form zeigt Identität, grafische Akzente zeigen Interaktion.** Ziel ist ein grafisches Cozy-Spiel mit *gezielten* ASCII-Details. Die gemeinsamen Tokens stehen in `src/artDirection.ts`, die Regeln in `docs/ArtStyleGuide.md` §0. Jedes neue Asset bekommt zuerst eine Kategorie:
+
+| Kategorie | Beispiele | Regeln |
+|---|---|---|
+| **A Umgebung** | Gelände, Grasbüschel, Steine, Büsche, feste Zäune, Wasser | wenig Struktur, wenig Farb-/Helligkeitskontrast, spärliche, zarte Glyphen, große ruhige Farbflächen, ordnet sich unter |
+| **B Funktional** | Haus, Palmen, Tore, Shop, Bank, Beet | mittlere Struktur, kontrollierte Glyphen, klare Silhouette; die **Interaktionsstelle ist flach und getrennt** vom texturierten Körper (z. B. Tür + Ocker-Griff, Riegel am Tor) |
+| **C Sammelbar** | Blumen, Datteln, Kokosnüsse, Früchte | flache Grafikformen, **keine Glyphen**, 1–3 Töne, höchster Kontrast zum Boden |
+
+Der Spieler steht über allen drei (bleibt unverändert). Im Spiel bekommt eine Art ihre Kategorie in `KIND_LOOK` (Ausnahmen pro Slug in `SLUG_LOOK`); der Canvas-Renderer (`renderSolid`) wendet die Parameter an.
+
+### Glyph-Parameter (`GlyphParams`)
+`structure` (Töne zu Flächen zusammenfassen, Einzelzellen schlucken), `density` (Anteil Zellen mit Glyphe), `opacity` (Glyphe ein Ton heller/dunkler als ihre Fläche), `size`, `variation` (1–3 Glyphen des Materials), `contrast` (wie viel dunkler der Zellhintergrund ist), `coverage` (Anteil der Fläche in großen Flecken, der überhaupt Textur trägt). **Komplexität nie aus der Assetgröße ableiten.**
+- Erst die Farbflächen bauen: Das Asset muss **ohne Glyphen** erkennbar sein.
+- Glyphen beschreiben das Material; wenige verschiedene Glyphen pro Material.
+- Flächen bewusst leer lassen; Textur an Detailkanten bündeln.
+
+### Material-Vokabular (`MATERIAL_GLYPHS`, hell → schwer)
+| Material | Glyphen |
+|---|---|
+| Holz | `· — =` (Maserung waagrecht) |
+| Stein | `· : ∘` |
+| Laub | `· / +` (Ausnahme: das Inselgras behält seine Halme `v , ' \``) |
+| Wasser | `· ~ ∘` |
+| Stoff | `· + ×` |
+| Bemalte Flächen | `·` |
+| Sammelbares | keine |
+
+In der Spec heißt das: `glyphs` pro Schlüssel nur aus dem Material-Set (z. B. `{"ramp": "·—="}` für Holz), lieber `variation` 1–2.
+
+### Ziel-Komplexität (0–5, Richtwert)
+| Asset | Struktur | Glyphen | Kontrast |
+|---|---:|---:|---:|
+| Spieler | 4 | 3 | 5 |
+| Haus | 3 | 2 | 3 |
+| Palme | 3 | 2 | 3 |
+| Tor | 2 | 1 | 4 |
+| Fester Zaun | 2 | 1 | 2 |
+| Stein | 2 | 2 | 2 |
+| Blumen, Früchte | 1 | 0 | 4 |
+| Gras, Gelände | 1 | 1 | 1 |
+| Ozean | 1 | 1 | 1 |
+
+Ein neues Asset ordnet sich zwischen diesen Ankern ein, nach Spielfunktion, nicht nach Größe.
+
+### Sammelbares (Kategorie C): flacher 2D-Vektor-Stil
+Alles, was der Spieler sammelt oder erntet, hebt sich **auf einen Blick** ab. Vorbilder: **Blume** (`FLOWER_PLUS`: fünf flächige Quadrate, zwei Farben) und **Kokosnüsse**.
+- **Stil: flache 2D-Vektorformen** statt Glyph-Textur. Große, glatte Grundformen (Kreis, Quadrat, Plus), 1–3 Flächenfarben, **keine Rampe und keine Füllung pro Zelle**. Die Form tragen **wenige große Zeichen** (`●` `■` `◉`).
+- **Wenig Zeichen:** etwa 1–6 pro Objekt. Details nur, wenn sie das Objekt erklären (die drei Löcher der Kokosnuss), im Outline-Ton des Objekts, nie Schwarz.
+- **Umsetzung:** große Einzelzeichen über dem Sprite (`overlay`, `src/ColoredSprite.tsx`), gebaut mit `build.py` über `"interactiveBig"`. Vorbild: `scripts/data/palm-coconut.spec.json` (`{"size": "pixel", "simple": true, "count": 1, "look": "face"}`).
 - **Weitere Formen:** `look` kennt `plain`, `shine`, `shine-square`, `eyes`, `ring`, `fisheye`, `holes` und `face`. `count` 4/5/6 ergibt Quadrat-Muster, 5 ist das Plus wie die Blume.
-- **Nicht-interaktive Assets** nutzen **keine** Kreise und keine flachen Vektorformen. Kontrast zwischen texturiert (Welt) und flach (interaktiv) ist das Signal.
+- Kategorie A und B nutzen **keine** Kreise und keine flachen Vektorformen – außer der kleinen Interaktionsstelle eines B-Objekts (Griff, Riegel: flache Zellen in `#f3c76b`). Der Kontrast texturiert ↔ flach ist das Signal.
 - **Schütteln:** Jede Frucht bekommt eine Gruppe `g`. Ein Asset mit solchen Früchten (`interactable: true`) lässt sich im Spiel schütteln wie die Palme. Die Früchte fallen mit der Dattel-Animation (`fruitFall` in `src/palmAnim.ts`) und bleiben am Fuß liegen, bis sie im nächsten Zeitfenster nachwachsen.
   - `backBehind` legt eine hintere Frucht hinter die Blätter.
   - `backTone: main` macht sie so hell wie die anderen.
   - `lift` hebt Früchte an, pro Frucht von links nach rechts.
 
 ## Farbharmonie
+**Farbhierarchie** (`COLOUR_HIERARCHY`, bestehende Palette nach Funktion verteilt, keine neuen Farbfamilien):
+- Hintergrund, gedämpft: `#AFC765 #7EA15B #8FD7D8 #58B9C8 #C9D77A` (Gelände, Gras, Wasser)
+- Umgebungsstruktur, mittlerer Kontrast: `#C67B53 #EFDDC8 #9F6B4C #88A257 #4F7F6E` (Haus, Zaun, Palme, Stein)
+- Interaktion und Figur, stärkster Kontrast: `#EE4E4E #FF7164 #F3C76B #F09AB5 #A98BC0` (Spieler, Sammelbares, Griffe)
+- Pro Material 3–4 abgestimmte Töne, Licht oben links, keine Konturen, keine schwarzen Schatten, keine weichen Verläufe.
+
 Jedes neue Asset muss farblich zu den **Referenzen** passen: Spieler, Haus, Kokospalme, Wasser, Insel (Gras und Sand) und Blumen. Die Werte stehen in `registers.md` unter „Farbharmonie“; die Theme-Farben selbst liegen in `src/data/theme.json` (aktives Preset).
 - **Paletten nur aus der Familie der Referenzen ableiten:**
   - Grün nahe am Gras der Insel oder dem Salbeigrün der Palme;
@@ -57,6 +108,13 @@ Jedes neue Asset muss farblich zu den **Referenzen** passen: Spieler, Haus, Koko
 - **Helligkeit und Sättigung** bleiben im weichen, warmen Bereich der Referenzen. Schatten sind ein dunklerer Ton desselben Materials, nie Schwarz oder Grau.
 - **Prüfen:** Die Vorschau (`preview.cjs`) zeigt Blume, Spieler, Palme und Haus. Zusätzlich gehört ein Screenshot im Start-Editor neben Wasser, Insel und Haus dazu (platzieren, nicht speichern).
 - **Farbvarianten** baut man mit `"recolor"` in der Spec (`leaf`, `trunk`, `nut`). Bei einer Farbfrage zeigt man 3–5 Varianten, die je eine Referenz betonen, z. B. Insel, Lagune, Haus, Spieler, Pastell.
+
+## Platzierung
+Reihenfolge der Aufmerksamkeit: 1 Spieler und Interaktion → 2 Sammelbares → 3 funktionale Objekte/Landmarken → 4 Deko → 5 Gelände und Wasser.
+- **Gruppieren:** Blumen, Büschel, Büsche in organischen Gruppen mit unterschiedlichen Abständen, nicht gleichmäßig über die Insel streuen.
+- **Leerraum:** große ruhige Gras- und Wasserflächen lassen; nichts nur deshalb füllen, weil es leer wirkt.
+- **Funktionaler Abstand:** Eingänge, Tore und Wege frei halten; keine Deko direkt an Interaktionsstellen; Sammelbares mit Luft drumherum. Das Gelände hält dort selbst einen glyphenfreien Ring (`TERRAIN_LOOK.quietMargin`).
+- Spielmechanik, Kollision und Wege bleiben unverändert. Platzierungen in `src/data/world.json` nur nach Rückfrage.
 
 ## Ablauf
 1. **Referenz ansehen.** Das ist das angehängte Bild oder ein Pfad, den du mit Read öffnest. Was ist es, wie heißt es (Slug), welche `kind`?
@@ -79,10 +137,11 @@ Jedes neue Asset muss farblich zu den **Referenzen** passen: Spieler, Haus, Koko
      - Die ausgegebene Karte ansehen: Ist jedes Teil (Blatt, Rippe, Frucht, Stammband, Fuß) noch erkennbar?
      - Sind zwei Materialien zusammengefallen (z. B. Fruchtschatten und Stamm), mit mehr `--colors` neu auslesen oder die Karte von Hand korrigieren.
      - Bodenschatten oder Ränder mit `dropKeys` entfernen.
+   - **Kategorie und Material festlegen** (A/B/C, Material-Vokabular oben), bevor Glyphen gewählt werden.
    - **Form bleibt exakt, Zeichen bleiben sparsam:**
      - In der Spec `"fill": "detail"` setzen. Dann wird jede Zelle aus der ausgelesenen Karte gefüllt, und Silhouette und Details bleiben Pixel für Pixel erhalten.
      - Die Dichte so wählen, dass ein Referenz-Pixel etwa einer Zeichenspalte entspricht, also nicht feiner. Sonst wird es zu voll mit Zeichen.
-     - Lieber eine leichte Zeichenrampe (`··∘` oder `·∘o`) als eine dichte (`8B`). Die Form tragen die Farbflächen, die Zeichen geben nur Textur.
+     - Lieber eine leichte Zeichenrampe aus dem Material-Set (`··∘`, `·—=`) als eine dichte (`8B`). Die Form tragen die Farbflächen, die Zeichen geben nur Textur.
    - **Keine Außenkontur und keine schwarzen oder sehr dunklen Linien.** Das ist richtig so: Schatten sind ein dunklerer Ton desselben Materials.
 
    Danach baust du die Form so, dass diese Maße erfüllt sind. Prüfe sie in der Vorschau nach.
@@ -103,9 +162,10 @@ Jedes neue Asset muss farblich zu den **Referenzen** passen: Spieler, Haus, Koko
      - Palette anlehnen an `src/data/theme.json`: Blume `#f09ab5`/`#f3c76b`, Holz um `#d9965a`, Laub um `#7fae4e`.
 
    Für eine **Größenfrage** dieselbe Form in 2–3 Höhen bauen. Für die **Stilvarianten** 3 Specs (bei einem Generator: 3 Seeds bzw. Parameter-Sätze), die sich sichtbar unterscheiden, z. B.:
-   1. Form-Glyphen (`| ‖ = - ^ ∩ o`): klar, grafisch;
-   2. Dichte-Rampe wie die Palme (`· ∘ o O 8 B`): weich, texturiert;
-   3. andere Silhouette oder Farbstimmung bzw. Stippen (`· : ∘ •`) mit Muster (`pattern`).
+   1. ruhig: große Farbflächen, nur die erste Glyphe des Materials, geringe Dichte;
+   2. Material-Rampe voll (`variation` 3), Textur an den Detailkanten gebündelt;
+   3. andere Silhouette oder Farbstimmung, gleiche Kategorie-Regeln.
+   Alle drei bleiben im Material-Vokabular und in der Komplexität ihrer Kategorie.
 5. **Bauen und Vorschau zeigen:**
    ```
    python3 .claude/skills/glyph-asset/build.py <spec.json> <out.json>     # je Variante
@@ -113,6 +173,7 @@ Jedes neue Asset muss farblich zu den **Referenzen** passen: Spieler, Haus, Koko
    ```
    Die Vorschau zeigt alles auf dem Bodenraster neben Blume, Spieler, Palme und Haus.
    - Das Blatt selbst mit Read prüfen:
+     - Erkennbar ohne Glyphen? Passt die Komplexität zur Kategorie (Tabelle)?
      - Liegen die bg-Blöcke bündig?
      - Sind die Zeichen lesbar?
      - Stimmt die Größe zu den Nachbarn auf der Leiter?
@@ -120,6 +181,7 @@ Jedes neue Asset muss farblich zu den **Referenzen** passen: Spieler, Haus, Koko
 6. **Nach der Wahl einbauen:**
    - `out.json` nach `src/data/assets/<slug>.json` kopieren; `label`, `group` und `interactable` prüfen.
    - Für `gate` gilt: `open` in der Spec angeben (eigene Pixelkarte, `solid` nur für die Pfosten).
+   - Die Art in `KIND_LOOK` (`src/artDirection.ts`) prüfen; braucht das Asset eigene Werte oder eine flache Interaktionsstelle (`flat`, `accents`), dort einen Eintrag in `SLUG_LOOK` anlegen.
    - `npx tsc --noEmit -p .` laufen lassen.
    - Im Dev-Server (`npx vite --port 5199`) ansehen und einen Screenshot zeigen.
    - Danach Vite stoppen und `.dev-d1.sqlite` löschen.

@@ -201,6 +201,7 @@ import { CraftPrefsSettings } from './CraftFeedback';
 import { LINK } from './link';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
 import { NEW_DESIGN } from './design';
+import { assetLook } from './artDirection';
 import { MitchyTalk, hasBirthDate, forgetBirthDate } from './MitchyTalk';
 import { QUEST_ENABLED, GATHER_TARGET, EXPLORE_TILES, SEED_CHOICES, type SeedKind, type HintTarget, LINES as QL, FINAL_SURVEY_URL, CONSENT, QUESTLINE_1, DISCOVERIES, objectiveById, type StepId, type DiscoveryId } from './quest/quests';
 import { boatReachable, boatRoute, seaRoute, pathLength, pointAt, smoothBoatPath, type Pt } from './quest/route';
@@ -1111,6 +1112,7 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
                 {NEW_DESIGN && e.kind === 'grasshalm' && <GrassShadow e={e} />}
                 <EntSprite
                   kind={e.kind}
+                  asset={e.asset}
                   charW={dims.charW}
                   lineH={dims.lineH}
                   res={res * (e.scale ?? 1)}
@@ -9165,11 +9167,12 @@ function PlacedItemView({
 const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
 function EntSprite({
   kind,
+  asset,
   charW,
   lineH,
   res,
   ...p
-}: React.ComponentProps<typeof ColoredSprite> & { kind: string; charW: number; lineH: number; res: number }) {
+}: React.ComponentProps<typeof ColoredSprite> & { kind: string; asset?: string; charW: number; lineH: number; res: number }) {
   // a sprite with water (a glyph pond): the old pond's animated water, on a canvas
   if (p.sway && p.colors && p.palette) {
     return (
@@ -9191,7 +9194,12 @@ function EntSprite({
       />
     );
   }
-  if (CANVAS_KINDS.has(kind) && p.colors && p.palette && !p.texture) {
+  // the art direction's texture parameters (src/artDirection.ts; /alt keeps the old look)
+  const look = NEW_DESIGN ? assetLook(kind, asset) : undefined;
+  // editor decor (grass tufts, small props) is drawn on a canvas too, so it
+  // follows the same texture parameters; with big overlay glyphs it stays DOM
+  const canvas = CANVAS_KINDS.has(kind) || (NEW_DESIGN && kind === 'decor' && !p.overlay?.length && !!p.bg);
+  if (canvas && p.colors && p.palette && !p.texture) {
     return (
       <SolidSpriteCanvas
         className={p.className}
@@ -9208,6 +9216,7 @@ function EntSprite({
         // too, so their new colours carry (UMSETZUNGSPLAN 1d, 1f)
         shade={kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
         outline={kind === 'cat' ? undefined : null}
+        look={look}
         charW={charW}
         lineH={lineH}
         res={res}

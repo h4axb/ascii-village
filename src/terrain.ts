@@ -35,9 +35,9 @@ import {
   islandClass,
 } from './world';
 import { RAMP_DEFAULT } from './craft/materials';
+import { TERRAIN_GLYPHS, TERRAIN_LOOK, type TerrainGlyphs } from './artDirection';
 import { WORLD_ASPECT } from './font';
 import { onThemeChange, themeRgb, groundShadow } from './theme';
-import { NEW_DESIGN } from './design';
 import { MAT_DIRT, MAT_MEADOW, MAT_STONE, MAT_SAND, MAT_GRASS, groundMat, groundWgt, groundPaintsSand, onGroundEdit, onLandEdit, slabAt } from './ground';
 
 // ---- tiny math helpers ----------------------------------------------------
@@ -230,11 +230,18 @@ const masked = (fx: number, fy: number) => {
 // silhouette plus one cell (world.ts silhouetteMask), not its whole box.
 let GLYPH_MASK: Uint8Array | null = null;
 function glyphMask(): Uint8Array {
-  return (GLYPH_MASK ??= silhouetteMask(
-    liveStructEnts().filter((e) => e.kind !== 'hotspot' && e.kind !== 'blocker'),
-    1,
-  ));
+  if (GLYPH_MASK) return GLYPH_MASK;
+  const ents = liveStructEnts().filter((e) => e.kind !== 'hotspot' && e.kind !== 'blocker');
+  const mask = new Uint8Array(GROUND_W * GROUND_H);
+  silhouetteMask(ents, 1, mask);
+  // functional spacing (artDirection.ts TERRAIN_LOOK.quietMargin): a wider
+  // ring of plain ground round interaction points (house, gates, palms,
+  // collectibles), so nothing textured crowds them
+  const busy = ents.filter((e) => e.interactable || QUIET_KINDS.has(e.kind));
+  silhouetteMask(busy, TERRAIN_LOOK.quietMargin, mask);
+  return (GLYPH_MASK = mask);
 }
+const QUIET_KINDS = new Set(['house', 'gate', 'palm', 'shop', 'flowerplus', 'date']);
 
 // ---- ground shadow around objects (ambient occlusion) ----------------------
 // The ground right around the foot of each tree, bush and stone is shaded
@@ -486,7 +493,7 @@ function sampleMain(mc: string, fx: number, fy: number, n: number) {
     const nn = Math.max(n, WATERLINE_ND + 0.004);
     stopsAt(SEA_STOPS, nn);
     if (nn > 1.2) {
-      const d = (fbm(fx * 0.05, fy * 0.05, 77) - 0.5) * 0.22;
+      const d = (fbm(fx * 0.05, fy * 0.05, 77) - 0.5) * 2 * TERRAIN_LOOK.seaDrift;
       out.r *= 1 + d;
       out.g *= 1 + d;
       out.b *= 1 + d;
@@ -513,7 +520,8 @@ function sampleMain(mc: string, fx: number, fy: number, n: number) {
     if (band < 0.32) t -= 0.18; // the dark seams between strata
     if (top) t = 0.95;
     else if (foot) t *= 0.45;
-    t = clamp01(t);
+    // calmer strata: pulled toward the rock's middle tone
+    t = 0.6 + (clamp01(t) - 0.6) * TERRAIN_LOOK.rockContrast;
     out.r = P.rockDark[0] + (P.rock[0] - P.rockDark[0]) * t;
     out.g = P.rockDark[1] + (P.rock[1] - P.rockDark[1]) * t;
     out.b = P.rockDark[2] + (P.rock[2] - P.rockDark[2]) * t;
@@ -524,9 +532,11 @@ function sampleMain(mc: string, fx: number, fy: number, n: number) {
   // grass, with the broad light/dark patches
   const nn = Math.min(n, 0.985);
   stopsAt(LAND_STOPS, nn);
-  const pch = fbm(fx * 0.075, fy * 0.075, 41);
+  // broad, gentle patches: larger areas, less contrast between neighbours
+  // (artDirection.ts TERRAIN_LOOK)
+  const pch = fbm(fx * TERRAIN_LOOK.grassPatchFreq, fy * TERRAIN_LOOK.grassPatchFreq, 41);
   const w = (1 - smooth(0.9, 0.975, nn)) * 0.85;
-  const tt = smooth(0.3, 0.72, pch);
+  const tt = 0.5 + (smooth(0.3, 0.72, pch) - 0.5) * TERRAIN_LOOK.grassPatchContrast;
   out.patch = tt * (1 - smooth(0.9, 0.975, nn));
   out.r += (P.grassDark[0] + (P.grassLight[0] - P.grassDark[0]) * tt - out.r) * w;
   out.g += (P.grassDark[1] + (P.grassLight[1] - P.grassDark[1]) * tt - out.g) * w;
@@ -561,6 +571,8 @@ function paintGround(fx: number, fy: number) {
     out.g = P.slab[1] * v;
     out.b = P.slab[2] * v;
     if (sl === 2) mixInto(P.slabRim, 0.85);
+    // quieter stepping stones: pulled toward the path's earth
+    mixInto(P.dirt, TERRAIN_LOOK.slabBlend);
     out.edge = sl === 2 ? 0 : 1;
     out.kind = KIND_SLAB;
     return;
@@ -613,27 +625,10 @@ function paintGround(fx: number, fy: number) {
 // (craft/materials.ts RAMP_DEFAULT, from glyphify.py), light → heavy, so the
 // ground reads as one art style with the house, player and items on top.
 const RAMP = [...RAMP_DEFAULT.slice(1)]; // drop the leading space
-export const GLYPHS = ['', ...RAMP, '∘', 'o', 'O', '"', "'", ',', 'v', '0', '8', 'x', '.', '`', '^'];
-const G_DOT = RAMP.length + 11; // .
-const G_COMMA = RAMP.length + 6; // ,
-const G_RING = RAMP.length + 1; // ∘
-const G_O = RAMP.length + 2; // o
-const G_BIG_O = RAMP.length + 3; // O
-const G_TUFT = [RAMP.length + 4, RAMP.length + 7, RAMP.length + 4, RAMP.length + 7, 9, 5]; // " v " v * +
-const G_EIGHT = RAMP.length + 9; // 8
-// Each painted ground has its own signs (the grass island keeps G_TUFT):
-const G_DIRT = [G_DOT, G_COMMA, 2, G_DOT]; // . , : .
-const G_MEADOW = [RAMP.length + 5, RAMP.length + 12, RAMP.length + 13]; // ' ` ^
-const G_STONEGROUND = [G_RING, 4, G_RING]; // ∘ = ∘
-const G_X = RAMP.length + 10; // x
-// Leafy marks: mostly round shapes (like the reference foliage and the
-// house art's o 0 @ & % runs), a few heavier ramp marks for weight.
-// the new design's grass: blades only — v , ' ` — instead of the leafy
-// marks, so the island reads as a lawn (the bushes keep G_LEAF)
-const G_V = RAMP.length + 7; // v
-const G_GRASS = [G_V, G_COMMA, RAMP.length + 5, G_V, RAMP.length + 12, G_COMMA, G_V];
-const G_LEAF = [G_O, 15, G_EIGHT, 12, 11, G_O, 9, 10, G_X, 13, RAMP.length + 8];
-const G_ROCK = [RAMP.length + 2, RAMP.length + 3, RAMP.length + 8, RAMP.length - 1, 12]; // o O 0 Ø &
+export const GLYPHS = ['', ...RAMP, '∘', 'o', 'O', '"', "'", ',', 'v', '0', '8', 'x', '.', '`', '^', '/', '~', '—'];
+// a glyph's index in GLYPHS (the field stores indices)
+const GI = (ch: string): number => Math.max(0, GLYPHS.indexOf(ch));
+// (the per-material glyph sets live in src/artDirection.ts TERRAIN_GLYPHS)
 
 // ---- the field ---------------------------------------------------------------
 
@@ -681,14 +676,6 @@ onThemeChange(() => {
 // ground rows per text line (font.ts WORLD_ASPECT)
 const CELL_ASPECT = WORLD_ASPECT;
 
-// Of the grass cells that carry a sign (LAND_SIGNS), how likely it's a tuft
-// (in their clusters over the darker patches) rather than a foliage mark
-const GRASS_SIGNS = { tuft: 0.3 };
-// The share of land cells that carry a sign at all, on every kind of ground
-// (grass, bushes, sand, dirt, rock, ...): a sparse sprinkle, not a carpet.
-// Which cells is one hash; the ground kind only picks the sign and its tone.
-const LAND_SIGNS = 0.02;
-
 function computeCell(F: TerrainField, x: number, y: number) {
   const { ndv, kind, glyph, color } = F;
   const fy = (y + 0.5) / TILE_LN;
@@ -701,136 +688,95 @@ function computeCell(F: TerrainField, x: number, y: number) {
   ndv[idx] = out.ndv;
   kind[idx] = out.kind;
 
-  // glyph + its colour. Like the hand-made assets, every surface cell
-  // carries a glyph from the density ramp, drawn as a LIGHTER tone of
-  // its own cell colour: light marks on calm ground, heavy marks where
-  // the surface is lit or busy (foliage).
+  // glyph + its colour. The ground is category A at its quietest (see
+  // src/artDirection.ts TERRAIN_GLYPHS): each material gets a sparse share of
+  // cells with ITS OWN glyphs (grass · /, stone and sand · : ∘, water · ~ ∘),
+  // drawn a little lighter or toward a tint, never as a carpet. The glyphs
+  // gather in loose clusters, so quiet stretches of plain colour stay between.
   let g = 0;
   let k = 0; // + lightens toward white, − darkens
   let tr = -1, tg = 0, tb = 0, m = 0; // optional tint toward a colour instead
   const land = out.kind !== KIND_WATER;
-  const pass = hash2(x * 2.713 + 5, y * 0.931 + 17) < LAND_SIGNS; // this land cell gets a sign
-  // fine surface texture shared by every surface (0..1)
   const tex = vnoise(fx * 1.7, fy * 1.7, 201) * 0.6 + h * 0.4;
+  // loose clusters: the density is pulled up inside them and down between
+  const cluster = smooth(0.35, 0.72, vnoise(fx * 0.3, fy * 0.3, 91));
+  const roll = hash2(x * 2.713 + 5, y * 0.931 + 17);
+  const pick = (T: TerrainGlyphs, boost = 1) => {
+    if (roll >= T.density * boost) return false;
+    g = GI(T.glyphs[Math.floor(h2 * 97) % T.glyphs.length]);
+    m = T.opacity * (0.85 + 0.3 * tex);
+    return true;
+  };
+  const tint = (c: RGB) => {
+    tr = c[0];
+    tg = c[1];
+    tb = c[2];
+  };
+  const TG = TERRAIN_GLYPHS;
   if (land && glyphMask()[idx]) {
     g = 0;
   } else if (out.kind === KIND_BUSH) {
-    // foliage texture: heavy marks on about half the cells, randomly
-    // brighter or darker yellow-olive, yellowing toward the sand edge
-    const lit = h2 * h2;
+    // foliage: a few soft marks, yellowing toward the sand edge
     const fringe = smooth(0.975, 1.01, out.ndv);
-    // mostly heavy ramp marks, some round o / ¤ for the leafy mix
-    g = G_LEAF[Math.floor((0.55 * tex + 0.45 * h2) * G_LEAF.length) % G_LEAF.length];
-    const fr = P.foliageGlyphDark[0] + (P.foliageGlyph[0] - P.foliageGlyphDark[0]) * lit;
-    const fg = P.foliageGlyphDark[1] + (P.foliageGlyph[1] - P.foliageGlyphDark[1]) * lit;
-    const fb = P.foliageGlyphDark[2] + (P.foliageGlyph[2] - P.foliageGlyphDark[2]) * lit;
-    tr = fr + (P.fringeGlyph[0] - fr) * fringe;
-    tg = fg + (P.fringeGlyph[1] - fg) * fringe;
-    tb = fb + (P.fringeGlyph[2] - fb) * fringe;
-    m = 0.8 + 0.18 * Math.max(lit, fringe);
-    if (!pass) g = 0; // bare, but for the LAND_SIGNS share
+    if (pick(TG.bush)) {
+      const lit = h2 * h2;
+      const c: RGB = [0, 1, 2].map((i) => P.foliageGlyphDark[i] + (P.foliageGlyph[i] - P.foliageGlyphDark[i]) * lit) as RGB;
+      tint([0, 1, 2].map((i) => c[i] + (P.fringeGlyph[i] - c[i]) * fringe) as RGB);
+    }
   } else if (out.kind === KIND_DIRT) {
-    // a few scattered pebbles and crumbs
-    if (pass) {
-      g = G_DIRT[Math.floor(h2 * G_DIRT.length)];
-      const pe = h2 < 0.6 ? P.dirtPebble : P.dirtRim;
-      tr = pe[0];
-      tg = pe[1];
-      tb = pe[2];
-      m = 0.55 + 0.35 * h2;
-    }
+    // paths stay quieter than what they lead to: rare crumbs
+    if (pick(TG.dirt)) tint(h2 < 0.6 ? P.dirtPebble : P.dirtRim);
   } else if (out.kind === KIND_MEADOW) {
-    // a few light, soft blades
-    if (pass) {
-      g = G_MEADOW[Math.floor(h2 * 97) % G_MEADOW.length];
-      tr = P.meadowGlyph[0];
-      tg = P.meadowGlyph[1];
-      tb = P.meadowGlyph[2];
-      m = 0.55 + 0.3 * tex;
-    }
+    if (pick(TG.meadow, 0.4 + 1.6 * cluster)) tint(P.meadowGlyph);
   } else if (out.kind === KIND_STONEGROUND) {
-    // a few pebbles and stones, light marks on calm grey
-    if (pass) {
-      g = G_STONEGROUND[Math.floor(h2 * 97) % G_STONEGROUND.length];
-      tr = P.stoneGroundGlyph[0];
-      tg = P.stoneGroundGlyph[1];
-      tb = P.stoneGroundGlyph[2];
-      m = 0.35 + 0.3 * tex;
-    }
+    if (pick(TG.stoneGround)) tint(P.stoneGroundGlyph);
   } else if (out.kind === KIND_SLAB) {
     // smooth flat stone: a rare speck, nothing on the rim
-    if (out.edge > 0 && pass) {
-      g = 1; // ·
-      tr = P.slabGlyph[0];
-      tg = P.slabGlyph[1];
-      tb = P.slabGlyph[2];
-      m = 0.55;
-    }
+    if (out.edge > 0 && pick(TG.slab)) tint(P.slabGlyph);
   } else if (out.kind === KIND_GRASS) {
-    // The rim band: glyphs thicken toward the coast (the fade starts
-    // well inland: bushes cover the last stretch before the shore).
+    // The island's own grass texture stays as it was: blades (v , ' `) on a
+    // sparse share of cells, lighter tufts gathered over the darker patches,
+    // a little thicker toward the coast (artDirection.ts TERRAIN_GLYPHS.grass)
+    const T = TG.grass;
     const rim = smooth(0.74, 0.97, out.ndv);
-    // Light-green grass tufts gather in the DARKER ground patches (light
-    // marks need a darker ground to show), so zoomed out the island shows
-    // grass texture without being covered in signs.
-    const tuftCluster = smooth(0.35, 0.72, vnoise(fx * 0.3, fy * 0.3, 91));
     const inland = 1 - smooth(0.8, 0.9, out.ndv);
-    const tuftP = GRASS_SIGNS.tuft * (1 - smooth(0.25, 0.6, out.patch)) * tuftCluster * inland;
-    // a sign cell: a tuft in the tuft clusters, else a foliage mark (more
-    // of those toward the coast)
-    if (pass && h2 >= tuftP) {
-      g = NEW_DESIGN ? G_GRASS[Math.floor(h2 * 97) % G_GRASS.length] : G_LEAF[Math.floor(h2 * G_LEAF.length)];
-      const fringe = smooth(0.965, 1.005, out.ndv);
-      tr = P.foliageGlyph[0] + (P.fringeGlyph[0] - P.foliageGlyph[0]) * fringe;
-      tg = P.foliageGlyph[1] + (P.fringeGlyph[1] - P.foliageGlyph[1]) * fringe;
-      tb = P.foliageGlyph[2] + (P.fringeGlyph[2] - P.foliageGlyph[2]) * fringe;
-      m = rim > 0.2 ? 0.4 + 0.5 * rim : 0.25;
-    } else if (pass) {
-      g = NEW_DESIGN ? G_GRASS[Math.floor(h * 89) % G_GRASS.length] : G_TUFT[Math.floor(h * 97) % G_TUFT.length];
-      tr = P.grassGlyph[0];
-      tg = P.grassGlyph[1];
-      tb = P.grassGlyph[2];
-      m = 0.62 + 0.3 * tex;
+    const tuftP = 0.3 * (1 - smooth(0.25, 0.6, out.patch)) * cluster * inland;
+    if (roll < T.density) {
+      if (h2 >= tuftP) {
+        g = GI(T.glyphs[Math.floor(h2 * 97) % T.glyphs.length]);
+        const fringe = smooth(0.965, 1.005, out.ndv);
+        tint([0, 1, 2].map((i) => P.foliageGlyph[i] + (P.fringeGlyph[i] - P.foliageGlyph[i]) * fringe) as RGB);
+        m = rim > 0.2 ? 0.4 + 0.5 * rim : 0.25;
+      } else {
+        g = GI(T.glyphs[Math.floor(h * 89) % T.glyphs.length]);
+        tint(P.grassGlyph);
+        m = T.opacity + 0.3 * tex;
+      }
     }
   } else if (out.kind === KIND_ROCK) {
-    if (pass) {
-      g = G_ROCK[Math.floor(h2 * G_ROCK.length)];
-      tr = P.rockGlyph[0];
-      tg = P.rockGlyph[1];
-      tb = P.rockGlyph[2];
-      m = 0.45 + 0.35 * tex;
-    }
+    if (pick(TG.rock)) tint(P.rockGlyph);
   } else if (out.kind === KIND_SAND) {
     const stones = vnoise(fx * 0.8, fy * 0.8, 313);
-    if (!pass) {
-      // bare sand
-    } else if (stones > 0.9 && out.ndv < 1.045) {
-      g = h2 > 0.5 ? G_O : G_BIG_O;
-      const st = h2 > 0.5 ? P.stoneLight : P.stone;
-      tr = st[0];
-      tg = st[1];
-      tb = st[2];
-      m = 1;
-    } else {
-      // warm glyph grain over the whole band, yellow-olive right next to
-      // the rim so sand and foliage knit together like the reference
-      const nearRim = 1 - smooth(1.015, 1.045, out.ndv);
-      g = h2 < 0.35 ? G_O : h2 < 0.55 ? G_RING : h2 < 0.7 ? G_X : h2 < 0.85 ? 2 : 1;
-      tr = P.sandGlyph[0] + (P.fringeGlyph[0] - P.sandGlyph[0]) * nearRim;
-      tg = P.sandGlyph[1] + (P.fringeGlyph[1] - P.sandGlyph[1]) * nearRim;
-      tb = P.sandGlyph[2] + (P.fringeGlyph[2] - P.sandGlyph[2]) * nearRim;
-      m = 0.32 + 0.25 * tex + 0.25 * nearRim;
+    const nearRim = 1 - smooth(1.015, 1.045, out.ndv);
+    if (stones > 0.9 && out.ndv < 1.045 && roll < TG.sand.density * 3) {
+      // a beach stone now and then
+      g = GI('∘');
+      tint(h2 > 0.5 ? P.stoneLight : P.stone);
+      m = 0.7;
+    } else if (pick(TG.sand)) {
+      tint([0, 1, 2].map((i) => P.sandGlyph[i] + (P.fringeGlyph[i] - P.sandGlyph[i]) * nearRim) as RGB);
+      m += 0.15 * nearRim;
     }
   } else {
-    // water: a dot on EVERY cell (the reference's fine lattice), rings
-    // and a few x marks mixed in, brighter in the shallows and patches
+    // the sea: calm broad areas without any mark, a soft drift of marks in
+    // slow bands elsewhere (the movement), a little brighter in the shallows
     const shallow = out.ndv < 1.25;
+    const band = vnoise(fx * 0.22, fy * 0.6, 9);
     const bright = vnoise(fx * 0.18, fy * 0.18, 5);
-    g = h2 < 0.62 ? 1 : h2 < 0.82 ? G_RING : shallow && h2 < 0.9 ? G_X : 2;
-    tr = P.waterGlyph[0];
-    tg = P.waterGlyph[1];
-    tb = P.waterGlyph[2];
-    m = (shallow ? 0.3 : 0.2) + 0.22 * smooth(0.5, 0.8, bright);
+    if (pick(TG.water, smooth(0.42, 0.62, band) * (shallow ? 1.2 : 1))) {
+      tint(P.waterGlyph);
+      m = TG.water.opacity * (shallow ? 1.25 : 1) + 0.08 * smooth(0.5, 0.8, bright);
+    }
   }
   // in the shade around an object: no glyphs, only the darker ground
   const aoS = land && out.kind !== KIND_ROCK && groundShadow() > 0 ? aoStep(x, Math.floor((y + 0.5) * CELL_ASPECT)) : 0;
@@ -853,7 +799,7 @@ function computeBlock(F: TerrainField, blockWater: Uint8Array | null, bx: number
   const fx = (bx + 0.5) / TILE_CH;
   const h3 = hash2(bx * 0.377 + 19, by * 1.27 + 41);
   sample(fx, fy, (h3 - 0.5) * 0.012);
-  const v = (h3 - 0.5) * 10;
+  const v = (h3 - 0.5) * 2 * TERRAIN_LOOK.blockJitter;
   if (blockWater) blockWater[by * bgW + bx] = out.kind === KIND_WATER || out.wet ? 1 : 0;
   const k4 = (by * bgW + bx) * 4;
   // the shade around objects: steps of the ground's own colour, darker
@@ -967,8 +913,10 @@ onLandEdit(terrainLandChanged);
 // no ' or ` — stacked on consecutive lines they read as vertical bars
 // small round marks only: ○/◇ fall back to odd shapes in some fonts, and
 // ~ on consecutive cells joins into horizontal stripes
-export const CAUSTIC_GLYPHS = [['·'], ['·', '∘'], ['∘', '·'], ['o', '∘']];
-export const CAUSTIC_ALPHA = [0.16, 0.26, 0.4, 0.7];
+// the water's own vocabulary (artDirection.ts MATERIAL_GLYPHS.water: · ~ ∘)
+export const CAUSTIC_GLYPHS = [['·'], ['·', '∘'], ['∘', '·'], ['∘', '~']];
+// calmer glints: lower opacity, sparser (artDirection.ts TERRAIN_LOOK)
+export const CAUSTIC_ALPHA = TERRAIN_LOOK.causticAlpha;
 
 // Same drifting two-field noise as the previous DOM ocean (world.ts
 // OCEAN_CFG), restricted to cells inside [x0,x1)×[y0,y1).
@@ -994,7 +942,7 @@ export function forEachCaustic(
       const nx = x * cellX;
       const v = vnoise(nx + dx, ny + dy, 11) * 0.65 + vnoise(nx * 1.7 + dx * 1.445, ny * 1.7 + dy * 1.445, 23) * 0.55;
       const field = vnoise(nx * 0.22 + dx * 0.15, ny * 0.22 + dy * 0.15, 501);
-      const th = threshold + 0.35 + (field - 0.5) * 0.08; // sparser than before: texture, not a carpet
+      const th = threshold + TERRAIN_LOOK.causticSparsity + (field - 0.5) * 0.08; // sparser than before: texture, not a carpet
       if (v <= th) continue;
       const u = (v - th) / band;
       let tier = cuts.length;
@@ -1069,7 +1017,7 @@ export function forEachFoam(
       if (d < 0.007) {
         // the crest: a soft line of small bubbles, not bold letters
         const h = hash2(x * 1.3, y * 2.6);
-        if (h > 0.3) cb(x, y, h > 0.78 ? 'o' : h > 0.5 ? '∘' : '·', 0.5, 0);
+        if (h > 0.3) cb(x, y, h > 0.6 ? '∘' : '·', 0.42, 0);
       } else if (d < 0.032) {
         const u = (d - 0.007) / 0.025;
         const h = hash2(x * 0.9, y * 1.8 + 3);

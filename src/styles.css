@@ -410,7 +410,12 @@ pre {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  align-items: flex-start;
+  /* one column, one axis: the avatar (and the orbit, which is anchored to
+     its centre) sits centred over the coins display. The coins' margin box
+     is their visible extent - in the new design its margin-left is exactly
+     the coin bag's overhang - so this tracks the bag + pill as a whole,
+     whatever width the amount gives the pill. */
+  align-items: center;
 }
 
 .hud-avatar-wrap {
@@ -575,6 +580,17 @@ pre {
   font-size: 13px;
 }
 
+/* phones: no room to the right of the hand slot's label, so the popup sits
+   just above the slot, right-aligned with the label (clear of Inventory) */
+@media (max-width: 640px) {
+  .hud-hand-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    margin-left: 0;
+  }
+}
+
 .hud-hand-menu .ds-option:hover:not(:disabled) {
   border-color: var(--ds-line-strong);
   background: var(--ds-surface-hi);
@@ -586,7 +602,7 @@ pre {
   cursor: not-allowed;
 }
 
-/* centred on the profile circle's axis (it spans the avatar's width) */
+/* shares the profile circle's axis (.hud-bl centres both) */
 .hud-coins {
   width: var(--hud-avatar);
   display: flex;

@@ -122,28 +122,28 @@
     },
     {
       "id": "palm-1",
-      "asset": "palm",
+      "asset": "palm-coconut",
       "x": 50.47,
       "y": 14.0,
       "scale": 0.25
     },
     {
       "id": "palm-2",
-      "asset": "palm",
+      "asset": "palm-coconut",
       "x": 48.09,
       "y": 26.38,
       "scale": 0.25
     },
     {
       "id": "palm-3",
-      "asset": "palm",
+      "asset": "palm-coconut",
       "x": 81.09,
       "y": 31.0,
       "scale": 0.25
     },
     {
       "id": "palm-4",
-      "asset": "palm",
+      "asset": "palm-coconut",
       "x": 43.09,
       "y": 61.0,
       "scale": 0.25

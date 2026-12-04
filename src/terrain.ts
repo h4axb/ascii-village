@@ -249,7 +249,7 @@ export const AO = {
   min: 1.4, // ... at least (blocks)
   max: 7, // ... at most
   steps: [0.14, 0.4, 0.68], // ao thresholds of the 1st, 2nd, 3rd step
-  dark: 0.12, // darker per step (of the colour)
+  dark: 0.078, // darker per step (of the colour; was 0.12, softened ~35 %)
   noise: 1.0, // how ragged the ring is (of its reach)
 };
 // only plants and stones are shaded: not buildings, ponds or the small stuff;

@@ -5007,7 +5007,7 @@ pre {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  opacity: 0.3; /* the player's shadow's */
+  opacity: 0.2; /* the player's shadow's 0.3, softened ~35 % for objects */
 }
 .fence-shadows > i {
   position: absolute;

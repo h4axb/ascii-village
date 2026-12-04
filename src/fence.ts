@@ -155,9 +155,9 @@ export type ColourMix = (a: string, b: string, t: number) => string;
 export const fenceGrass = (mix: ColourMix): Record<string, string> => ({
   g: mix('grass.light', 'grassTuft.tip', 0.42), // tip: light yellow-green
   h: mix('grass.light', 'grass.base', 0.38), // blade
-  i: mix('grass.light', 'bush.dark', 0.4), // blade base, in the shade
-  s: mix('grass.light', 'bush.dark', 0.3), // the ground's shade at the foot
-  t: mix('grass.light', 'bush.dark', 0.14), // ... fading out
+  i: mix('grass.light', 'bush.dark', 0.26), // blade base, in the shade (softened ~35 %, was 0.4)
+  s: mix('grass.light', 'bush.dark', 0.195), // the ground's shade at the foot (was 0.3)
+  t: mix('grass.light', 'bush.dark', 0.09), // ... fading out (was 0.14)
   k: mix('grass.light', 'grassTuft.tip', 0.55), // bare tips
   l: mix('grass.light', 'grass.glyph', 0.5),
 });

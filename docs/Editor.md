@@ -225,4 +225,25 @@ Assets → **Fences** has a modular glyph fence (`src/fence.ts`) in two woods (r
 - **sign board**: the wooden sign, plain or with a notice pinned on.
 
 Click places one piece. **Shift + drag** with a fence piece armed lays a row of it as long as the drag, across or down,
-whichever way you drag furthest. The row is one undo step. Fence pieces are drawn solid and block where they're drawn.
+whichever way you drag furthest. The row is one undo step. Fence pieces block the tile(s) they stand on (the open gate
+only its two post tiles).
+
+The look is one of three designs (`FENCE_DESIGN` in `src/fence.ts`): `latte` (picket fence after
+`assets/refs/fence/picket-fence-sheet.webp`), `rustic` (round bark posts and sagging log rails) or `pastel` (painted
+round-topped pickets in a scallop, rosé or cream). All pieces are drawn at scale 1/3, the fence's density on the
+glyph-asset size ladder: a tile is 12 glyphs x 6 rows. A placed piece always draws at that scale (a scale an older
+placement saved is ignored), because the pieces only join up on the tile grid.
+
+**No two pieces alike, the same piece always alike.** Each placement gets one of 32 variants from its position:
+`seed = h(round(8x), round(8y)) mod 32` (`h` a 32-bit integer hash). From the seed, every post and picket `k` leans by
+`θ = (u(seed, 2k) − ½) · 2 · θmax` (row `r` shifts `round(tan θ · (rFoot − r) · 5/3)` glyphs, so the foot stays put)
+and stands `floor(u(seed, 2k+1) · (hmax+1))` rows lower; every grass blade in column `c` gets its length, bend and tone
+from `u(seed, 100 + c)`, `u(seed, 200 + c)`, `u(seed, 300 + c)` (`u = h / 2³²`), and grows grass at all only if
+`u(seed, 600 + c) < ρ` (the design's grass cover; `pastel` keeps it to ~15 % of the foot). Rails stay on fixed rows and run to the
+tile's edges, so a row still joins up. The full formula is in the header of `src/fence.ts`.
+
+**The foot.** Below its tile every piece has two more rows of grass: blades in the theme's ground and grass-tuft greens
+stand in front of the posts' feet, reach over the tile's edge, and thin out into a soft shade and single bare tips
+(drawn without a backing). The terrain shades the ground round the foot (`terrain.ts` AO, like under palms and
+stones), so the fence grows out of the grass instead of standing on it with a hard edge. Those rows never block and
+don't count for the piece's size when placing or laying rows. The modular fence has no dark contact-shadow ovals.

@@ -233,10 +233,11 @@ const round2 = (v: number) => Math.round(v * 100) / 100;
 // Shift snaps to whole tiles
 const FINE = 8;
 const snapTo = (v: number, coarse: boolean) => (coarse ? Math.round(v) : Math.round(v * FINE) / FINE);
-// an asset's exact size in tiles (spriteTiles rounds up)
-const exactTiles = (sprite: string[], scale = 1) => ({
+// an asset's exact size in tiles (spriteTiles rounds up); `foot`: grass rows
+// below it that don't count (a fence piece's, src/fence.ts)
+const exactTiles = (sprite: string[], scale = 1, foot = 0) => ({
   w: (Math.max(...sprite.map((l) => l.length)) * scale) / TILE_CH,
-  h: (sprite.length * scale) / TILE_LN,
+  h: ((sprite.length - foot) * scale) / TILE_LN,
 });
 const SCALE_MIN = 0.05;
 const SCALE_MAX = 4;
@@ -265,7 +266,7 @@ function buildLive(doc: WorldDoc, assets: Map<string, AssetDef>, which: 'world' 
       ...e,
       kind: a.kind ?? def.kind,
       interactable: a.interactable ?? def.interactable,
-      scale: a.scale ?? def.scale,
+      scale: def.fixedScale ? def.scale : (a.scale ?? def.scale),
     };
   });
 }
@@ -1247,7 +1248,7 @@ export function useWorldEditor(opts: {
   function ghostFor(slug: string, wx: number, wy: number): EditorGhost | null {
     const def = assetMap.get(slug);
     if (!def) return null;
-    const { w: wT, h: hT } = exactTiles(def.sprite, def.scale);
+    const { w: wT, h: hT } = exactTiles(def.sprite, def.scale, def.footRows);
     // the asset's base sits on the cursor, centred
     return {
       slug,
@@ -1276,7 +1277,7 @@ export function useWorldEditor(opts: {
         const def = assetMap.get(armed.id);
         if (g && def && ev.shiftKey && (def.kind === 'fence' || def.kind === 'gate')) {
           // end to end by their exact size (to the eighth of a tile)
-          const ex = exactTiles(def.sprite, def.scale);
+          const ex = exactTiles(def.sprite, def.scale, def.footRows);
           const wT = snapTo(ex.w, false), hT = snapTo(ex.h, false);
           dragRef.current = { type: 'row', slug: g.slug, x0: g.x, y0: g.y, wT, hT, ids: [], n: 0, horiz: true, moved: false };
           layRow(dragRef.current, 1, true);

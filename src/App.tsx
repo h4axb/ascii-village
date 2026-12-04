@@ -7430,10 +7430,13 @@ function Game() {
               })}
               {/* fence pieces', gates' and benches' contact shadows: pixel
                   ovals like the player's, at their feet, all in one
-                  layer (one opacity) so overlapping pieces stay even */}
+                  layer (one opacity) so overlapping pieces stay even. Not
+                  the modular fence (src/fence.ts, its grass keys in
+                  `blend`): it brings its own grass foot and the terrain
+                  shades the ground round it (terrain.ts AO) */}
               <div className="fence-shadows" style={{ '--fence-shadow': SHADOW_COLOR() } as React.CSSProperties}>
                 {ents
-                  .filter((e) => (e.kind === 'fence' || e.kind === 'gate' || e.kind === 'bench') && !e.rotation)
+                  .filter((e) => (e.kind === 'fence' || e.kind === 'gate' || e.kind === 'bench') && !e.rotation && !e.blend)
                   .flatMap((e) => {
                     const k = e.scale ?? 1;
                     // built like the player's shadow (PlayerShadow): pixels
@@ -9197,6 +9200,8 @@ function EntSprite({
         bg={p.bg}
         palette={p.palette}
         solid={!!p.solidCells}
+        // keys drawn without a backing (a fence's bare grass tips)
+        bare={p.blend}
         // furniture: a lighter backing, so its painted colours don't sink into
         // darkness; in the new design the palm (20 %) and the grass tufts (10 %)
         // too, so their new colours carry (UMSETZUNGSPLAN 1d, 1f)

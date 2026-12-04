@@ -1,0 +1,196 @@
+{
+ "slug": "picket-front-left",
+ "label": "Picket fence, post on the left",
+ "kind": "fence",
+ "group": "Fences",
+ "interactable": false,
+ "like": "Zaun",
+ "fill": "detail",
+ "detailPerPixel": 9,
+ "note": "v2 - Honigholz, fein geneigt (Dach / Holz), 8 x 5 game px (gen.py; Formel im Kopf von gen.py)",
+ "palette": {
+  "0": "#5f9a5c",
+  "1": "#98c467",
+  "2": "#98c467",
+  "3": "#98c467",
+  "4": "#cfe08a",
+  "5": "#cfe08a",
+  "6": "#cfe08a",
+  "7": "#e7ab6c",
+  "8": "#e7ab6c",
+  "9": "#d9965a",
+  "a": "#9f6b4c",
+  "b": "#ad7853",
+  "c": "#ad7853",
+  "d": "#a8693f",
+  "e": "#c27f46",
+  "f": "#c27f46",
+  "g": "#c27f46",
+  "h": "#eb9263",
+  "i": "#c67b53",
+  "j": "#74a057",
+  "k": "#6c9a55",
+  "l": "#82a85c",
+  "m": "#e7ab6c",
+  "n": "#d9965a",
+  "o": "#9f6b4c",
+  "p": "#ad7853",
+  "q": "#8e654b",
+  "r": "#b9774a",
+  "s": "#a8693f",
+  "t": "#c27f46",
+  "u": "#f2c48a"
+ },
+ "detail": [
+  "........................................................................",
+  "........................................................................",
+  ".....hhhhhhii...........................................................",
+  ".....hhhhhhii...........................................................",
+  ".....hhhhhhii...............................u...........................",
+  "...hhhhhhhhiiii............................uuu...............uu.........",
+  "...hhhhhhhhiiii...........uu..............uuuuu.............uuuu........",
+  "...hhhhhhhhiiii..........uuuu............mnnnntt...........uuuuuu.......",
+  "...ppppooooqqqq.........uuuuuu..........mmnnnnttt.........mmnnnnttt.....",
+  "...ppppooooqqqq.......mmmnnnntt.......mmmmnnnntttt.......mmmnnnntttt....",
+  "...ppppooooqqqq......mmmmnnnnttt......mmmmnnnntttt......mmmmnnnntttt....",
+  "...ppppooooqqqq......mmmmnnnntttt.....mmmmnnnntttt......mmmmnnnntttt....",
+  "...ppppooooqqqq......mmmmnnnntttt.....mmmmnnnntttt......mmmmnnnntttt....",
+  "...ppppooooqqqq......mmmmnnnntttt.....mmmmnnnntttt......mmmmnnnntttt....",
+  "...ppppooooqqqqrrrrrrmmmmnnnnttttrrrrrmmmmnnnntttttrrrrrmmmmnnnnttttrrrr",
+  "...ppppooooqqqqrrrrrrmmmmnnnnttttrrrrrmmmmnnnnnttttrrrrrmmmmnnnnttttrrrr",
+  "...ppppooooqqqqssssssmmmmnnnnttttsssss777mmnnnnttttsssssmmmmnnnnttttssss",
+  "...pcccooooqqqqssssssmmmmnnnnttttsssssd77mmnnnnttttsssssmmmmnnnntttttsss",
+  "...pcccooooqqqq......mmmmnnnntttt......777mnnnntttt.....mmmmnnnnntttt...",
+  "...ppccaoooqqqq......mmmmnnnntttt......777mnnnntttt.....mmmmmnnnntttt...",
+  "...ppccaoooqqqq......mmmmnnnntfff......777mnnnntttt...666mmmmnnnnteee...",
+  "...ppccaoooqqqq......mmmmnnnnttff5.....m777nnnntttt...666mmmmnnnnteee...",
+  "66.ppccaoooqqqq......mmmmnnnnttff5.....m222nnnntttt...666mmmmnnnneeet...",
+  "66.pp33366aqqqq......mm889nnnttgg6.....m333nnnntttt...666mmmmnnnneeet...",
+  "66.pp33366aqqqq......mm889nnntttg66....mm333nnntttt..4666mmmmnnnneeet...",
+  "66.pp3336aaqqqq......mmm899nnttt333....mm333nnntttt..4333mmmmnnn333te444",
+  "333ppb336aaqqqq......mmm899nnttt333....mm333nnntttt..4333mmmmnnn333ee4.4",
+  "333pp1333333qqq......mmm333nnttt333....mm333nnntttt.11333mmmmnnn333gg611",
+  "333p11333333qqqrrrrrrmmm333nnttt333rrrrmm333nnnttttr33333mmmmnnn33333311",
+  "333p11333333qqqrrrrrrmmm333nntttt333rrrmmm000nnttttr33333mmmmnn333t33333",
+  "333p33000333qqqrrrrrrmmm333nntttt333rrrmmm000nntttt333000mmmmnn000333333",
+  "000333000000qqqssssssmmm000nntttt000sssmmm000nntttt000000mmmmnn000333333",
+  "000000000000qqqssssssmmm000nntttt000jjjjjj000nntttt000000mmmmnn000000000",
+  "000000000000qqq......mmm000kkkttt000jjjjjj000nntttt000000mmmmnn000000000",
+  "000000000000kkk......mmm000kkkkkk000jjjjjj000nntttt000000mmmjjj000000000",
+  "kkkjjjjjjkkkkkk......mmmmnnkkkkkk...jjjjjjkkknnttttjjjkkkmmmjjjjjjjjjjjj",
+  "kkkjjjjjjkkkkkk...kkkkkkjjjkkkkkkjjjjjjjjjkkknntjjjjjjkkkkkkjjjjjjjjjjjj",
+  "kkkjjjjjjkkkkkkkkkkkkkkkjjjkkkkkkjjjjjjjjjkkkjjjjjjjjjkkkkkkjjjjjjjjjjjj",
+  "kkkjjjjjjkkkkkkkkkkkkkkkjjjkkkkkkjjjjjjjjjkkkjjjjjjjjjkkkkkkjjjjjjjjjjjj",
+  "kkkjjjjjjkkkkkkkkkkkkkkkjjjkkkkkkjjjjjjjjjkkkjjjjjjjjjkkkkkkjjjjjjjjjjjj",
+  "kkkjjjjjjkkkkkkkkkkkkkkkjjjkkkkkkjjjjjjjjjkkkjjjjjjjjjkkkkkkjjjjjjjjjjjj",
+  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+  "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll"
+ ],
+ "glyphs": {
+  "0": {
+   "char": "|"
+  },
+  "1": {
+   "char": "/"
+  },
+  "2": {
+   "char": "\\"
+  },
+  "3": {
+   "char": "|"
+  },
+  "4": {
+   "char": "/"
+  },
+  "5": {
+   "char": "\\"
+  },
+  "6": {
+   "char": "'"
+  },
+  "7": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "8": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "9": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "a": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "b": {
+   "char": "/",
+   "fg": "#98c467"
+  },
+  "c": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "d": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "e": {
+   "char": "/",
+   "fg": "#98c467"
+  },
+  "f": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "g": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "h": {
+   "char": "∩"
+  },
+  "i": {
+   "char": "∩"
+  },
+  "j": {
+   "char": " "
+  },
+  "k": {
+   "char": " "
+  },
+  "l": {
+   "char": " "
+  },
+  "m": {
+   "ramp": "·∘+"
+  },
+  "n": {
+   "ramp": "·∘+"
+  },
+  "o": {
+   "ramp": "∘+"
+  },
+  "p": {
+   "ramp": "∘+"
+  },
+  "q": {
+   "ramp": "∘+"
+  },
+  "r": {
+   "char": "-"
+  },
+  "s": {
+   "char": "-"
+  },
+  "t": {
+   "ramp": "·∘+"
+  },
+  "u": {
+   "char": "^"
+  }
+ }
+}

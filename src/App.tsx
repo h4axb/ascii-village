@@ -9179,6 +9179,7 @@ function EntSprite({
         sprite={p.sprite}
         colors={p.colors}
         palette={p.palette}
+        bg={p.bg}
         water={p.sway}
         bare={p.blend}
         charW={charW}

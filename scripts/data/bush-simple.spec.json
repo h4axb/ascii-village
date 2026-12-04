@@ -1,0 +1,45 @@
+{
+ "slug": "bush-simple",
+ "label": "Bush (simple)",
+ "kind": "boulder",
+ "group": "Nature",
+ "interactable": false,
+ "between": [
+  "Zaun",
+  "Spieler"
+ ],
+ "t": 0.18,
+ "_note": "V2 Dichte-Rampe ·∘+ wie Kokospalme, Pastell-Salbei der Palmblätter (#4f7f6e -> #dbeccb)",
+ "palette": {
+  "a": "#c6dfb8",
+  "b": "#9cc39c",
+  "c": "#79a98b",
+  "d": "#5f9079",
+  "e": "#4f7f6e"
+ },
+ "pixels": [
+  "...aab....",
+  "..aabbbc..",
+  ".aabbbbccd",
+  "abbbbcccdd",
+  "bbbcccdddd",
+  ".cddeeedd."
+ ],
+ "glyphs": {
+  "a": {
+   "ramp": "·∘+"
+  },
+  "b": {
+   "ramp": "·∘+"
+  },
+  "c": {
+   "ramp": "·∘+"
+  },
+  "d": {
+   "ramp": "·∘+"
+  },
+  "e": {
+   "ramp": "·∘+"
+  }
+ }
+}

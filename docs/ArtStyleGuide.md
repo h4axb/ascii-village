@@ -290,6 +290,39 @@ caustics pop.
 LLM-crafted items (§11) deliberately skip the density-ramp technique above —
 a documented divergence, not an oversight.
 
+## 5a. Shadows — one system (`src/shadows.ts`)
+
+Two different things are both called "shadow"; keep them apart:
+
+- **Shading inside a sprite** (§5): a darker tone of the same material, light
+  from the upper left. Never black, never an outline.
+- **The ground shadow under an object**: one shared design for everything
+  that stands on the ground, defined once in `src/shadows.ts`.
+
+The ground shadow is always:
+
+- a flat **pixel shape on the ground's grid**: pixels of half a ground square,
+  snapped to that grid, stepped in at the ends — no blur, no gradient;
+- **one colour**, the theme's `player.shadow`;
+- **one opacity per layer**, by visual category (§0), never by size;
+- **under the foot only** (the drawn extent of the sprite's bottom rows), a
+  little wider than it, the foot in the shape's upper row; small — it grounds
+  the object, it is not a cast shadow.
+
+| Category | Shadow | Opacity | Where |
+|---|---|---|---|
+| Player | contact oval, 4 rows | 0.3 (`SHADOW.opacity.player`) | `PlayerShadow.tsx` |
+| B functional — house, shop, palms, bench | one stepped oval (rows `[1,0,1]`) under the whole foot | 0.2 (`SHADOW.opacity.object`) | `SHADOW_SHAPES` |
+| B functional — fence pieces, gates (not the modular fence) | one small oval (rows `[0,1]`) per foot run | 0.2 | `SHADOW_SHAPES` |
+| A environment — stones, bushes, plants, modular fence | no oval: the terrain darkens the ground round the foot in a ragged ring | `AO.dark` × theme `groundShadow` | `terrain.ts` `AO` |
+| A environment — grass tufts | their own dark oval with blades | 0.21 | `GrassShadow.tsx` |
+| C collectible | none | — | — |
+
+A new functional asset gets a shadow by adding its kind (or slug) to
+`SHADOW_SHAPES` with `rows`, `pad`, `foot` (share of the sprite that is its
+foot: low for a palm, whose fronds hang beside the trunk) and `lift`. Do not
+draw a shadow into the sprite itself, and do not add another shadow layer.
+
 ## 6. Palette policy — fixed hex is the default now
 
 Nearly everything now uses **fixed, hand-chosen hex values**, not colours
@@ -380,9 +413,12 @@ design the mask for how the *space* should feel to walk through.
    CSS pin if you used any block/geometric characters.
 7. **Set a `*_SCALE` constant** in `world.ts` sized to how it should look
    in-world, independent of the authored grid.
-8. **Design the collision mask** (if solid) for how the space should feel to
+8. **Give it its ground shadow** from the one shadow system (§5a): a kind
+   or slug in `SHADOW_SHAPES` for a functional object, nothing for a
+   collectible; never a shadow drawn into the sprite.
+9. **Design the collision mask** (if solid) for how the space should feel to
    walk around, not as a copy of the visual silhouette (§8).
-9. Document the technique and any deliberate exceptions inline, the way
+10. Document the technique and any deliberate exceptions inline, the way
    `sprites.ts` does for every existing asset — the comment trail here *is*
    the style guide's living source.
 

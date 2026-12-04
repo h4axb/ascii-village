@@ -1,0 +1,126 @@
+// ═══ THE SHADOW SYSTEM ═══ (docs/ArtStyleGuide.md §5a, glyph-asset skill)
+// One shadow design for everything that stands on the ground:
+//
+//   - a flat PIXEL shape on the ground's own grid: pixels of half a ground
+//     square, snapped to that half-square grid, stepped at its ends (no
+//     blur, no gradient, no outline);
+//   - one colour, the theme's `player.shadow` (a dark green-grey that reads
+//     as darker grass over grass and darker earth over the path);
+//   - one opacity per layer (overlapping shadows stay even), set by the
+//     visual category (src/artDirection.ts), not by the asset's size;
+//   - under the FOOT only (the drawn extent of the sprite's bottom rows), a
+//     touch wider than it, the foot in the shape's upper row so most of the
+//     shadow shows in front of it.
+//
+// Per category:
+//   player              contact oval, 4 rows, opacity 0.3 (PlayerShadow.tsx)
+//   B functional        contact oval under the foot, opacity 0.2:
+//                       house, shop, palms, benches (one oval), fences and
+//                       gates (one oval per foot run)
+//   A environment       no oval: the terrain darkens the ground round the foot
+//                       in a ragged ring instead (terrain.ts AO: stones,
+//                       bushes, plants, the modular fence's grass foot);
+//                       grass tufts their own blade shadow (GrassShadow.tsx)
+//   C collectible       none: flat shapes, nothing under them
+import { themeSwatch } from './theme';
+
+export const SHADOW = {
+  colour: () => themeSwatch('player.shadow'),
+  opacity: { player: 0.3, object: 0.2 },
+  px: 0.5, // one shadow pixel: half a ground square (ch / ground rows)
+};
+
+// A shadow shape: which rows it has (insets in shadow pixels from each end,
+// top row first), how far it reaches past the foot each side (ground
+// squares), how much of the sprite counts as its foot, and whether a foot
+// with gaps gets one oval per run (fences) or one under all of it.
+export interface ShadowShape {
+  rows: number[]; // inset per row, in shadow pixels (0 = full width)
+  pad: number; // ground squares past the foot, each side
+  foot: number; // share of the sprite's drawn rows that is its foot
+  minFoot?: number; // ... at least this many rows
+  perRun?: boolean; // one oval per foot run (gaps under 2 glyphs bridged)
+  minWidth?: number; // ground squares
+  lift?: number; // how far up the shape starts, above the foot (ground squares)
+}
+
+// The shapes, by kind (and asset). Small on purpose: a contact shadow that
+// grounds the object, not a cast shadow that competes with it.
+export const SHADOW_SHAPES: Record<string, ShadowShape> = {
+  fence: { rows: [0, 1], pad: 0.25, foot: 0.12, minFoot: 2, perRun: true, minWidth: 1, lift: 0.35 },
+  gate: { rows: [0, 1], pad: 0.25, foot: 0.12, minFoot: 2, perRun: true, minWidth: 1, lift: 0.35 },
+  bench: { rows: [1, 0, 1], pad: 0.5, foot: 0.12, minFoot: 2, lift: 0.85 },
+  // buildings: a low band along the base, stepped in at the ends
+  house: { rows: [1, 0, 1], pad: 0.5, foot: 0.04, minFoot: 2, lift: 0.85 },
+  shop: { rows: [1, 0, 1], pad: 0.5, foot: 0.04, minFoot: 2, lift: 0.85 },
+  // a palm: a small oval round the base of the trunk only (its fronds droop
+  // low beside it and must not count as foot)
+  palm: { rows: [1, 0, 1], pad: 1, foot: 0.03, minFoot: 1, minWidth: 3, lift: 0.85 },
+};
+
+// the shape an object gets (none for everything else: category A and C)
+export function shadowShapeOf(e: { kind: string; asset?: string; blend?: string; rotation?: number }): ShadowShape | undefined {
+  if (e.rotation) return undefined;
+  // the modular fence brings its own grass foot; the terrain shades round it
+  if ((e.kind === 'fence' || e.kind === 'gate') && e.blend) return undefined;
+  if (e.kind === 'palm' || (e.asset && /^palm/.test(e.asset))) return SHADOW_SHAPES.palm;
+  return SHADOW_SHAPES[e.kind];
+}
+
+const footCache = new WeakMap<string[], Map<string, [number, number][]>>();
+// The foot's glyph columns: runs of the bottom rows' drawn cells (gaps
+// under 2 glyphs bridged), or one run over all of them. Cached per sprite.
+export function footRuns(sprite: string[], s: ShadowShape): [number, number][] {
+  const key = `${s.foot}|${s.minFoot}|${s.perRun}`;
+  let m = footCache.get(sprite);
+  if (!m) footCache.set(sprite, (m = new Map()));
+  const hit = m.get(key);
+  if (hit) return hit;
+  let last = sprite.length - 1;
+  while (last >= 0 && !sprite[last].trim()) last--;
+  const n = Math.max(s.minFoot ?? 1, Math.round((last + 1) * s.foot));
+  const rows = sprite.slice(Math.max(0, last + 1 - n), last + 1);
+  const w = Math.max(...sprite.map((l) => l.length));
+  let runs: [number, number][] = [];
+  for (let c = 0; c < w; c++) {
+    if (!rows.some((l) => l[c] !== undefined && l[c] !== ' ')) continue;
+    const prev = runs[runs.length - 1];
+    if (prev && c - prev[1] <= 2) prev[1] = c + 1;
+    else runs.push([c, c + 1]);
+  }
+  if (!s.perRun && runs.length) runs = [[runs[0][0], runs[runs.length - 1][1]]];
+  m.set(key, runs);
+  return runs;
+}
+
+// The pixels of one object's shadow, as rectangles: left and width in ch
+// (= ground squares across), top in ground rows (the caller divides by its
+// ground rows per text line to get em). `x`, `y` are the object's place in
+// tiles; tileCh / tileLn the tile's size in characters / lines; groundPerLine
+// the terrain's ground rows per text line.
+export function shadowRects(
+  e: { x: number; y: number; sprite: string[]; scale?: number },
+  s: ShadowShape,
+  tileCh: number,
+  tileLn: number,
+  groundPerLine: number,
+): { left: number; width: number; top: number }[] {
+  const k = e.scale ?? 1;
+  const snap = (v: number) => Math.round(v / SHADOW.px) * SHADOW.px;
+  let last = e.sprite.length - 1;
+  while (last >= 0 && !e.sprite[last].trim()) last--;
+  const top = snap((e.y * tileLn + (last + 1) * k) * groundPerLine - (s.lift ?? 0.35));
+  const out: { left: number; width: number; top: number }[] = [];
+  for (const [c0, c1] of footRuns(e.sprite, s)) {
+    const a = e.x * tileCh + c0 * k, z = e.x * tileCh + c1 * k;
+    let x0 = snap(a - s.pad), x1 = snap(z + s.pad);
+    const min = s.minWidth ?? 1;
+    if (x1 - x0 < min) (x0 = snap((a + z) / 2 - min / 2)), (x1 = x0 + min);
+    s.rows.forEach((inset, r) => {
+      // a narrow shape (under two ground squares) keeps its full width
+      const d = x1 - x0 >= 2 ? inset * SHADOW.px : 0;
+      out.push({ left: x0 + d, width: x1 - x0 - 2 * d, top: top + r * SHADOW.px });
+    });
+  }
+  return out;
+}

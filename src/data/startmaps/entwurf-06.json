@@ -194,31 +194,31 @@
       },
       {
         "id": "grasshalm-1",
-        "asset": "grasshalm",
+        "asset": "grass-new-meadow-a",
         "x": 27,
-        "y": 14,
-        "scale": 0.2
+        "y": 13.375,
+        "scale": 0.425
       },
       {
         "id": "grasshalm-2",
-        "asset": "grasshalm",
-        "x": 26,
-        "y": 15,
-        "scale": 0.2
+        "asset": "grass-new-meadow-b",
+        "x": 26.125,
+        "y": 14.875,
+        "scale": 0.425
       },
       {
         "id": "grasshalm-3",
-        "asset": "grasshalm",
+        "asset": "grass-new-meadow-c",
         "x": 47,
-        "y": 16,
-        "scale": 0.2
+        "y": 15.875,
+        "scale": 0.425
       },
       {
         "id": "grasshalm-6",
-        "asset": "grasshalm",
+        "asset": "grass-new-meadow-a",
         "x": 30,
-        "y": 31,
-        "scale": 0.2
+        "y": 30.375,
+        "scale": 0.425
       },
       {
         "id": "flowerplus-white-3",
@@ -292,24 +292,24 @@
       },
       {
         "id": "grasshalm-9",
-        "asset": "grasshalm",
-        "x": 22,
-        "y": 49,
-        "scale": 0.2
+        "asset": "grass-new-meadow-b",
+        "x": 22.125,
+        "y": 48.875,
+        "scale": 0.425
       },
       {
         "id": "grasshalm-10",
-        "asset": "grasshalm",
+        "asset": "grass-new-meadow-c",
         "x": 20,
-        "y": 44,
-        "scale": 0.2
+        "y": 43.875,
+        "scale": 0.425
       },
       {
         "id": "grasshalm-11",
-        "asset": "grasshalm",
+        "asset": "grass-new-meadow-a",
         "x": 15,
-        "y": 44,
-        "scale": 0.2
+        "y": 43.375,
+        "scale": 0.425
       },
       {
         "id": "fence-upright-light-1",
@@ -362,17 +362,17 @@
       },
       {
         "id": "grasshalm-12",
-        "asset": "grasshalm",
-        "x": 29.75,
-        "y": 14.375,
-        "scale": 0.2
+        "asset": "grass-new-meadow-b",
+        "x": 29.875,
+        "y": 14.25,
+        "scale": 0.425
       },
       {
         "id": "grasshalm-13",
-        "asset": "grasshalm",
+        "asset": "grass-new-meadow-c",
         "x": 29.875,
-        "y": 11.375,
-        "scale": 0.2
+        "y": 11.25,
+        "scale": 0.425
       },
       {
         "id": "bench-1",
@@ -404,17 +404,17 @@
       },
       {
         "id": "grasshalm-14",
-        "asset": "grasshalm",
+        "asset": "grass-new-meadow-a",
         "x": 38.75,
-        "y": 49.625,
-        "scale": 0.2
+        "y": 49,
+        "scale": 0.425
       },
       {
         "id": "grasshalm-15",
-        "asset": "grasshalm",
-        "x": 25.25,
-        "y": 53,
-        "scale": 0.2
+        "asset": "grass-new-meadow-b",
+        "x": 25.375,
+        "y": 52.875,
+        "scale": 0.425
       },
       {
         "id": "bush-1-1",
@@ -534,24 +534,24 @@
       },
       {
         "id": "ref-grasshalm-13",
-        "asset": "grasshalm",
-        "x": 32.4,
-        "y": 39.8,
-        "scale": 0.2
+        "asset": "grass-new-meadow-c",
+        "x": 32.375,
+        "y": 39.625,
+        "scale": 0.425
       },
       {
         "id": "ref-grasshalm-14",
-        "asset": "grasshalm",
-        "x": 44.8,
-        "y": 40.8,
-        "scale": 0.2
+        "asset": "grass-new-meadow-a",
+        "x": 44.875,
+        "y": 40.25,
+        "scale": 0.425
       },
       {
         "id": "ref-grasshalm-15",
-        "asset": "grasshalm",
-        "x": 36.8,
-        "y": 38,
-        "scale": 0.2
+        "asset": "grass-new-meadow-b",
+        "x": 37,
+        "y": 37.875,
+        "scale": 0.425
       },
       {
         "id": "fz-post-29-9",

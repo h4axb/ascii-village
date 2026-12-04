@@ -364,7 +364,7 @@ function ObjectsTab({ ed, onFocus }: { ed: WorldEditor; onFocus(id: string): voi
         {list.map((e) => (
           <div
             key={e.id}
-            className={'wed-list-row' + (ed.selected === e.id ? ' on' : '')}
+            className={'wed-list-row' + (ed.selected === e.id || ed.selection.includes(e.id) ? ' on' : '')}
             onClick={() => {
               ed.select(e.id);
               onFocus(e.id);
@@ -1080,6 +1080,7 @@ export function EditorPanel({
             </label>
           </div>
           {(tab === 'objects' || tab === 'colliders' || tab === 'assets' || tab === 'start') && selEnt && <Inspector ed={ed} e={selEnt} />}
+          {(tab === 'objects' || tab === 'assets' || tab === 'start') && ed.selection.length > 1 && <MultiSelection ed={ed} />}
           <div className="wed-body">
             {tab === 'objects' && <ObjectsTab ed={ed} onFocus={onFocus} />}
             {tab === 'assets' && <AssetsTab ed={ed} />}
@@ -1092,7 +1093,7 @@ export function EditorPanel({
             {tab === 'islands' && <IslandsTab ed={ed} />}
           </div>
           <div className="wed-keys">
-            click select · drag move in ⅛ tiles (Shift: whole tiles) · empty drag / WASD pan · arrows nudge ⅛ tile (Shift: 1) · R rotate · +/− or Alt+wheel
+            click select · Shift+click add/remove · Ctrl+G group · Ctrl+Shift+G ungroup · drag move in ⅛ tiles (Shift: whole tiles) · empty drag / WASD pan · arrows nudge ⅛ tile (Shift: 1) · R rotate · +/− or Alt+wheel
             scale · Del delete · Ctrl+D duplicate · Ctrl+Z/Y undo/redo · Ctrl+S save · Esc deselect · E close
           </div>
         </>
@@ -1302,6 +1303,43 @@ function SeatsEditor() {
           save seats
         </button>
         <span className="wed-dim">{status}</span>
+      </div>
+    </div>
+  );
+}
+
+// Several objects selected (Shift+click, or a group): what can be done to all
+function MultiSelection({ ed }: { ed: WorldEditor }) {
+  const g = ed.selGroup;
+  const grouped = (ed.doc.groups ?? []).some((x) => x.members.some((m) => ed.selection.includes(m)));
+  return (
+    <div className="wed-inspector">
+      <div className="wed-insp-head">
+        <b>{g ? g.id : `${ed.selection.length} objects selected`}</b>
+        {g && <span className="wed-dim"> · {g.members.length} objects</span>}
+      </div>
+      <div className="wed-hint">
+        {g
+          ? 'Drag to move the group. Click one of them again to pick just that one.'
+          : 'Drag any of them to move them all. Shift+click adds or takes away.'}
+      </div>
+      <div className="wed-row">
+        {!g && (
+          <button onClick={ed.group} title="Ctrl+G">
+            group
+          </button>
+        )}
+        {grouped && (
+          <button onClick={ed.ungroup} title="Ctrl+Shift+G">
+            ungroup
+          </button>
+        )}
+        <button onClick={ed.removeSelection} title="Del">
+          delete
+        </button>
+        <button onClick={() => ed.select(null)} title="Esc">
+          deselect
+        </button>
       </div>
     </div>
   );

@@ -1345,6 +1345,13 @@ export interface WorldDoc {
   startScreen?: StartScreenDoc;
   // islands moved in the editor's Islands tab (by index, whole tiles)
   islands?: IslandOffsets;
+  // objects grouped in the editor (Ctrl+G): a click selects the whole group,
+  // a drag moves it together. Editor-only; the game ignores it.
+  groups?: WorldGroup[];
+}
+export interface WorldGroup {
+  id: string;
+  members: string[]; // object ids (built-in or placed), at least two
 }
 
 // the game's world; on /start-editor (dev) the start screen's own map instead

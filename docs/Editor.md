@@ -34,6 +34,21 @@ a message instead of overwriting it: reload to get the new version.
 | Undo / redo | Ctrl+Z / Ctrl+Y |
 | Deselect / cancel placing / close | Esc |
 
+### Several objects and groups
+
+| Action | How |
+|---|---|
+| Select several | Shift+click adds an object, Shift+click again takes it away (each one gets an outline, an amber box goes round them all) |
+| Move / nudge / delete them all | drag any of them; arrows; Del |
+| Group | Ctrl+G (Cmd+G on a Mac), or *group* in the panel |
+| Ungroup | Ctrl+Shift+G, or *ungroup* |
+| Select a group | click any of its objects: the whole group, drag to move it together |
+| Just one of a group | click it again while the group is selected (a faint box still shows the group); then it moves on its own |
+| Clear the selection | click empty ground, or Esc |
+
+Groups are saved with the world (`groups` in `world.json`: `{ id, members }`) and only matter to the
+editor; the game ignores them. Colliders move with their objects as always. Group moves undo in one step.
+
 ## Tabs
 
 - **Objects** — every object on the map; click one to select it and jump to

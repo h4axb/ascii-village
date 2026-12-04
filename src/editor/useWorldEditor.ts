@@ -45,7 +45,7 @@ import {
   setIslandOffsets,
 } from '../world';
 import type { IslandOffsets } from '../world';
-import type { Ent, EntityKind, WorldDoc, WorldPose, WorldAdded, StartScreen, ColliderBox } from '../world';
+import type { Ent, EntityKind, WorldDoc, WorldPose, WorldAdded, StartScreen, ColliderBox, WorldGroup } from '../world';
 import type { SignSettings } from '../wayfinder';
 import { RAW_ASSETS, FIXED_ASSETS, ASSET_META, assetOf } from '../assets';
 import type { AssetDef, AssetMeta } from '../assets';
@@ -150,8 +150,15 @@ export interface WorldEditor {
   resetIsland(i: number): void;
   islandDrag: number | null; // the island being dragged
 
-  selected: string | null; // an object id, or `marker:<id>`
+  selected: string | null; // an object id, or `marker:<id>` (null while several are selected)
   select(id: string | null): void;
+  // every selected object: [selected] for one, or several (Shift+click, a group)
+  selection: string[];
+  // the group the selection is exactly (whole group selected), if any
+  selGroup: WorldGroup | null;
+  group(): void; // Ctrl+G: the selected objects become one group
+  ungroup(): void; // Ctrl+Shift+G: the groups touching the selection dissolve
+  removeSelection(): void;
   armed: { type: 'asset' | 'marker'; id: string } | null;
   arm(type: 'asset' | 'marker', id: string): void;
   disarm(): void;
@@ -378,6 +385,10 @@ function screenToWorld(
 
 type Drag =
   | { type: 'object'; id: string; startX: number; startY: number; wx0: number; wy0: number; moved: boolean }
+  // several objects at once (a group, a Shift+click selection), relative positions kept
+  // `drill`: let go without moving and only this one stays selected (a click
+  // on a member of the selected group)
+  | { type: 'objects'; items: { id: string; x: number; y: number }[]; wx0: number; wy0: number; moved: boolean; drill?: string }
   | { type: 'marker'; id: string; moved: boolean }
   | { type: 'pan'; px0: number; py0: number; pan0: { x: number; y: number } }
   | { type: 'paint'; solid: boolean; done: Set<string> }
@@ -432,7 +443,22 @@ export function useWorldEditor(opts: {
   const [recovered, setRecovered] = useState(0);
   const [undoStack, setUndoStack] = useState<Snapshot[]>([]);
   const [redoStack, setRedoStack] = useState<Snapshot[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelectedOne] = useState<string | null>(null);
+  // several objects selected: their ids (then `selected` is null)
+  const [multi, setMulti] = useState<string[]>([]);
+  const setSelected = (id: string | null) => {
+    setMulti([]);
+    setSelectedOne(id);
+  };
+  // the selection as a list (one or many objects; never markers)
+  const selection: string[] = multi.length ? multi : selected && !selected.startsWith('marker:') ? [selected] : [];
+  const setSelection = (ids: string[]) => {
+    const uniq = [...new Set(ids)];
+    if (uniq.length > 1) {
+      setSelectedOne(null);
+      setMulti(uniq);
+    } else setSelected(uniq[0] ?? null);
+  };
   const [armed, setArmed] = useState<WorldEditor['armed']>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number; wx: number; wy: number } | null>(null);
   const [showIds, setShowIds] = useState(false);
@@ -617,18 +643,7 @@ export function useWorldEditor(opts: {
   }
 
   function setPose(id: string, patch: Partial<WorldPose>, record = true) {
-    const lock = locksOf(id);
-    if (lock.scale) delete patch.scale;
-    if (lock.rotate) delete patch.rotation;
-    if (patch.scale !== undefined) patch.scale = round2(Math.min(SCALE_MAX, Math.max(SCALE_MIN, patch.scale)));
-    if (patch.x !== undefined) patch.x = round2(Math.min(MAP_W - 1, Math.max(0, patch.x)));
-    if (patch.y !== undefined) patch.y = round2(Math.min(MAP_H - 1, Math.max(0, patch.y)));
-    // the garden keeps to whole tiles (its fence and gate collide tile by tile)
-    if (id === 'garden-bed') {
-      if (patch.x !== undefined) patch.x = Math.round(patch.x);
-      if (patch.y !== undefined) patch.y = Math.round(patch.y);
-    }
-    updateDoc((d) => setPoseRaw(d, id, patch), record);
+    updateDoc((d) => setPoseRaw(d, id, clampPose(id, patch)), record);
   }
 
   function setAdded(id: string, patch: Partial<Pick<WorldAdded, 'kind' | 'interactable' | 'asset'>>) {
@@ -663,18 +678,100 @@ export function useWorldEditor(opts: {
       setStatus({ kind: 'info', text: `${id} can be moved, but the game needs it — it can't be removed.` });
       return;
     }
-    updateDoc((d) => {
-      if (d.added.some((a) => a.id === id)) {
-        d.added = d.added.filter((a) => a.id !== id);
-      } else {
-        const ids = id === 'house' ? BASE_ENTS.filter((e) => e.id === 'house' || e.id.startsWith('house-')).map((e) => e.id) : [id];
-        for (const x of ids) {
-          if (!d.removed.includes(x)) d.removed.push(x);
-          delete d.moved[x];
-        }
-      }
-    });
+    updateDoc((d) => removeRaw(d, id));
     if (selected === id) setSelected(null);
+  }
+  function removeRaw(d: WorldDoc, id: string) {
+    if (d.added.some((a) => a.id === id)) {
+      d.added = d.added.filter((a) => a.id !== id);
+    } else {
+      const ids = id === 'house' ? BASE_ENTS.filter((e) => e.id === 'house' || e.id.startsWith('house-')).map((e) => e.id) : [id];
+      for (const x of ids) {
+        if (!d.removed.includes(x)) d.removed.push(x);
+        delete d.moved[x];
+      }
+    }
+    // a removed object leaves its group (a group of one is no group)
+    if (d.groups) {
+      d.groups = d.groups.map((g) => ({ ...g, members: g.members.filter((m) => m !== id) })).filter((g) => g.members.length > 1);
+      if (!d.groups.length) delete d.groups;
+    }
+  }
+
+  // ---- several objects: Shift+click selections and groups ----
+  // the group `id` belongs to (members still on the map), if any
+  function groupOf(id: string): WorldGroup | null {
+    const g = (stateRef.current.doc.groups ?? []).find((x) => x.members.includes(id));
+    if (!g) return null;
+    const members = g.members.filter((m) => entOf(m));
+    return members.length > 1 ? { ...g, members } : null;
+  }
+  const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
+  function removeSelection() {
+    const ids = selection.filter((id) => {
+      if (!locksOf(id).remove) return true;
+      setStatus({ kind: 'info', text: `${id} can be moved, but the game needs it — it can't be removed.` });
+      return false;
+    });
+    if (!ids.length) return;
+    updateDoc((d) => ids.forEach((id) => removeRaw(d, id)));
+    setSelected(null);
+  }
+  // Ctrl+G: the selection becomes one group (taking its members out of any
+  // group they were in)
+  function group() {
+    const ids = selection;
+    if (ids.length < 2) {
+      setStatus({ kind: 'info', text: 'Select two or more objects to group (Shift+click).' });
+      return;
+    }
+    let gid = '';
+    updateDoc((d) => {
+      const rest = (d.groups ?? []).map((g) => ({ ...g, members: g.members.filter((m) => !ids.includes(m)) })).filter((g) => g.members.length > 1);
+      let n = 0;
+      for (const g of d.groups ?? []) {
+        const m = /^group-(\d+)$/.exec(g.id);
+        if (m) n = Math.max(n, Number(m[1]));
+      }
+      gid = `group-${n + 1}`;
+      d.groups = [...rest, { id: gid, members: [...ids] }];
+    });
+    setStatus({ kind: 'ok', text: `Grouped ${ids.length} objects (${gid}). Click one to select the group, click again for just that one.` });
+  }
+  // Ctrl+Shift+G: every group the selection touches dissolves
+  function ungroup() {
+    const ids = selection;
+    const hit = (stateRef.current.doc.groups ?? []).filter((g) => g.members.some((m) => ids.includes(m)));
+    if (!hit.length) {
+      setStatus({ kind: 'info', text: 'Nothing grouped is selected.' });
+      return;
+    }
+    updateDoc((d) => {
+      d.groups = (d.groups ?? []).filter((g) => !hit.some((h) => h.id === g.id));
+      if (!d.groups.length) delete d.groups;
+    });
+    setStatus({ kind: 'ok', text: `Ungrouped ${hit.map((g) => g.id).join(', ')}.` });
+  }
+  // a pose patch kept on the map, within its locks (setPose's rules)
+  function clampPose(id: string, patch: Partial<WorldPose>): Partial<WorldPose> {
+    const lock = locksOf(id);
+    if (lock.scale) delete patch.scale;
+    if (lock.rotate) delete patch.rotation;
+    if (patch.scale !== undefined) patch.scale = round2(Math.min(SCALE_MAX, Math.max(SCALE_MIN, patch.scale)));
+    if (patch.x !== undefined) patch.x = round2(Math.min(MAP_W - 1, Math.max(0, patch.x)));
+    if (patch.y !== undefined) patch.y = round2(Math.min(MAP_H - 1, Math.max(0, patch.y)));
+    // the garden keeps to whole tiles (its fence and gate collide tile by tile)
+    if (id === 'garden-bed') {
+      if (patch.x !== undefined) patch.x = Math.round(patch.x);
+      if (patch.y !== undefined) patch.y = Math.round(patch.y);
+    }
+    return patch;
+  }
+  // move several objects by (dx, dy) tiles from where they were, in one edit
+  function moveMany(items: { id: string; x: number; y: number }[], dx: number, dy: number, record: boolean) {
+    updateDoc((d) => {
+      for (const it of items) setPoseRaw(d, it.id, clampPose(it.id, { x: it.x + dx, y: it.y + dy }));
+    }, record);
   }
 
   function restore(id: string) {
@@ -1002,16 +1099,19 @@ export function useWorldEditor(opts: {
   function undo() {
     const prev = undoStack[undoStack.length - 1];
     if (!prev) return;
+    // the state now, read before stateRef moves on (the updater runs later)
+    const cur = stateRef.current;
     setUndoStack((u) => u.slice(0, -1));
-    setRedoStack((r) => [...r, stateRef.current]);
+    setRedoStack((r) => [...r, cur]);
     stateRef.current = prev;
     setState(prev);
   }
   function redo() {
     const next = redoStack[redoStack.length - 1];
     if (!next) return;
+    const cur = stateRef.current;
     setRedoStack((r) => r.slice(0, -1));
-    setUndoStack((u) => [...u, stateRef.current]);
+    setUndoStack((u) => [...u, cur]);
     stateRef.current = next;
     setState(next);
   }
@@ -1140,6 +1240,14 @@ export function useWorldEditor(opts: {
       redo();
       return;
     }
+    // Ctrl+G groups the selection, Ctrl+Shift+G ungroups (Cmd on a Mac)
+    if (mod && k === 'g') {
+      ev.preventDefault();
+      if (ev.repeat) return;
+      if (ev.shiftKey) ungroup();
+      else group();
+      return;
+    }
     if (mod && k === 'd') {
       ev.preventDefault();
       if (selected && !selected.startsWith('marker:')) duplicate(selected);
@@ -1156,13 +1264,14 @@ export function useWorldEditor(opts: {
     }
     if (k === 'escape') {
       if (armed) setArmed(null);
-      else if (selected) setSelected(null);
+      else if (selected || multi.length) setSelected(null);
       else setOpen(false);
       return;
     }
     if (k === 'delete' || k === 'backspace') {
       ev.preventDefault();
-      if (selected) remove(selected);
+      if (multi.length) removeSelection();
+      else if (selected) remove(selected);
       return;
     }
     if (k === 'r' && selected && !selected.startsWith('marker:')) {
@@ -1185,6 +1294,14 @@ export function useWorldEditor(opts: {
       arrowdown: [0, 1],
     };
     const wasd: Record<string, [number, number]> = { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] };
+    if (arrows[k] && multi.length) {
+      ev.preventDefault();
+      const [dx, dy] = arrows[k];
+      const step = ev.shiftKey ? 1 : 1 / FINE;
+      const items = multi.map((id) => entOf(id)).filter((e): e is Ent => !!e).map((e) => ({ id: e.id, x: e.x, y: e.y }));
+      moveMany(items, dx * step, dy * step, true);
+      return;
+    }
     if (arrows[k] && selected) {
       ev.preventDefault();
       const [dx, dy] = arrows[k];
@@ -1423,10 +1540,38 @@ export function useWorldEditor(opts: {
       }
       const e = hitObject(w.wx, w.wy);
       if (e) {
-        setSelected(e.id);
-        dragRef.current = { type: 'object', id: e.id, startX: e.x, startY: e.y, wx0: w.wx, wy0: w.wy, moved: false };
+        const cur = selection;
+        const g = groupOf(e.id);
+        let next: string[];
+        let drill: string | undefined;
+        if (ev.shiftKey) {
+          // Shift+click adds / takes away the object (its whole group, unless
+          // the selection is already inside that group)
+          const inside = g && cur.length > 0 && cur.every((id) => g.members.includes(id)) && !sameSet(cur, g.members);
+          const unit = g && !inside ? g.members : [e.id];
+          next = unit.every((id) => cur.includes(id)) ? cur.filter((id) => !unit.includes(id)) : [...cur, ...unit.filter((id) => !cur.includes(id))];
+        } else if (cur.length > 1 && cur.includes(e.id) && !(g && sameSet(cur, g.members))) {
+          next = cur; // part of a Shift+click selection: drag them all
+        } else if (g && sameSet(cur, g.members)) {
+          // the group is selected: a drag moves it, a click picks just this one
+          next = cur;
+          drill = e.id;
+        } else if (g) {
+          // first click: the whole group; already inside it: just this one
+          const drilled = cur.length === 1 && g.members.includes(cur[0]);
+          next = drilled ? [e.id] : g.members;
+        } else next = [e.id];
+        setSelection(next);
+        if (!next.includes(e.id)) return; // Shift+click took it away
+        if (next.length === 1) {
+          dragRef.current = { type: 'object', id: e.id, startX: e.x, startY: e.y, wx0: w.wx, wy0: w.wy, moved: false };
+        } else {
+          const items = next.map((id) => entOf(id)).filter((x): x is Ent => !!x).map((x) => ({ id: x.id, x: x.x, y: x.y }));
+          dragRef.current = { type: 'objects', items, wx0: w.wx, wy0: w.wy, moved: false, drill };
+        }
         return;
       }
+      if (ev.shiftKey && selection.length) return; // Shift+click beside: keep the selection
       setSelected(null);
       dragRef.current = { type: 'pan', px0: ev.clientX, py0: ev.clientY, pan0: { x: camRef.current.panX, y: camRef.current.panY } };
     },
@@ -1455,6 +1600,13 @@ export function useWorldEditor(opts: {
         const dy = Math.round(((w.wy - d.wy0) / TILE_LN) * q) / q;
         if (!d.moved && dx === 0 && dy === 0) return;
         setPose(d.id, { x: d.startX + dx, y: d.startY + dy }, !d.moved);
+        d.moved = true;
+      } else if (d.type === 'objects') {
+        const q = ev.shiftKey ? 1 : FINE;
+        const dx = Math.round(((w.wx - d.wx0) / TILE_CH) * q) / q;
+        const dy = Math.round(((w.wy - d.wy0) / TILE_LN) * q) / q;
+        if (!d.moved && dx === 0 && dy === 0) return;
+        moveMany(d.items, dx, dy, !d.moved);
         d.moved = true;
       } else if (d.type === 'marker') {
         const p = stateRef.current.markers[d.id];
@@ -1598,6 +1750,10 @@ export function useWorldEditor(opts: {
         endStroke();
         return;
       }
+      if (d?.type === 'objects' && !d.moved && d.drill) {
+        setSelected(d.drill);
+        return;
+      }
       if (d?.type === 'island') {
         setIslandDrag(null);
         if (!d.moved) return;
@@ -1638,6 +1794,15 @@ export function useWorldEditor(opts: {
     structKey,
     selected,
     select: setSelected,
+    selection,
+    selGroup: (() => {
+      if (selection.length < 2) return null;
+      const g = groupOf(selection[0]);
+      return g && sameSet(selection, g.members) ? g : null;
+    })(),
+    group,
+    ungroup,
+    removeSelection,
     armed,
     arm(type, id) {
       setArmed({ type, id });

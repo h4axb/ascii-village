@@ -257,6 +257,39 @@ export function EditorWorldLayers({ ed, ents, startUi }: { ed: WorldEditor; ents
             </div>
           );
         })()}
+      {/* several selected: each one outlined, and the group's (or the
+          selection's) bounds round them all */}
+      {ed.selection.length > 1 &&
+        (() => {
+          const boxes = ed.selection
+            .map((id) => ents.find((e) => e.id === id))
+            .filter((e): e is Ent => !!e)
+            .map((e) => ({ id: e.id, ...artBox(e) }));
+          if (!boxes.length) return null;
+          const l = Math.min(...boxes.map((b) => b.left)), t = Math.min(...boxes.map((b) => b.top));
+          const r = Math.max(...boxes.map((b) => b.left + b.w)), btm = Math.max(...boxes.map((b) => b.top + b.h));
+          return (
+            <>
+              {boxes.map((b) => (
+                <div key={`msel-${b.id}`} className="wed-sel wed-sel-multi" style={{ left: `${b.left}ch`, top: `${b.top}em`, width: `${b.w}ch`, height: `${b.h}em` }} />
+              ))}
+              <div className={'wed-group-box' + (ed.selGroup ? ' grouped' : '')} style={{ left: `${l}ch`, top: `${t}em`, width: `${r - l}ch`, height: `${btm - t}em` }}>
+                <span className="wed-sel-label">{ed.selGroup ? `${ed.selGroup.id} · ${boxes.length} objects` : `${boxes.length} selected`}</span>
+              </div>
+            </>
+          );
+        })()}
+      {/* one object of a group selected (drilled in): the group's bounds, faint */}
+      {sel &&
+        (() => {
+          const g = (ed.doc.groups ?? []).find((x) => x.members.includes(sel.id));
+          if (!g) return null;
+          const boxes = g.members.map((id) => ents.find((e) => e.id === id)).filter((e): e is Ent => !!e).map(artBox);
+          if (boxes.length < 2) return null;
+          const l = Math.min(...boxes.map((b) => b.left)), t = Math.min(...boxes.map((b) => b.top));
+          const r = Math.max(...boxes.map((b) => b.left + b.w)), btm = Math.max(...boxes.map((b) => b.top + b.h));
+          return <div className="wed-group-box faint" style={{ left: `${l}ch`, top: `${t}em`, width: `${r - l}ch`, height: `${btm - t}em` }} />;
+        })()}
 
       {ed.showIds &&
         ents.filter(isEditable).map((e) => (

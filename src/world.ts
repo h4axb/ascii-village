@@ -755,8 +755,9 @@ export const PALM_SCALE = 0.25;
 // pinned over that picture MUST share this exact scale, or the hit-boxes
 // drift off the thing they're supposed to cover.
 export const HOUSE_SCALE = 0.36;
-// The shop is a glyph asset at the house's density (0.36): 133 x 65 glyphs,
-// 12 x 11.7 tiles — the old shop's footprint, base row unchanged.
+// The shop is a glyph asset at the house's density (0.36): 108 x 53 glyphs,
+// 9.7 x 9.5 tiles — as tall as the house (size ladder: Haus = Shop). Its
+// place (world.json moved.shop) keeps the old shop's base row and centre.
 export const SHOP_SCALE = 0.36;
 
 // 11 x 8 tiles is 44 x 16 character cells on screen. At scale 1, that's the

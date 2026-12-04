@@ -4,10 +4,10 @@
  "kind": "shop",
  "group": "Buildings",
  "interactable": true,
- "_analysis": "The shop in the unified glyph design: the ORIGINAL shop drawing (shape and\ndetails cell for cell, from the shop SVG transcription) with only its colour\ntones and its texture density changed.\n\nAnalyse (glyph-asset, Schritt 2):\n- Form: unchanged. The original 58 x 120 colour grid (columns doubled) is the\n  detail map; build.py's \"fill\": \"detail\" keeps every cell's shape.\n- Size: unchanged footprint (48 x 38.7 game pixels = 12 x 11.6 tiles), now at\n  the house's glyph density (0.36) instead of 0.4.\n- Colour: every original tone is moved into the reference family it belongs\n  to (registers.md, Farbharmonie), keeping its relative lightness: the slate\n  purples to the lilac flower, browns to the house wood / roof, greens to the\n  island grass, near-whites to the house wall cream. No near-black tones any\n  more: the darkest step of each family is a deep tone of that material.\n- Texture: a light ramp (·∘+) on the pixel's own colour instead of the dense\n  §¤Ø&@ glyphs; each cell gets its colour as bg like every glyph asset.\n- Collision: the original rule — the art solid, the deck rows (51+ of the\n  original) walkable.",
+ "_analysis": "The shop in the unified glyph design: the ORIGINAL shop drawing (shape and\ndetails cell for cell, from the shop SVG transcription) with only its colour\ntones and its texture density changed.\n\nAnalyse (glyph-asset, Schritt 2):\n- Form: unchanged. The original 58 x 120 colour grid (columns doubled) is the\n  detail map; build.py's \"fill\": \"detail\" keeps every cell's shape.\n- Size: as tall as the house (size ladder: Haus = Shop ~31 game pixels; the\n  house is 52 rows x 0.36 / 0.6 = 31.2), so 38.4 x 31 game pixels\n  (9.6 x 9.3 tiles) at the house's glyph density (0.36). The old shop was\n  38.7 px tall, a quarter taller than the house.\n- Category B (functional, src/artDirection.ts): material glyphs only — slate\n  (lilac) · : ∘, wood · — =, foliage · / +, painted cream ·; the door is the\n  flat interaction point with an ochre handle (KIND_LOOK.shop flat/accents,\n  cells printed by this script).\n- Colour: every original tone is moved into the reference family it belongs\n  to (registers.md, Farbharmonie), keeping its relative lightness: the slate\n  purples to the lilac flower, browns to the house wood / roof, greens to the\n  island grass, near-whites to the house wall cream. No near-black tones any\n  more: the darkest step of each family is a deep tone of that material.\n- Texture: the material vocabulary on the pixel's own colour instead of the\n  dense §¤Ø&@ glyphs; each cell gets its colour as bg like every glyph asset.\n- Collision: the original rule — the art solid, the deck rows (51+ of the\n  original) walkable.",
  "like": "Haus",
  "fill": "detail",
- "detailPerPixel": 2.5,
+ "detailPerPixel": 3.1182795698924735,
  "palette": {
   "0": "#bbb1cb",
   "1": "#7a7088",
@@ -173,190 +173,190 @@
  ],
  "glyphs": {
   "0": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "1": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "2": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "4": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "7": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "9": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "d": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "e": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "g": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "n": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "B": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "C": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "F": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "K": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "L": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "V": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "W": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "Y": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "Z": {
-   "ramp": "·∘+"
+   "ramp": "·:∘"
   },
   "3": {
-   "ramp": "·∘+"
+   "ramp": "·"
   },
   "o": {
-   "ramp": "·∘+"
+   "ramp": "·"
   },
   "U": {
-   "ramp": "·∘+"
+   "ramp": "·"
   },
   "5": {
-   "ramp": "·∘+"
+   "ramp": "·/+"
   },
   "a": {
-   "ramp": "·∘+"
+   "ramp": "·/+"
   },
   "u": {
-   "ramp": "·∘+"
+   "ramp": "·/+"
   },
   "w": {
-   "ramp": "·∘+"
+   "ramp": "·/+"
   },
   "Q": {
-   "ramp": "·∘+"
+   "ramp": "·/+"
   },
   "6": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "8": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "b": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "c": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "f": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "h": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "i": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "j": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "k": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "l": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "m": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "p": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "q": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "r": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "s": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "t": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "v": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "x": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "y": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "z": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "A": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "D": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "E": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "G": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "H": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "I": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "J": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "M": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "N": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "O": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "P": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "R": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "S": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "T": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   },
   "X": {
-   "ramp": "·∘+"
+   "ramp": "·—="
   }
  }
 }

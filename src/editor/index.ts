@@ -74,7 +74,7 @@ const OFF: WorldEditor = {
   saving: false,
   status: null,
   recovered: 0,
-  save: noop,
+  save: () => Promise.resolve(),
   discard: noop,
   onKey: noop,
   onWheelScale: () => false,

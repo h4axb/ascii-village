@@ -62,7 +62,7 @@
 // texture), like the flower and the coconuts, against the textured posts.
 //
 // Keys: a lit wood, b wood, c shaded wood, d deep shade (still wood), e paint
-// fleck; p q r x the gate's flat plank / seam / brace / latch tones; w m the
+// fleck; p q r x y the gate's flat plank / seam / brace / latch (lit, shaded) tones; w m the
 // notice paper; g h i blade greens (tip, mid, base), s t the ground's shade
 // (darker, lighter), k l bare blade tips (no backing).
 // ---------------------------------------------------------------------------
@@ -82,7 +82,9 @@ export interface FenceArt {
   solid: string[];
 }
 
-export type FenceWood = 'red' | 'light';
+// 'brown': the honey-brown wood the light pieces had before the pastel
+// design — only the loose upright in the south-east uses it (fence-upright-brown)
+export type FenceWood = 'red' | 'light' | 'brown';
 
 // ---- the three designs ------------------------------------------------------
 // 1 'latte'  Lattenzaun after the reference: square capped posts, pointed
@@ -117,6 +119,7 @@ const DESIGNS: Record<FenceDesign, DesignSpec> = {
     woods: {
       red: { a: '#eaa57a', b: '#c67b53', c: '#a3613f', d: '#83503a', e: '#f2b98f', p: '#d98c62', q: '#b5704c', r: '#eaa77c', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
       light: { a: '#f6e6c8', b: '#e6c99c', c: '#c9a576', d: '#a6845c', e: '#fbf0dc', p: '#ead1a6', q: '#c9a879', r: '#f6e5c4', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
+      brown: { a: '#e8c899', b: '#c99f6c', c: '#a57e52', d: '#86663f', e: '#f1dbb6', p: '#dcb886', q: '#b48b5c', r: '#efd4a8', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
     },
   },
   rustic: {
@@ -128,6 +131,7 @@ const DESIGNS: Record<FenceDesign, DesignSpec> = {
     woods: {
       red: { a: '#cf9068', b: '#a8704f', c: '#8a5a43', d: '#6f4838', e: '#ddb08a', p: '#c68560', q: '#9f6b4c', r: '#dba27a', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
       light: { a: '#e8c899', b: '#c99f6c', c: '#a57e52', d: '#86663f', e: '#f1dbb6', p: '#dcb886', q: '#b48b5c', r: '#efd4a8', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
+      brown: { a: '#e8c899', b: '#c99f6c', c: '#a57e52', d: '#86663f', e: '#f1dbb6', p: '#dcb886', q: '#b48b5c', r: '#efd4a8', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
     },
   },
   pastel: {
@@ -137,8 +141,12 @@ const DESIGNS: Record<FenceDesign, DesignSpec> = {
     bladeMax: 1,
     grassCover: 0.15, // only a few tufts: the painted pickets stay clear
     woods: {
-      red: { a: '#f8cfc2', b: '#eeb1a0', c: '#d99482', d: '#bf7c6c', e: '#fde3da', p: '#f4c0b1', q: '#dc9c8a', r: '#fbd9ce', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
-      light: { a: '#fbf1df', b: '#f1dfc4', c: '#dcc3a0', d: '#c2a680', e: '#fff8ec', p: '#f6e8d0', q: '#dcc4a2', r: '#fdf5e6', x: '#f3c76b', w: '#f3ecdc', m: '#dccdb3' },
+      red: { a: '#efc4b6', b: '#e3a796', c: '#cf8b79', d: '#b67466', e: '#f6d8ce', p: '#f6c3a6', q: '#e09f82', r: '#fbd6bf', x: '#f3c76b', y: '#d9a24a', w: '#f3ecdc', m: '#dccdb3' },
+      // the static pieces a step less bright (they stay subordinate to the
+      // gate); the gate's leaves (p q r) warmer and cleaner, its latch (x, y)
+      // the ochre interaction accent (src/artDirection.ts ACCENT)
+      light: { a: '#efe2c9', b: '#e3cfb0', c: '#ccb38f', d: '#b39773', e: '#f5ead6', p: '#f3d9ae', q: '#e2bf8e', r: '#f7e2bf', x: '#f3c76b', y: '#d9a24a', w: '#f3ecdc', m: '#dccdb3' },
+      brown: { a: '#e8c899', b: '#c99f6c', c: '#a57e52', d: '#86663f', e: '#f1dbb6', p: '#dcb886', q: '#b48b5c', r: '#efd4a8', x: '#f3c76b', y: '#d9a24a', w: '#f3ecdc', m: '#dccdb3' },
     },
   },
 };
@@ -155,9 +163,9 @@ export type ColourMix = (a: string, b: string, t: number) => string;
 export const fenceGrass = (mix: ColourMix): Record<string, string> => ({
   g: mix('grass.light', 'grassTuft.tip', 0.42), // tip: light yellow-green
   h: mix('grass.light', 'grass.base', 0.38), // blade
-  i: mix('grass.light', 'bush.dark', 0.4), // blade base, in the shade
-  s: mix('grass.light', 'bush.dark', 0.3), // the ground's shade at the foot
-  t: mix('grass.light', 'bush.dark', 0.14), // ... fading out
+  i: mix('grass.light', 'bush.dark', 0.26), // blade base, in the shade (softened ~35 %, was 0.4)
+  s: mix('grass.light', 'bush.dark', 0.195), // the ground's shade at the foot (was 0.3)
+  t: mix('grass.light', 'bush.dark', 0.09), // ... fading out (was 0.14)
   k: mix('grass.light', 'grassTuft.tip', 0.55), // bare tips
   l: mix('grass.light', 'grass.glyph', 0.5),
 });
@@ -441,7 +449,9 @@ function gateArt(open: boolean): FenceArt {
     for (let x = L0; x <= L1; x++) {
       const m = Math.abs(x - mid) / half; // 0 middle .. 1 the posts
       const top = FENCE_DESIGN === 'rustic' ? 1 : m < 0.45 ? 0 : m < 0.85 ? 1 : 2;
-      const seam = (x - L0) % 5 === 4 || Math.abs(x - mid) < 0.6; // between planks, the leaves' meeting line
+      // one clean surface per leaf: only the leaves' meeting line (the
+      // plank seams are gone, fewer construction details)
+      const seam = Math.abs(x - mid) < 0.6;
       for (let y = top; y < TILE_H; y++) g.flat(x, y, seam ? 'q' : 'p');
     }
     // a brace on each leaf, bottom outside to top inside (flat, lighter)
@@ -456,14 +466,11 @@ function gateArt(open: boolean): FenceArt {
         g.flat(x, y, 'r');
       }
     }
-    // hinge straps by the posts and the latch in the middle (flat)
-    for (const x of [L0, L0 + 1, L1 - 1, L1]) {
-      g.flat(x, 2, 'q');
-      g.flat(x, 4, 'q');
-    }
+    // the latch in the middle: the gate's interaction point, a simple ochre
+    // handle (lit top, shaded foot) — the hinge straps are gone
     const mx = Math.floor(mid);
-    g.flat(mx, 3, 'x');
-    g.flat(mx + 1, 3, 'x');
+    for (const x of [mx - 1, mx, mx + 1, mx + 2]) g.flat(x, 3, 'x');
+    for (const x of [mx, mx + 1]) g.flat(x, 4, 'y');
     // no grass at the gate: the leaves stand clear on the ground
     g.block(0, TILE_H - 1);
   } else {

@@ -89,9 +89,13 @@ const blank = (sprite: string[]) => sprite.map((l) => ' '.repeat(l.length));
 // the fence pieces and the sign board (src/fence.ts), in both woods. Their
 // grass keys are the theme's ground and grass-tuft greens (graded, like the
 // ground itself), refreshed in place when the theme changes.
-const fencePalettes: Record<F.FenceWood, Record<string, string>> = { red: F.fencePalette('red', themeMix), light: F.fencePalette('light', themeMix) };
+const fencePalettes: Record<F.FenceWood, Record<string, string>> = {
+  red: F.fencePalette('red', themeMix),
+  light: F.fencePalette('light', themeMix),
+  brown: F.fencePalette('brown', themeMix),
+};
 onThemeChange(() => {
-  for (const w of ['red', 'light'] as const) Object.assign(fencePalettes[w], F.fencePalette(w, themeMix));
+  for (const w of ['red', 'light', 'brown'] as const) Object.assign(fencePalettes[w], F.fencePalette(w, themeMix));
 });
 const fenceAssets = (): AssetDef[] => {
   const out: AssetDef[] = [];
@@ -131,6 +135,9 @@ const fenceAssets = (): AssetDef[] => {
       },
     );
   }
+  // the loose upright in the south-east keeps its old honey-brown wood, apart
+  // from the cream garden fence round the house (fence-upright-light)
+  out.push(piece('fence-upright-brown', 'Fence upright (brown wood)', F.FENCE_UPRIGHT, 'brown', F.fenceUpright));
   out.push(
     piece('sign-board', 'Sign board', F.SIGN_BOARD, 'red', F.signBoard),
     piece('sign-board-notice', 'Sign board with notice', F.SIGN_NOTICE, 'red', F.signNotice),
@@ -140,7 +147,7 @@ const fenceAssets = (): AssetDef[] => {
 
 const CODE_ASSETS: AssetDef[] = [
   { slug: 'house', label: 'House', kind: 'house', group: 'Buildings', sprite: S.HOUSE, colors: S.HOUSE_COLORS, palette: S.HOUSE_PALETTE, solid: S.HOUSE_SOLID, scale: 0.36, interactable: false },
-  { slug: 'shop', label: 'Shop', kind: 'shop', group: 'Buildings', sprite: S.SHOP, colors: S.SHOP_COLORS, palette: S.SHOP_PALETTE, solid: S.SHOP_SOLID, scale: 0.4, interactable: true },
+  { slug: 'shop', label: 'Shop', kind: 'shop', group: 'Buildings', sprite: S.SHOP, colors: S.SHOP_COLORS, bg: S.SHOP_BG, palette: S.SHOP_PALETTE, solid: S.SHOP_SOLID, scale: 0.36, interactable: true },
   { slug: 'palm', label: 'Date palm', kind: 'palm', group: 'Nature', sprite: S.PALM, colors: S.PALM_COLORS, palette: S.PALM_PALETTE, solid: S.PALM_SOLID, scale: 0.25, interactable: true },
   { slug: 'grasshalm', label: 'Grass tuft', kind: 'grasshalm', group: 'Nature', sprite: S.GRASS_HALM, colors: S.GRASS_HALM_COLORS, palette: S.GRASS_HALM_PALETTE, solid: blank(S.GRASS_HALM), scale: 0.2, interactable: false },
   { slug: 'flowerplus', label: 'Flower (collectable)', kind: 'flowerplus', group: 'Nature', sprite: S.FLOWER_PLUS, colors: S.FLOWER_PLUS_COLORS, palette: S.FLOWER_PLUS_PALETTE, solid: blank(S.FLOWER_PLUS), scale: 0.5, interactable: true },

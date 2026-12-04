@@ -7,6 +7,7 @@ import * as S from '../sprites';
 import { useMitchyLook } from '../useMitchyLook';
 import { FitSprite, Panel } from '../ui';
 import { RATING_QUESTIONS, RATING_SCALE, TRANSITION_TEXT, type RatingQuestion } from './quests';
+import { mitchyAvatarStyle } from '../ui/pixelAvatar';
 
 export function QuestComplete({ title, text }: { title: string; text: string }) {
   return (
@@ -21,7 +22,7 @@ export function QuestComplete({ title, text }: { title: string; text: string }) 
 function MitchyFace() {
   useMitchyLook();
   return (
-    <div className="ds-portrait-box ds-panel-face">
+    <div className="ds-portrait-box ds-panel-face" style={mitchyAvatarStyle()}>
       <FitSprite look={S.MITCHY_FACE_LOOK} solid={{}} fill={0.92} maxScale={3} />
     </div>
   );

@@ -755,9 +755,10 @@ export const PALM_SCALE = 0.25;
 // pinned over that picture MUST share this exact scale, or the hit-boxes
 // drift off the thing they're supposed to cover.
 export const HOUSE_SCALE = 0.36;
-// The shop's art is 120 columns wide: at 0.25 it is 30 characters, about as
-// wide as the house, so the two buildings read at the same scale.
-export const SHOP_SCALE = 0.4;
+// The shop is a glyph asset at the house's density (0.36): 108 x 53 glyphs,
+// 9.7 x 9.5 tiles — as tall as the house (size ladder: Haus = Shop). Its
+// place (world.json moved.shop) keeps the old shop's base row and centre.
+export const SHOP_SCALE = 0.36;
 
 // 11 x 8 tiles is 44 x 16 character cells on screen. At scale 1, that's the
 // most art that could be shown here at one glyph per cell — the ceiling on
@@ -960,6 +961,7 @@ const STRUCT_ENTS_BASE: Ent[] = [
     interactable: true,
     palette: S.SHOP_PALETTE,
     colors: S.SHOP_COLORS,
+    bg: S.SHOP_BG,
     scale: SHOP_SCALE,
     solidMask: S.SHOP_SOLID,
   },
@@ -1369,7 +1371,7 @@ export interface MitchyLook {
 export function mitchyLookOf(slug: string | undefined): MitchyLook {
   const def = slug && slug !== 'mitchy' ? assetOf(slug) : undefined;
   if (def && def.kind === 'cat' && def.colors && def.palette) {
-    const art = { sprite: def.sprite, colors: def.colors, palette: def.palette, headRows: def.headRows ?? Math.ceil(def.sprite.length * 0.6) };
+    const art = { sprite: def.sprite, colors: def.colors, palette: def.palette, headRows: def.headRows ?? Math.ceil(def.sprite.length * 0.6), overlay: def.overlay };
     return { slug: def.slug, art, scale: mitchyScaleFor(def.sprite.length) };
   }
   return { slug: 'mitchy', art: S.MITCHY_ORIGINAL, scale: mitchyScaleFor(S.MITCHY_ORIGINAL.sprite.length) };
@@ -1415,7 +1417,7 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
     if (base.id === 'cat') {
       // his chosen look (keeps any moved pose; the scale follows the art)
       const look = mitchyLookOf(doc.mitchyLook);
-      e = { ...e, asset: look.slug, sprite: look.art.sprite, colors: look.art.colors, palette: look.art.palette, scale: look.scale };
+      e = { ...e, asset: look.slug, sprite: look.art.sprite, colors: look.art.colors, palette: look.art.palette, overlay: look.art.overlay, scale: look.scale };
     }
     const own = doc.moved[base.id];
     if (own) {

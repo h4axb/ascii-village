@@ -50,9 +50,13 @@ html.ds-v2 .landing-col {
 html.ds-v2 .landing-actions {
   width: clamp(240px, 21.4vw, 380px);
   gap: clamp(16px, 1.53vw, 28px);
+  /* the secondary buttons' height; the primary one (first: Start / Continue)
+     is --landing-primary-ratio of it, the width and gap stay shared */
+  --landing-btn-h: clamp(52px, 4.6vw, 82px);
+  --landing-primary-ratio: 1.12;
 }
 html.ds-v2 .ds-option.landing-option {
-  height: clamp(52px, 4.6vw, 82px);
+  height: var(--landing-btn-h);
   padding: 0 16px;
   border: 0;
   border-radius: 16px;
@@ -70,6 +74,9 @@ html.ds-v2 .landing-actions .landing-option:nth-child(1) { transform: rotate(2de
 html.ds-v2 .landing-actions .landing-option:nth-child(2) { transform: rotate(-0.8deg); }
 html.ds-v2 .landing-actions .landing-option:nth-child(3) { transform: rotate(1.5deg); }
 html.ds-v2 .landing-actions .landing-option:nth-child(4) { transform: rotate(-1.2deg); }
+html.ds-v2 .ds-option.landing-option.start {
+  height: calc(var(--landing-btn-h) * var(--landing-primary-ratio));
+}
 html.ds-v2 .landing-option .landing-mark { display: none; }
 html.ds-v2 .ds-option.landing-option:disabled {
   background: #f8e8b8;
@@ -99,9 +106,9 @@ html.ds-v2 .ds-option.landing-option:not(.sel) { background: #f8e8b8; color: #c2
   html.ds-v2 .landing-actions {
     width: var(--st-btn-w, clamp(240px, 21.4vw, 380px));
     gap: var(--st-btn-gap, clamp(16px, 1.53vw, 28px));
+    --landing-btn-h: var(--st-btn-h, clamp(52px, 4.6vw, 82px));
   }
   html.ds-v2 .ds-option.landing-option {
-    height: var(--st-btn-h, clamp(52px, 4.6vw, 82px));
     padding: 0 var(--st-btn-pad, 16px);
     font-size: var(--st-btn-font, clamp(18px, 1.53vw, 27px));
     text-align: var(--st-btn-text, center);
@@ -119,9 +126,9 @@ html.ds-v2 .ds-option.landing-option:not(.sel) { background: #f8e8b8; color: #c2
     width: min(304px, 78vw);
     margin-top: 0;
     gap: 20px;
+    --landing-btn-h: 64px;
   }
   html.ds-v2 .ds-option.landing-option {
-    height: 64px;
     font-size: 22px;
   }
 }

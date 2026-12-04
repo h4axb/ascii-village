@@ -1364,7 +1364,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
               <span className="landing-mark" aria-hidden>
                 ◆
               </span>
-              {a.label}
+              <span className="ds-option-text">{a.label}</span>
               <span className="landing-mark" aria-hidden>
                 ◆
               </span>

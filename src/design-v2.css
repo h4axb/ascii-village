@@ -50,9 +50,13 @@ html.ds-v2 .landing-col {
 html.ds-v2 .landing-actions {
   width: clamp(240px, 21.4vw, 380px);
   gap: clamp(16px, 1.53vw, 28px);
+  /* the secondary buttons' height; the primary one (first: Start / Continue)
+     is --landing-primary-ratio of it, the width and gap stay shared */
+  --landing-btn-h: clamp(52px, 4.6vw, 82px);
+  --landing-primary-ratio: 1.12;
 }
 html.ds-v2 .ds-option.landing-option {
-  height: clamp(52px, 4.6vw, 82px);
+  height: var(--landing-btn-h);
   padding: 0 16px;
   border: 0;
   border-radius: 16px;
@@ -70,6 +74,9 @@ html.ds-v2 .landing-actions .landing-option:nth-child(1) { transform: rotate(2de
 html.ds-v2 .landing-actions .landing-option:nth-child(2) { transform: rotate(-0.8deg); }
 html.ds-v2 .landing-actions .landing-option:nth-child(3) { transform: rotate(1.5deg); }
 html.ds-v2 .landing-actions .landing-option:nth-child(4) { transform: rotate(-1.2deg); }
+html.ds-v2 .ds-option.landing-option.start {
+  height: calc(var(--landing-btn-h) * var(--landing-primary-ratio));
+}
 html.ds-v2 .landing-option .landing-mark { display: none; }
 html.ds-v2 .ds-option.landing-option:disabled {
   background: #f8e8b8;
@@ -99,9 +106,9 @@ html.ds-v2 .ds-option.landing-option:not(.sel) { background: #f8e8b8; color: #c2
   html.ds-v2 .landing-actions {
     width: var(--st-btn-w, clamp(240px, 21.4vw, 380px));
     gap: var(--st-btn-gap, clamp(16px, 1.53vw, 28px));
+    --landing-btn-h: var(--st-btn-h, clamp(52px, 4.6vw, 82px));
   }
   html.ds-v2 .ds-option.landing-option {
-    height: var(--st-btn-h, clamp(52px, 4.6vw, 82px));
     padding: 0 var(--st-btn-pad, 16px);
     font-size: var(--st-btn-font, clamp(18px, 1.53vw, 27px));
     text-align: var(--st-btn-text, center);
@@ -119,9 +126,9 @@ html.ds-v2 .ds-option.landing-option:not(.sel) { background: #f8e8b8; color: #c2
     width: min(304px, 78vw);
     margin-top: 0;
     gap: 20px;
+    --landing-btn-h: 64px;
   }
   html.ds-v2 .ds-option.landing-option {
-    height: 64px;
     font-size: 22px;
   }
 }
@@ -232,8 +239,9 @@ html.ds-v2 .ds-panel > :not(.ds-panel-art):not(.ds-panel-title):not(.ds-panel-x)
 html.ds-v2 .ds-panel-title { display: block !important; align-self: center; position: relative; z-index: 2; margin: -8px 0 18px !important; background: var(--n-tag); color: #fff !important; border: 0 !important; border-radius: 999px; padding: 4px 22px !important; font-weight: 600 !important; font-size: 16px !important; transform: rotate(-3.5deg); }
 /* Mitchy's choice (the panel with the avatar): the name tag stands straight */
 html.ds-v2 .ds-panel:has(> .ds-panel-art) > .ds-panel-title { transform: none; }
-/* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14 */
-html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { width: 92px !important; height: 92px !important; padding: 0 !important; background: url('./assets/design/mitchy.svg') 50% 50% / 125% 125% no-repeat !important; border: 3.5px solid #fff !important; border-radius: 14px !important; overflow: hidden !important; box-sizing: border-box; }
+/* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14;
+   Mitchy's own panels set --mitchy-face to his current look (pixelAvatar.ts mitchyAvatarStyle) */
+html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { width: 92px !important; height: 92px !important; padding: 0 !important; background: var(--mitchy-face, url('./assets/design/mitchy.svg')) 50% 50% / var(--mitchy-face-size, 125% 125%) no-repeat !important; border: 3.5px solid #fff !important; border-radius: 14px !important; overflow: hidden !important; box-sizing: border-box; }
 html.ds-v2 .ds-panel .ds-panel-face > * { visibility: hidden !important; }
 html.ds-v2 .ds-panel-text { color: var(--n-ink) !important; }
 html.ds-v2 .ds-portrait-box, html.ds-v2 .ds-panel-face { background-color: var(--n-mitchy) !important; border: 3.5px solid #fff !important; border-radius: 14px !important; box-shadow: none !important; }

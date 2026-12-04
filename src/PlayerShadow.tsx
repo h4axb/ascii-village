@@ -3,6 +3,7 @@
 import { TILE_CH, TILE_LN } from './world';
 import { themeSwatch } from './theme';
 import { WORLD_ASPECT } from './font';
+import { SHADOW } from './shadows';
 
 const CELL_ASPECT = WORLD_ASPECT; // ground blocks per text line
 
@@ -12,7 +13,8 @@ const CELL_ASPECT = WORLD_ASPECT; // ground blocks per text line
 // on the ground's pixel grid and still steps round at its ends. A
 // slightly transparent dark grey: over grass it reads as darker grass, over
 // the path as darker earth. Colour: the theme's player.shadow.
-const PLAYER_SHADOW = { opacity: 0.3 };
+// (src/shadows.ts: the one shadow system; the player's is its strongest)
+const PLAYER_SHADOW = { opacity: SHADOW.opacity.player };
 const SHADOW_ROWS: [number, number][] = [
   [3, 6], // row: first pixel, width (of 12 half-squares)
   [1, 10],

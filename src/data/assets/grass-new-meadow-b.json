@@ -1,0 +1,40 @@
+{
+ "generated": ".claude/skills/glyph-asset/build.py, density 0.425, 2 x 3 game pixels",
+ "label": "Meadow grass B",
+ "kind": "decor",
+ "group": "Nature",
+ "scale": 0.425,
+ "interactable": false,
+ "palette": {
+  "0": "#bec074",
+  "1": "#9caf5a",
+  "2": "#a5be88",
+  "3": "#d9e38c",
+  "4": "#b3cf6c",
+  "5": "#74a057"
+ },
+ "sprite": [
+  "     ",
+  "   / ",
+  "\\ |  ",
+  " ||| "
+ ],
+ "colors": [
+  ".....",
+  "...0.",
+  "0.1..",
+  ".222."
+ ],
+ "bg": [
+  ".....",
+  "...3.",
+  "3.4..",
+  ".555."
+ ],
+ "solid": [
+  "     ",
+  "     ",
+  "     ",
+  "     "
+ ]
+}

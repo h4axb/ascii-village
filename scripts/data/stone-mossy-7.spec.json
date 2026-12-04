@@ -1,0 +1,68 @@
+{
+ "slug": "stone-mossy-7",
+ "label": "Mossy stone 7",
+ "kind": "boulder",
+ "group": "Nature",
+ "interactable": false,
+ "like": "Zaun",
+ "_analysis": "Ist: 13x9 Glyphen aus SVG, 26x11 Zellen bei scale 0.3 = 7.8x5.5 Spielpixel, 23 Farben, dichte Glyphen (@ § ¥ ‡), grelle/dunkle Gruene (#50e083, #1f987b, #17725d) und kuehle Grautoene (#606f66, #3b6d60) ausserhalb der Referenzfamilien. Neu: Stein (nicht interaktiv, keine Kreise), Hoehe 4 Spielpixel (Item/Zaun-Stufe, unter Busch 4-6), Dichte wie Zaun (0.333, Rampe ·∘+), runde chibi-Hauptform, Moos als Kappe oben links (Licht oben links), Schatten = dunklerer Ton desselben Materials. V3: andere Silhouette (grosser Stein + Kiesel), Sand-Stein mit Gras-Moosflecken, Stippen-Muster.",
+ "palette": {
+  "M": "#c9d77a",
+  "m": "#afc765",
+  "n": "#7ea15b",
+  "L": "#efd8a8",
+  "w": "#eac48c",
+  "s": "#c49a52",
+  "d": "#9f6b4c"
+ },
+ "pixels": [
+  "..MMm....",
+  ".MmLwn...",
+  "MLwwwss..",
+  "Lwwssd.Ms"
+ ],
+ "glyphs": {
+  "M": {
+   "pattern": [
+    "·:",
+    ":·"
+   ]
+  },
+  "m": {
+   "pattern": [
+    "·:",
+    ":·"
+   ]
+  },
+  "n": {
+   "pattern": [
+    "::",
+    "::"
+   ]
+  },
+  "L": {
+   "pattern": [
+    "· ",
+    "  "
+   ]
+  },
+  "w": {
+   "pattern": [
+    "· ",
+    " ·"
+   ]
+  },
+  "s": {
+   "pattern": [
+    "·:",
+    ":·"
+   ]
+  },
+  "d": {
+   "pattern": [
+    "::",
+    "::"
+   ]
+  }
+ }
+}

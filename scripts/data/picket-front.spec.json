@@ -1,0 +1,172 @@
+{
+ "slug": "picket-front",
+ "label": "Picket fence",
+ "kind": "fence",
+ "group": "Fences",
+ "interactable": false,
+ "like": "Zaun",
+ "fill": "detail",
+ "detailPerPixel": 9,
+ "note": "v2 - Honigholz, fein geneigt (Dach / Holz), 8 x 5 game px (gen.py; Formel im Kopf von gen.py)",
+ "palette": {
+  "0": "#5f9a5c",
+  "1": "#98c467",
+  "2": "#98c467",
+  "3": "#98c467",
+  "4": "#cfe08a",
+  "5": "#cfe08a",
+  "6": "#e7ab6c",
+  "7": "#e7ab6c",
+  "8": "#e7ab6c",
+  "9": "#d9965a",
+  "a": "#d9965a",
+  "b": "#d9965a",
+  "c": "#b9774a",
+  "d": "#c27f46",
+  "e": "#c27f46",
+  "f": "#c27f46",
+  "g": "#74a057",
+  "h": "#6c9a55",
+  "i": "#82a85c",
+  "j": "#e7ab6c",
+  "k": "#d9965a",
+  "l": "#b9774a",
+  "m": "#a8693f",
+  "n": "#c27f46",
+  "o": "#f2c48a"
+ },
+ "detail": [
+  "........................................................................",
+  "........................................................................",
+  "........................................................................",
+  "........................................................................",
+  ".........o..............................................................",
+  "........ooo.............................................................",
+  ".......ooooo................o................o.................oo.......",
+  "......jjkkkkn..............oooo.............ooo...............oooo......",
+  ".....jjjkkkknnn...........oooooo..........oooooo.............oooooo.....",
+  "....jjjjkkkknnnn.........jjkkkknn........jjkkkknn...........jjkkkknn....",
+  "....jjjjkkkknnnn........jjjkkkknnn......jjjkkkknnn........jjjjkkkknnn...",
+  "....jjjjkkkknnnn.......jjjjkkkknnnn....jjjjkkkknnnn.......jjjjkkkknnnn..",
+  "....jjjjkkkknnnn......jjjjjkkkknnnn....jjjjkkkknnnn.......jjjjkkkknnnn..",
+  "....jjjjkkkknnnn......jjjjkkkknnnnn....jjjjkkkknnnn.......jjjjkkkknnnn..",
+  "lllljjjjkkkknnnnlllllljjjjkkkknnnnllllljjjjkkkknnnnllllllljjjjkkkknnnnll",
+  "llljjjjjkkkknnnnlllllljjjjkkkknnnnllllljjjjkkkknnnnllllllljjjjkkkknnnnll",
+  "mmmjjjjkkk99dnnnmmmmmmjjjjkkkknnnnmmmmmjjjjkkkknnnnmmmmmmmjjjjkkkbffnnmm",
+  "mmmjjjjkkk9ddnnnmmmmmmjj884aaknnnnmmmmmjjjjkkkknnnnmmmmmmmjjjjkkkbffnnmm",
+  "...jjjjkk99dnnn.......jj884aaknnnn.....jjjjkkkknnnn......jjjjjkkbbfnnn.5",
+  "...jjjjkk99dnnn.......jj88baaannnn.....jjjjkkkknnnn......jjjjkkkbbfnnn.5",
+  "...jjjjkk99dnnn.......jj88baaannnn.....jjjjkkkknnnn......jjjjkkkbffnnn.5",
+  "...jjjjk999nnnn.......jj88bkaaennn.....777jkkkknnnn......jjjjkkkbffnn..5",
+  "...jjjjk111nnnn.......jj88bk222nnn.....77469kkknnnn......jjjjkkk355fn.55",
+  "...jjjjk333nnnn.......jj333k222nnn.....j444kkkknnnn444...jjjjkkk355fn.33",
+  "...jjjj333kfffn444....jj333kk333nn.....6447kkkknnnn.44444jjjjkkk355fn.33",
+  "...jjjj333kfffn.444...jj333kk333nn.....5447kkkknnnn.444447jjjkk335ffn.33",
+  "...jjjj333kfffn5444...jj333kk3444d....155333kkknnnn.444447jjjkk333333.33",
+  "...jjjj333kn33355444..jj333kk3344e....155333kkknnnn..222222jjkk333333333",
+  "llljjjj333kn333cc222lljj333kk334eelll1133333kkknnnnll333222jjkk333333333",
+  "llljjj000kkn33333333lljj333kk133222ll1133333kkknnnnll333333jjkk000333333",
+  "llljjj000kkn33333333lljj000k1100222ll33333333kknnnnlll33333jjkk000333000",
+  "mmmjjj000kkn333333333mjj000k11000333000333000kknnnnmmm333333jkk000000000",
+  "mmmjjj000kkn000000000jjj000000000000000000000kknnnnmmm000000jkk000000000",
+  "gggjjj000hhh000000000ggg000000000000000000000kknnnn...000000jkk000000000",
+  "gggggg000hhh000000000ggg000000000000000000000kknnnn...000000ggg000000000",
+  "ggggggggghhhhhhggg...gggggghhhhhh...hhhjjjhhhkknnnnhhh...jjjggghhhhhhhhh",
+  "ggggggggghhhhhhgggggggggggghhhhhhhhhhhhhhhhhhhhhnnnhhhhhhgggggghhhhhhhhh",
+  "ggggggggghhhhhhgggggggggggghhhhhhhhhhhhhhhhhhhhhggghhhhhhgggggghhhhhhhhh",
+  "ggggggggghhhhhhgggggggggggghhhhhhhhhhhhhhhhhhhhhggghhhhhhgggggghhhhhhhhh",
+  "ggggggggghhhhhhgggggggggggghhhhhhhhhhhhhhhhhhhhhggghhhhhhgggggghhhhhhhhh",
+  "ggggggggghhhhhhgggggggggggghhhhhhhhhhhhhhhhhhhhhggghhhhhhgggggghhhhhhhhh",
+  "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+  "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+  "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",
+  "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"
+ ],
+ "glyphs": {
+  "0": {
+   "char": "|"
+  },
+  "1": {
+   "char": "/"
+  },
+  "2": {
+   "char": "\\"
+  },
+  "3": {
+   "char": "|"
+  },
+  "4": {
+   "char": "\\"
+  },
+  "5": {
+   "char": "'"
+  },
+  "6": {
+   "char": "/",
+   "fg": "#98c467"
+  },
+  "7": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "8": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "9": {
+   "char": "/",
+   "fg": "#98c467"
+  },
+  "a": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "b": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "c": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "d": {
+   "char": "/",
+   "fg": "#98c467"
+  },
+  "e": {
+   "char": "\\",
+   "fg": "#98c467"
+  },
+  "f": {
+   "char": "'",
+   "fg": "#98c467"
+  },
+  "g": {
+   "char": " "
+  },
+  "h": {
+   "char": " "
+  },
+  "i": {
+   "char": " "
+  },
+  "j": {
+   "ramp": "·∘+"
+  },
+  "k": {
+   "ramp": "·∘+"
+  },
+  "l": {
+   "char": "-"
+  },
+  "m": {
+   "char": "-"
+  },
+  "n": {
+   "ramp": "·∘+"
+  },
+  "o": {
+   "char": "^"
+  }
+ }
+}

@@ -26,7 +26,7 @@ const BLADES: [number, number, number, number][] = [
   [11, -2, 1, 2],
 ];
 const OVAL_FILL = '#3f6a30';
-const OVAL_OPACITY = 0.32;
+const OVAL_OPACITY = 0.21; // softened ~35 % (was 0.32)
 const BLADE_FILLS = ['#3d6430', '#4d7c3a'];
 const BLADE_OPACITY = 0.75;
 

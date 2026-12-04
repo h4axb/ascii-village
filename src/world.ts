@@ -498,6 +498,9 @@ export interface Ent {
   sway?: string;
   // palette keys drawn without a backing (a pond's outer grass, see assets.ts)
   blend?: string;
+  // rows of grass below the object's own tiles (a fence piece's foot,
+  // src/fence.ts): drawn, but not part of where it stands (footprint)
+  foot?: number;
   // Optional CSS render scale. The generated palm keeps its full character grid
   // — every glyph and tone of the reference — and is simply DRAWN smaller, which
   // is the only way to shrink it without changing its shape. spriteTiles() and
@@ -568,8 +571,10 @@ export function footprint(e: {
   sprite: string[];
   scale?: number;
   rotation?: 0 | 1 | 2 | 3;
+  foot?: number;
 }) {
-  const { wT, hT } = spriteTiles(e.sprite, e.scale, e.rotation);
+  // a fence piece's grass foot hangs below the tile it stands on
+  const { wT, hT } = spriteTiles(e.foot ? e.sprite.slice(0, -e.foot) : e.sprite, e.scale, e.rotation);
   return { row: e.y + hT - 1, x0: e.x, x1: e.x + wT - 1 };
 }
 
@@ -750,9 +755,10 @@ export const PALM_SCALE = 0.25;
 // pinned over that picture MUST share this exact scale, or the hit-boxes
 // drift off the thing they're supposed to cover.
 export const HOUSE_SCALE = 0.36;
-// The shop's art is 120 columns wide: at 0.25 it is 30 characters, about as
-// wide as the house, so the two buildings read at the same scale.
-export const SHOP_SCALE = 0.4;
+// The shop is a glyph asset at the house's density (0.36): 108 x 53 glyphs,
+// 9.7 x 9.5 tiles — as tall as the house (size ladder: Haus = Shop). Its
+// place (world.json moved.shop) keeps the old shop's base row and centre.
+export const SHOP_SCALE = 0.36;
 
 // 11 x 8 tiles is 44 x 16 character cells on screen. At scale 1, that's the
 // most art that could be shown here at one glyph per cell — the ceiling on
@@ -955,6 +961,7 @@ const STRUCT_ENTS_BASE: Ent[] = [
     interactable: true,
     palette: S.SHOP_PALETTE,
     colors: S.SHOP_COLORS,
+    bg: S.SHOP_BG,
     scale: SHOP_SCALE,
     solidMask: S.SHOP_SOLID,
   },
@@ -1340,6 +1347,13 @@ export interface WorldDoc {
   startScreen?: StartScreenDoc;
   // islands moved in the editor's Islands tab (by index, whole tiles)
   islands?: IslandOffsets;
+  // objects grouped in the editor (Ctrl+G): a click selects the whole group,
+  // a drag moves it together. Editor-only; the game ignores it.
+  groups?: WorldGroup[];
+}
+export interface WorldGroup {
+  id: string;
+  members: string[]; // object ids (built-in or placed), at least two
 }
 
 // the game's world; on /start-editor (dev) the start screen's own map instead
@@ -1357,7 +1371,7 @@ export interface MitchyLook {
 export function mitchyLookOf(slug: string | undefined): MitchyLook {
   const def = slug && slug !== 'mitchy' ? assetOf(slug) : undefined;
   if (def && def.kind === 'cat' && def.colors && def.palette) {
-    const art = { sprite: def.sprite, colors: def.colors, palette: def.palette, headRows: def.headRows ?? Math.ceil(def.sprite.length * 0.6) };
+    const art = { sprite: def.sprite, colors: def.colors, palette: def.palette, headRows: def.headRows ?? Math.ceil(def.sprite.length * 0.6), overlay: def.overlay };
     return { slug: def.slug, art, scale: mitchyScaleFor(def.sprite.length) };
   }
   return { slug: 'mitchy', art: S.MITCHY_ORIGINAL, scale: mitchyScaleFor(S.MITCHY_ORIGINAL.sprite.length) };
@@ -1403,7 +1417,7 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
     if (base.id === 'cat') {
       // his chosen look (keeps any moved pose; the scale follows the art)
       const look = mitchyLookOf(doc.mitchyLook);
-      e = { ...e, asset: look.slug, sprite: look.art.sprite, colors: look.art.colors, palette: look.art.palette, scale: look.scale };
+      e = { ...e, asset: look.slug, sprite: look.art.sprite, colors: look.art.colors, palette: look.art.palette, overlay: look.art.overlay, scale: look.scale };
     }
     const own = doc.moved[base.id];
     if (own) {
@@ -1432,23 +1446,26 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
       if (import.meta.env.DEV) console.warn(`[world] "${a.id}" uses unknown asset "${a.asset}" — skipped`);
       continue;
     }
+    // a fence piece: its own variant for where it stands (src/fence.ts)
+    const v = def.variant ? def.variant(a.x, a.y) : null;
     out.push({
       id: a.id,
       kind: a.kind ?? def.kind,
       asset: def.slug,
       x: a.x,
       y: a.y,
-      sprite: art ? art.sprite : def.sprite,
-      colors: art ? art.colors : def.colors,
-      ...(def.bg && !art ? { bg: def.bg } : {}),
+      sprite: art ? art.sprite : v ? v.sprite : def.sprite,
+      colors: art ? art.colors : v ? v.colors : def.colors,
+      ...(v ? { bg: v.bg } : def.bg && !art ? { bg: def.bg } : {}),
       ...(def.overlay && !art ? { overlay: def.overlay } : {}),
       palette: a.look && def.palette ? lookPalette(def.palette, a.look) : def.palette,
       sway: def.sway,
       blend: def.blend,
-      scale: a.scale ?? def.scale,
+      ...(def.footRows ? { foot: def.footRows } : {}),
+      scale: def.fixedScale ? def.scale : (a.scale ?? def.scale),
       rotation: a.rotation,
       interactable: a.interactable ?? def.interactable,
-      solidMask: colliderFor(doc, def.slug, def.sprite) ?? def.solid,
+      solidMask: colliderFor(doc, def.slug, def.sprite) ?? (v ? v.solid : def.solid),
       ...(a.startOnly ? { startOnly: true as const } : {}),
     });
   }

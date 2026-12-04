@@ -11,8 +11,8 @@
       "scale": 0.35
     },
     "shop": {
-      "x": 64.5,
-      "y": 9
+      "x": 65.64,
+      "y": 11.06
     },
     "cat": {
       "x": 47,
@@ -41,8 +41,7 @@
     "palm2",
     "palm3",
     "palm4",
-    "palm5",
-    "garden-bed"
+    "palm5"
   ],
   "added": [
     {
@@ -82,23 +81,23 @@
     {
       "id": "stone-mossy-7-1",
       "asset": "stone-mossy-7",
-      "x": 22,
-      "y": 32,
-      "scale": 0.3
+      "x": 33.63,
+      "y": 60.65,
+      "scale": 0.3333
     },
     {
       "id": "stone-mossy-10-1",
       "asset": "stone-mossy-10",
       "x": 11,
       "y": 35,
-      "scale": 0.3
+      "scale": 0.3333
     },
     {
       "id": "stone-mossy-9-1",
       "asset": "stone-mossy-9",
       "x": 19,
       "y": 49,
-      "scale": 0.3
+      "scale": 0.3333
     },
     {
       "id": "bush-simple-1",
@@ -124,30 +123,16 @@
     {
       "id": "palm-1",
       "asset": "palm",
-      "x": 50.47,
-      "y": 14.0,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-2",
-      "asset": "palm",
-      "x": 48.09,
-      "y": 26.38,
-      "scale": 0.25
+      "x": 48.38,
+      "y": 8,
+      "scale": 1
     },
     {
       "id": "palm-3",
       "asset": "palm",
-      "x": 81.09,
-      "y": 31.0,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-4",
-      "asset": "palm",
-      "x": 43.09,
-      "y": 61.0,
-      "scale": 0.25
+      "x": 79,
+      "y": 25,
+      "scale": 1
     },
     {
       "id": "flowerplus-white-1",
@@ -214,45 +199,66 @@
     },
     {
       "id": "grasshalm-1",
-      "asset": "grasshalm",
+      "asset": "grass-new-meadow-a",
       "x": 27,
-      "y": 14,
-      "scale": 0.2
+      "y": 13.375,
+      "scale": 0.425
     },
     {
       "id": "grasshalm-2",
-      "asset": "grasshalm",
-      "x": 26,
-      "y": 15,
-      "scale": 0.2
+      "asset": "grass-new-meadow-b",
+      "x": 26.125,
+      "y": 14.875,
+      "scale": 0.425
     },
     {
       "id": "grasshalm-3",
-      "asset": "grasshalm",
+      "asset": "grass-new-meadow-c",
       "x": 47,
-      "y": 16,
-      "scale": 0.2
+      "y": 15.875,
+      "scale": 0.425
     },
     {
       "id": "grasshalm-4",
-      "asset": "grasshalm",
-      "x": 43,
-      "y": 31,
-      "scale": 0.2
+      "asset": "grass-new-meadow-a",
+      "x": 53.39,
+      "y": 47.02,
+      "scale": 0.425
     },
     {
       "id": "grasshalm-5",
-      "asset": "grasshalm",
-      "x": 38,
-      "y": 33,
-      "scale": 0.2
+      "asset": "grass-new-meadow-b",
+      "x": 40.25,
+      "y": 35.75,
+      "scale": 0.425
     },
     {
       "id": "grasshalm-6",
-      "asset": "grasshalm",
+      "asset": "grass-new-meadow-c",
       "x": 30,
-      "y": 31,
-      "scale": 0.2
+      "y": 30.875,
+      "scale": 0.425
+    },
+    {
+      "id": "grasshalm-7",
+      "asset": "grass-new-meadow-a",
+      "x": 88.375,
+      "y": 55.375,
+      "scale": 0.425
+    },
+    {
+      "id": "grasshalm-8",
+      "asset": "grass-new-meadow-b",
+      "x": 52.63,
+      "y": 52.63,
+      "scale": 0.425
+    },
+    {
+      "id": "flowerplus-4",
+      "asset": "flowerplus",
+      "x": 90.02,
+      "y": 57.16,
+      "scale": 0.5
     },
     {
       "id": "flowerplus-white-3",
@@ -326,44 +332,44 @@
     },
     {
       "id": "grasshalm-9",
-      "asset": "grasshalm",
+      "asset": "grass-new-meadow-c",
       "x": 22,
-      "y": 49,
-      "scale": 0.2
+      "y": 48.875,
+      "scale": 0.425
     },
     {
       "id": "grasshalm-10",
-      "asset": "grasshalm",
+      "asset": "grass-new-meadow-a",
       "x": 20,
-      "y": 44,
-      "scale": 0.2
+      "y": 43.375,
+      "scale": 0.425
     },
     {
       "id": "grasshalm-11",
-      "asset": "grasshalm",
-      "x": 15,
-      "y": 44,
-      "scale": 0.2
+      "asset": "grass-new-meadow-b",
+      "x": 15.125,
+      "y": 43.875,
+      "scale": 0.425
     },
     {
-      "id": "fence-upright-light-1",
-      "asset": "fence-upright-light",
+      "id": "fence-upright-brown-1",
+      "asset": "fence-upright-brown",
       "x": 26,
       "y": 35,
       "scale": 0.5
     },
     {
-      "id": "fence-upright-light-2",
-      "asset": "fence-upright-light",
+      "id": "fence-upright-brown-2",
+      "asset": "fence-upright-brown",
       "x": 16,
       "y": 32,
       "scale": 0.5
     },
     {
-      "id": "fence-upright-light-4",
-      "asset": "fence-upright-light",
-      "x": 37,
-      "y": 43,
+      "id": "fence-upright-brown-4",
+      "asset": "fence-upright-brown",
+      "x": 55.26,
+      "y": 56.01,
       "scale": 0.5
     },
     {
@@ -378,203 +384,35 @@
       "asset": "stone-mossy-3",
       "x": 79,
       "y": 37,
-      "scale": 0.3
+      "scale": 0.3333
     },
     {
-      "id": "fence-upright-light-5",
-      "asset": "fence-upright-light",
-      "x": 39,
-      "y": 48,
+      "id": "fence-upright-brown-5",
+      "asset": "fence-upright-brown",
+      "x": 58.01,
+      "y": 51.5,
       "scale": 0.5
     },
     {
-      "id": "fence-upright-light-6",
-      "asset": "fence-upright-light",
-      "x": 37,
-      "y": 46,
+      "id": "fence-upright-brown-6",
+      "asset": "fence-upright-brown",
+      "x": 55.63,
+      "y": 45.63,
       "scale": 0.5
-    },
-    {
-      "id": "picket-front-left-1",
-      "asset": "picket-front-left",
-      "x": 29.13,
-      "y": 16.51,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-gate-1",
-      "asset": "picket-gate",
-      "x": 33.27,
-      "y": 16.38,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-front-1",
-      "asset": "picket-front",
-      "x": 31.39,
-      "y": 16.5,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-front-right-1",
-      "asset": "picket-front-right",
-      "x": 38.63,
-      "y": 16.75,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-front-left-2",
-      "asset": "picket-front-left",
-      "x": 29.13,
-      "y": 9,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-front-right-2",
-      "asset": "picket-front-right",
-      "x": 36.75,
-      "y": 9,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-left-1",
-      "asset": "picket-stick-left",
-      "x": 29.13,
-      "y": 14.13,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-left-2",
-      "asset": "picket-stick-left",
-      "x": 29.14,
-      "y": 13.38,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-left-3",
-      "asset": "picket-stick-left",
-      "x": 29.14,
-      "y": 12.38,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-left-4",
-      "asset": "picket-stick-left",
-      "x": 29.14,
-      "y": 11.38,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-left-5",
-      "asset": "picket-stick-left",
-      "x": 29.14,
-      "y": 10.38,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-left-6",
-      "asset": "picket-stick-left",
-      "x": 29.14,
-      "y": 9.38,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-left-7",
-      "asset": "picket-stick-left",
-      "x": 29.14,
-      "y": 14.89,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-front-2",
-      "asset": "picket-front",
-      "x": 35.63,
-      "y": 16.75,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-front-3",
-      "asset": "picket-front",
-      "x": 37.38,
-      "y": 16.76,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-right-1",
-      "asset": "picket-stick-right",
-      "x": 40.63,
-      "y": 14.88,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-right-2",
-      "asset": "picket-stick-right",
-      "x": 40.63,
-      "y": 14.01,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-right-3",
-      "asset": "picket-stick-right",
-      "x": 40.63,
-      "y": 13.26,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-front-right-3",
-      "asset": "picket-front-right",
-      "x": 38.63,
-      "y": 12.38,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-right-4",
-      "asset": "picket-stick-right",
-      "x": 38.77,
-      "y": 11.39,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-right-5",
-      "asset": "picket-stick-right",
-      "x": 38.77,
-      "y": 10.39,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-right-6",
-      "asset": "picket-stick-right",
-      "x": 38.77,
-      "y": 9.39,
-      "scale": 0.08
     },
     {
       "id": "grasshalm-12",
-      "asset": "grasshalm",
+      "asset": "grass-new-meadow-c",
       "x": 29.75,
-      "y": 14.375,
-      "scale": 0.2
+      "y": 14.25,
+      "scale": 0.425
     },
     {
       "id": "grasshalm-13",
-      "asset": "grasshalm",
+      "asset": "grass-new-meadow-a",
       "x": 29.875,
-      "y": 11.375,
-      "scale": 0.2
-    },
-    {
-      "id": "picket-stick-left-8",
-      "asset": "picket-stick-left",
-      "x": 29.15,
-      "y": 15.76,
-      "scale": 0.08
-    },
-    {
-      "id": "picket-stick-left-9",
-      "asset": "picket-stick-left",
-      "x": 40.64,
-      "y": 15.76,
-      "scale": 0.08
+      "y": 10.75,
+      "scale": 0.425
     },
     {
       "id": "bench-1",
@@ -593,30 +431,23 @@
     {
       "id": "bush-simple-6",
       "asset": "bush-simple",
-      "x": 35.13,
-      "y": 48.75,
+      "x": 49.39,
+      "y": 55.89,
       "scale": 0.3
     },
     {
-      "id": "flowerplus-7",
-      "asset": "flowerplus",
-      "x": 35.125,
-      "y": 57.125,
-      "scale": 0.5
-    },
-    {
       "id": "grasshalm-14",
-      "asset": "grasshalm",
-      "x": 38.75,
-      "y": 49.625,
-      "scale": 0.2
+      "asset": "grass-new-meadow-b",
+      "x": 55.5,
+      "y": 47.88,
+      "scale": 0.425
     },
     {
       "id": "grasshalm-15",
-      "asset": "grasshalm",
+      "asset": "grass-new-meadow-c",
       "x": 25.25,
-      "y": 53,
-      "scale": 0.2
+      "y": 52.875,
+      "scale": 0.425
     },
     {
       "id": "bush-1-1",
@@ -647,102 +478,222 @@
       "scale": 0.5
     },
     {
-      "id": "boardwalk-tiles-1",
-      "asset": "boardwalk-tiles",
-      "x": 56.88,
-      "y": 51.51,
-      "scale": 0.5,
-      "rotation": 3
-    },
-    {
-      "id": "ref-flowerplus-1",
+      "id": "flowerplus-8",
       "asset": "flowerplus",
-      "x": 27.2,
-      "y": 20.6,
+      "x": 56.52,
+      "y": 54.41,
       "scale": 0.5
     },
     {
-      "id": "ref-flowerplus-2",
-      "asset": "flowerplus",
-      "x": 27.9,
-      "y": 21.3,
+      "id": "flowerplus-orange-5",
+      "asset": "flowerplus-orange",
+      "x": 40.14,
+      "y": 49.27,
       "scale": 0.5
     },
     {
-      "id": "ref-flowerplus-white-3",
-      "asset": "flowerplus-white",
-      "x": 26.6,
-      "y": 21.9,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-flowerplus-white-4",
-      "asset": "flowerplus-white",
-      "x": 34.6,
-      "y": 21,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-flowerplus-white-5",
-      "asset": "flowerplus-white",
-      "x": 35.4,
-      "y": 21.6,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-flowerplus-6",
-      "asset": "flowerplus",
-      "x": 37.3,
-      "y": 19.6,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-flowerplus-7",
-      "asset": "flowerplus",
-      "x": 38,
-      "y": 20.2,
-      "scale": 0.5
-    },
-    {
-      "id": "ref-grasshalm-8",
-      "asset": "grasshalm",
-      "x": 26,
-      "y": 19.4,
-      "scale": 0.2
-    },
-    {
-      "id": "ref-grasshalm-9",
-      "asset": "grasshalm",
-      "x": 32.6,
-      "y": 21.6,
-      "scale": 0.2
-    },
-    {
-      "id": "ref-grasshalm-10",
-      "asset": "grasshalm",
-      "x": 36.4,
-      "y": 18.4,
-      "scale": 0.2
-    },
-    {
-      "id": "ref-grasshalm-11",
-      "asset": "grasshalm",
-      "x": 31.4,
-      "y": 22.6,
-      "scale": 0.2
-    },
-    {
-      "id": "ref-bush-simple-12",
-      "asset": "bush-simple",
-      "x": 38.2,
-      "y": 20.6
-    },
-    {
-      "id": "ref-flowerplus-white-13",
-      "asset": "flowerplus-white",
+      "id": "fz-post-29-9",
+      "asset": "fence-post-light",
       "x": 29,
-      "y": 21.9,
-      "scale": 0.5
+      "y": 9
+    },
+    {
+      "id": "fz-post-40-9",
+      "asset": "fence-post-light",
+      "x": 40,
+      "y": 9
+    },
+    {
+      "id": "fz-post-29-16",
+      "asset": "fence-post-light",
+      "x": 29,
+      "y": 16
+    },
+    {
+      "id": "fz-post-40-16",
+      "asset": "fence-post-light",
+      "x": 40,
+      "y": 16
+    },
+    {
+      "id": "fz-rail-30-9",
+      "asset": "fence-rail-light",
+      "x": 30,
+      "y": 9
+    },
+    {
+      "id": "fz-rail-31-9",
+      "asset": "fence-rail-light",
+      "x": 31,
+      "y": 9
+    },
+    {
+      "id": "fz-rail-32-9",
+      "asset": "fence-rail-light",
+      "x": 32,
+      "y": 9
+    },
+    {
+      "id": "fz-rail-33-9",
+      "asset": "fence-rail-light",
+      "x": 33,
+      "y": 9
+    },
+    {
+      "id": "fz-rail-34-9",
+      "asset": "fence-rail-light",
+      "x": 34,
+      "y": 9
+    },
+    {
+      "id": "fz-rail-35-9",
+      "asset": "fence-rail-light",
+      "x": 35,
+      "y": 9
+    },
+    {
+      "id": "fz-rail-36-9",
+      "asset": "fence-rail-light",
+      "x": 36,
+      "y": 9
+    },
+    {
+      "id": "fz-rail-37-9",
+      "asset": "fence-rail-light",
+      "x": 37,
+      "y": 9
+    },
+    {
+      "id": "fz-rail-38-9",
+      "asset": "fence-rail-light",
+      "x": 38,
+      "y": 9
+    },
+    {
+      "id": "fz-rail-39-9",
+      "asset": "fence-rail-light",
+      "x": 39,
+      "y": 9
+    },
+    {
+      "id": "fz-upright-29-10",
+      "asset": "fence-upright-light",
+      "x": 29,
+      "y": 10
+    },
+    {
+      "id": "fz-upright-40-10",
+      "asset": "fence-upright-light",
+      "x": 40,
+      "y": 10
+    },
+    {
+      "id": "fz-upright-29-11",
+      "asset": "fence-upright-light",
+      "x": 29,
+      "y": 11
+    },
+    {
+      "id": "fz-upright-40-11",
+      "asset": "fence-upright-light",
+      "x": 40,
+      "y": 11
+    },
+    {
+      "id": "fz-upright-29-12",
+      "asset": "fence-upright-light",
+      "x": 29,
+      "y": 12
+    },
+    {
+      "id": "fz-upright-40-12",
+      "asset": "fence-upright-light",
+      "x": 40,
+      "y": 12
+    },
+    {
+      "id": "fz-upright-29-13",
+      "asset": "fence-upright-light",
+      "x": 29,
+      "y": 13
+    },
+    {
+      "id": "fz-upright-40-13",
+      "asset": "fence-upright-light",
+      "x": 40,
+      "y": 13
+    },
+    {
+      "id": "fz-upright-29-14",
+      "asset": "fence-upright-light",
+      "x": 29,
+      "y": 14
+    },
+    {
+      "id": "fz-upright-40-14",
+      "asset": "fence-upright-light",
+      "x": 40,
+      "y": 14
+    },
+    {
+      "id": "fz-upright-29-15",
+      "asset": "fence-upright-light",
+      "x": 29,
+      "y": 15
+    },
+    {
+      "id": "fz-upright-40-15",
+      "asset": "fence-upright-light",
+      "x": 40,
+      "y": 15
+    },
+    {
+      "id": "fz-rail-30-16",
+      "asset": "fence-rail-light",
+      "x": 30,
+      "y": 16
+    },
+    {
+      "id": "fz-rail-31-16",
+      "asset": "fence-rail-light",
+      "x": 31,
+      "y": 16
+    },
+    {
+      "id": "fz-rail-32-16",
+      "asset": "fence-rail-light",
+      "x": 32,
+      "y": 16
+    },
+    {
+      "id": "fz-rail-37-16",
+      "asset": "fence-rail-light",
+      "x": 37,
+      "y": 16
+    },
+    {
+      "id": "fz-rail-38-16",
+      "asset": "fence-rail-light",
+      "x": 38,
+      "y": 16
+    },
+    {
+      "id": "fz-rail-39-16",
+      "asset": "fence-rail-light",
+      "x": 39,
+      "y": 16
+    },
+    {
+      "id": "fz-gate-33-16",
+      "asset": "fence-gate-light",
+      "x": 33,
+      "y": 16
+    },
+    {
+      "id": "fz-sign-38.2-17",
+      "asset": "sign-board-notice",
+      "x": 38.2,
+      "y": 17
     }
   ],
   "colliders": {
@@ -1059,25 +1010,6 @@
       "                                                                                                                        ",
       "                                                                                                                        "
     ],
-    "stone-mossy-10": [
-      "                              ",
-      "                              ",
-      "                              ",
-      "                              ",
-      "                              ",
-      "                              ",
-      "                              ",
-      "        ################      ",
-      "        ################      ",
-      "      ########  ##########    ",
-      "    ##########    ########    ",
-      "  ############    ########    ",
-      "  ############    ########    ",
-      "  ########################    ",
-      "##############  ##########    ",
-      "  ####    ##        ######    ",
-      "                ##            "
-    ],
     "bush-simple": [
       "                ####",
       "                ####",
@@ -1115,26 +1047,6 @@
       "                            ",
       "                            ",
       "                            "
-    ],
-    "stone-mossy-3": [
-      "                        ",
-      "                        ",
-      "                        ",
-      "                        ",
-      "                        ",
-      "                        ",
-      "                        ",
-      "          ############  ",
-      "          ############  ",
-      "      ################  ",
-      "    ##################  ",
-      "    ##################  ",
-      "    ##################  ",
-      "##############          ",
-      "##############          ",
-      "##############          ",
-      "##############          ",
-      "##############          "
     ],
     "prop-wooden-directional-sign-3": [
       "                                                                                                          ",
@@ -1280,125 +1192,6 @@
       "                                            ##################                                            ",
       "                                              ##############                                              "
     ],
-    "picket-gate": [
-      "                                                                                                                  ",
-      "                                                                                                                  ",
-      "                                                                                                                      ",
-      "                                                                                                                        ",
-      "                                                                                                                          ",
-      "                                                                                                                          ",
-      "                                                                                                                          ",
-      "                                                                                                                          ",
-      "                                                                                                                          ",
-      "                                                                                                                          ",
-      "                                                                                                                          ",
-      "                                                                                                                          ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "  ######################################################################################################################",
-      "  ######################################################################################################################",
-      "  ######################################################################################################################",
-      "  ######################################################################################################################",
-      "  ######################################################################################################################",
-      "  ######################################################################################################################",
-      "  ######################################################################################################################",
-      "  ######################################################################################################################",
-      "  ######################################################################################################################",
-      "                                                                                                                        ",
-      "                                                                                                                        ",
-      "                                                                                                                        "
-    ],
-    "picket-front": [
-      "",
-      "",
-      "",
-      "                                                                                  ",
-      "                                                                                  ",
-      "                                                                                    ",
-      "                                                                                        ",
-      "                                                                                          ",
-      "                                                                                            ",
-      "                                                                                            ",
-      "                                                                                            ",
-      "                                                                                            ",
-      "                                                                                            ",
-      "                                                                                                ",
-      "                                                                                                ",
-      "                                                                                                ",
-      "                                                                                                ",
-      "                                                                                                ",
-      "                                                                                                ",
-      "                                                                                                ",
-      "                                                                                                ",
-      "                                                                                                ",
-      "                                                                                            ",
-      "      ######################          ######################          ####################",
-      "      ######################          ######################          ####################",
-      "      ######################          ######################          ####################",
-      "##############################################################################################",
-      "##############################################################################################",
-      "##############################################################################################",
-      "##############################################################################################",
-      "                                                                                 #############",
-      "                                                                                              ",
-      "                                                                                              ",
-      "                                                                                            ",
-      "                                                                                        "
-    ],
-    "picket-front-right": [
-      "                                                                                                              ",
-      "                                                                                                              ",
-      "                                                                                                                  ",
-      "                                                                                                                    ",
-      "                                                                                                                      ",
-      "                                                                                                                      ",
-      "                                                                                                                      ",
-      "                                                                                                                      ",
-      "                                                                                                                      ",
-      "                                                                                                                      ",
-      "                                                                                                                      ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "                                                                                                                    ",
-      "      ####################          ######################          ######################        ##################",
-      "      ####################          ######################          ######################        ##################",
-      "    ################################################################################################################",
-      "  ##################################################################################################################",
-      "  ##################################################################################################################",
-      "  ##################################################################################################################",
-      "  ##################################################################################################################",
-      "  ##################################################################################################################",
-      "  ################                                                                                                  ",
-      "  ################                                                                                                  ",
-      "        ##########                                                                                                  ",
-      "          ########                                                                                                  "
-    ],
     "bench": [
       "                                                                                            ",
       "                                                                                            ",
@@ -1476,6 +1269,51 @@
     "31,25",
     "31,26"
   ],
+  "startScreen": {
+    "view": {
+      "x": 54.56,
+      "y": 50.47
+    },
+    "zoom": 1.17,
+    "player": {
+      "x": 55,
+      "y": 51,
+      "scale": 1.35
+    },
+    "ui": {
+      "x": 0.07,
+      "y": 0.63,
+      "scale": 1.13
+    },
+    "title": {
+      "x": 0.16,
+      "y": 0.225,
+      "width": 0.22,
+      "rotation": 0,
+      "aspect": 0.652,
+      "v": "mv9dysbq"
+    },
+    "subtitle": {
+      "x": 0.1625,
+      "y": 0.4325,
+      "size": 20.5,
+      "text": "a cozy island"
+    },
+    "design2": {
+      "title": {
+        "size": 0.084,
+        "y": 0.07
+      },
+      "buttons": {
+        "width": 0.1585,
+        "y": 0.3025,
+        "height": 0.0375,
+        "padX": 0.0155,
+        "gap": 0.0205,
+        "x": 0.0375
+      }
+    }
+  },
   "mitchyLook": "mitchy-cat8",
   "colliderBoxes": [
     {
@@ -1495,37 +1333,6 @@
     "2": {
       "dx": -23,
       "dy": 1
-    }
-  },
-  "startScreen": {
-    "view": {
-      "x": 27.6,
-      "y": 13.8
-    },
-    "zoom": 1,
-    "player": {
-      "x": 29.13,
-      "y": 17.71,
-      "scale": 1.3
-    },
-    "design2": {
-      "title": {
-        "x": 0.065,
-        "y": 0.09,
-        "size": 0.085,
-        "align": "left"
-      },
-      "buttons": {
-        "x": 0.105,
-        "y": 0.35,
-        "width": 0.24,
-        "height": 0.05,
-        "fontSize": 0.019,
-        "padX": 0.02,
-        "gap": 0.014,
-        "align": "left",
-        "textAlign": "center"
-      }
     }
   }
 }

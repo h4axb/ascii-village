@@ -24,7 +24,7 @@ import type { EntityKind } from './world';
 import type { SignLayers } from './wayfinder';
 import metaData from './data/assets.meta.json';
 import type { Overlay } from './ColoredSprite';
-import { onThemeChange, stoneLook, themeSwatch, pondLook, themeColor } from './theme';
+import { onThemeChange, stoneLook, themeSwatch, pondLook, themeColor, themeMix } from './theme';
 
 export interface AssetDef {
   slug: string;
@@ -63,6 +63,14 @@ export interface AssetDef {
   // still blocks; `bg` its own cell fills). Absent: the code gate's open
   // look (fence.ts GATE_OPEN).
   open?: { sprite: string[]; colors?: string[]; bg?: string[]; solid?: string[] };
+  // the modular fence (src/fence.ts): drawn per placement from its position
+  // (a deterministic variant: lean, height, blades); always at its own scale
+  // (the pieces only join up on the tile grid, so a scale an older placement
+  // saved is ignored); `footRows` rows of grass below its tile(s) that never
+  // block and don't count for its size (placing, rows of it)
+  variant?: (x: number, y: number) => { sprite: string[]; colors: string[]; bg: string[]; solid: string[] };
+  fixedScale?: boolean;
+  footRows?: number;
 }
 
 export interface AssetMeta {
@@ -78,41 +86,68 @@ const blank = (sprite: string[]) => sprite.map((l) => ' '.repeat(l.length));
 
 // The sprites that live in code. Scales match the constants in world.ts
 // (HOUSE_SCALE, SHOP_SCALE, ...).
-// the fence pieces and the sign board (src/fence.ts), in both woods
+// the fence pieces and the sign board (src/fence.ts), in both woods. Their
+// grass keys are the theme's ground and grass-tuft greens (graded, like the
+// ground itself), refreshed in place when the theme changes.
+const fencePalettes: Record<F.FenceWood, Record<string, string>> = {
+  red: F.fencePalette('red', themeMix),
+  light: F.fencePalette('light', themeMix),
+  brown: F.fencePalette('brown', themeMix),
+};
+onThemeChange(() => {
+  for (const w of ['red', 'light', 'brown'] as const) Object.assign(fencePalettes[w], F.fencePalette(w, themeMix));
+});
 const fenceAssets = (): AssetDef[] => {
   const out: AssetDef[] = [];
+  const piece = (
+    slug: string,
+    label: string,
+    a: F.FenceArt,
+    wood: F.FenceWood,
+    variant?: (seed: number) => F.FenceArt,
+    kind: 'fence' | 'gate' = 'fence',
+  ): AssetDef => ({
+    slug,
+    label,
+    kind,
+    group: 'Fences',
+    sprite: a.sprite,
+    colors: a.colors,
+    bg: a.bg,
+    solid: a.solid,
+    palette: fencePalettes[wood],
+    blend: F.FENCE_BLEND,
+    scale: F.FENCE_SCALE,
+    fixedScale: true,
+    footRows: F.FOOT,
+    interactable: kind === 'gate',
+    ...(variant ? { variant: (x: number, y: number) => variant(F.fenceSeed(x, y)) } : {}),
+  });
   for (const wood of ['red', 'light'] as const) {
-    const pal = F.fencePalette(wood);
-    const w = wood === 'red' ? 'red' : 'light';
-    const piece = (slug: string, label: string, a: F.FenceArt, kind: 'fence' | 'gate' = 'fence'): AssetDef => ({
-      slug: `${slug}-${w}`,
-      label: `${label} (${w} wood)`,
-      kind,
-      group: 'Fences',
-      sprite: a.sprite,
-      colors: a.colors,
-      palette: pal,
-      scale: F.FENCE_SCALE,
-      interactable: kind === 'gate',
-    });
+    const w = `(${wood} wood)`;
     out.push(
-      piece('fence-rail', 'Fence rail', F.FENCE_RAIL),
-      piece('fence-upright', 'Fence upright', F.FENCE_UPRIGHT),
-      piece('fence-post', 'Fence post', F.FENCE_POST),
-      piece('fence-gate', 'Fence gate', F.GATE_CLOSED, 'gate'),
+      piece(`fence-rail-${wood}`, `Fence rail ${w}`, F.FENCE_RAIL, wood, F.fenceRail),
+      piece(`fence-upright-${wood}`, `Fence upright ${w}`, F.FENCE_UPRIGHT, wood, F.fenceUpright),
+      piece(`fence-post-${wood}`, `Fence post ${w}`, F.FENCE_POST, wood, F.fencePost),
+      {
+        ...piece(`fence-gate-${wood}`, `Fence gate ${w}`, F.GATE_CLOSED, wood, undefined, 'gate'),
+        open: { sprite: F.GATE_OPEN.sprite, colors: F.GATE_OPEN.colors, bg: F.GATE_OPEN.bg, solid: F.GATE_OPEN.solid },
+      },
     );
   }
-  const red = F.fencePalette('red');
+  // the loose upright in the south-east keeps its old honey-brown wood, apart
+  // from the cream garden fence round the house (fence-upright-light)
+  out.push(piece('fence-upright-brown', 'Fence upright (brown wood)', F.FENCE_UPRIGHT, 'brown', F.fenceUpright));
   out.push(
-    { slug: 'sign-board', label: 'Sign board', kind: 'fence', group: 'Fences', sprite: F.SIGN_BOARD.sprite, colors: F.SIGN_BOARD.colors, palette: red, scale: F.FENCE_SCALE, interactable: false },
-    { slug: 'sign-board-notice', label: 'Sign board with notice', kind: 'fence', group: 'Fences', sprite: F.SIGN_NOTICE.sprite, colors: F.SIGN_NOTICE.colors, palette: red, scale: F.FENCE_SCALE, interactable: false },
+    piece('sign-board', 'Sign board', F.SIGN_BOARD, 'red', F.signBoard),
+    piece('sign-board-notice', 'Sign board with notice', F.SIGN_NOTICE, 'red', F.signNotice),
   );
   return out;
 };
 
 const CODE_ASSETS: AssetDef[] = [
   { slug: 'house', label: 'House', kind: 'house', group: 'Buildings', sprite: S.HOUSE, colors: S.HOUSE_COLORS, palette: S.HOUSE_PALETTE, solid: S.HOUSE_SOLID, scale: 0.36, interactable: false },
-  { slug: 'shop', label: 'Shop', kind: 'shop', group: 'Buildings', sprite: S.SHOP, colors: S.SHOP_COLORS, palette: S.SHOP_PALETTE, solid: S.SHOP_SOLID, scale: 0.4, interactable: true },
+  { slug: 'shop', label: 'Shop', kind: 'shop', group: 'Buildings', sprite: S.SHOP, colors: S.SHOP_COLORS, bg: S.SHOP_BG, palette: S.SHOP_PALETTE, solid: S.SHOP_SOLID, scale: 0.36, interactable: true },
   { slug: 'palm', label: 'Date palm', kind: 'palm', group: 'Nature', sprite: S.PALM, colors: S.PALM_COLORS, palette: S.PALM_PALETTE, solid: S.PALM_SOLID, scale: 0.25, interactable: true },
   { slug: 'grasshalm', label: 'Grass tuft', kind: 'grasshalm', group: 'Nature', sprite: S.GRASS_HALM, colors: S.GRASS_HALM_COLORS, palette: S.GRASS_HALM_PALETTE, solid: blank(S.GRASS_HALM), scale: 0.2, interactable: false },
   { slug: 'flowerplus', label: 'Flower (collectable)', kind: 'flowerplus', group: 'Nature', sprite: S.FLOWER_PLUS, colors: S.FLOWER_PLUS_COLORS, palette: S.FLOWER_PLUS_PALETTE, solid: blank(S.FLOWER_PLUS), scale: 0.5, interactable: true },

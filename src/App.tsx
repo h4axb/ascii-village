@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMitchyLook } from './useMitchyLook';
+import { mitchyAvatarStyle } from './ui/pixelAvatar';
 import * as S from './sprites';
 import {
   TILE_CH,
@@ -48,6 +49,7 @@ import TerrainCanvas from './TerrainCanvas';
 import { resetTerrainStructs, rectOverWater } from './terrain';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
+import { SHADOW, shadowShapeOf, shadowRects } from './shadows';
 import type { Ent, ItemType, EntityKind, WorldDoc } from './world';
 import {
   getFunFact,
@@ -103,7 +105,7 @@ import { GATE_OPEN, GATE_OPEN_SOLID } from './fence';
 import { assetOf } from './assets';
 import { eyesOf } from './playerEyes';
 import { SPEECH_BUBBLE, SPEECH_BUBBLE_COLORS, SPEECH_BUBBLE_PALETTE } from './speechBubble';
-import { onThemeChange, themeRevision, pondLook, themeSwatch } from './theme';
+import { onThemeChange, themeRevision, pondLook } from './theme';
 import { flushRunLog, logEvent, setRunWhere, watchErrors } from './quest/runlog';
 import {
   completeInviteRun,
@@ -201,6 +203,7 @@ import { CraftPrefsSettings } from './CraftFeedback';
 import { LINK } from './link';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
 import { NEW_DESIGN } from './design';
+import { assetLook } from './artDirection';
 import { MitchyTalk, hasBirthDate, forgetBirthDate } from './MitchyTalk';
 import { QUEST_ENABLED, GATHER_TARGET, EXPLORE_TILES, SEED_CHOICES, type SeedKind, type HintTarget, LINES as QL, FINAL_SURVEY_URL, CONSENT, QUESTLINE_1, DISCOVERIES, objectiveById, type StepId, type DiscoveryId } from './quest/quests';
 import { boatReachable, boatRoute, seaRoute, pathLength, pointAt, smoothBoatPath, type Pt } from './quest/route';
@@ -860,27 +863,6 @@ const LANDING_FADE_MS = 500;
 // the terrain's ground rows per text line (font.ts WORLD_ASPECT): a ground
 // square is 1ch wide and a fixed 1/GROUND_PER_LINE em tall
 const GROUND_PER_LINE = WORLD_ASPECT;
-const SHADOW_COLOR = () => themeSwatch('player.shadow');
-// A fence piece's or gate's contact shadow: the glyph columns of its feet
-// (its bottom rows) as runs, gaps under 2 glyphs bridged, so a picket fence
-// gets one band, an open gate one under each post. Cached per sprite.
-const fenceShadowCache = new WeakMap<string[], [number, number][]>();
-function fenceShadowRuns(sprite: string[]): [number, number][] {
-  const hit = fenceShadowCache.get(sprite);
-  if (hit) return hit;
-  const rows = sprite.slice(-Math.max(2, Math.round(sprite.length * 0.12)));
-  const w = Math.max(...sprite.map((l) => l.length));
-  const runs: [number, number][] = [];
-  for (let c = 0; c < w; c++) {
-    if (!rows.some((l) => l[c] !== undefined && l[c] !== ' ')) continue;
-    const last = runs[runs.length - 1];
-    if (last && c - last[1] <= 2) last[1] = c + 1;
-    else runs.push([c, c + 1]);
-  }
-  fenceShadowCache.set(sprite, runs);
-  return runs;
-}
-
 function entPlacement(e: Ent): React.CSSProperties {
   const k = e.scale ?? 1;
   const cw = Math.max(...e.sprite.map((l) => l.length));
@@ -1111,6 +1093,7 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
                 {NEW_DESIGN && e.kind === 'grasshalm' && <GrassShadow e={e} />}
                 <EntSprite
                   kind={e.kind}
+                  asset={e.asset}
                   charW={dims.charW}
                   lineH={dims.lineH}
                   res={res * (e.scale ?? 1)}
@@ -1364,7 +1347,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
               <span className="landing-mark" aria-hidden>
                 ◆
               </span>
-              {a.label}
+              <span className="ds-option-text">{a.label}</span>
               <span className="landing-mark" aria-hidden>
                 ◆
               </span>
@@ -7428,55 +7411,23 @@ function Game() {
                   </div>
                 );
               })}
-              {/* fence pieces', gates' and benches' contact shadows: pixel
-                  ovals like the player's, at their feet, all in one
-                  layer (one opacity) so overlapping pieces stay even */}
-              <div className="fence-shadows" style={{ '--fence-shadow': SHADOW_COLOR() } as React.CSSProperties}>
-                {ents
-                  .filter((e) => (e.kind === 'fence' || e.kind === 'gate' || e.kind === 'bench') && !e.rotation)
-                  .flatMap((e) => {
-                    const k = e.scale ?? 1;
-                    // built like the player's shadow (PlayerShadow): pixels
-                    // of half a ground square, snapped to that half-square
-                    // grid, a flat stepped oval two pixels tall under the
-                    // feet (the feet in its upper row, so most of it shows)
-                    const half = (v: number) => Math.round(v * 2) / 2;
-                    // vertically in the terrain's own ground rows: GROUND_PER_LINE
-                    // of them per text line whatever the font (a ground
-                    // square is 1ch wide but a fixed 1/GROUND_PER_LINE em tall),
-                    // so positions go in em, not ch (Sarasa Mono's ch is
-                    // 0.5em: ch-based tops landed far from the pieces)
-                    const top = half((e.y * TILE_LN + e.sprite.length * k) * GROUND_PER_LINE - 0.35);
-                    const runs = fenceShadowRuns(e.sprite);
-                    if (e.kind === 'bench' && runs.length) {
-                      // a bench: one wider, deeper oval under the whole
-                      // seat, leg to leg, three pixels tall
-                      const a = e.x * TILE_CH + runs[0][0] * k, z = e.x * TILE_CH + runs[runs.length - 1][1] * k;
-                      const x0 = half(a - 0.5), x1 = half(z + 0.5);
-                      const t = top - 0.5;
-                      return [
-                        [0.5, 0],
-                        [0, 0.5],
-                        [0.5, 1],
-                      ].map(([inset, dy], i) => (
-                        <i key={`${e.id}-${i}`} style={{ left: `${x0 + inset}ch`, width: `${x1 - x0 - 2 * inset}ch`, top: `${(t + dy) / GROUND_PER_LINE}em` }} />
-                      ));
-                    }
-                    return runs.flatMap(([c0, c1], i) => {
-                      // the feet plus half a pixel each side, at least two
-                      // pixels wide, centred on them
-                      const a = e.x * TILE_CH + c0 * k, z = e.x * TILE_CH + c1 * k;
-                      let x0 = half(a - 0.25), x1 = half(z + 0.25);
-                      if (x1 - x0 < 1) (x0 = half((a + z) / 2 - 0.5)), (x1 = x0 + 1);
-                      // upper row the full width, lower row stepped in a
-                      // pixel at each end (one pixel: a short run keeps it)
-                      const inset = x1 - x0 >= 2 ? 0.5 : 0;
-                      return [
-                        <i key={`${e.id}-${i}a`} style={{ left: `${x0}ch`, width: `${x1 - x0}ch`, top: `${top / GROUND_PER_LINE}em` }} />,
-                        <i key={`${e.id}-${i}b`} style={{ left: `${x0 + inset}ch`, width: `${x1 - x0 - 2 * inset}ch`, top: `${(top + 0.5) / GROUND_PER_LINE}em` }} />,
-                      ];
-                    });
-                  })}
+              {/* the objects' contact shadows (src/shadows.ts, the one shadow
+                  system): pixel ovals like the player's, under the foot of
+                  every functional object — house, shop, palms, benches,
+                  fences and gates — all in one layer (one opacity) so
+                  overlapping ones stay even. Not the modular fence (its
+                  grass keys in `blend`): it brings its own grass foot and
+                  the terrain shades the ground round it (terrain.ts AO) */}
+              <div className="fence-shadows" style={{ '--fence-shadow': SHADOW.colour(), opacity: SHADOW.opacity.object } as React.CSSProperties}>
+                {ents.flatMap((e) => {
+                  const shape = shadowShapeOf(e);
+                  if (!shape) return [];
+                  // vertically in the terrain's own ground rows: GROUND_PER_LINE
+                  // of them per text line whatever the font, so tops go in em
+                  return shadowRects(e, shape, TILE_CH, TILE_LN, GROUND_PER_LINE).map((r, i) => (
+                    <i key={`${e.id}-${i}`} style={{ left: `${r.left}ch`, width: `${r.width}ch`, top: `${r.top / GROUND_PER_LINE}em` }} />
+                  ));
+                })}
               </div>
               {/* a hint's sparkles round the nearest resources */}
               {hintSparkles.length > 0 && (
@@ -7993,7 +7944,7 @@ function Game() {
             <ChoicePanel
               title="Mitchy"
               art={
-                <div className="ds-portrait-box ds-panel-face">
+                <div className="ds-portrait-box ds-panel-face" style={mitchyAvatarStyle()}>
                   <FitSprite look={S.MITCHY_FACE_LOOK} solid={{}} fill={0.92} maxScale={3} />
                 </div>
               }
@@ -9162,11 +9113,12 @@ function PlacedItemView({
 const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
 function EntSprite({
   kind,
+  asset,
   charW,
   lineH,
   res,
   ...p
-}: React.ComponentProps<typeof ColoredSprite> & { kind: string; charW: number; lineH: number; res: number }) {
+}: React.ComponentProps<typeof ColoredSprite> & { kind: string; asset?: string; charW: number; lineH: number; res: number }) {
   // a sprite with water (a glyph pond): the old pond's animated water, on a canvas
   if (p.sway && p.colors && p.palette) {
     return (
@@ -9176,6 +9128,7 @@ function EntSprite({
         sprite={p.sprite}
         colors={p.colors}
         palette={p.palette}
+        bg={p.bg}
         water={p.sway}
         bare={p.blend}
         charW={charW}
@@ -9187,7 +9140,12 @@ function EntSprite({
       />
     );
   }
-  if (CANVAS_KINDS.has(kind) && p.colors && p.palette && !p.texture) {
+  // the art direction's texture parameters (src/artDirection.ts; /alt keeps the old look)
+  const look = NEW_DESIGN ? assetLook(kind, asset) : undefined;
+  // editor decor (grass tufts, small props) is drawn on a canvas too, so it
+  // follows the same texture parameters; with big overlay glyphs it stays DOM
+  const canvas = CANVAS_KINDS.has(kind) || (NEW_DESIGN && kind === 'decor' && !p.overlay?.length && !!p.bg);
+  if (canvas && p.colors && p.palette && !p.texture) {
     return (
       <SolidSpriteCanvas
         className={p.className}
@@ -9197,11 +9155,19 @@ function EntSprite({
         bg={p.bg}
         palette={p.palette}
         solid={!!p.solidCells}
+        // keys drawn without a backing (a fence's bare grass tips)
+        bare={p.blend}
         // furniture: a lighter backing, so its painted colours don't sink into
         // darkness; in the new design the palm (20 %) and the grass tufts (10 %)
         // too, so their new colours carry (UMSETZUNGSPLAN 1d, 1f)
-        shade={kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
-        outline={kind === 'cat' ? undefined : null}
+        // Mitchy (kind 'cat') is drawn like the player: the same light backing
+        // and no dark glyph ring, so the two read as one rendering system
+        shade={kind === 'cat' ? PLAYER_SHADE : kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
+        outline={null}
+        look={look}
+        // Mitchy's vector details (his glasses); other kinds keep their
+        // overlays on the DOM path
+        overlay={kind === 'cat' ? p.overlay : undefined}
         charW={charW}
         lineH={lineH}
         res={res}

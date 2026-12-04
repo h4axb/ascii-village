@@ -1,0 +1,62 @@
+{
+ "_analysis": "Neues Gras (frisch entworfen): Wiesenhalme, 2.7-3.7 Spielpixel hoch (Leiter: Gras 1-3, Blume 2.5, unter dem Zaun), Dichte zwischen Blume und Zaun. Schlanke Halme | / \\ (Licht oben links: Spitze hell #d9e38c, Mitte #b3cf6c, Fuss #74a057), Honig-Aehren ' #f3c76b (Kokosnuss) mit Glyphe #c98a3e, Stippen-Fuss :· #86ad5c wie der Grasfuss am Zaun. kind decor (kein AO-Schatten), solid false. Detail-Karte 3 Zellen je Spielpixel, Formvarianten a/b/c.",
+ "slug": "grass-new-meadow-c",
+ "label": "Meadow grass C",
+ "kind": "decor",
+ "group": "Nature",
+ "interactable": false,
+ "between": [
+  "Blume",
+  "Zaun"
+ ],
+ "t": 0.45,
+ "fill": "detail",
+ "detailPerPixel": 3,
+ "palette": {
+  "a": "#f3c76b",
+  "b": "#d9e38c",
+  "c": "#d9e38c",
+  "d": "#b3cf6c",
+  "e": "#d9e38c",
+  "f": "#74a057",
+  "g": "#86ad5c"
+ },
+ "detail": [
+  "....a......",
+  "....a..a...",
+  ".a..b..a...",
+  ".a..b.b...c",
+  ".b..dbd..c.",
+  "..e.dbd.d..",
+  "..fdfdffd..",
+  ".gffffffff."
+ ],
+ "glyphs": {
+  "a": {
+   "char": "'",
+   "fg": "#c98a3e"
+  },
+  "b": {
+   "char": "|"
+  },
+  "c": {
+   "char": "/"
+  },
+  "d": {
+   "char": "|"
+  },
+  "e": {
+   "char": "\\"
+  },
+  "f": {
+   "char": "|"
+  },
+  "g": {
+   "pattern": [
+    ":·",
+    "·:"
+   ]
+  }
+ },
+ "solid": false
+}

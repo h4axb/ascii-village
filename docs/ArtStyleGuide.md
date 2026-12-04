@@ -8,6 +8,112 @@ there. Source of truth is always the code — this doc summarizes the
 conventions documented inline in `src/sprites.ts` and `src/world.ts`; if the
 two ever disagree, the code wins and this file should be updated.
 
+## 0. Art direction: visual hierarchy (read this first)
+
+> **Texture communicates material. Colour communicates importance. Shape
+> communicates identity. Graphical accents communicate interaction.**
+
+The goal is a graphical cozy game with *selective* ASCII detailing — not a
+dense ASCII world with graphics on top. The shared tokens live in
+**`src/artDirection.ts`**; the canvas sprite renderer
+(`ColoredSprite.tsx` → `renderSolid`, via `EntSprite`'s `look` prop) and the
+terrain (`terrain.ts` → `computeCell`) read them. Tune there, not per asset.
+(`/alt` keeps the old sprite look; the terrain tokens apply everywhere.)
+
+### Three visual categories
+
+| Category | Examples | Rules |
+|---|---|---|
+| **A — environment** | terrain, grass tufts, stones, bushes, static fences, water | low structure, low colour/brightness contrast, sparse subtle glyphs, big coherent clusters, visually subordinate |
+| **B — functional** | house, palms, gates, shop, bench, garden bed | moderate structure, controlled glyphs, clear silhouette; the **interactive component is flat and separate** from the textured body (`flat` cells, `accents`, e.g. the house door + ochre handle, the gate latch) |
+| **C — collectible** | flowers, dates, coconuts, crops | flat graphical shapes, **no glyphs**, 1–3 tones, highest contrast against the ground |
+
+The player stays above all three (own sprite, untouched). A world kind gets
+its category in `KIND_LOOK` (per-slug overrides in `SLUG_LOOK`).
+
+### Glyph parameters (`GlyphParams`, per category, overridable per kind)
+
+| Parameter | Meaning |
+|---|---|
+| `structure` | how strongly near tones merge into larger clusters and lone cells are absorbed (`simplifyStructure`) |
+| `density` | share of textured cells that keep a glyph |
+| `opacity` | glyph tone vs. its surface: a step lighter on dark, darker on light (`glyphTone`) |
+| `size` | glyph size relative to the cell |
+| `variation` | how many glyphs of the material set may be used (1–3) |
+| `contrast` | how much darker a cell's backing is than its colour (old `shade`) |
+| `coverage` | share of the surface, in broad patches, that may carry texture at all |
+
+Visual complexity is **never derived from asset size**. Rules:
+- Colour clusters carry the form first; every asset must read with glyphs off.
+- Glyphs describe the material; few different glyphs per material.
+- Leave surfaces untextured; texture concentrates along cluster edges (details).
+- Lower glyph contrast on big environmental surfaces.
+- Collectible cells (`●`, overlays) are never processed.
+
+### Material glyph vocabulary (`MATERIAL_GLYPHS`, light → heavy)
+
+| Material | Glyphs | Reads as |
+|---|---|---|
+| wood | `· — =` | horizontal grain |
+| stone | `· : ∘` | irregular surface |
+| foliage | `· / +` | subtle organic texture |
+| water | `· ~ ∘` | gentle movement |
+| fabric | `· + ×` | fine weave |
+| painted surfaces | `·` | minimal |
+| collectibles | — | no glyphs |
+
+Without a fixed `material`, a cell's material follows its colour
+(`materialOf`: browns → wood, greens → foliage, greys → stone, light/blue →
+paint). A drawn glyph is mapped by its ink weight (`inkOf`) to the set.
+
+### Target complexity (0–5, relative guideline, not fixed numbers)
+
+| Asset | Structure | Glyph | Contrast |
+|---|---:|---:|---:|
+| Player | 4 | 3 | 5 |
+| House | 3 | 2 | 3 |
+| Palm | 3 | 2 | 3 |
+| Gate | 2 | 1 | 4 |
+| Static fence | 2 | 1 | 2 |
+| Stone | 2 | 2 | 2 |
+| Flowers, fruit | 1 | 0 | 4 |
+| Grass, terrain | 1 | 1 | 1 |
+| Ocean | 1 | 1 | 1 |
+
+### Colour hierarchy (`COLOUR_HIERARCHY`, existing palette redistributed)
+
+- **Background** (subdued, low contrast): `#AFC765 #7EA15B #8FD7D8 #58B9C8 #C9D77A`
+- **Environmental structure** (moderate): `#C67B53 #EFDDC8 #9F6B4C #88A257 #4F7F6E`
+- **Interaction & character accents** (strongest): `#EE4E4E #FF7164 #F3C76B #F09AB5 #A98BC0`
+
+No new colour families. Handles/latches use `ACCENT.handle` `#F3C76B`.
+Shadows are a darker tone of the same material — no outlines, no black.
+
+### Terrain and sea (`TERRAIN_GLYPHS`, `TERRAIN_LOOK`)
+
+Per terrain material a `density` (share of cells with a glyph), `opacity` and
+glyph set. The island grass keeps its own blade texture (`v , ' \``, sparse,
+tufts over the darker patches) — a deliberate exception to the foliage set. Patches
+are broader and lower contrast (`grassPatchFreq`, `grassPatchContrast`),
+cliffs and stepping stones are calmer (`rockContrast`, `slabBlend`). The sea
+is no longer a dot on every cell: sparse marks in slow bands, softer and
+sparser caustics (`causticAlpha`, `causticSparsity`).
+
+### Composition and placement
+
+Order of attention: 1 player & interaction → 2 collectibles → 3 functional
+objects/landmarks → 4 decoration → 5 terrain and water.
+- **Cluster** flowers, tufts, bushes in organic groups; vary the gaps; don't
+  spread decoration evenly.
+- **Negative space**: keep large plain grass and water areas; don't fill
+  space just because it looks empty.
+- **Functional spacing**: keep entrances, gates and paths free; no decor
+  right against interaction points; give collectibles room. The terrain
+  keeps a plain ring (`TERRAIN_LOOK.quietMargin`) round house, gates, palms
+  and collectibles.
+- Gameplay, collision and navigation never change for composition.
+  Placements live in `src/data/world.json` (only change after asking).
+
 ## 1. The grid
 
 Everything is drawn on a monospace character grid, and the grid is **not
@@ -184,6 +290,39 @@ caustics pop.
 LLM-crafted items (§11) deliberately skip the density-ramp technique above —
 a documented divergence, not an oversight.
 
+## 5a. Shadows — one system (`src/shadows.ts`)
+
+Two different things are both called "shadow"; keep them apart:
+
+- **Shading inside a sprite** (§5): a darker tone of the same material, light
+  from the upper left. Never black, never an outline.
+- **The ground shadow under an object**: one shared design for everything
+  that stands on the ground, defined once in `src/shadows.ts`.
+
+The ground shadow is always:
+
+- a flat **pixel shape on the ground's grid**: pixels of half a ground square,
+  snapped to that grid, stepped in at the ends — no blur, no gradient;
+- **one colour**, the theme's `player.shadow`;
+- **one opacity per layer**, by visual category (§0), never by size;
+- **under the foot only** (the drawn extent of the sprite's bottom rows), a
+  little wider than it, the foot in the shape's upper row; small — it grounds
+  the object, it is not a cast shadow.
+
+| Category | Shadow | Opacity | Where |
+|---|---|---|---|
+| Player | contact oval, 4 rows | 0.3 (`SHADOW.opacity.player`) | `PlayerShadow.tsx` |
+| B functional — house, shop, palms, bench | one stepped oval (rows `[1,0,1]`) under the whole foot | 0.2 (`SHADOW.opacity.object`) | `SHADOW_SHAPES` |
+| B functional — fence pieces, gates (not the modular fence) | one small oval (rows `[0,1]`) per foot run | 0.2 | `SHADOW_SHAPES` |
+| A environment — stones, bushes, plants, modular fence | no oval: the terrain darkens the ground round the foot in a ragged ring | `AO.dark` × theme `groundShadow` | `terrain.ts` `AO` |
+| A environment — grass tufts | their own dark oval with blades | 0.21 | `GrassShadow.tsx` |
+| C collectible | none | — | — |
+
+A new functional asset gets a shadow by adding its kind (or slug) to
+`SHADOW_SHAPES` with `rows`, `pad`, `foot` (share of the sprite that is its
+foot: low for a palm, whose fronds hang beside the trunk) and `lift`. Do not
+draw a shadow into the sprite itself, and do not add another shadow layer.
+
 ## 6. Palette policy — fixed hex is the default now
 
 Nearly everything now uses **fixed, hand-chosen hex values**, not colours
@@ -220,7 +359,9 @@ Notable choices worth reusing for other "living surface" effects:
   solid region with a crisp edge, which is what makes the caustics read as
   glints rather than a haze.
 - **Saturated, not dark**, as the design intent: "the sea should read as alive
-  edge to edge, not as gloom with bright spots on it."
+  edge to edge, not as gloom with bright spots on it." Since the art
+  direction (§0) it is also **calm**: the base lattice is sparse and banded,
+  the caustics softer — the sea is background (category A), not a pattern.
 
 Current ocean palette:
 
@@ -272,9 +413,12 @@ design the mask for how the *space* should feel to walk through.
    CSS pin if you used any block/geometric characters.
 7. **Set a `*_SCALE` constant** in `world.ts` sized to how it should look
    in-world, independent of the authored grid.
-8. **Design the collision mask** (if solid) for how the space should feel to
+8. **Give it its ground shadow** from the one shadow system (§5a): a kind
+   or slug in `SHADOW_SHAPES` for a functional object, nothing for a
+   collectible; never a shadow drawn into the sprite.
+9. **Design the collision mask** (if solid) for how the space should feel to
    walk around, not as a copy of the visual silhouette (§8).
-9. Document the technique and any deliberate exceptions inline, the way
+10. Document the technique and any deliberate exceptions inline, the way
    `sprites.ts` does for every existing asset — the comment trail here *is*
    the style guide's living source.
 

@@ -1,0 +1,59 @@
+{
+ "slug": "stone-mossy-9",
+ "label": "Mossy stone 9",
+ "kind": "boulder",
+ "group": "Nature",
+ "interactable": false,
+ "like": "Zaun",
+ "_analysis": "V3 Strand: andere Silhouette, flacher, breiter Liegestein (4 Spielpixel hoch inkl. Grasbueschel, 9 breit), Stein in Sand-Toenen der Insel, Moos als Polster mit Grasbuescheln in Gras-/Grasbueschel-Toenen; Stippen-Muster (· : ∘ •).",
+ "palette": {
+  "O": "#efd8a8",
+  "A": "#eac48c",
+  "K": "#c49a52",
+  "t": "#94d651",
+  "u": "#7cce50",
+  "g": "#afc765",
+  "k": "#7ea15b"
+ },
+ "pixels": [
+  "..tu..gt..",
+  ".OgkAAkuA.",
+  "OOAAAAAAKK",
+  ".AAKKKKKK."
+ ],
+ "glyphs": {
+  "t": {
+   "char": "\""
+  },
+  "u": {
+   "char": "'"
+  },
+  "g": {
+   "pattern": [
+    "•:",
+    ":•"
+   ]
+  },
+  "k": {
+   "pattern": [
+    ":∘",
+    "∘:"
+   ]
+  },
+  "O": {
+   "char": "·"
+  },
+  "A": {
+   "pattern": [
+    "·:",
+    ":·"
+   ]
+  },
+  "K": {
+   "pattern": [
+    ":∘",
+    "∘:"
+   ]
+  }
+ }
+}

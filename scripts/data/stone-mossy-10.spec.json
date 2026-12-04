@@ -1,0 +1,15 @@
+{
+ "_note": "Variante 3 'Strand': flacher Doppelstein in Sandtoenen, Grasbueschel-Gruen als Moos, gestippt (. :). 11x4 Spielpixel, breit statt hoch.",
+ "slug": "stone-mossy-10", "label": "Mossy stone 10", "kind": "boulder", "group": "Nature", "interactable": false,
+ "like": "Zaun",
+ "palette": { "T": "#94d651", "M": "#7cce50", "N": "#7ea15b",
+              "a": "#efd8a8", "b": "#eac48c", "c": "#d4ad72", "d": "#c49a52" },
+ "pixels": [
+  "..TM...T...",
+  ".MMNa.MMN..",
+  "aabbbcabbbc",
+  ".bbccdbccd."
+ ],
+ "glyphs": { "T": {"char": "\""}, "M": {"pattern": [":·","·:"]}, "N": {"pattern": [":·","·:"]},
+             "a": {"pattern": ["· ",":·"]}, "b": {"pattern": ["· ",":·"]}, "c": {"pattern": [":·","·:"]}, "d": {"char": ":"} }
+}

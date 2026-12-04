@@ -38,6 +38,9 @@
   --ds-slot: clamp(60px, 7.2vw, 96px);
   --ds-detail-w: clamp(300px, 36vw, 470px);
   --ds-font-size: 14px;
+  /* option buttons: the picked one's label grows a little (.ds-option-text) */
+  --ds-option-sel-scale: 1.08;
+  --ds-option-sel-ease: transform 0.16s ease-out;
 }
 
 /* the page behind any sheet stays visible, just dimmed a little. A sheet
@@ -438,6 +441,21 @@
 }
 .introb-locked .ds-option {
   cursor: default;
+}
+/* the selection's label growth, for any option group: wrap the label in
+   .ds-option-text. A transform, so the button and its neighbours keep their
+   size and place (no layout jump); disabled options never grow. */
+.ds-option-text {
+  display: inline-block;
+  transition: var(--ds-option-sel-ease);
+}
+.ds-option.sel:not(:disabled) .ds-option-text {
+  transform: scale(var(--ds-option-sel-scale));
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-option-text {
+    transition: none;
+  }
 }
 
 @media (max-width: 900px) {

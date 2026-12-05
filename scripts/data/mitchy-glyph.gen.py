@@ -44,9 +44,12 @@ player's height on the same baseline. No ground shadow in the sprite
 import json
 import sys
 
-# Mitchy is 0.92 of the player's height: 31 rows of him under 3 empty rows
-# (34 rows = the player's height, mitchyScaleFor), 31/34 = 0.91, standing on
-# the same baseline as the player wherever he is placed.
+# Mitchy is 0.92 of the player's height: 34 rows of him under 3 empty rows
+# (37 rows = the player's height, mitchyScaleFor), 34/37 = 0.92, standing on
+# the same baseline as the player wherever he is placed. His head (rows 0-20)
+# is 0.62 of him, like the player's head to body (0.63): scaled up by 7/6
+# from an 18-row head about the centre line (nearest neighbour), the vector
+# shapes on the face with it.
 TOP_PAD = 3
 
 PALETTE = {
@@ -70,41 +73,44 @@ PALETTE = {
 }
 
 # one key per CHARACTER (the player's grid: a row is 1, a character 0.6 of
-# it); '.' = empty; 31 rows
+# it); '.' = empty; 34 rows
 MAP = [
-    '.....BBBB..................BBBB.....',
-    '....BBEEEBB..............BBEEEBB....',
-    '....BEEEEEBBB..........BBBEEEEEB....',
-    '..BBEEEEEEEBBB........BBBEEEEEEEBB..',
-    '..BBEEEEEEEBBBBBBBBBBBBBBEEEEEEEBB..',
-    '..BBEEEBBEEBBBBBBBBBBBBBBEEBBEEEBB..',
-    '..BBeeeBBBBBBBBBBBBBBBBBBBBBBeeeBB..',
-    '....BBBBBBBBBBBBBBBBBBBBBBBBBBBB....',
-    '....BBBBBBBBBBBBBBBBBBBBBBBBBBBB....',
-    '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
-    '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
-    '..BBBBByyyyBBBBBBBBBBBBBByyyyBBBBB..',
-    '..BBBBzzzzzyyqqBBBBBBqqyyzzzzzBBBB..',
-    'CCCBBBBYYYYyyYYBBBBBBYYyyYYYYBBBBCCC',
-    '..BBBBBBBYYYYYYBBBBBBYYYYYYBBBBBBB..',
-    '....BBBBBBBBBBBBBBBBBBBBBBBBBBBB....',
-    '...C..BBBBBBBBBBBBBBBBBBBBBBBB..C...',
-    '.......BBBBBBBBBBBBBBBBBBBBBB.......',
-    '...........VCCBBBBBBBBCCv...........',
-    '..........SSVVSSTTTUSSvvst..........',
-    '........sSSSVVVTTTTUUvvvSsst........',
-    '......sSSSSsVVVTTTTUUvvvsSSsst......',
-    '......sSSSstVVVVTTUUvvvvtsssst......',
-    '......tsssttVVVVVUUvuuuuttst........',
-    '......BAABVVVVVVVVvvuvvuvvBBBC......',
-    '......BBABVVVVVVVVvvvvvvvvCBBC......',
-    '.......CBCVVVVVVVvvvvvvvvvCCC.......',
-    '..........vVvuvVvvuvvVvuvu..........',
-    '...........BBBBBB..BBBBBB...........',
-    '..........BAAABBC..BAAABBC..........',
-    '.........CBBBBBCD..CBBBBBCD.........',
+    '......BBBB......................BBBB......',
+    '.....BBEEEBBB................BBBEEEBB.....',
+    '.....BEEEEEEBBB............BBBEEEEEEB.....',
+    '..BBBEEEEEEEEBBB..........BBBEEEEEEEEBBB..',
+    '..BBBEEEEEEEEBBB..........BBBEEEEEEEEBBB..',
+    '..BBBEEEEEEEEBBBBBBBBBBBBBBBBEEEEEEEEBBB..',
+    '..BBBEEEBBEEEBBBBBBBBBBBBBBBBEEEBBEEEBBB..',
+    '..BBBeeeBBBBBBBBBBBBBBBBBBBBBBBBBBeeeBBB..',
+    '.....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.....',
+    '.....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.....',
+    '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
+    '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
+    '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
+    '..BBBBBByyyyyBBBBBBBBBBBBBBBByyyyyBBBBBB..',
+    '..BBBBBzzzzzzyyqqBBBBBBBBqqyyzzzzzzBBBBB..',
+    'CCCBBBBBYYYYYyyYYBBBBBBBBYYyyYYYYYBBBBBCCC',
+    '..BBBBBBBBYYYYYYYBBBBBBBBYYYYYYYBBBBBBBB..',
+    '.....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.....',
+    '.....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.....',
+    '...CC..BBBBBBBBBBBBBBBBBBBBBBBBBBBB..CC...',
+    '........BBBBBBBBBBBBBBBBBBBBBBBBBB........',
+    '..............VCCBBBBBBBBCCv..............',
+    '.............SSVVSSTTTUSSvvst.............',
+    '...........sSSSVVVTTTTUUvvvSsst...........',
+    '.........sSSSSsVVVTTTTUUvvvsSSsst.........',
+    '.........sSSSstVVVVTTUUvvvvtsssst.........',
+    '.........tsssttVVVVVUUvuuuuttst...........',
+    '.........BAABVVVVVVVVvvuvvuvvBBBC.........',
+    '.........BBABVVVVVVVVvvvvvvvvCBBC.........',
+    '..........CBCVVVVVVVvvvvvvvvvCCC..........',
+    '.............vVvuvVvvuvvVvuvu.............',
+    '..............BBBBBB..BBBBBB..............',
+    '.............BAAABBC..BAAABBC.............',
+    '............CBBBBBCD..CBBBBBCD............',
 ]
-HEAD_ROWS = 18 + TOP_PAD  # ears to chin (the portrait crop), below the padding
+HEAD_ROWS = 21 + TOP_PAD  # ears to chin (the portrait crop), below the padding
 
 # Flat vector shapes over the cells. (x, y): the character cell the shape is
 # centred on (+0.5); s: its size in rows ('●' is 0.66 of it across); arc:
@@ -112,27 +118,27 @@ HEAD_ROWS = 18 + TOP_PAD  # ears to chin (the portrait crop), below the padding
 # line width w; bar: a stroked bar s long, `bar` wide, turned by r.
 OVERLAY = [
     # glasses: the bridge first (the lenses cover its ends), then the lenses
-    {'x': 17.5, 'y': 14.92, 'ch': '', 'c': 'g', 's': 1.94, 'arc': [212, 328], 'w': 0.2},
-    {'x': 14.5, 'y': 14.5, 'ch': '●', 'c': 'g', 's': 3.6},
-    {'x': 14.5, 'y': 14.5, 'ch': '●', 'c': 'G', 's': 3.0},
-    {'x': 20.5, 'y': 14.5, 'ch': '●', 'c': 'g', 's': 3.6},
-    {'x': 20.5, 'y': 14.5, 'ch': '●', 'c': 'G', 's': 3.0},
+    {'x': 20.5, 'y': 17.49, 'ch': '', 'c': 'g', 's': 2.263, 'arc': [212, 328], 'w': 0.233},
+    {'x': 17.0, 'y': 17.0, 'ch': '●', 'c': 'g', 's': 4.2},
+    {'x': 17.0, 'y': 17.0, 'ch': '●', 'c': 'G', 's': 3.5},
+    {'x': 24.0, 'y': 17.0, 'ch': '●', 'c': 'g', 's': 4.2},
+    {'x': 24.0, 'y': 17.0, 'ch': '●', 'c': 'G', 's': 3.5},
     # nose: a rounded triangle under the bridge (a circle for the round top,
     # a triangle for the point)
-    {'x': 17.5, 'y': 15.35, 'ch': '●', 'c': 'N', 's': 1.3},
-    {'x': 17.5, 'y': 15.55, 'ch': '▼', 'c': 'N', 's': 1.3},
+    {'x': 20.5, 'y': 17.992, 'ch': '●', 'c': 'N', 's': 1.517},
+    {'x': 20.5, 'y': 18.225, 'ch': '▼', 'c': 'N', 's': 1.517},
     # mouth: a short line from the nose into two small arcs (a "ω")
-    {'x': 17.5, 'y': 15.95, 'ch': '', 'c': 'D', 's': 0.35, 'bar': 0.09, 'r': 90},
-    {'x': 16.92, 'y': 16.12, 'ch': '', 'c': 'D', 's': 0.7, 'arc': [0, 180], 'w': 0.09},
-    {'x': 18.08, 'y': 16.12, 'ch': '', 'c': 'D', 's': 0.7, 'arc': [0, 180], 'w': 0.09},
+    {'x': 20.5, 'y': 18.692, 'ch': '', 'c': 'D', 's': 0.408, 'bar': 0.105, 'r': 90},
+    {'x': 19.823, 'y': 18.89, 'ch': '', 'c': 'D', 's': 0.817, 'arc': [0, 180], 'w': 0.105},
+    {'x': 21.177, 'y': 18.89, 'ch': '', 'c': 'D', 's': 0.817, 'arc': [0, 180], 'w': 0.105},
     # the tie's logo: the coin's six-armed asterisk, three bars about one centre
-    {'x': 17.5, 'y': 20.5, 'ch': '', 'c': 'X', 's': 1.7, 'bar': 0.34, 'r': 90},
-    {'x': 17.5, 'y': 20.5, 'ch': '', 'c': 'X', 's': 1.7, 'bar': 0.34, 'r': 30},
-    {'x': 17.5, 'y': 20.5, 'ch': '', 'c': 'X', 's': 1.7, 'bar': 0.34, 'r': 150},
+    {'x': 20.5, 'y': 23.5, 'ch': '', 'c': 'X', 's': 1.7, 'bar': 0.34, 'r': 90},
+    {'x': 20.5, 'y': 23.5, 'ch': '', 'c': 'X', 's': 1.7, 'bar': 0.34, 'r': 30},
+    {'x': 20.5, 'y': 23.5, 'ch': '', 'c': 'X', 's': 1.7, 'bar': 0.34, 'r': 150},
     # three single gold buttons, left of the tie
-    {'x': 14.6, 'y': 22.35, 'ch': '●', 'c': 'O', 's': 1.5},
-    {'x': 14.6, 'y': 23.75, 'ch': '●', 'c': 'O', 's': 1.5},
-    {'x': 14.6, 'y': 25.35, 'ch': '●', 'c': 'O', 's': 1.5},
+    {'x': 17.6, 'y': 25.35, 'ch': '●', 'c': 'O', 's': 1.5},
+    {'x': 17.6, 'y': 26.75, 'ch': '●', 'c': 'O', 's': 1.5},
+    {'x': 17.6, 'y': 28.35, 'ch': '●', 'c': 'O', 's': 1.5},
 ]
 
 FUR = set('ABCD')
@@ -157,7 +163,7 @@ def glyph(k, x, y):
 
 
 def build():
-    assert len(MAP) == 31, len(MAP)
+    assert len(MAP) == 34, len(MAP)
     W = max(len(r) for r in MAP)
     used = [x for x in range(W) if any(x < len(r) and r[x] != '.' for r in MAP)]
     x0, x1 = min(used), max(used) + 1
@@ -193,7 +199,7 @@ def pupils_only():
     """The variant with only the pupils left: the lid, the orange and yellow
     bands and the in-between tone become fur."""
     global MAP
-    MAP = [''.join('B' if k in 'zYq' or (k == 'y' and y == 11) else k for k in r) if 11 <= y <= 14 else r
+    MAP = [''.join('B' if k in 'zYq' or (k == 'y' and y == 13) else k for k in r) if 13 <= y <= 17 else r
            for y, r in enumerate(MAP)]
 
 

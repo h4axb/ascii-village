@@ -47,7 +47,9 @@ import sys
 # Mitchy is 0.92 of the player's height: 34 rows of him under 3 empty rows
 # (37 rows = the player's height, mitchyScaleFor), 34/37 = 0.92, standing on
 # the same baseline as the player wherever he is placed. His head (rows 0-20)
-# is 0.62 of him, like the player's head to body (0.63): scaled up by 7/6
+# is 0.62 of him, like the player's head to body (0.63); its outline is a
+# curve: the ears taper in at the bottom, the round head bulges out to the
+# cheeks and steps in row by row to the chin. Scaled up by 7/6
 # from an 18-row head about the centre line (nearest neighbour), the vector
 # shapes on the face with it.
 TOP_PAD = 3
@@ -81,18 +83,18 @@ MAP = [
     '..BBBEEEEEEEEBBB..........BBBEEEEEEEEBBB..',
     '..BBBEEEEEEEEBBB..........BBBEEEEEEEEBBB..',
     '..BBBEEEEEEEEBBBBBBBBBBBBBBBBEEEEEEEEBBB..',
-    '..BBBEEEBBEEEBBBBBBBBBBBBBBBBEEEBBEEEBBB..',
-    '..BBBeeeBBBBBBBBBBBBBBBBBBBBBBBBBBeeeBBB..',
-    '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
-    '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
+    '...BBEEEBBEEEBBBBBBBBBBBBBBBBEEEBBEEEBB...',
+    '....BeeeBBBBBBBBBBBBBBBBBBBBBBBBBBeeeB....',
+    '....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB....',
+    '...BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB...',
     '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
     '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
     '..BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB..',
     '..BBBBBByyyyyBBBBBBBBBBBBBBBByyyyyBBBBBB..',
     '..BBBBBzzzzzzyyqqBBBBBBBBqqyyzzzzzzBBBBB..',
     'CCCBBBBBYYYYYyyYYBBBBBBBBYYyyYYYYYBBBBBCCC',
-    '..BBBBBBBBYYYYYYYBBBBBBBBYYYYYYYBBBBBBBB..',
-    '.....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.....',
+    '...BBBBBBBYYYYYYYBBBBBBBBYYYYYYYBBBBBBB...',
+    '....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB....',
     '.....BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB.....',
     '...CC..BBBBBBBBBBBBBBBBBBBBBBBBBBBB..CC...',
     '........BBBBBBBBBBBBBBBBBBBBBBBBBB........',

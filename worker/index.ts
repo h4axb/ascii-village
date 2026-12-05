@@ -30,6 +30,29 @@ interface Env extends FeedbackEnv {
   ZOTERO_API_KEY?: string;
   ZOTERO_LIBRARY_TYPE?: string;
   ZOTERO_LIBRARY_ID?: string;
+  // "preview" on the feature-branch preview versions (wrangler.jsonc
+  // env.preview, docs/Preview-Deploy.md)
+  DEPLOY_ENV?: string;
+  PREVIEW_OWN_DB?: string;
+}
+
+// A preview version (a feature branch, `wrangler versions upload --env
+// preview`) runs on the same Worker as production, so Cloudflare hands it the
+// Worker's secrets too. It must not spend the production AI or Zotero keys or
+// touch the production database, whatever a branch's config binds: drop them
+// here. The site lock (FEEDBACK_ADMIN_TOKEN) stays, so previews aren't public.
+// A preview database of its own is kept only when env.preview says it has
+// one (PREVIEW_OWN_DB "1", next to its d1_databases entry).
+function previewSafe(env: Env): Env {
+  if (env.DEPLOY_ENV !== 'preview') return env;
+  const ownDb = env.PREVIEW_OWN_DB === '1';
+  return {
+    ...env,
+    'asciia-bay-crafting': undefined,
+    LLM_API_KEY: undefined,
+    ZOTERO_API_KEY: undefined,
+    ...(ownDb ? {} : { FEEDBACK_DB: undefined, asciia_feedback: undefined }),
+  } as Env;
 }
 
 const TITLE = 'Asciia Bay';
@@ -74,7 +97,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, workerEnv: Env): Promise<Response> {
+    const env = previewSafe(workerEnv);
     const url = new URL(request.url);
     const { pathname } = url;
     const secret = env.FEEDBACK_ADMIN_TOKEN;

@@ -1,118 +1,146 @@
-# Feature-branch previews (Cloudflare Workers Builds)
+# Feature-branch previews (Cloudflare Worker Previews)
 
-Every push to a branch other than `main` builds a **preview version** of the
-Worker. A preview version never takes production traffic, and it runs
-without the production database and without the AI and Zotero keys.
+Every push to a branch other than `main` creates or updates a **Worker
+Preview**. A Preview is a branch of the Worker that never takes production
+traffic. Cloudflare builds it with the dashboard's **Previews** build
+settings (separate from **Production**). The deploy step runs
+`npx wrangler preview`.
 
-## What was wrong
+## Why previews failed with `<REPLACE_ME>`
 
-- Pushes to `main` built fine. Every non-production branch failed for **both**
-  Workers (`asciia-bay-2` and `island-preview`).
-- The `<REPLACE_ME>` placeholders are **not in this repository**, nor anywhere
-  in its git history. They are set in the Cloudflare dashboard, in the build
-  settings for non-production branches (deploy command, build variables or
-  Worker variables). Remove them there (see "Dashboard setup" below).
-- The repository had no preview configuration at all. A non-production build
-  would have uploaded a version with **production's bindings**, including the
-  production D1 database `asciia-feedback`.
-- `island-preview` is built from `wrangler.review.jsonc`. A non-production
-  command without `--config wrangler.review.jsonc` reads `wrangler.jsonc`
-  instead, which describes a different Worker (`asciia-bay-2`).
+`wrangler preview` needs a `previews` block in the Wrangler config. Without
+one, Wrangler proposes a block built from the production config, puts
+`<REPLACE_ME>` in place of every production resource (for example the D1
+`database_id`), and stops. A `previews` block that still contains
+`<REPLACE_ME>` is also refused:
 
-## What a preview gets
+> Your Preview configuration still contains <REPLACE_ME>. Replace it with a Preview-safe value before deploying.
 
-`wrangler.jsonc`, `env.preview`, uploaded with
-`npx wrangler versions upload --env preview`:
+Both configs now have a real `previews` block with no placeholders.
 
-| | Production (top level) | Preview (`env.preview`) |
+## What a Preview gets
+
+### `asciia-bay-2` (`wrangler.jsonc`)
+
+A Preview's bindings and vars come **only** from the `previews` block and the
+dashboard's Preview base config. Nothing from the production part of the file
+is carried over.
+
+| | Production (top level, unchanged) | Preview (`previews`) |
 |---|---|---|
-| Worker | `asciia-bay-2` | `asciia-bay-2`: a new version, not deployed |
 | Static files | `ASSETS` → `dist/` | `ASSETS` → `dist/` |
-| D1 `FEEDBACK_DB` | `asciia-feedback` (production data) | **none**: the data APIs answer 503 |
-| `DEPLOY_ENV` | not set | `"preview"` |
-| `STUDY_FAKE_AI`, `ZOTERO_FAKE` | not set | `"1"`: made-up answers, no keys needed |
-| Dashboard text vars (`keep_vars`) | kept | kept. `keep_vars` can only be set at the top level. These vars are not secrets. |
-| Secrets | all | see below |
+| D1 `FEEDBACK_DB` | `asciia-feedback` (production data) | `asciia-feedback-preview`, the isolated **test** database |
+| Other storage (KV, R2, …) | none | none |
+| Vars | dashboard vars (`keep_vars`) | `DEPLOY_ENV=preview`, `PREVIEW_OWN_DB=1`, `STUDY_FAKE_AI=1`, `ZOTERO_FAKE=1` |
+| Secrets | production secrets | the Preview base config's secrets only, see below |
 
-**Secrets:** Cloudflare gives a Worker's secrets to every version of it,
-previews included. So `worker/index.ts` (`previewSafe`) drops the AI keys
-(`asciia-bay-crafting`, `LLM_API_KEY`), `ZOTERO_API_KEY` and any D1 binding
-when `DEPLOY_ENV` is `"preview"`. A preview cannot spend production keys or
-reach production data, even if a branch's config binds them by mistake. The
-site lock stays on: previews ask for the same dashboard password
-(`FEEDBACK_ADMIN_TOKEN`), so they are not public.
+**Secrets:** Previews never read production's secrets. Their secrets live in
+the **Preview base config**, which all Previews share. Only one is needed:
+`FEEDBACK_ADMIN_TOKEN`, the password for the site lock. Use a
+**Preview-only** value, not the production one.
 
-`island-preview` (`wrangler.review.jsonc`) has no bindings, vars or secrets.
-Its preview versions need nothing extra.
+The Worker also guards against mistakes (`previewSafe` in `worker/index.ts`).
+When `DEPLOY_ENV` is `preview`, it ignores any AI key (`asciia-bay-crafting`,
+`LLM_API_KEY`) and `ZOTERO_API_KEY`, even if someone adds them to the base
+config. It keeps the database only when `PREVIEW_OWN_DB` is `1`.
+
+### `island-preview` (`wrangler.review.jsonc`)
+
+The review build's Previews have no database, no keys and no other bindings,
+just like its production. Its `previews` block holds only `DEPLOY_ENV`.
+
+## Fail-closed check before every Preview deploy
+
+`scripts/check-preview-config.mjs` runs right before `wrangler preview` (also
+available as `npm run preview:check`). It stops the deploy (exit 1) when:
+
+- the branch has no `previews` block (an outdated branch; merge `main` into it);
+- anything still says `<REPLACE_ME>`;
+- `previews.vars.DEPLOY_ENV` isn't `"preview"`;
+- a Preview binding uses a **production** resource (same D1 id or name, KV id,
+  R2 bucket, …), or has no resource id. Until the test database's id is filled
+  in, every Preview stops here, with instructions;
+- a Preview var looks like a secret (`…KEY`, `…TOKEN`, `…SECRET`, …);
+- a `VITE_*` build variable looks like a secret (Vite writes `VITE_*` values
+  into the public JavaScript), or a secret-looking build variable's value
+  appears in the built files.
+
+Branches that are so old they lack the script fail too: the deploy command
+checks that the script exists first.
 
 ## Dashboard setup (manual, one time)
 
-**Workers & Pages → asciia-bay-2 → Settings → Build:**
+### asciia-bay-2 → Settings → Build
 
-1. **Build command:** `npm run build` (unchanged)
-2. **Deploy command:** `npx wrangler deploy` (unchanged, production)
-3. **Non-production branch deploy command**, as one line:
+- **Production** build settings: leave them exactly as they are
+  (`npm run build`, then `npx wrangler deploy`).
+- **Previews** build settings:
+  - **Build command:** `npm run build`
+  - **Deploy command:**
+
+    ```sh
+    ([ -f scripts/check-preview-config.mjs ] || (echo "Outdated branch: merge main to get the Worker Previews config"; exit 1)) && node scripts/check-preview-config.mjs && npx wrangler preview
+    ```
+
+  - **Build variables:** delete every `<REPLACE_ME>` value. Previews need no
+    build variables. Never add `VITE_LLM_API_KEY` or any other `VITE_*` key.
+
+### island-preview → Settings → Build
+
+- **Production:** unchanged (`npm run build:review`, then
+  `npx wrangler deploy --config wrangler.review.jsonc`).
+- **Previews:**
+  - **Build command:** `npm run build:review`
+  - **Deploy command:**
+
+    ```sh
+    ([ -f scripts/check-preview-config.mjs ] || (echo "Outdated branch: merge main to get the Worker Previews config"; exit 1)) && node scripts/check-preview-config.mjs --config wrangler.review.jsonc --dist dist-review && npx wrangler preview --config wrangler.review.jsonc
+    ```
+
+  - Or turn Previews off for this Worker: it is the developer's review link
+    for `main`, so branch builds add little.
+
+### The test database and the Preview secret (needs your go-ahead)
+
+Both create or change resources in the Cloudflare account. They are **not**
+production resources, but run them yourself or approve them first:
+
+1. Create the test database once:
 
    ```sh
-   grep -q '"DEPLOY_ENV": "preview"' wrangler.jsonc || { echo "This branch predates the preview config: merge main into it"; exit 1; }; npx wrangler versions upload --env preview
+   npx wrangler d1 create asciia-feedback-preview
    ```
 
-   The guard is needed. On a branch from before this change, `--env preview`
-   only prints a warning, then falls back to the top-level config with the
-   **production database**. The guard makes such a branch fail instead.
-4. **Build variables:** delete every variable whose value is `<REPLACE_ME>`.
-   This build needs no variables. **Never** add `VITE_LLM_API_KEY` here: Vite
-   writes `VITE_*` values into the public JavaScript.
-5. **Variables and secrets** (Settings → Variables): also delete any
-   `<REPLACE_ME>` value there. Leave the real production secrets as they are.
-6. **Branch control:** production branch `main`. Turn on
-   "Builds for non-production branches".
-7. **Preview URLs** (Settings → Domains & Routes): turn them on. Each branch's
-   version then gets its own `…-asciia-bay-2.<account>.workers.dev` link.
+   Paste the printed `database_id` into `wrangler.jsonc` →
+   `previews.d1_databases` (the commented line), and merge that into `main`.
+   The tables are created on first use.
+2. Set the Preview-only lock password in the Preview base config:
 
-**Workers & Pages → island-preview → Settings → Build:** do **one** of these:
+   ```sh
+   npx wrangler preview base-config secret put FEEDBACK_ADMIN_TOKEN
+   ```
 
-- **Recommended:** turn off "Builds for non-production branches". This Worker
-  is the developer's review link for `main`, so branch builds add nothing.
-- Or keep them on and set:
-  - Build command: `npm run build:review`
-  - Non-production branch deploy command:
-    `npx wrangler versions upload --config wrangler.review.jsonc`
-
-In both Workers, also delete any build variable whose value is `<REPLACE_ME>`.
+   Add no AI or Zotero keys there. Previews answer from fake data
+   (`STUDY_FAKE_AI`, `ZOTERO_FAKE`).
 
 ## Future branches
 
-The preview configuration lives in `wrangler.jsonc` on `main`:
+The `previews` block, the check script and the pinned Wrangler
+(`wrangler` 4.171.0 in `package.json`; `wrangler preview` needs 4.171 or
+later) all live on `main`:
 
-- **New branches** created from `main` have it.
-- **Branches older than this change** fail their preview build with the
-  message "merge main into it", because of the guard. Merge or rebase `main`
-  to fix them.
-
-## Optional: a preview database (needs approval)
-
-Previews have no database on purpose. If a preview should store feedback or
-sessions, give it a separate database. **Never** use production's
-`database_id`.
-
-```sh
-npx wrangler d1 create asciia-feedback-preview
-```
-
-Then, in `wrangler.jsonc` under `env.preview`:
-
-1. Uncomment `d1_databases` and paste the new id.
-2. Add `"PREVIEW_OWN_DB": "1"` to `vars`. Without it, the Worker ignores the
-   binding.
-
-The tables are created on first use (`ensureSchema` in
-`functions/api/session.ts`). `worker/feedback.sql` holds the feedback tables.
+- New branches created from `main` have everything.
+- Older branches stop at the check with "merge main". Merge or rebase `main`
+  into them.
 
 ## Checking it locally
 
 ```sh
+pnpm install
 npm run build
-npx wrangler versions upload --dry-run --env preview   # bindings: ASSETS + 3 vars, no D1
-npx wrangler deploy --dry-run                          # production: ASSETS + FEEDBACK_DB, as before
+npm run preview:check                  # the fail-closed check
+npx wrangler deploy --dry-run          # production: ASSETS + FEEDBACK_DB (asciia-feedback), as before
 ```
+
+`npx wrangler preview` itself needs a Cloudflare login and deploys a real
+Preview. It never deploys production.

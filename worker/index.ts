@@ -30,19 +30,20 @@ interface Env extends FeedbackEnv {
   ZOTERO_API_KEY?: string;
   ZOTERO_LIBRARY_TYPE?: string;
   ZOTERO_LIBRARY_ID?: string;
-  // "preview" on the feature-branch preview versions (wrangler.jsonc
-  // env.preview, docs/Preview-Deploy.md)
+  // "preview" on Worker Previews (wrangler.jsonc `previews`,
+  // docs/Preview-Deploy.md); PREVIEW_OWN_DB "1" when FEEDBACK_DB is the
+  // Previews' own test database
   DEPLOY_ENV?: string;
   PREVIEW_OWN_DB?: string;
 }
 
-// A preview version (a feature branch, `wrangler versions upload --env
-// preview`) runs on the same Worker as production, so Cloudflare hands it the
-// Worker's secrets too. It must not spend the production AI or Zotero keys or
-// touch the production database, whatever a branch's config binds: drop them
-// here. The site lock (FEEDBACK_ADMIN_TOKEN) stays, so previews aren't public.
-// A preview database of its own is kept only when env.preview says it has
-// one (PREVIEW_OWN_DB "1", next to its d1_databases entry).
+// A Worker Preview (a feature branch, `wrangler preview`) gets its bindings
+// from wrangler.jsonc `previews` and its secrets from the dashboard's Preview
+// base config. Defence in depth, whatever ends up configured there: a Preview
+// never uses the AI or Zotero keys, and keeps a database only when `previews`
+// marks it as the Previews' own test database (PREVIEW_OWN_DB "1"). The site
+// lock (FEEDBACK_ADMIN_TOKEN, a Preview-only password in the base config)
+// stays, so Previews aren't public.
 function previewSafe(env: Env): Env {
   if (env.DEPLOY_ENV !== 'preview') return env;
   const ownDb = env.PREVIEW_OWN_DB === '1';

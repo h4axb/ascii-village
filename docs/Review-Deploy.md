@@ -25,7 +25,7 @@ A separate Worker, `island-preview`, built from the same repository:
    - **Build command:** `npm run build:review`
    - **Deploy command:** `npx wrangler deploy --config wrangler.review.jsonc`
 3. **Deploy.** The link is `https://island-preview.<your-account>.workers.dev`. Send it to the developer.
-4. **Builds for non-production branches:** turn them off for this Worker, or give them the review config. See [Preview-Deploy.md](Preview-Deploy.md).
+4. **Previews build settings (feature branches):** turn Previews off for this Worker, or use the review config's Preview command. See [Preview-Deploy.md](Preview-Deploy.md).
 
 From a terminal instead of the dashboard:
 

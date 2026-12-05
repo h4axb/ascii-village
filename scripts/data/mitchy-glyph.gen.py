@@ -56,6 +56,7 @@ PALETTE = {
     'E': '#f19a6c', 'e': '#d9784e',
     # eyes: orange band, yellow band, pupil
     'z': '#e8912d', 'Y': '#f7c344', 'y': '#7e4320',
+    'q': '#ad5a20',  # the orange beside the pupil, inner side: between orange and pupil
     # glasses: glass, rim and bridge
     'G': '#cdd9f0', 'g': '#a8b6da',
     'N': '#e07a5c',  # nose
@@ -94,7 +95,7 @@ MAP = [
     '........sSSSVVVTTTTUUvvvSsst........',
     '......sSSSSsVVVTTTTUUvvvsSSsst......',
     '......sSSSstVVVVTTUUvvvvtsssst......',
-    '......tsssttVVVVVUUvuuuuttsttt......',
+    '......tsssttVVVVVUUvuuuuttst........',
     '......BAABVVVVVVVVvvuvvuvvBBBC......',
     '......BBABVVVVVVVVvvvvvvvvCBBC......',
     '.......CBCVVVVVVVvvvvvvvvvCCC.......',

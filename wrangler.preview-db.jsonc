@@ -1,0 +1,20 @@
+// Admin config for the PREVIEW test database only: it initialises and
+// migrates asciia-feedback-preview, nothing else. It deliberately knows no
+// other database, so a d1 command run with it can never reach production's
+// asciia-feedback (whose binding in wrangler.jsonc is also FEEDBACK_DB).
+//   npm run preview:db:migrate        (remote Preview database)
+//   npm run preview:db:migrate:local  (a local copy, for checking)
+// Not a deployable Worker: no `main`, nothing to deploy.
+// scripts/check-preview-config.mjs checks it matches wrangler.jsonc `previews`.
+{
+	"name": "asciia-feedback-preview-admin",
+	"compatibility_date": "2026-09-01",
+	"d1_databases": [
+		{
+			"binding": "FEEDBACK_DB",
+			"database_name": "asciia-feedback-preview",
+			"database_id": "74ec9467-8b30-4a86-b676-6c523d4102bc",
+			"migrations_dir": "migrations/preview"
+		}
+	]
+}

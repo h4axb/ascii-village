@@ -29,7 +29,7 @@ is carried over.
 | | Production (top level, unchanged) | Preview (`previews`) |
 |---|---|---|
 | Static files | `ASSETS` → `dist/` | `ASSETS` → `dist/` |
-| D1 `FEEDBACK_DB` | `asciia-feedback` (production data) | `asciia-feedback-preview`, the isolated **test** database |
+| D1 `FEEDBACK_DB` | `asciia-feedback` (production data) | `asciia-feedback-preview` (`74ec9467-8b30-4a86-b676-6c523d4102bc`), the isolated **test** database |
 | Other storage (KV, R2, …) | none | none |
 | Vars | dashboard vars (`keep_vars`) | `DEPLOY_ENV=preview`, `PREVIEW_OWN_DB=1`, `STUDY_FAKE_AI=1`, `ZOTERO_FAKE=1` |
 | Secrets | production secrets | the Preview base config's secrets only, see below |
@@ -58,8 +58,9 @@ available as `npm run preview:check`). It stops the deploy (exit 1) when:
 - anything still says `<REPLACE_ME>`;
 - `previews.vars.DEPLOY_ENV` isn't `"preview"`;
 - a Preview binding uses a **production** resource (same D1 id or name, KV id,
-  R2 bucket, …), or has no resource id. Until the test database's id is filled
-  in, every Preview stops here, with instructions;
+  R2 bucket, …), or has no resource id;
+- `wrangler.preview-db.jsonc` (below) names any database other than the
+  Preview's, or production's;
 - a Preview var looks like a secret (`…KEY`, `…TOKEN`, `…SECRET`, …);
 - a `VITE_*` build variable looks like a secret (Vite writes `VITE_*` values
   into the public JavaScript), or a secret-looking build variable's value
@@ -100,28 +101,55 @@ checks that the script exists first.
   - Or turn Previews off for this Worker: it is the developer's review link
     for `main`, so branch builds add little.
 
-### The test database and the Preview secret (needs your go-ahead)
+### The Preview database: schema and migrations
 
-Both create or change resources in the Cloudflare account. They are **not**
-production resources, but run them yourself or approve them first:
+`asciia-feedback-preview` (`74ec9467-8b30-4a86-b676-6c523d4102bc`) is
+initialised from `migrations/preview/`. `0001_initial_schema.sql` holds every
+table and index in its current shape: `worker/feedback.sql`, plus what the
+Worker creates and extends on first use (`functions/api/*.ts`).
 
-1. Create the test database once:
+It is applied **only** through `wrangler.preview-db.jsonc`, a config that
+knows no database but the Preview's. Wrangler's `d1` commands read the
+top-level `d1_databases`, where `FEEDBACK_DB` is production's
+`asciia-feedback`. So **never** run a `d1` command with `wrangler.jsonc` or the
+binding name `FEEDBACK_DB` for Preview work.
 
-   ```sh
-   npx wrangler d1 create asciia-feedback-preview
-   ```
+```sh
+npm run preview:db:migrate:local   # check on a local copy (.wrangler/state)
+npm run preview:db:migrate         # apply to the remote Preview database (needs a Cloudflare login)
+```
 
-   Paste the printed `database_id` into `wrangler.jsonc` →
-   `previews.d1_databases` (the commented line), and merge that into `main`.
-   The tables are created on first use.
-2. Set the Preview-only lock password in the Preview base config:
+Both first run `check-preview-config.mjs --db-only`. It stops if the admin
+config names production or doesn't match `previews.d1_databases`. Wrangler
+records applied files in the Preview database's `d1_migrations` table, so
+re-running is safe. A later schema change in `functions/api/*.ts` needs a new
+numbered file in `migrations/preview/`.
 
-   ```sh
-   npx wrangler preview base-config secret put FEEDBACK_ADMIN_TOKEN
-   ```
+Checked: the migration applies cleanly to a local copy (17 statements). The
+API handlers then create or alter nothing (they find every table). On an
+empty database, the same handlers produce exactly the same 16 tables and
+indexes, column for column.
 
-   Add no AI or Zotero keys there. Previews answer from fake data
-   (`STUDY_FAKE_AI`, `ZOTERO_FAKE`).
+### Preview runtime variables and secrets
+
+| Name | Where | Preview value | Why |
+|---|---|---|---|
+| `DEPLOY_ENV` | `previews.vars` | `preview` | the Worker drops the AI and Zotero keys (`previewSafe`) |
+| `PREVIEW_OWN_DB` | `previews.vars` | `1` | keeps `FEEDBACK_DB`, the test database |
+| `STUDY_FAKE_AI` | `previews.vars` | `1` | study translations without an AI key |
+| `ZOTERO_FAKE` | `previews.vars` | `1` | journal sources from a made-up library |
+| `FEEDBACK_ADMIN_TOKEN` | Preview base config secret | a **Preview-only** password | the site lock and the dashboard |
+| `asciia-bay-crafting`, `LLM_API_KEY`, `ZOTERO_API_KEY` | not set | none | ignored on a Preview even if set |
+| `VITE_*` keys | never | none | Vite puts them in the public JavaScript; the check stops the deploy |
+
+Set the lock password once (your go-ahead; it is not a production resource):
+
+```sh
+npx wrangler preview base-config secret put FEEDBACK_ADMIN_TOKEN
+```
+
+Until it is set, Previews are locked: every page answers "locked", so they
+fail closed.
 
 ## Future branches
 
@@ -139,6 +167,7 @@ later) all live on `main`:
 pnpm install
 npm run build
 npm run preview:check                  # the fail-closed check
+npm run preview:db:migrate:local       # the Preview schema on a local copy
 npx wrangler deploy --dry-run          # production: ASSETS + FEEDBACK_DB (asciia-feedback), as before
 ```
 

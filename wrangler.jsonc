@@ -55,15 +55,13 @@
 			"ZOTERO_FAKE": "1"
 		},
 		// The isolated test database, shared by all Previews, NEVER production's
-		// asciia-feedback. Create it once and paste its id here:
-		//   npx wrangler d1 create asciia-feedback-preview
-		// Until the id is set, Preview deploys stop (check-preview-config.mjs).
-		// The tables are created on first use (functions/api/session.ts).
+		// asciia-feedback. Its schema: migrations/preview, applied with the
+		// Preview-only wrangler.preview-db.jsonc (npm run preview:db:migrate).
 		"d1_databases": [
 			{
 				"binding": "FEEDBACK_DB",
-				"database_name": "asciia-feedback-preview"
-				// "database_id": "PASTE-THE-TEST-DATABASE-ID"
+				"database_name": "asciia-feedback-preview",
+				"database_id": "74ec9467-8b30-4a86-b676-6c523d4102bc"
 			}
 		],
 		"observability": {

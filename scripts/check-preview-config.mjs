@@ -14,9 +14,15 @@
 //   - a VITE_* build variable looks like a secret (Vite writes VITE_* values
 //     into the public JavaScript), or a secret-looking build variable's value
 //     turns up in the built files (dist/)
+//   - wrangler.preview-db.jsonc (the Preview database's admin config, used to
+//     apply migrations/preview) names any database other than the Preview's,
+//     or production's
 //
 // Reads the config with Wrangler's own parser, so JSONC comments are fine.
 // Usage: node scripts/check-preview-config.mjs [--config wrangler.jsonc] [--dist dist]
+//        [--db-config wrangler.preview-db.jsonc] [--db-only]
+// --db-only: before a Preview database migration (npm run preview:db:migrate):
+// the config checks only, not the build's client bundle.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -26,6 +32,8 @@ const arg = (name, fallback) => {
 };
 const configPath = arg('--config', 'wrangler.jsonc');
 const distDir = arg('--dist', 'dist');
+const dbConfigPath = arg('--db-config', 'wrangler.preview-db.jsonc');
+const dbOnly = process.argv.includes('--db-only');
 
 const errors = [];
 const fail = (msg) => errors.push(msg);
@@ -78,7 +86,30 @@ if (!previews || typeof previews !== 'object') {
   }
 }
 
+// ---- the Preview database's admin config (wrangler.preview-db.jsonc) ---------
+// Only where it exists (the review Worker has no database), or when a
+// migration is about to run (--db-only), which needs it.
+if (previews && (dbOnly || ((previews.d1_databases ?? []).length > 0 && existsSync(dbConfigPath)))) {
+  if (!existsSync(dbConfigPath)) {
+    fail(`${dbConfigPath} not found: the Preview database is migrated only through it.`);
+  } else {
+    const { rawConfig: db } = experimental_readRawConfig({ config: dbConfigPath });
+    const dbs = db.d1_databases ?? [];
+    const prod = new Set((config.d1_databases ?? []).flatMap((d) => [d.database_id, d.database_name].filter(Boolean)));
+    const want = (previews.d1_databases ?? []).find((d) => d.binding === 'FEEDBACK_DB');
+    if (dbs.length !== 1) fail(`${dbConfigPath} must name exactly one database (the Preview's), found ${dbs.length}.`);
+    for (const d of dbs) {
+      if (prod.has(d.database_id) || prod.has(d.database_name)) fail(`${dbConfigPath} names production's database (${d.database_name} ${d.database_id}). It may only name the Preview database.`);
+      if (!want || d.database_id !== want.database_id || d.database_name !== want.database_name) fail(`${dbConfigPath} (${d.database_name} ${d.database_id}) doesn't match previews.d1_databases FEEDBACK_DB (${want?.database_name} ${want?.database_id}).`);
+      if (!d.migrations_dir) fail(`${dbConfigPath}: the Preview database needs migrations_dir (migrations/preview).`);
+    }
+    const otherBindings = ['kv_namespaces', 'r2_buckets', 'services', 'queues', 'hyperdrive', 'vectorize'].filter((k) => (db[k] ?? []).length);
+    if (otherBindings.length) fail(`${dbConfigPath} must hold the Preview database only, not ${otherBindings.join(', ')}.`);
+  }
+}
+
 // ---- nothing private in the client bundle ------------------------------------
+if (!dbOnly) {
 const SECRET_ENV = /KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i;
 for (const [name, value] of Object.entries(process.env)) {
   if (name.startsWith('VITE_') && SECRET_ENV.test(name) && value) {
@@ -99,10 +130,11 @@ if (secretValues.length > 0 && existsSync(distDir)) {
     for (const [name] of secretValues.filter(([, v]) => text.includes(v))) fail(`The value of ${name} appears in ${file}: a private key would ship to the browser.`);
   }
 }
+}
 
 if (errors.length > 0) {
-  console.error('✖ Preview deploy stopped (scripts/check-preview-config.mjs):');
+  console.error(dbOnly ? '✖ Preview database migration stopped (scripts/check-preview-config.mjs):' : '✖ Preview deploy stopped (scripts/check-preview-config.mjs):');
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
-console.log('✔ Preview config is isolated from production: deploying the Preview.');
+console.log(dbOnly ? '✔ Preview database config is isolated from production.' : '✔ Preview config is isolated from production: deploying the Preview.');

@@ -19,5 +19,16 @@
 	"workers_dev": true,
 	"observability": {
 		"enabled": false
+	},
+	// Worker Previews of the review build (feature branches):
+	//   npx wrangler preview --config wrangler.review.jsonc
+	// Still no database, no keys, no other bindings (docs/Preview-Deploy.md).
+	"previews": {
+		"vars": {
+			"DEPLOY_ENV": "preview"
+		},
+		"observability": {
+			"enabled": false
+		}
 	}
 }

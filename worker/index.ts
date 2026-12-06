@@ -30,6 +30,30 @@ interface Env extends FeedbackEnv {
   ZOTERO_API_KEY?: string;
   ZOTERO_LIBRARY_TYPE?: string;
   ZOTERO_LIBRARY_ID?: string;
+  // "preview" on Worker Previews (wrangler.jsonc `previews`,
+  // docs/Preview-Deploy.md); PREVIEW_OWN_DB "1" when FEEDBACK_DB is the
+  // Previews' own test database
+  DEPLOY_ENV?: string;
+  PREVIEW_OWN_DB?: string;
+}
+
+// A Worker Preview (a feature branch, `wrangler preview`) gets its bindings
+// from wrangler.jsonc `previews` and its secrets from the dashboard's Preview
+// base config. Defence in depth, whatever ends up configured there: a Preview
+// never uses the AI or Zotero keys, and keeps a database only when `previews`
+// marks it as the Previews' own test database (PREVIEW_OWN_DB "1"). The site
+// lock (FEEDBACK_ADMIN_TOKEN, a Preview-only password in the base config)
+// stays, so Previews aren't public.
+function previewSafe(env: Env): Env {
+  if (env.DEPLOY_ENV !== 'preview') return env;
+  const ownDb = env.PREVIEW_OWN_DB === '1';
+  return {
+    ...env,
+    'asciia-bay-crafting': undefined,
+    LLM_API_KEY: undefined,
+    ZOTERO_API_KEY: undefined,
+    ...(ownDb ? {} : { FEEDBACK_DB: undefined, asciia_feedback: undefined }),
+  } as Env;
 }
 
 const TITLE = 'Asciia Bay';
@@ -74,7 +98,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, workerEnv: Env): Promise<Response> {
+    const env = previewSafe(workerEnv);
     const url = new URL(request.url);
     const { pathname } = url;
     const secret = env.FEEDBACK_ADMIN_TOKEN;

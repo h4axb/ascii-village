@@ -8,6 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "build:review": "tsc --noEmit && vite build --mode review --outDir dist-review",
     "preview": "vite preview",
+    "preview:check": "node scripts/check-preview-config.mjs",
+    "preview:db:migrate": "node scripts/check-preview-config.mjs --db-only && wrangler d1 migrations apply asciia-feedback-preview --remote --config wrangler.preview-db.jsonc",
+    "preview:db:migrate:local": "node scripts/check-preview-config.mjs --db-only && wrangler d1 migrations apply asciia-feedback-preview --local --config wrangler.preview-db.jsonc",
     "build:catalog": "node --env-file=.env scripts/build-catalog.mjs",
     "build:sprites": "node --env-file=.env scripts/build-sprites.mjs",
     "build:palm": "node scripts/build-palm.mjs",
@@ -23,6 +26,7 @@
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "typescript": "^5.5.4",
-    "vite": "^6.4.3"
+    "vite": "^6.4.3",
+    "wrangler": "4.171.0"
   }
 }

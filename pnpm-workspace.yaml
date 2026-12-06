@@ -3,9 +3,11 @@
 packages:
   - .
 
-# Allow esbuild's install script. pnpm 11 reads `allowBuilds`,
-# pnpm 10 reads `onlyBuiltDependencies`.
+# Allow the install scripts of esbuild and workerd (wrangler's local
+# runtime). pnpm 11 reads `allowBuilds`, pnpm 10 reads `onlyBuiltDependencies`.
 allowBuilds:
   esbuild: true
+  workerd: true
 onlyBuiltDependencies:
   - esbuild
+  - workerd

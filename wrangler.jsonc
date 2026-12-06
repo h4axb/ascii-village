@@ -33,5 +33,39 @@
       "database_name": "asciia-feedback",
       "database_id": "72bd1cbb-1ff4-44e0-849f-1ba7c3bd5e6d"
     }
-	]
+	],
+	// Worker Previews (feature branches): `npx wrangler preview`, run by the
+	// dashboard's Previews build (docs/Preview-Deploy.md). A Preview is a
+	// branch of this Worker that never takes production traffic. Its bindings
+	// and vars come ONLY from this block (plus the dashboard's Preview base
+	// config, which holds the Preview-only secrets): nothing above is carried
+	// over, so production's database never reaches a Preview.
+	// scripts/check-preview-config.mjs checks this block before every Preview
+	// deploy and fails closed (production resource ids, missing test database,
+	// <REPLACE_ME>, secrets in vars, private VITE_* build variables).
+	"previews": {
+		"vars": {
+			// the Worker drops the AI and Zotero keys on a Preview (worker/index.ts)
+			"DEPLOY_ENV": "preview",
+			// keep FEEDBACK_DB below: it is the Preview's own test database
+			"PREVIEW_OWN_DB": "1",
+			// the study dashboard's translations and the journal answer without
+			// keys (functions/api/study.ts, functions/api/zotero.ts)
+			"STUDY_FAKE_AI": "1",
+			"ZOTERO_FAKE": "1"
+		},
+		// The isolated test database, shared by all Previews, NEVER production's
+		// asciia-feedback. Its schema: migrations/preview, applied with the
+		// Preview-only wrangler.preview-db.jsonc (npm run preview:db:migrate).
+		"d1_databases": [
+			{
+				"binding": "FEEDBACK_DB",
+				"database_name": "asciia-feedback-preview",
+				"database_id": "74ec9467-8b30-4a86-b676-6c523d4102bc"
+			}
+		],
+		"observability": {
+			"enabled": true
+		}
+	}
 }

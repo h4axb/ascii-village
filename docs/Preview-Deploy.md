@@ -18,6 +18,21 @@ one, Wrangler proposes a block built from the production config, puts
 
 Both configs now have a real `previews` block with no placeholders.
 
+## Troubleshooting: "missing a `previews` block" after it was added
+
+Cloudflare builds **the commit of the branch that was pushed** (or the commit
+of the build you press "Retry" on), with that commit's own `wrangler.jsonc`.
+A branch created before the `previews` block reached `main`, or a retry of an
+old build, still has the old config, so `wrangler preview` stops with this
+message, whatever `main` holds. The 2026-12-06 failure was such a build:
+commit `c50900b` (`claude/softer-object-shadows`, branched before the config).
+
+- New branches from the current `main` work.
+- An old branch: merge `main` into it (or delete it if its work is merged).
+- Don't retry builds of old commits; push the branch again instead.
+- With the guarded deploy command (below), an old branch stops earlier with
+  "Outdated branch: merge main…", which names the cause directly.
+
 ## What a Preview gets
 
 ### `asciia-bay-2` (`wrangler.jsonc`)

@@ -423,6 +423,30 @@ export const fenceUpright = (seed = 0): FenceArt =>
     return g.art();
   });
 
+// the loose upright used as a waymarker across the island (fence-upright-brown):
+// the upright, its post's left column carried down to the foot, so the stick
+// is one straight rectangle instead of stepping in under the post
+export const fenceStake = (seed = 0): FenceArt =>
+  cached(`stake${seed}`, () => {
+    const g = new Grid(TILE_W, TILE_H + FOOT);
+    for (let y = 0; y < TILE_H; y++) {
+      g.put(5, y, FENCE_DESIGN === 'rustic' ? (y % 2 ? '‖' : '|') : '|', 'b');
+      g.put(6, y, '|', 'c');
+    }
+    if (FENCE_DESIGN === 'pastel') {
+      for (let y = 0; y < TILE_H; y++) {
+        g.put(5, y, y % 2 ? '·' : ' ', 'e', 'a');
+        g.put(6, y, ' ', '.', 'c');
+      }
+    }
+    // the left column first, so the post's own top rows draw over it
+    for (let y = 0; y < TILE_H; y++) g.put(4, y, grain(seed, 4, y, 'l'), 'e', 'a');
+    post(g, 4, 0, seed, 0, 3);
+    grass(g, 2, 9, seed);
+    g.block(0, TILE_H - 1);
+    return g.art();
+  });
+
 // a lone post: a row's end or a corner
 export const fencePost = (seed = 0): FenceArt =>
   cached(`post${seed}`, () => {
@@ -531,6 +555,7 @@ export const signNotice = (seed = 0) => cached(`notice${seed}`, () => signArt(tr
 // the defaults (seed 0): what the editor's list and ghost show
 export const FENCE_RAIL = fenceRail();
 export const FENCE_UPRIGHT = fenceUpright();
+export const FENCE_STAKE = fenceStake();
 export const FENCE_POST = fencePost();
 export const SIGN_BOARD = signBoard();
 export const SIGN_NOTICE = signNotice();

@@ -136,8 +136,9 @@ const fenceAssets = (): AssetDef[] => {
     );
   }
   // the loose upright in the south-east keeps its old honey-brown wood, apart
-  // from the cream garden fence round the house (fence-upright-light)
-  out.push(piece('fence-upright-brown', 'Fence upright (brown wood)', F.FENCE_UPRIGHT, 'brown', F.fenceUpright));
+  // from the cream garden fence round the house (fence-upright-light); drawn as
+  // a straight stake (fenceStake), since it stands alone as a waymarker
+  out.push(piece('fence-upright-brown', 'Fence upright (brown wood)', F.FENCE_STAKE, 'brown', F.fenceStake));
   out.push(
     piece('sign-board', 'Sign board', F.SIGN_BOARD, 'red', F.signBoard),
     piece('sign-board-notice', 'Sign board with notice', F.SIGN_NOTICE, 'red', F.signNotice),

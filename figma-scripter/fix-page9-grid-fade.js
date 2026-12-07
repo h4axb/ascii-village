@@ -17,7 +17,7 @@ const stops = [
 ];
 let updated = 0;
 for (const f of sections.flatMap(s => s.findAll(n => n.type === 'FRAME' && n.name === 'ds-frame.cw3'))) {
-  const fills = (f.fills as Paint[]).map(p => p.type === 'GRADIENT_RADIAL' ? { ...p, gradientStops: stops } : p);
+  const fills = (f.fills).map(p => p.type === 'GRADIENT_RADIAL' ? { ...p, gradientStops: stops } : p);
   f.fills = fills;
   updated++;
 }

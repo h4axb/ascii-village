@@ -117,13 +117,13 @@ Zwei Dinge heißen „Schatten“, sie bleiben getrennt:
 Der Bodenschatten ist immer:
 - eine flache **Pixelform auf dem Bodenraster** (Pixel = ein halber Bodenblock, gestufte Enden, kein Verlauf);
 - **eine Farbe** (`player.shadow` aus dem Theme), **eine Deckkraft pro Kategorie**, nie nach Größe;
-- **nur unter dem Fuß**, etwas breiter als er, klein: Er erdet das Objekt, er ist kein Schlagschatten.
+- **nur unter dem Fuß**, etwas breiter als er, klein: Er erdet das Objekt, er ist kein Schlagschatten. Rundherum reicht er nur **1–2 Bodenpixel** über den Fuß hinaus, je nach Objektgröße (kleine 1 px, große 2 px).
 
 | Kategorie | Bodenschatten |
 |---|---|
 | Spieler | Kontakt-Oval, 4 Zeilen, Deckkraft 0.3 |
 | B Funktional (Haus, Shop, Palmen, Bank, Zaunteile, Tore) | gestuftes Oval unter dem Fuß, Deckkraft 0.2 (`SHADOW_SHAPES`) |
-| A Umgebung (Steine, Büsche, Pflanzen, modularer Zaun) | kein Oval: das Gelände dunkelt einen unruhigen Ring um den Fuß ab (`terrain.ts` `AO`); Grasbüschel ihr eigener Halm-Schatten |
+| A Umgebung (Steine, Büsche, Pflanzen, modularer Zaun) | kein Oval: das Gelände dunkelt einen schmalen, unruhigen Ring um den Fuß ab, **1 Bodenpixel bei kleinen Objekten bis 2 bei großen** (nach Fußbreite: bis ca. 10 Blöcke 1 px, ab ca. 24 Blöcke 2 px; `terrain.ts` `AO.ring` / `AO.size`); Grasbüschel ihr eigener Halm-Schatten |
 | C Sammelbar | keiner |
 
 Beim Einbau: Ein neues B-Asset bekommt seinen Schatten über einen Eintrag in `SHADOW_SHAPES` (Art oder Slug: `rows`, `pad`, `foot`, `lift`). **Keinen Schatten in das Sprite zeichnen** (auch nicht als `dropKeys`-Rest einer Referenz) und keine eigene Schattenebene anlegen.

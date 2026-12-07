@@ -15,7 +15,7 @@ if (page.name !== 'Page 9') throw new Error('Open Page 9 first, then run again.'
 const ship = figma.createImage(figma.base64Decode(SHIP_PNG)).hash;
 const shipBlue = figma.createImage(figma.base64Decode(SHIP_BLUE_PNG)).hash;
 const hex = (h) => ({ r: parseInt(h.slice(1, 3), 16) / 255, g: parseInt(h.slice(3, 5), 16) / 255, b: parseInt(h.slice(5, 7), 16) / 255 });
-const report = { cards: 0, thumbs: 0 };
+const report = { cards: 0, thumbs: 0, perScreen: {} };
 
 const screens = page.children
   .filter(n => n.type === 'SECTION' && /^(01|02|08) — /.test(n.name))
@@ -44,8 +44,18 @@ function fillCard(target, hash, label) {
 }
 
 for (const s of screens) {
-  const cards = s.findAll(n => (n.type === 'RECTANGLE' && n.name.startsWith('img/cw3-art')) ||
+  // the captured picture: any image layer named after .cw3-art (also "img/ds-frame.cw3-art …"),
+  // or, failing that, the biggest image inside a result card (.cw3-card)
+  let cards = s.findAll(n => (n.type === 'RECTANGLE' && /^img\/.*cw3-art/.test(n.name)) ||
     (n.type === 'FRAME' && n.name.startsWith('craft result · ')));
+  if (!cards.length) {
+    for (const cardBox of s.findAll(n => n.type === 'FRAME' && /cw3-card/.test(n.name) && !/(^|\.)bp(\.|$)/.test(n.name))) {
+      const imgs = cardBox.findAll(n => n.type === 'RECTANGLE' && Array.isArray(n.fills) && n.fills.some(f => f.type === 'IMAGE'));
+      imgs.sort((a, b) => b.width * b.height - a.width * a.height);
+      if (imgs[0] && imgs[0].width > 60) cards.push(imgs[0]);
+    }
+  }
+  report.perScreen[s.name.slice(0, 4).trim()] = cards.length;
   cards.forEach((c, i) => {
     const blue = i > 0;
     fillCard(c, blue ? shipBlue : ship, blue ? 'blue sails (adjusted)' : 'pirate ship');

@@ -81,7 +81,7 @@ function card(target, hash, label) {
 }
 for (const s of screens) {
   if (!/^[ABM]\d/.test(s.name)) continue;
-  const cards = s.findAll(n => (n.type === 'RECTANGLE' && n.name.startsWith('img/cw3-art')) ||
+  const cards = s.findAll(n => (n.type === 'RECTANGLE' && /^img\/.*cw3-art/.test(n.name)) ||
     (n.type === 'FRAME' && n.name.startsWith('craft result · ')));
   cards.forEach((c, i) => {
     const blue = i > 0;

@@ -69,7 +69,7 @@ function resultCard(rect, hash, label) {
 }
 for (const screen of screens) {
   if (!/^[AB]\d/.test(screen.name) || /^[AB]22/.test(screen.name)) continue;
-  const cards = screen.findAll(n => (n.type === 'RECTANGLE' && n.name.startsWith('img/cw3-art')) ||
+  const cards = screen.findAll(n => (n.type === 'RECTANGLE' && /^img\/.*cw3-art/.test(n.name)) ||
     (n.type === 'FRAME' && n.name.startsWith('craft result · ')));
   cards.forEach((c, i) => {
     const blue = i > 0;

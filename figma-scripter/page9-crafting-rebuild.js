@@ -253,7 +253,12 @@ for (const id of INVENTORY) {
     if (flows.some(x => x[0] === fp.name)) continue;
     if (await figma.getNodeByIdAsync(fp.nodeId)) rest.push(fp);
   }
-  page.flowStartingPoints = [...flows.map(([name, n]) => ({ name, nodeId: n.id })), ...rest];
+  // one flow per screen: Figma refuses two flows that start on the same frame
+  const seen = new Set(), list = [];
+  for (const fp of [...flows.map(([name, n]) => ({ name, nodeId: n.id })), ...rest]) {
+    if (seen.has(fp.nodeId)) continue; seen.add(fp.nodeId); list.push(fp);
+  }
+  page.flowStartingPoints = list;
 }
 
 // ---------- 9 · scrollable chat (screens that don't move on by themselves) ----------

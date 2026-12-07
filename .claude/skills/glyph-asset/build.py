@@ -379,13 +379,17 @@ def big_interactive(sprite, fg, bg, spec, s):
                         # visible gap of about 1-2 screen pixels and move the holes down with it
                         gap = opt.get('rimGap', 0.06) * dia
                         r_e = R - gap
+                        # `holeScale`: all three holes that much bigger; the eyes
+                        # move apart by as much (so they don't merge) and the round
+                        # hole down by its growth (so it stays inside the rim)
+                        hs = opt.get('holeScale', 1)
                         for side in (-1, 1):
-                            ex = 0.125 * dia * side
+                            ex = 0.125 * hs * dia * side
                             ey = -math.sqrt(r_e ** 2 - ex ** 2)
                             x, y = c0 + ex / CH_EM, r0 + ey
-                            overlay.append({'x': round(x, 3), 'y': round(y, 3), 'ch': '●', 'c': dark, 's': em(0.13 * dia),
+                            overlay.append({'x': round(x, 3), 'y': round(y, 3), 'ch': '●', 'c': dark, 's': em(0.13 * hs * dia),
                                             'clip': [round(-ex, 3), round(-ey, 3), round(r_e, 3)]})
-                        overlay.append({'x': round(c0, 3), 'y': round(r0 - 0.38 * dia + gap - 0.012 * dia, 3), 'ch': '●', 'c': dark, 's': em(0.11 * dia)})
+                        overlay.append({'x': round(c0, 3), 'y': round(r0 - 0.38 * dia + gap - 0.012 * dia + (hs - 1) * 0.055 * dia, 3), 'ch': '●', 'c': dark, 's': em(0.11 * hs * dia)})
                     for o in overlay[first:]:
                         o['g'] = g  # this fruit: it falls as one when the tree is shaken
                         if behind and opt.get('backBehind'):

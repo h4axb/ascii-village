@@ -1,6 +1,7 @@
 // ASCIIA BAY → Figma, Page 9 · rebuild crafting A + B from the real game ("a pirate ship")
-// (run in Scripter, on Page 9). Needs the two uploaded carrier layers "kPA" and "kPB" on Page 9
-// (they hold the captured screens); the script removes them when it is done.
+// (run in Scripter, on Page 9). Needs the two uploaded carriers on Page 9 (layers usually named "kPA" /
+// "kPB"; found by their content, wherever they sit on the page). They hold the captured screens; the
+// script removes them when it is done.
 //
 // What you get in 01 — Crafting Variant A (Pre) and 02 — Crafting Variant B (Post):
 // - A asks size, colour and surprise like the game (Medium · You decide · Yes, surprise me), then the plan.
@@ -17,20 +18,36 @@ if (page.name !== 'Page 9') throw new Error('Open Page 9 first, then run again.'
 const report = { built: 0, cards: 0, thumbs: 0, markers: 0, ears: 0, tags: 0, links: 0, keys: 0, timers: 0, scroll: 0, missing: [] };
 
 // ---------- 1 · build from the carriers ----------
-const carriers = page.children.filter(n => /^kP[AB]/.test(n.name));
-if (carriers.length < 2) throw new Error('The carrier layers "kPA" and "kPB" are missing on Page 9.');
+// the carriers are uploaded SVGs: a frame with one long text that starts with "CARRIER:"
+const carrierTexts = page.findAll(n => n.type === 'TEXT' && n.characters.startsWith('CARRIER:'));
 const SECS = ['01 — Crafting Variant A (Pre)', '02 — Crafting Variant B (Post)'];
+const bySection = {};
+for (const t of carrierTexts) {
+  let data;
+  try { data = JSON.parse(decodeURIComponent(escape(atob(t.characters.slice(8))))); } catch (e) { continue; }
+  const sec = data.payload && data.payload.screens && data.payload.screens[0] && data.payload.screens[0].sec;
+  if (!SECS.includes(sec)) continue;
+  let holder = t; while (holder.parent && holder.parent.type !== 'PAGE' && holder.parent.type !== 'SECTION') holder = holder.parent;
+  if (!bySection[sec]) bySection[sec] = { data, holders: [] };
+  bySection[sec].holders.push(holder);
+}
+const missingSecs = SECS.filter(s => !bySection[s]);
+if (missingSecs.length) throw new Error('Carrier missing for: ' + missingSecs.join(', ') + ' — found ' + carrierTexts.length + ' carrier text(s) on this page.');
 for (const s of page.children.filter(n => n.type === 'SECTION' && SECS.includes(n.name))) {
   for (const c of [...s.children]) c.remove(); // the old A/B screens and their captions
 }
 let BUILD = null;
-for (const car of carriers.sort((a, b) => a.name.localeCompare(b.name))) {
-  const t = car.findAll(x => x.type === 'TEXT').map(x => x.characters).join('');
-  const { src, payload } = JSON.parse(decodeURIComponent(escape(atob(t.slice(t.indexOf('CARRIER:') + 8)))));
-  if (!BUILD) BUILD = new Function('figma', src + '\nreturn BUILD;')(figma);
-  const res = await BUILD(payload);
+for (const sec of SECS) {
+  const { data, holders } = bySection[sec];
+  if (!BUILD) BUILD = new Function('figma', data.src + '\nreturn BUILD;')(figma);
+  const res = await BUILD(data.payload);
   report.built += res.results.length;
-  car.remove();
+  for (const h of holders) if (!h.removed) h.remove();
+}
+// other carrier copies left on the page
+for (const t of page.findAll(n => n.type === 'TEXT' && n.characters.startsWith('CARRIER:'))) {
+  let holder = t; while (holder.parent && holder.parent.type !== 'PAGE' && holder.parent.type !== 'SECTION') holder = holder.parent;
+  if (holder.parent && holder.parent.type === 'PAGE') holder.remove();
 }
 
 // ---------- helpers ----------

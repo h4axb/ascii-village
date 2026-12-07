@@ -2,8 +2,8 @@
 // Safe to run again.
 // 1. After "Adjust the design" (A12, A13, B13, B14): no option buttons; you click the input
 //    (the prompt "make it blue" appears) and press "Craft it!" for the end result.
-// 2. Option buttons are never cut off: each chat opens scrolled so its option list sits fully
-//    above the input field (12 px gap), on every crafting screen that can scroll.
+// 2. Option buttons are never cut off: each chat opens scrolled so its option list (with the selected
+//    button's shadow) sits fully inside the chat, 12 px above its bottom edge and the input field.
 // 3. Money pill: the white frame becomes the game's highlight (top + right edge, top half only),
 //    and the coin bag sits in front of it — on every screen of Page 9.
 
@@ -41,7 +41,9 @@ for (const f of screens) {
   if (!lists.length) continue;
   const anchor = chat.findChild(n => n.name === 'scroll anchor (captured view)');
   const offset = anchor ? anchor.y : 0;                       // current scroll position in the chat
-  const limit = absY(input) - absY(chat) - 12;                 // lowest y (in the chat's view) an option may reach
+  // lowest y (in the chat's view) an option may reach: above the chat's own bottom edge (it clips there)
+  // and above the input field, with room for the selected button's 3 px shadow
+  const limit = Math.min(chat.height, absY(input) - absY(chat)) - 12 - 3;
   const bottom = Math.max(...lists.map(l => absY(l) - absY(chat) + l.height)); // in chat content coordinates
   // what the chat shows = content minus the scroll offset
   const viewBottom = bottom - offset;

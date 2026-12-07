@@ -4,6 +4,8 @@
 // bookmark and its rows switch between the current and earlier crafts, the quest/key
 // bookmarks switch tabs, and close/back buttons return to the default HUD.
 // Adds named flows (Prototype tab → Flows). Safe to run again.
+// NOTE: the crafting part (A/B) targets the old crafting screens; since page9-crafting-rebuild.js
+// those links are made by the rebuild, and this script's crafting lines just report "missing".
 
 const page = figma.currentPage;
 if (page.name !== 'Page 9') throw new Error('Open Page 9 first, then run again.');
@@ -187,7 +189,13 @@ const flows = [
   ['Quest & Key panels', '316:7397'], ['Default HUD', HUD], ['Settings', '316:7949'],
   ['Inventory', '316:8776'], ['House storage', '316:9426'], ['Store', '316:10230'], ['Mitchy', '316:11373'],
 ];
-const existing = (page.flowStartingPoints || []).filter(f => !flows.some(x => x[1] === f.nodeId));
-page.flowStartingPoints = [...existing, ...flows.map(([name, nodeId]) => ({ name, nodeId }))];
+// only flows whose start screen exists (the crafting screens were rebuilt with new ids), one per screen
+const list = [], seen = new Set();
+for (const fp of [...flows.map(([name, nodeId]) => ({ name, nodeId })), ...(page.flowStartingPoints || [])]) {
+  if (seen.has(fp.nodeId) || list.some(x => x.name === fp.name)) continue;
+  if (!(await figma.getNodeByIdAsync(fp.nodeId))) continue;
+  seen.add(fp.nodeId); list.push(fp);
+}
+page.flowStartingPoints = list;
 report.flows = page.flowStartingPoints.length;
 print(report);

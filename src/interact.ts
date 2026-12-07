@@ -35,6 +35,7 @@ const COLLECT_NAME: Partial<Record<EntityKind, string>> = {
   flower: 'flower',
   stone: 'stone',
   date: 'date',
+  coconut: 'coconut',
   cactus: 'cactus',
   fern: 'fern',
   iceflower: 'ice flower',
@@ -87,6 +88,7 @@ export function describeInteraction(ref: InteractRef, ctx: InteractCtx): Interac
     case 'flower':
     case 'stone':
     case 'date':
+    case 'coconut':
     case 'cactus':
     case 'fern':
     case 'iceflower':
@@ -152,6 +154,7 @@ export function runInteraction(ref: InteractRef, ctx: InteractCtx, actions: Inte
     case 'flower':
     case 'stone':
     case 'date':
+    case 'coconut':
     case 'cactus':
     case 'fern':
     case 'iceflower':

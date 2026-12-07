@@ -303,6 +303,8 @@ function ColoredSpriteImpl({
     return (
       <pre className={fullClassName} style={preStyle} onClick={onClick} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
         {sprite.join('\n')}
+        {/* a sprite drawn only by its big glyphs (a fallen coconut) */}
+        {overlayNodes(overlay, palette)}
       </pre>
     );
   }
@@ -439,6 +441,8 @@ function propsAreEqual(prev: Props, next: Props): boolean {
     prev.sway === next.sway &&
     prev.blend === next.blend &&
     prev.texture === next.texture &&
+    // the big glyphs move on their own (a shaken tree's falling fruit)
+    prev.overlay === next.overlay &&
     !prev.onClick === !next.onClick &&
     !prev.onMouseEnter === !next.onMouseEnter &&
     !prev.onMouseLeave === !next.onMouseLeave &&

@@ -251,13 +251,15 @@ const QUIET_KINDS = new Set(['house', 'gate', 'palm', 'shop', 'flowerplus', 'dat
 // One value 0..1 per colour block (the bg grid, 1ch x 1ch), baked once per
 // layout (reset with the structures). The strength is the theme's
 // groundShadow (editor Theme tab).
+// The ring is narrow: 1 ground pixel round small things, growing to 2 round
+// big ones (by the foot's width), its ragged edge kept inside that.
 export const AO = {
-  reach: 0.32, // how far the shade spreads, of the foot's width (blocks)
-  min: 1.4, // ... at least (blocks)
-  max: 7, // ... at most
+  ring: [1, 2], // how far the shade shows past the foot (blocks = ground pixels): small … big
+  size: [10, 24], // foot width (blocks) at which the ring is 1 … 2
   steps: [0.14, 0.4, 0.68], // ao thresholds of the 1st, 2nd, 3rd step
   dark: 0.078, // darker per step (of the colour; was 0.12, softened ~35 %)
-  noise: 1.0, // how ragged the ring is (of its reach)
+  noise: 0.45, // how ragged the ring is (of its reach)
+  grain: 0.3, // per-block jitter of the edge (blocks)
 };
 // only plants and stones are shaded: not buildings, ponds or the small stuff;
 // and the modular fence (src/fence.ts, the fence pieces with grass keys in
@@ -298,7 +300,9 @@ function aoField(): Float32Array {
     const ox = e.x * TILE_CH, oy = e.y * TILE_LN;
     const x0 = ox + xa * k, x1 = ox + (xb + 1) * k; // blocks (1 block = 1 column)
     const footY = (oy + (last + 1) * k) * ASP; // blocks
-    const R = Math.max(AO.min, Math.min(AO.max, (x1 - x0) * AO.reach));
+    // reach: the visible ring (1 … 2 blocks by the foot's width) over the share of R the first step shows
+    const t = Math.max(0, Math.min(1, (x1 - x0 - AO.size[0]) / (AO.size[1] - AO.size[0])));
+    const R = (AO.ring[0] + (AO.ring[1] - AO.ring[0]) * t) / (1 - AO.steps[0]);
     const seed = Math.floor(e.x * 13 + e.y * 7);
     const bx0 = Math.max(0, Math.floor(x0 - R - 2)), bx1 = Math.min(AO_W - 1, Math.ceil(x1 + R + 2));
     const by0 = Math.max(0, Math.floor(footY - R * 1.2)), by1 = Math.min(AO_H - 1, Math.ceil(footY + R * 0.9));
@@ -310,7 +314,7 @@ function aoField(): Float32Array {
         // and up (behind the foot) than down
         const dy = cy < footY ? (footY - cy) / 1.25 : (cy - footY) * 1.35;
         let d = Math.hypot(dx, dy);
-        d += (vnoise(bx * 0.55, by * 0.55, 301 + seed) - 0.5) * R * AO.noise + (vnoise(bx * 1.3, by * 1.3, 77 + seed) - 0.5) * R * 0.35 + (hash2(bx * 1.7 + seed, by * 2.3) - 0.5) * 0.8;
+        d += (vnoise(bx * 0.55, by * 0.55, 301 + seed) - 0.5) * R * AO.noise + (vnoise(bx * 1.3, by * 1.3, 77 + seed) - 0.5) * R * 0.2 + (hash2(bx * 1.7 + seed, by * 2.3) - 0.5) * AO.grain;
         const a = 1 - d / R;
         const i = by * AO_W + bx;
         if (a > f[i]) f[i] = a;

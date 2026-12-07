@@ -18,7 +18,8 @@
 //                       house, shop, palms, benches (one oval), fences and
 //                       gates (one oval per foot run)
 //   A environment       no oval: the terrain darkens the ground round the foot
-//                       in a ragged ring instead (terrain.ts AO: stones,
+//                       in a narrow ragged ring instead, 1 ground pixel round
+//                       small things up to 2 round big ones (terrain.ts AO: stones,
 //                       bushes, plants, the modular fence's grass foot);
 //                       grass tufts their own blade shadow (GrassShadow.tsx)
 //   C collectible       none: flat shapes, nothing under them

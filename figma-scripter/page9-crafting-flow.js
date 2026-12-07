@@ -102,7 +102,7 @@ await key(A['16b'], ENTER, A['17']);
 await after(A['17'], A['18'], 2.5);
 // options, leaving, history
 await click(A['08'], /^btn · Into my inventory/, A['19']); await click(A['08'], /^btn · Equip it/, A['22']);
-await click(A['18'], /^btn · Into my inventory/, A['19']); await click(A['18'], /^btn · Equip it/, A['22']);
+await click(A['18'], /^btn · Into my inventory/, '316:8776'); await click(A['18'], /^btn · Equip it/, A['22']);
 await click(A['08'], /^btn · close$/, A['09']); await click(A['09'], /^btn · Stay$/, A['08']); await click(A['09'], /^btn · Leave$/, HUD);
 await click(A['19'], /^btn · Leave the workshop/, HUD); await click(A['22'], /^btn · Leave the workshop/, HUD);
 await click(A['01'], /^btn · show chat history/, A['02']); await click(A['02'], /^btn · hide chat history/, A['01']);
@@ -128,7 +128,7 @@ await click(B['16'], /^btn · Never mind/, B['08']);
 await after(B['17'], B['18'], 2.5);
 await click(B['08'], /^btn · Into my inventory/, B['19']); await click(B['08'], /^btn · Equip it/, B['22']);
 await click(B['14'], /^btn · Into my inventory/, B['19']);
-await click(B['18'], /^btn · Into my inventory/, B['19']); await click(B['18'], /^btn · Equip it/, B['22']);
+await click(B['18'], /^btn · Into my inventory/, '316:8776'); await click(B['18'], /^btn · Equip it/, B['22']);
 await click(B['08'], /^btn · close$/, B['09']); await click(B['09'], /^btn · Stay$/, B['08']); await click(B['09'], /^btn · Leave$/, HUD);
 await click(B['19'], /^btn · Leave the workshop/, HUD); await click(B['22'], /^btn · Leave the workshop/, HUD);
 await click(B['01'], /^btn · show chat history/, B['02']); await click(B['02'], /^btn · hide chat history/, B['01']);

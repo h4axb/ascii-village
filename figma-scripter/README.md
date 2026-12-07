@@ -7,7 +7,8 @@ Run in the Figma plugin **Scripter**, on **Page 9**. Each script prints a short 
 Already run, nothing to do unless you start over:
 1. `page9-crafting-rebuild.js`: crafting A + B rebuilt from the real game ("a pirate ship"), incl. images, links, flows
 2. `page9-crafting-rebuild-finish.js`: flows, scrollable chats, cleanup (only needed when the rebuild stopped at the flows)
-3. `page9-crafting-polish.js`: no options after "Adjust the design", option lists clear of the input, money pill rim
+3. `page9-crafting-polish.js`: money pill rim (its option/scroll parts are replaced by 4.)
+4. `page9-crafting-options-fix.js`: option buttons fully visible (fixed captured view), no options after "Adjust the design"
 
 Still useful for the other sections (safe to run again):
 - `wire-page9-prototype.js`: quest/key, HUD, settings, inventory, storage, store, Mitchy links (its crafting lines are obsolete and only report "missing")

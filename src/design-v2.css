@@ -236,7 +236,7 @@ html.ds-v2 .ds-panel { display: flex !important; flex-direction: column !importa
 html.ds-v2 .ds-panel > .ds-panel-art { order: 1; margin-bottom: 0 !important; }
 html.ds-v2 .ds-panel > .ds-panel-title { order: 2; }
 html.ds-v2 .ds-panel > :not(.ds-panel-art):not(.ds-panel-title):not(.ds-panel-x) { order: 3; }
-html.ds-v2 .ds-panel-title { display: block !important; align-self: center; position: relative; z-index: 2; margin: -8px 0 18px !important; background: var(--n-tag); color: #fff !important; border: 0 !important; border-radius: 999px; padding: 4px 22px !important; font-weight: 600 !important; font-size: 16px !important; transform: rotate(-3.5deg); }
+html.ds-v2 .ds-panel-title { display: block !important; align-self: center; position: relative; z-index: 2; margin: -8px 0 18px !important; background: var(--n-tag); color: #fff !important; border: 0 !important; border-radius: 999px; padding: 4px 22px !important; font-weight: 600 !important; font-size: 16px !important; transform: none; }
 /* Mitchy's choice (the panel with the avatar): the name tag stands straight */
 html.ds-v2 .ds-panel:has(> .ds-panel-art) > .ds-panel-title { transform: none; }
 /* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14;
@@ -258,7 +258,7 @@ html.ds-v2 .ds-dialogue, html.ds-v2 .ds-shop-talk { position: relative; overflow
 /* the name tag sits ON the box's top edge (half above, half on it), 32 px from the left corner,
    sized to the box: 36 px tall, 19 px text (the chat bubbles' tag is 25 px on a far smaller bubble) */
 html.ds-v2 .ds-dialogue-name { position: absolute !important; top: 0 !important; left: 32px !important; right: auto !important; bottom: auto !important; margin: 0 !important;
-  transform: translateY(-50%) rotate(-3.5deg) !important; transform-origin: left center;
+  transform: translateY(-50%) !important; transform-origin: left center;
   height: 36px; line-height: 36px !important; padding: 0 28px !important; background: var(--n-tag) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; font-weight: 600 !important; font-size: 19px !important; box-shadow: none !important; }
 html.ds-v2 .ds-dialogue-text, html.ds-v2 .ds-dialogue-text * { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 18px !important; line-height: 1.5 !important; }
 html.ds-v2 .ds-dialogue .next-arrow { color: var(--n-tag) !important; }
@@ -400,7 +400,7 @@ html.ds-v2 .ds-bubble-tag {
   white-space: nowrap;
   pointer-events: none;
 }
-html.ds-v2 .ds-msg.right .ds-bubble-tag { left: auto; right: 22px; background: #6dbb5c; transform: rotate(3.5deg); }
+html.ds-v2 .ds-msg.right .ds-bubble-tag { left: auto; right: 22px; background: #6dbb5c; transform: none; }
 /* a bubble after the first of the same speaker has room for its tag */
 html.ds-v2 .ds-msg-bubbles > .ds-bubble + .ds-bubble { margin-top: 17px; }
 /* the result card is no bubble: no ear, no tag, its own surface */

@@ -195,7 +195,7 @@ import {
 import { screenToTile } from './coords';
 import { ownedToPlaced, placedToOwned, placedToEnt, placementFits, waterPlacementFits } from './placement';
 import type { PlacedItem } from './placement';
-import { palmFrame, bundleLandingX, fruitFall, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
+import { palmFrame, bundleLandingX, fruitFall, fruitFallFrames, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
 import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
 import CraftModal from './CraftModal';
 import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } from './feedback/client';
@@ -1825,8 +1825,10 @@ function Game() {
   // palmFrame() is pure in that number, so this one integer IS the whole
   // animation state — no physics to keep in sync.
   const [shakeFrame, setShakeFrame] = useState<number | null>(null);
+  // frames this shake runs (a fruit tree's: until its last fruit has landed)
+  const shakeLenRef = useRef(SHAKE_FRAMES);
   useEffect(() => {
-    if (shakeFrame === null || shakeFrame >= SHAKE_FRAMES) return;
+    if (shakeFrame === null || shakeFrame >= shakeLenRef.current) return;
     const t = window.setTimeout(() => setShakeFrame((f) => (f === null ? null : f + 1)), SHAKE_FRAME_MS);
     return () => window.clearTimeout(t);
   }, [shakeFrame]);
@@ -4973,6 +4975,9 @@ function Game() {
     // palms regrow their dates each growth window
     const shakeKey = `${tree.id}@${growthWindow}`;
     const hasDates = (isPalm || hasFruit) && !shaken.has(shakeKey);
+    // a fruit tree's shake runs until its last fruit lies on the ground
+    const frames = hasFruit && !isPalm ? fruitFallFrames(tree.overlay ?? [], tree.sprite.length) : SHAKE_FRAMES;
+    shakeLenRef.current = frames;
     if (hasDates) setShakeFrame(0);
     window.setTimeout(
       () => {
@@ -4987,7 +4992,7 @@ function Game() {
           showNothing(tree.id);
         }
       },
-      hasDates ? SHAKE_MS : 620,
+      hasDates ? (frames === SHAKE_FRAMES ? SHAKE_MS : frames * SHAKE_FRAME_MS) : 620,
     );
   }
 
@@ -6948,8 +6953,9 @@ function Game() {
                       'ent ' +
                       e.kind +
                       // the palm's motion IS the animation; the CSS wobble on
-                      // top of it would just fight the sway
-                      (shaking === e.id && !anim ? ' shaking' : '') +
+                      // top of it would just fight the sway. A fruit tree's
+                      // falling fruit too: they drop straight, like the dates
+                      (shaking === e.id && !anim && !(shakeFrame !== null && e.overlay?.some((o) => o.g !== undefined)) ? ' shaking' : '') +
                       (e.fallFrom ? ' falling' : '')
                     }
                     style={{

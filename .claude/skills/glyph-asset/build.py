@@ -340,6 +340,11 @@ def big_interactive(sprite, fg, bg, spec, s):
                 # (left to right) so the game can drop each one on a shake
                 by_x = sorted(range(len(discs)), key=lambda i: discs[i][0])
                 lift = opt.get('lift', [])
+                # `sameSize`: every fruit the size of the largest one (traced
+                # fruit come out a little different), each on its own centre
+                if opt.get('sameSize') and discs:
+                    big = max(d[2] for d in discs)
+                    discs = [(cx, cy, big) for cx, cy, _ in discs]
                 for gi, (cx, cy, rad) in sorted(enumerate(discs), key=lambda t: t[1][1]):
                     g = by_x.index(gi)
                     behind = any(abs(cx - ox) < rad * 1.6 and oy > cy + 0.5 for ox, oy, _ in discs)

@@ -231,7 +231,7 @@
   "A",
   "B"
  ],
- "_analysis": "Traced from the pixel-art coconut palm reference with trace.cjs (--colors 18): 7 broad leaves with lighter ribs, 3 coconuts under the crown, trunk with light bands and a wider foot. Outline removed, ground shadow dropped (n, E), base specks removed. Fill per reference pixel (fill: detail), palm size and density, sparse ramp, coconuts as circles (interactive). Coconuts: one big ● each with the three holes of the reference coconut (two half-moon eyes, one round) in the outline tone, no fill; the back nut of the right pair darker (interactiveBig count 1, look face); right fruit lifted to touch the leaves, the back one behind the leaves; shaking drops them like the dates. Colours: variant \"Pastell\" (recolor). Nuts recoloured from yellow to brown (structure-family wood brown) so they read as coconuts.",
+ "_analysis": "Traced from the pixel-art coconut palm reference with trace.cjs (--colors 18): 7 broad leaves with lighter ribs, 3 coconuts under the crown, trunk with light bands and a wider foot. Outline removed, ground shadow dropped (n, E), base specks removed. Fill per reference pixel (fill: detail), palm size and density, sparse ramp, coconuts as circles (interactive). Coconuts: one big ● each with the three holes of the reference coconut (two half-moon eyes, one round) in the outline tone, no fill; the back nut of the right pair darker (interactiveBig count 1, look face); right fruit lifted to touch the leaves, the back one behind the leaves; shaking drops them like the dates. Colours: variant \"Pastell\" (recolor). Nuts recoloured from yellow to brown (structure-family wood brown) so they read as coconuts. All three nuts the same size (interactiveBig.sameSize).",
  "interactiveEyes": "h",
  "interactiveBig": {
   "size": "pixel",
@@ -248,7 +248,8 @@
    1.6,
    1.6
   ],
-  "backTone": "main"
+  "backTone": "main",
+  "sameSize": true
  },
  "recolor": {
   "leaf": [

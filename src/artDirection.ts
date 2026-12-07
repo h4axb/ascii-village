@@ -176,9 +176,11 @@ export interface TerrainGlyphs {
   glyphs: string[];
 }
 export const TERRAIN_GLYPHS: Record<'grass' | 'meadow' | 'bush' | 'dirt' | 'stoneGround' | 'slab' | 'rock' | 'sand' | 'water', TerrainGlyphs> = {
-  // the island's grass keeps its own blade texture (v , ' `), as before
-  grass: { density: 0.02, opacity: 0.62, glyphs: ['v', ',', "'", 'v', '`', ',', 'v'] },
-  meadow: { density: 0.02, opacity: 0.34, glyphs: ['·', '/'] },
+  // the island's grass: its own blades, only 'v' and "'" (the ',' and '`'
+  // read as slashes in the game font, so they're out)
+  grass: { density: 0.02, opacity: 0.62, glyphs: ['v', "'", 'v', "'", 'v'] },
+  // the lighter grass patches: the same blades as the grass, no '/'
+  meadow: { density: 0.02, opacity: 0.34, glyphs: ['v', "'"] },
   bush: { density: 0.02, opacity: 0.55, glyphs: ['·', '/', '+'] },
   dirt: { density: 0.012, opacity: 0.32, glyphs: ['·', ':'] },
   stoneGround: { density: 0.02, opacity: 0.3, glyphs: ['·', ':', '∘'] },

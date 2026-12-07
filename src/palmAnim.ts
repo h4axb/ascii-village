@@ -139,24 +139,39 @@ export function palmFrame(a: PalmAnim, frame: number): { sprite: string[]; color
 }
 
 // A shaken tree's FRUIT (an asset's overlay glyphs with a group `g`, e.g. the
-// coconut palm): each fruit falls straight down with the dates' own fall
-// (fallY, staggered per fruit) and stops when its lowest point reaches the
-// tree's foot; once down it shows in front and in its landed colour (`cl`).
+// coconut palm): each fruit falls exactly like a date bundle (palmFrame) —
+// straight down on the dates' own accelerating curve (fallY, staggered per
+// fruit), no wobble — and stops when its lowest point reaches the tree's foot,
+// where it stays; once down it shows in front and in its landed colour (`cl`).
 // frame = Infinity: every fruit already lying on the ground.
-export function fruitFall(overlay: Overlay[], frame: number, rows: number): Overlay[] {
+function fruitDrops(overlay: Overlay[], rows: number): Map<number, number> {
   const bottom = new Map<number, number>();
   for (const o of overlay) {
     if (o.g === undefined) continue;
     const low = o.y + (o.s * 0.66) / 2; // a '●' is 0.66 of its size across
     bottom.set(o.g, Math.max(bottom.get(o.g) ?? -Infinity, low));
   }
+  const max = new Map<number, number>();
+  for (const [g, low] of bottom) max.set(g, Math.max(0, rows - 0.5 - low));
+  return max;
+}
+
+export function fruitFall(overlay: Overlay[], frame: number, rows: number): Overlay[] {
+  const maxDrop = fruitDrops(overlay, rows);
   return overlay.map((o) => {
     if (o.g === undefined) return o;
-    const maxDrop = Math.max(0, rows - 0.5 - (bottom.get(o.g) ?? rows));
-    // the dates' accelerating curve, stretched so every fruit is down a
-    // couple of frames before the shake ends (fruit hang higher than dates)
-    const drop = maxDrop * Math.min(1, fallY(o.g, frame) / fallY(o.g, SHAKE_FRAMES - 3));
-    const down = drop >= maxDrop;
+    const m = maxDrop.get(o.g) ?? 0;
+    const drop = Math.min(fallY(o.g, frame), m);
+    const down = drop >= m;
     return { ...o, y: o.y + drop, ...(down ? { z: undefined, c: o.cl ?? o.c } : {}) };
   });
+}
+
+// How many frames a fruit tree's shake runs: until its last fruit has landed
+// (then the animation stops on exactly the picture the shaken tree keeps, so
+// nothing jumps at the end). At least SHAKE_FRAMES, like the date palm.
+export function fruitFallFrames(overlay: Overlay[], rows: number): number {
+  let n = SHAKE_FRAMES;
+  for (const [g, m] of fruitDrops(overlay, rows)) while (fallY(g, n) < m) n++;
+  return n;
 }

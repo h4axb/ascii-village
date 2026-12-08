@@ -15,12 +15,11 @@
 // Per category:
 //   player              contact oval, 4 rows, opacity 0.3 (PlayerShadow.tsx)
 //   B functional        contact oval under the foot, opacity 0.2:
-//                       house, shop, palms, benches (one oval), fences and
-//                       gates (one oval per foot run)
+//                       shop, palms, benches (one oval)
 //   A environment       no oval: the terrain darkens the ground round the foot
 //                       in a narrow ragged ring instead, 1 ground pixel round
 //                       small things up to 2 round big ones (terrain.ts AO: stones,
-//                       bushes, plants, the modular fence's grass foot);
+//                       bushes, plants, the house, fences and gates);
 //                       grass tufts their own blade shadow (GrassShadow.tsx)
 //   C collectible       none: flat shapes, nothing under them
 import { themeSwatch } from './theme';
@@ -48,11 +47,8 @@ export interface ShadowShape {
 // The shapes, by kind (and asset). Small on purpose: a contact shadow that
 // grounds the object, not a cast shadow that competes with it.
 export const SHADOW_SHAPES: Record<string, ShadowShape> = {
-  fence: { rows: [0, 1], pad: 0.25, foot: 0.12, minFoot: 2, perRun: true, minWidth: 1, lift: 0.35 },
-  gate: { rows: [0, 1], pad: 0.25, foot: 0.12, minFoot: 2, perRun: true, minWidth: 1, lift: 0.35 },
   bench: { rows: [1, 0, 1], pad: 0.5, foot: 0.12, minFoot: 2, lift: 0.85 },
-  // buildings: a low band along the base, stepped in at the ends
-  house: { rows: [1, 0, 1], pad: 0.5, foot: 0.04, minFoot: 2, lift: 0.85 },
+  // a shop: a low band along the base, stepped in at the ends
   shop: { rows: [1, 0, 1], pad: 0.5, foot: 0.04, minFoot: 2, lift: 0.85 },
   // a palm: a small oval round the base of the trunk only (its fronds droop
   // low beside it and must not count as foot)
@@ -62,8 +58,6 @@ export const SHADOW_SHAPES: Record<string, ShadowShape> = {
 // the shape an object gets (none for everything else: category A and C)
 export function shadowShapeOf(e: { kind: string; asset?: string; blend?: string; rotation?: number }): ShadowShape | undefined {
   if (e.rotation) return undefined;
-  // the modular fence brings its own grass foot; the terrain shades round it
-  if ((e.kind === 'fence' || e.kind === 'gate') && e.blend) return undefined;
   if (e.kind === 'palm' || (e.asset && /^palm/.test(e.asset))) return SHADOW_SHAPES.palm;
   return SHADOW_SHAPES[e.kind];
 }

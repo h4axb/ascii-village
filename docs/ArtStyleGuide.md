@@ -312,9 +312,8 @@ The ground shadow is always:
 | Category | Shadow | Opacity | Where |
 |---|---|---|---|
 | Player | contact oval, 4 rows | 0.3 (`SHADOW.opacity.player`) | `PlayerShadow.tsx` |
-| B functional — house, shop, palms, bench | one stepped oval (rows `[1,0,1]`) under the whole foot | 0.2 (`SHADOW.opacity.object`) | `SHADOW_SHAPES` |
-| B functional — fence pieces, gates (not the modular fence) | one small oval (rows `[0,1]`) per foot run | 0.2 | `SHADOW_SHAPES` |
-| A environment — stones, bushes, plants, modular fence | no oval: the terrain darkens the ground round the foot in a narrow ragged ring, 1 ground pixel for small things up to 2 for big ones (by foot width: ≤ ~10 blocks 1 px, ≥ ~24 blocks 2 px; `AO.ring` / `AO.size`) | `AO.dark` × theme `groundShadow` | `terrain.ts` `AO` |
+| B functional — shop, palms, bench | one stepped oval (rows `[1,0,1]`) under the whole foot | 0.2 (`SHADOW.opacity.object`) | `SHADOW_SHAPES` |
+| A environment — stones, bushes, plants, the house, fences and gates (a lone stake or sign post: round its wood only) | no oval: the terrain darkens the ground round the foot in a narrow ragged ring, 1 ground pixel for small things up to 2 for big ones (by foot width: ≤ ~10 blocks 1 px, ≥ ~24 blocks 2 px; `AO.ring` / `AO.size`) | `AO.dark` × theme `groundShadow` | `terrain.ts` `AO` |
 | A environment — grass tufts | their own dark oval with blades | 0.21 | `GrassShadow.tsx` |
 | C collectible | none | — | — |
 

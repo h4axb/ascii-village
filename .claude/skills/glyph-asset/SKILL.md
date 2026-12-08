@@ -122,8 +122,8 @@ Der Bodenschatten ist immer:
 | Kategorie | Bodenschatten |
 |---|---|
 | Spieler | Kontakt-Oval, 4 Zeilen, Deckkraft 0.3 |
-| B Funktional (Haus, Shop, Palmen, Bank, Zaunteile, Tore) | gestuftes Oval unter dem Fuß, Deckkraft 0.2 (`SHADOW_SHAPES`) |
-| A Umgebung (Steine, Büsche, Pflanzen, modularer Zaun) | kein Oval: das Gelände dunkelt einen schmalen, unruhigen Ring um den Fuß ab, **1 Bodenpixel bei kleinen Objekten bis 2 bei großen** (nach Fußbreite: bis ca. 10 Blöcke 1 px, ab ca. 24 Blöcke 2 px; `terrain.ts` `AO.ring` / `AO.size`); Grasbüschel ihr eigener Halm-Schatten |
+| B Funktional (Shop, Palmen, Bank) | gestuftes Oval unter dem Fuß, Deckkraft 0.2 (`SHADOW_SHAPES`) |
+| A Umgebung (Steine, Büsche, Pflanzen, Haus, Zäune, Tore; einzelne Pfosten nur um ihr Holz) | kein Oval: das Gelände dunkelt einen schmalen, unruhigen Ring um den Fuß ab, **1 Bodenpixel bei kleinen Objekten bis 2 bei großen** (nach Fußbreite: bis ca. 10 Blöcke 1 px, ab ca. 24 Blöcke 2 px; `terrain.ts` `AO.ring` / `AO.size`); Grasbüschel ihr eigener Halm-Schatten |
 | C Sammelbar | keiner |
 
 Beim Einbau: Ein neues B-Asset bekommt seinen Schatten über einen Eintrag in `SHADOW_SHAPES` (Art oder Slug: `rows`, `pad`, `foot`, `lift`). **Keinen Schatten in das Sprite zeichnen** (auch nicht als `dropKeys`-Rest einer Referenz) und keine eigene Schattenebene anlegen.

@@ -265,7 +265,8 @@ export const AO = {
 // and the modular fence (src/fence.ts, the fence pieces with grass keys in
 // `blend`), so its grass foot grows out of a shaded ground, not a hard edge
 const AO_KINDS = new Set(['palm', 'boulder', 'stone', 'cactus', 'fern', 'date']);
-const aoShaded = (e: { kind: string; blend?: string }) => AO_KINDS.has(e.kind) || ((e.kind === 'fence' || e.kind === 'gate') && !!e.blend);
+// house, fences and gates too (their own oval shadow is gone, src/shadows.ts)
+const aoShaded = (e: { kind: string; blend?: string }) => AO_KINDS.has(e.kind) || e.kind === 'house' || e.kind === 'fence' || e.kind === 'gate';
 let AO_FIELD: Float32Array | null = null;
 const AO_W = GROUND_W;
 const AO_H = Math.round(GROUND_H * WORLD_ASPECT);
@@ -288,7 +289,8 @@ function aoField(): Float32Array {
     if (last < 0) continue;
     // the foot: the drawn extent of the bottom ~15 % of the sprite (a
     // palm's only the base of its trunk: its fronds droop low beside it)
-    const footRows = Math.max(1, Math.round((last + 1) * (e.kind === 'palm' ? 0.03 : 0.15)));
+    // a house's only its base (its steps and porch would count otherwise)
+    const footRows = e.kind === 'house' ? Math.max(2, Math.round((last + 1) * 0.04)) : Math.max(1, Math.round((last + 1) * (e.kind === 'palm' ? 0.03 : 0.15)));
     let xa = Infinity, xb = -Infinity;
     for (let r = Math.max(0, last - footRows + 1); r <= last; r++) {
       const rr = rows[r];
@@ -296,6 +298,16 @@ function aoField(): Float32Array {
         xa = Math.min(xa, rr[0]);
         xb = Math.max(xb, rr[1]);
       }
+    }
+    // a fence piece: only its wood (keys a-e) at the foot, so a lone stake
+    // or sign post gets a ring round the post, not round its whole tile
+    if (!AO_KINDS.has(e.kind) && e.colors) {
+      let wa = Infinity, wb = -Infinity;
+      for (let r = Math.max(0, last - footRows + 1); r <= last; r++) {
+        const cl = e.colors[r] ?? '';
+        for (let c = 0; c < cl.length; c++) if ('abcde'.includes(cl[c]) && e.sprite[r]?.[c] !== ' ') (wa = Math.min(wa, c)), (wb = Math.max(wb, c));
+      }
+      if (wb >= wa) (xa = wa), (xb = wb);
     }
     const ox = e.x * TILE_CH, oy = e.y * TILE_LN;
     const x0 = ox + xa * k, x1 = ox + (xb + 1) * k; // blocks (1 block = 1 column)

@@ -33,3 +33,17 @@ changes (restored on request after a redesign):
 
 Reference images that show simpler rows are about the layout around the
 rows (card, filters, search), not a reason to change the rows themselves.
+
+## Push-Reihenfolge: Branches, die noch nicht gemergt sind
+
+Der Nutzer merged die Branches selbst (PRs). Damit nichts in falscher
+Reihenfolge landet oder überschrieben wird:
+- **Zu Beginn jedes neuen Auftrags zuerst fragen**, ob der zuletzt gepushte
+  Commit / PR schon gemergt ist, bevor darauf aufgebaut wird.
+- **Vor jedem Push und am Ende jeder Antwort, die etwas gepusht hat**, alle
+  Branches mit noch nicht gemergten Commits auflisten, **in der Reihenfolge, in
+  der sie gemergt werden sollen**, je mit letztem Commit (Kurz-SHA + Titel) und
+  einer Zeile, was er ändert und wovon er abhängt.
+  (`git fetch origin && git branch -r --no-merged origin/main`)
+- Vor jedem Push `origin/main` in den Branch mergen; nie auf `main`
+  force-pushen.

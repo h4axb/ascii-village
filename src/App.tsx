@@ -100,7 +100,7 @@ import type { InteractRef, InteractCtx, InteractActions } from './interact';
 import { applyOutfit } from './outfit';
 import type { Outfit } from './outfit';
 import { SunIcon, MoonIcon, CoinIcon, SaveIcon, KeysIcon, SlidersIcon } from './icons';
-import { ColoredSprite, SolidSpriteCanvas, darken } from './ColoredSprite';
+import { ColoredSprite, SolidSpriteCanvas, darken, type Overlay } from './ColoredSprite';
 import { GATE_OPEN, GATE_OPEN_SOLID } from './fence';
 import { assetOf } from './assets';
 import { eyesOf } from './playerEyes';
@@ -270,6 +270,7 @@ const ITEM_INFO: Record<ItemType, { name: string; desc: string }> = {
   flower: { name: 'Wildflower', desc: 'A messy bunch of meadow blooms.' },
   stone: { name: 'Stone', desc: 'A small, satisfyingly smooth rock.' },
   date: { name: 'Dates', desc: 'A sticky-sweet bunch, freshly shaken off a palm.' },
+  coconut: { name: 'Coconut', desc: 'A heavy brown nut, shaken down from a coconut palm.' },
   cactus: { name: 'Cactus', desc: 'A prickly little desert survivor.' },
   fern: { name: 'Fern', desc: 'A feathery frond from the deep jungle.' },
   iceflower: { name: 'Ice Flower', desc: 'A frost-hardened bloom from the tundra.' },
@@ -286,6 +287,7 @@ const ITEM_SPRITES: Record<ItemType, string[]> = {
   flower: S.FLOWER,
   stone: S.STONE,
   date: S.DATE_FRUIT,
+  coconut: ['●'],
   cactus: S.CACTUS,
   fern: S.FERN,
   iceflower: S.ICEFLOWER,
@@ -311,6 +313,7 @@ const UNSELLABLE = new Set<ItemType>(['seed']);
 // colour each), drawn on a per-cell fill by the slots (FitSprite cells).
 const BASE_COLOUR: Partial<Record<ItemType, string>> = {
   stone: '#8a8a8a',
+  coconut: '#a8734b', // the coconut palm's nut (palm-coconut.spec.json recolor.nut)
   cactus: '#8dae59',
   fern: '#8dae59',
   iceflower: '#bfe3f0',
@@ -329,7 +332,16 @@ function baseLook(it: ItemType): { sprite: string[]; colors?: string[]; palette?
   return { sprite: ITEM_SPRITES[it], color: BASE_COLOUR[it] ?? '#8dae59' };
 }
 
-const ITEM_TYPES: ItemType[] = ['flower', 'stone', 'date', 'cactus', 'fern', 'iceflower', 'seed', 'bloom', 'strawberry', 'pumpkin'];
+// a fruit tree's overlay without its fruit (once shaken), one stable array per
+// tree so the sprite's memo still holds between renders
+const bareOverlays = new WeakMap<Overlay[], Overlay[]>();
+function bareOverlay(o: Overlay[]): Overlay[] {
+  let b = bareOverlays.get(o);
+  if (!b) bareOverlays.set(o, (b = o.filter((x) => x.g === undefined)));
+  return b;
+}
+
+const ITEM_TYPES: ItemType[] = ['flower', 'stone', 'date', 'coconut', 'cactus', 'fern', 'iceflower', 'seed', 'bloom', 'strawberry', 'pumpkin'];
 
 // The translated modifiers, in words. The model's own narrative already sits
 // in funcDesc; this is the honest mechanical readout underneath it, so a
@@ -4961,6 +4973,36 @@ function Game() {
     setDynamicEnts((es) => [...es, ...dates]);
   }
 
+  // A shaken fruit tree's fruit (the coconut palm), once they have landed: one
+  // collectable per fruit, exactly where its fall left it (fruitFall at
+  // Infinity), drawn with the fruit's own glyphs, picked up one by one like
+  // the dates. The tree itself shows bare until it regrows (shaken set).
+  function dropFruit(tree: Ent) {
+    const scale = tree.scale ?? 1;
+    const landed = fruitFall(tree.overlay ?? [], Infinity, tree.sprite.length);
+    const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))];
+    const fruit: Ent[] = groups.map((g) => {
+      const parts = landed.filter((o) => o.g === g);
+      const body = parts.reduce((a, b) => (b.s > a.s ? b : a));
+      // a box round the fruit, in the tree's sprite cells (a cell is 0.6 em wide)
+      const W = Math.ceil((body.s * 0.66) / 0.6) + 2;
+      const H = Math.ceil(body.s * 0.66) + 2;
+      const bx = body.x - W / 2;
+      const by = body.y - H / 2;
+      return {
+        id: `coconut-${Date.now()}-${g}`,
+        kind: 'coconut' as const,
+        x: tree.x + (bx * scale) / TILE_CH,
+        y: tree.y + (by * scale) / TILE_LN,
+        sprite: Array.from({ length: H }, () => ' '.repeat(W)),
+        interactable: true,
+        scale,
+        overlay: parts.map(({ g: _g, z: _z, cl: _cl, ...o }) => ({ ...o, x: o.x - bx, y: o.y - by })),
+      };
+    });
+    setDynamicEnts((es) => [...es, ...fruit]);
+  }
+
   function shakeTree(tree: Ent) {
     if (shaking) return;
     setShaking(tree.id);
@@ -4986,6 +5028,7 @@ function Game() {
         if (hasDates) {
           setShaken((s) => new Set(s).add(shakeKey));
           if (isPalm) dropDates(tree);
+          else if (hasFruit) dropFruit(tree);
         } else if (isPalm || hasFruit) {
           showNothing(tree.id, 'I already picked them up. They have to grow again.', 2400);
         } else {
@@ -5292,10 +5335,15 @@ function Game() {
       // from any side, all the way round: the nearer of the feet-to-base gap
       // and the gap between the player's whole box and the object's drawn box
       // (so the top of a palm's crown counts too)
-      const gap = Math.min(near(e, player), boxGap(e));
-      if (gap > (e.kind === 'shop' ? 3 : PROMPT_WIDE_KINDS.has(e.kind) ? 2 : 1)) continue;
+      const reach = Math.min(near(e, player), boxGap(e));
+      if (reach > (e.kind === 'shop' ? 3 : PROMPT_WIDE_KINDS.has(e.kind) ? 2 : 1)) continue;
       const ref: InteractRef = { kind: 'entity', id: e.id };
       if (!describeInteraction(ref, interactCtx)) continue;
+      // a tree already shaken this window yields to the fruit lying at its
+      // foot: the coconuts land right by the trunk, so the tree is always
+      // at least as near as they are
+      const picked = (e.kind === 'palm' || !!e.overlay?.some((o) => o.g !== undefined)) && shaken.has(`${e.id}@${growthWindow}`);
+      const gap = reach + (picked ? 1.5 : 0);
       const f = footprint(e);
       const dist = Math.hypot((f.x0 + f.x1 + 1) / 2 - pcx, f.row + 1 - pcy);
       if (!best || gap < best.gap || (gap === best.gap && dist < best.dist)) best = { ref, gap, dist };
@@ -6987,7 +7035,8 @@ function Game() {
                             shaking === e.id && shakeFrame !== null
                             ? fruitFall(e.overlay, shakeFrame, e.sprite.length)
                             : shaken.has(`${e.id}@${growthWindow}`)
-                              ? fruitFall(e.overlay, Infinity, e.sprite.length)
+                              ? // shaken: its fruit lie on the ground as pickups (dropFruit)
+                                bareOverlay(e.overlay)
                               : e.overlay
                           : e.overlay
                     }

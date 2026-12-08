@@ -156,12 +156,16 @@ function fruitDrops(overlay: Overlay[], rows: number): Map<number, number> {
   return max;
 }
 
+// fruit fall slower than the dates: the dates' curve on a slowed clock
+const FRUIT_SLOW = 0.6;
+const fruitY = (g: number, frame: number) => fallY(g, frame * FRUIT_SLOW);
+
 export function fruitFall(overlay: Overlay[], frame: number, rows: number): Overlay[] {
   const maxDrop = fruitDrops(overlay, rows);
   return overlay.map((o) => {
     if (o.g === undefined) return o;
     const m = maxDrop.get(o.g) ?? 0;
-    const drop = Math.min(fallY(o.g, frame), m);
+    const drop = Math.min(fruitY(o.g, frame), m);
     const down = drop >= m;
     return { ...o, y: o.y + drop, ...(down ? { z: undefined, c: o.cl ?? o.c } : {}) };
   });
@@ -172,6 +176,6 @@ export function fruitFall(overlay: Overlay[], frame: number, rows: number): Over
 // nothing jumps at the end). At least SHAKE_FRAMES, like the date palm.
 export function fruitFallFrames(overlay: Overlay[], rows: number): number {
   let n = SHAKE_FRAMES;
-  for (const [g, m] of fruitDrops(overlay, rows)) while (fallY(g, n) < m) n++;
+  for (const [g, m] of fruitDrops(overlay, rows)) while (fruitY(g, n) < m) n++;
   return n;
 }

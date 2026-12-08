@@ -7468,11 +7468,10 @@ function Game() {
               })}
               {/* the objects' contact shadows (src/shadows.ts, the one shadow
                   system): pixel ovals like the player's, under the foot of
-                  every functional object — house, shop, palms, benches,
-                  fences and gates — all in one layer (one opacity) so
-                  overlapping ones stay even. Not the modular fence (its
-                  grass keys in `blend`): it brings its own grass foot and
-                  the terrain shades the ground round it (terrain.ts AO) */}
+                  the functional objects left with one — shop, palms,
+                  benches — all in one layer (one opacity) so overlapping
+                  ones stay even. The house, fences and gates have none: the
+                  terrain shades the ground round their foot (terrain.ts AO) */}
               <div className="fence-shadows" style={{ '--fence-shadow': SHADOW.colour(), opacity: SHADOW.opacity.object } as React.CSSProperties}>
                 {ents.flatMap((e) => {
                   const shape = shadowShapeOf(e);

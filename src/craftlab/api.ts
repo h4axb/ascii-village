@@ -148,6 +148,8 @@ async function imageModelIds(): Promise<string[] | null> {
 // routers refuse it), and the OpenAI images endpoint. Every failed try is
 // listed in the error, with the image models the key can call.
 export async function chatImage(label: string, model: string, prompt: string): Promise<{ url: string; stat: CallStat; text: string }> {
+  // the model library's copy button gives `vertex/google/<model>`; the API's ids are `vertex/<model>`
+  model = model.replace(/^vertex\/google\//, 'vertex/');
   const tries: { name: string; run: () => Promise<{ json: Record<string, unknown>; ms: number }> }[] = [
     { name: 'chat + modalities', run: () => post({ model, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] }, 90000, IMG_KEY) },
     { name: 'chat', run: () => post({ model, messages: [{ role: 'user', content: prompt }] }, 90000, IMG_KEY) },

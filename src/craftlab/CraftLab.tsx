@@ -139,7 +139,7 @@ interface Entry {
   surprise: boolean;
   row: RowState;
 }
-const IMAGE_MODEL = 'vertex/google/gemini-nano-banana-3';
+const IMAGE_MODEL = 'vertex/gemini-3.1-flash-image';
 const IMG_KEY_TEXT = { own: 'Bild-Schlüssel: VITE_LLM_API_KEY_IMG ✓', text: 'Bild-Schlüssel: VITE_LLM_API_KEY_IMG fehlt, nutze VITE_LLM_API_KEY', none: 'Bild-Schlüssel fehlt', proxy: 'Bild-Schlüssel: der des Servers (Proxy)' };
 const SIZE_LABEL: Record<number, string> = { [-1]: 'Klein', 0: 'Natürlich', 1: 'Groß' };
 const EXAMPLES = ['a blue watering can', 'a pirate ship with red sails', 'a sleepy corgi', 'a dragon teapot', 'a mushroom house', 'a hot air balloon'];
@@ -150,7 +150,7 @@ export default function CraftLab() {
   const [imageModel, setImageModel] = useState(() => {
     // earlier defaults move to the current one
     const v = store('image', IMAGE_MODEL);
-    return v === 'google/gemini-2.5-flash-image' || v === 'vertex/google/gemini-2.5-flash-image' ? IMAGE_MODEL : v;
+    return v === 'google/gemini-2.5-flash-image' || v.startsWith('vertex/google/') ? IMAGE_MODEL : v;
   });
   const [prompt, setPrompt] = useState('');
   const [sizeStep, setSizeStep] = useState(0);

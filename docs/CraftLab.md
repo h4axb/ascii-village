@@ -6,6 +6,7 @@ The proof of concept for the crafting-generator architectures (see `docs/craftin
 
 1. In `.env`, set the same variables the game's crafting uses:
    - `VITE_LLM_API_KEY`: your key;
+   - `VITE_LLM_API_KEY_IMG`: the key for the image model of logic C (in Requesty: "asciia img gen"). Without it, C uses `VITE_LLM_API_KEY`. The default image model is `vertex/google/gemini-2.5-flash-image`;
    - `VITE_LLM_BASE_URL`: optional. It defaults to `https://router.requesty.ai/v1`. Set `https://openrouter.ai/api/v1` if your key is an OpenRouter key.
 2. Run `pnpm dev` and open `http://localhost:5173/craft-lab`.
 3. Type any wish (up to 80 characters; say colours and parts in the words), choose the size (small / natural / large) and surprise, then press **Craften** or Enter.

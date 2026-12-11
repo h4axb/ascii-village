@@ -3,7 +3,9 @@
 //
 // Where the calls go: exactly like the game's crafting (src/llmClient.ts):
 //   - `pnpm dev`: straight to the provider with the key from `.env`,
-//       VITE_LLM_API_KEY, VITE_LLM_BASE_URL (default https://router.requesty.ai/v1)
+//       VITE_LLM_API_KEY, VITE_LLM_BASE_URL (default https://router.requesty.ai/v1);
+//       the image model (logic C) uses its own key VITE_LLM_API_KEY_IMG
+//       (falls back to VITE_LLM_API_KEY)
 //   - deployed: the game's own proxy /api/chat/completions (its key, its model
 //     allow-list: an image model needs adding to LLM_ALLOWED_MODELS there).
 // No key is ever stored by the page.
@@ -12,7 +14,10 @@ const env = import.meta.env;
 const DEV = env.DEV;
 export const LAB_BASE = DEV ? (env.VITE_LLM_BASE_URL?.trim() || 'https://router.requesty.ai/v1').replace(/\/$/, '') : '/api';
 const LAB_KEY = DEV ? (env.VITE_LLM_API_KEY?.trim() ?? '') : '';
+const IMG_KEY = DEV ? (env.VITE_LLM_API_KEY_IMG?.trim() || LAB_KEY) : '';
 export const LAB_HAS_KEY = !DEV || !!LAB_KEY;
+// the image key: 'own' (VITE_LLM_API_KEY_IMG), 'text' (falls back), 'none', or 'proxy' (deployed)
+export const LAB_IMG_KEY: 'own' | 'text' | 'none' | 'proxy' = !DEV ? 'proxy' : env.VITE_LLM_API_KEY_IMG?.trim() ? 'own' : LAB_KEY ? 'text' : 'none';
 
 export interface CallStat {
   label: string;
@@ -26,14 +31,14 @@ export interface CallStat {
 
 export type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
 
-async function post(body: Record<string, unknown>, timeoutMs: number): Promise<{ json: Record<string, unknown>; ms: number }> {
+async function post(body: Record<string, unknown>, timeoutMs: number, key = LAB_KEY): Promise<{ json: Record<string, unknown>; ms: number }> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   const t0 = performance.now();
   try {
     const res = await fetch(`${LAB_BASE}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(LAB_KEY ? { Authorization: `Bearer ${LAB_KEY}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
       // usage.include: OpenRouter then reports the cost of the call
       body: JSON.stringify(/openrouter\.ai/.test(LAB_BASE) ? { ...body, usage: { include: true } } : body),
       signal: ctrl.signal,
@@ -95,23 +100,43 @@ export async function chatJSON<T>(
   return { data: parseJSONText<T>(raw), raw, stat: statOf(label, model, json, ms) };
 }
 
-// An image model through the same chat route (OpenRouter style: modalities
-// ["image","text"], the picture comes back as a data URL in message.images).
-// Other shapes some providers use are read too.
-export async function chatImage(label: string, model: string, prompt: string): Promise<{ url: string; stat: CallStat; text: string }> {
-  const { json, ms } = await post({ model, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] }, 90000);
+// An image model through the same chat route (modalities ["image","text"]).
+// Where the picture comes back differs between providers (OpenRouter:
+// message.images[].image_url.url; others: content parts with image_url /
+// inline_data / b64_json, or a data URL in the text), so all are read; if none
+// is found the error names the reply's fields, to fix the reading quickly.
+function findImage(json: Record<string, unknown>): string {
   const msg = messageOf(json);
-  const imgs = msg.images as { image_url?: { url?: string }; url?: string }[] | undefined;
-  let url = imgs?.[0]?.image_url?.url ?? imgs?.[0]?.url ?? '';
-  if (!url && Array.isArray(msg.content))
-    for (const p of msg.content as Record<string, unknown>[]) {
-      const u = (p.image_url as { url?: string } | undefined)?.url;
-      if (u) url = u;
-    }
-  if (!url) {
-    const m = /data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/.exec(textOf(msg));
-    if (m) url = m[0];
+  const imgs = msg.images as { image_url?: { url?: string } | string; url?: string; b64_json?: string }[] | undefined;
+  for (const im of imgs ?? []) {
+    const u = typeof im.image_url === 'string' ? im.image_url : (im.image_url?.url ?? im.url);
+    if (u) return u;
+    if (im.b64_json) return `data:image/png;base64,${im.b64_json}`;
   }
-  if (!url) throw new Error(`no image in the reply (${textOf(msg).slice(0, 160) || 'empty'})`);
+  if (Array.isArray(msg.content))
+    for (const p of msg.content as Record<string, unknown>[]) {
+      const iu = p.image_url as { url?: string } | string | undefined;
+      const u = typeof iu === 'string' ? iu : iu?.url;
+      if (u) return u;
+      const inl = (p.inline_data ?? p.inlineData) as { data?: string; mime_type?: string; mimeType?: string } | undefined;
+      if (inl?.data) return `data:${inl.mime_type ?? inl.mimeType ?? 'image/png'};base64,${inl.data}`;
+      if (typeof p.b64_json === 'string') return `data:image/png;base64,${p.b64_json}`;
+    }
+  const all = JSON.stringify(json);
+  const m = /data:image\/[a-z+.-]+;base64,[A-Za-z0-9+/=]+/.exec(all);
+  if (m) return m[0];
+  const b = /"(?:b64_json|data)"\s*:\s*"([A-Za-z0-9+/=]{200,})"/.exec(all);
+  if (b) return `data:image/png;base64,${b[1]}`;
+  return '';
+}
+
+export async function chatImage(label: string, model: string, prompt: string): Promise<{ url: string; stat: CallStat; text: string }> {
+  const { json, ms } = await post({ model, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] }, 90000, IMG_KEY);
+  const msg = messageOf(json);
+  const url = findImage(json);
+  if (!url)
+    throw new Error(
+      `no image in the reply (fields: ${Object.keys(json).join(', ') || 'none'}; message: ${Object.keys(msg).join(', ') || 'none'}; text: ${textOf(msg).slice(0, 120) || 'empty'})`,
+    );
   return { url, stat: statOf(label, model, json, ms), text: textOf(msg) };
 }

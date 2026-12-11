@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { GAME_FONT } from '../font';
 import player from '../data/player.json';
-import { LAB_BASE, LAB_HAS_KEY, type CallStat } from './api';
+import { LAB_BASE, LAB_HAS_KEY, LAB_IMG_KEY, type CallStat } from './api';
 import { interpret, type Intent } from './intent';
 import { compose, drawComposition } from './procedural';
 import { drawVector } from './vector';
@@ -139,13 +139,19 @@ interface Entry {
   surprise: boolean;
   row: RowState;
 }
+const IMAGE_MODEL = 'vertex/google/gemini-2.5-flash-image';
+const IMG_KEY_TEXT = { own: 'Bild-Schlüssel: VITE_LLM_API_KEY_IMG ✓', text: 'Bild-Schlüssel: VITE_LLM_API_KEY_IMG fehlt, nutze VITE_LLM_API_KEY', none: 'Bild-Schlüssel fehlt', proxy: 'Bild-Schlüssel: der des Servers (Proxy)' };
 const SIZE_LABEL: Record<number, string> = { [-1]: 'Klein', 0: 'Natürlich', 1: 'Groß' };
 const EXAMPLES = ['a blue watering can', 'a pirate ship with red sails', 'a sleepy corgi', 'a dragon teapot', 'a mushroom house', 'a hot air balloon'];
 
 export default function CraftLab() {
   const [textModel, setTextModel] = useState(() => store('text', 'google/gemini-2.5-flash-lite'));
   const [vectorModel, setVectorModel] = useState(() => store('vector', 'google/gemini-2.5-flash-lite'));
-  const [imageModel, setImageModel] = useState(() => store('image', 'google/gemini-2.5-flash-image'));
+  const [imageModel, setImageModel] = useState(() => {
+    // the earlier default (OpenRouter's id) moves to the Requesty / Vertex one
+    const v = store('image', IMAGE_MODEL);
+    return v === 'google/gemini-2.5-flash-image' ? IMAGE_MODEL : v;
+  });
   const [prompt, setPrompt] = useState('');
   const [sizeStep, setSizeStep] = useState(0);
   const [surprise, setSurprise] = useState(false);
@@ -210,7 +216,8 @@ export default function CraftLab() {
   }
 
   const css = {
-    page: { minHeight: '100vh', background: '#f6f4ef', color: '#3d3a35', font: '14px/1.45 Inter, system-ui, sans-serif', padding: '24px 16px 60px' },
+    // its own scroll container: the game's stylesheet locks the page (body overflow: hidden)
+    page: { position: 'fixed' as const, inset: 0, overflowY: 'auto' as const, WebkitOverflowScrolling: 'touch' as const, background: '#f6f4ef', color: '#3d3a35', font: '14px/1.45 Inter, system-ui, sans-serif', padding: '24px 16px 60px', boxSizing: 'border-box' as const },
     wrap: { maxWidth: 1320, margin: '0 auto' },
     card: { background: '#fff', borderRadius: 14, boxShadow: '0 4px 18px rgba(60,50,30,.07)', padding: 16 },
     input: { font: 'inherit', padding: '7px 10px', border: '1px solid #ddd6c8', borderRadius: 8, background: '#fffdf8', minWidth: 0, width: '100%', boxSizing: 'border-box' as const },
@@ -281,7 +288,7 @@ export default function CraftLab() {
               </label>
             </div>
             <p style={{ ...css.small, margin: '8px 0 0' }}>
-              Anfragen gehen an <b>{LAB_BASE}</b>. D (eigenes Modell) ist nicht enthalten: braucht einen eigenen Server.
+              Anfragen gehen an <b>{LAB_BASE}</b>. {IMG_KEY_TEXT[LAB_IMG_KEY]}. D (eigenes Modell) ist nicht enthalten: braucht einen eigenen Server.
             </p>
           </details>
           {!LAB_HAS_KEY && <div style={{ color: '#b44' }}>Kein Schlüssel gefunden: VITE_LLM_API_KEY in .env eintragen und pnpm dev neu starten.</div>}

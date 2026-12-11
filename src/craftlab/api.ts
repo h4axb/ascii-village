@@ -130,8 +130,37 @@ function findImage(json: Record<string, unknown>): string {
   return '';
 }
 
+// The models the provider offers this key whose id names "image" (GET /models),
+// to show which image model ids exist when a call says "model not found".
+async function imageModelIds(): Promise<string[] | null> {
+  try {
+    const res = await fetch(`${LAB_BASE}/models`, { headers: IMG_KEY ? { Authorization: `Bearer ${IMG_KEY}` } : {} });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { data?: { id?: string }[] };
+    return (j.data ?? []).map((m) => m.id ?? '').filter((id) => /image/i.test(id)).slice(0, 25);
+  } catch {
+    return null;
+  }
+}
+
 export async function chatImage(label: string, model: string, prompt: string): Promise<{ url: string; stat: CallStat; text: string }> {
-  const { json, ms } = await post({ model, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] }, 90000, IMG_KEY);
+  let reply: { json: Record<string, unknown>; ms: number };
+  try {
+    reply = await post({ model, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] }, 90000, IMG_KEY);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!/HTTP 404/.test(msg)) throw err;
+    const ids = await imageModelIds();
+    throw new Error(
+      `${msg} — ` +
+        (ids === null
+          ? 'the provider’s model list could not be read.'
+          : ids.length
+            ? `image models this key can call: ${ids.join(', ')}`
+            : 'the provider lists no model with “image” in its id for this key.'),
+    );
+  }
+  const { json, ms } = reply;
   const msg = messageOf(json);
   const url = findImage(json);
   if (!url)

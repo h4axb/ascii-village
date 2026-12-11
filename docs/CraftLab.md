@@ -52,3 +52,22 @@ Not included: D (an own model). It needs its own server.
 - `s2.ts`: the renderer.
 
 The route is in `src/main.tsx`.
+
+## Tab "Bild-Prompt-Labor (C)"
+
+This tab tunes the prompt of the image model (logic C).
+
+- Edit the prompt as JSON or plain text, choose the size on the ladder (default: Palme, the size of a ship), and press **Generieren**.
+- Each run shows two pictures, kept in a list with the newest first:
+  - the model's raw picture;
+  - the end result in the game's look, next to the player and the palm.
+- Placeholders:
+  - `{{wish}}`: the wish;
+  - `{{parts}}`, `{{colours}}`: from the interpretation call, which costs one call more;
+  - `{{palette}}`: the game's harmony colours.
+- Templates:
+  - *Text · wie Variante C*, *JSON · Spielstil*, *JSON · groß & einfach* and *JSON · Silhouette zuerst* come with the tab.
+  - *Als Vorlage speichern* keeps your own templates in this browser.
+- *Hintergrund-Toleranz* (background cut) and *Töne* (palette size) tune the S2 step.
+
+Sizes: the interpretation now puts what you ride or sail (ships, boats, carts, balloons) at palm size. A ship that comes out smaller is moved up to palm size.

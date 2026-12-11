@@ -76,7 +76,7 @@ Reply with JSON only:
 {"subject": the main object in 1-3 words,
  "name": a short charming item name,
  "kind": "plant" | "pets" | "clothing" | "vehicle" | "food" | "utensils",
- "ladder": its natural size, one of ${LADDER.map((s) => `"${s.name}"`).join(', ')} (Blume = a flower, Zaun = a fence, Spieler = the player, a person; Palme = a palm tree; Haus = a house; "A–B" = in between),
+ "ladder": its natural size in the game, one of ${LADDER.map((s) => `"${s.name}"`).join(', ')} (Blume = a flower, Zaun = a fence, Spieler = the player, a person; Palme = a palm tree; Haus = a house; "A–B" = in between). The game's sizes: things you ride or sail (a ship, a boat, a cart, a hot-air balloon) are as big as a palm: "Palme"; a bike or a scooter "Spieler"; pets and animals "Spieler" (small ones "Zaun–Spieler"); things you hold (a can, a tool, food, a hat) "Zaun–Spieler" or "Zaun"; furniture "Zaun" to "Spieler"; trees "Palme"; buildings "Haus",
  "aspect": width divided by height of the whole object seen from the side (e.g. 2.2 for a ship, 0.6 for a bottle),
  "parts": 3-9 parts, the main body first, each {"id": short id, "name": what it is, "archetype": one of the list below, "parent": the id it is attached to (null for the main body), "attach": one of ${ATTACH.map((a) => `"${a}"`).join(', ')}, "size": one of ${SIZES.map((s) => `"${s}"`).join(', ')} relative to its parent, "count": how many (1-4), "material": one of ${MATERIALS.map((m) => `"${m}"`).join(', ')}},
  "colours": the colour words of the wish, each {"text": the words, "scope": "part" if it names a part ("red sails"), "whole" if it says the whole thing is that colour ("all red", "completely red"), "scheme" if it colours the object in general ("a red ship"), "parts": the part ids it applies to (for part scope), "colour": the colour as a plain word, "hex": a soft, not neon "#rrggbb" for it},
@@ -142,7 +142,9 @@ export async function interpret(model: string, prompt: string, surprise: boolean
     const hex = typeof o.hex === 'string' && /^#[0-9a-f]{6}$/i.test(o.hex) ? hexOf(fitToGame(rgbOf(o.hex))) : undefined;
     return { text: String(o.text ?? ''), scope, parts: Array.isArray(o.parts) ? o.parts.map(String).filter((x) => known.has(x)) : [], colour: String(o.colour ?? ''), hex } as ColourPhrase;
   });
-  const ladder = LADDER.some((s) => s.name === data.ladder) ? String(data.ladder) : 'Spieler';
+  let ladder = LADDER.some((s) => s.name === data.ladder) ? String(data.ladder) : 'Spieler';
+  // a guard for the rule the model most often misses: what you sail is palm-sized
+  if (/\b(ship|boat|galleon|sailboat|yacht|canoe|raft|balloon|airship)\b/i.test(`${data.subject ?? ''} ${prompt}`) && LADDER.findIndex((s) => s.name === ladder) < LADDER.findIndex((s) => s.name === 'Palme')) ladder = 'Palme';
   const intent: Intent = {
     subject: String(data.subject ?? prompt).slice(0, 40),
     name: String(data.name ?? data.subject ?? prompt).slice(0, 30),

@@ -31,12 +31,12 @@ export interface CallStat {
 
 export type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
 
-async function post(body: Record<string, unknown>, timeoutMs: number, key = LAB_KEY): Promise<{ json: Record<string, unknown>; ms: number }> {
+async function post(body: Record<string, unknown>, timeoutMs: number, key = LAB_KEY, path = '/chat/completions'): Promise<{ json: Record<string, unknown>; ms: number }> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   const t0 = performance.now();
   try {
-    const res = await fetch(`${LAB_BASE}/chat/completions`, {
+    const res = await fetch(`${LAB_BASE}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
       // usage.include: OpenRouter then reports the cost of the call
@@ -143,29 +143,40 @@ async function imageModelIds(): Promise<string[] | null> {
   }
 }
 
+// Three ways to ask for a picture, tried in order until one answers: the chat
+// route with image output, the chat route without the modalities field (some
+// routers refuse it), and the OpenAI images endpoint. Every failed try is
+// listed in the error, with the image models the key can call.
 export async function chatImage(label: string, model: string, prompt: string): Promise<{ url: string; stat: CallStat; text: string }> {
-  let reply: { json: Record<string, unknown>; ms: number };
-  try {
-    reply = await post({ model, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] }, 90000, IMG_KEY);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (!/HTTP 404/.test(msg)) throw err;
-    const ids = await imageModelIds();
-    throw new Error(
-      `${msg} — ` +
-        (ids === null
-          ? 'the provider’s model list could not be read.'
-          : ids.length
-            ? `image models this key can call: ${ids.join(', ')}`
-            : 'the provider lists no model with “image” in its id for this key.'),
-    );
+  const tries: { name: string; run: () => Promise<{ json: Record<string, unknown>; ms: number }> }[] = [
+    { name: 'chat + modalities', run: () => post({ model, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] }, 90000, IMG_KEY) },
+    { name: 'chat', run: () => post({ model, messages: [{ role: 'user', content: prompt }] }, 90000, IMG_KEY) },
+    { name: '/images/generations', run: () => post({ model, prompt, n: 1, response_format: 'b64_json' }, 90000, IMG_KEY, '/images/generations') },
+  ];
+  const failed: string[] = [];
+  for (const t of tries) {
+    let reply: { json: Record<string, unknown>; ms: number };
+    try {
+      reply = await t.run();
+    } catch (err) {
+      failed.push(`${t.name}: ${err instanceof Error ? err.message : String(err)}`);
+      continue;
+    }
+    const { json, ms } = reply;
+    // the images endpoint answers {data: [{b64_json | url}]}
+    const d = (json.data as { b64_json?: string; url?: string }[] | undefined)?.[0];
+    const url = d?.b64_json ? `data:image/png;base64,${d.b64_json}` : (d?.url ?? findImage(json));
+    if (url) return { url, stat: { ...statOf(label, model, json, ms), label: `${label} (${t.name})` }, text: textOf(messageOf(json)) };
+    const msg = messageOf(json);
+    failed.push(`${t.name}: answered without a picture (fields: ${Object.keys(json).join(', ') || 'none'}; message: ${Object.keys(msg).join(', ') || 'none'}; text: ${textOf(msg).slice(0, 100) || 'empty'})`);
   }
-  const { json, ms } = reply;
-  const msg = messageOf(json);
-  const url = findImage(json);
-  if (!url)
-    throw new Error(
-      `no image in the reply (fields: ${Object.keys(json).join(', ') || 'none'}; message: ${Object.keys(msg).join(', ') || 'none'}; text: ${textOf(msg).slice(0, 120) || 'empty'})`,
-    );
-  return { url, stat: statOf(label, model, json, ms), text: textOf(msg) };
+  const ids = await imageModelIds();
+  throw new Error(
+    `${failed.join(' | ')} — ` +
+      (ids === null
+        ? 'the provider’s model list could not be read.'
+        : ids.length
+          ? `image models this key can call: ${ids.join(', ')}`
+          : 'the provider lists no model with “image” in its id for this key.'),
+  );
 }

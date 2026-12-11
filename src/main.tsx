@@ -19,6 +19,11 @@ const STUDY = import.meta.env.VITE_APP_MODE !== 'review' && /^\/feedback\/?$/.te
 const JournalApp = import.meta.env.VITE_APP_MODE === 'review' ? () => null : lazy(() => import('./journal/JournalApp'));
 const JOURNAL = import.meta.env.VITE_APP_MODE !== 'review' && /^\/journal(\/|$)/.test(window.location.pathname);
 
+// /craft-lab is the crafting-architecture proof of concept (src/craftlab/), on
+// demand, never in the review build
+const CraftLab = import.meta.env.VITE_APP_MODE === 'review' ? () => null : lazy(() => import('./craftlab/CraftLab'));
+const CRAFT_LAB = import.meta.env.VITE_APP_MODE !== 'review' && /^\/craft-lab\/?$/.test(window.location.pathname);
+
 const rootEl = document.getElementById('root')!;
 
 function mount(font: FontLoad) {
@@ -26,7 +31,11 @@ function mount(font: FontLoad) {
   document.documentElement.dataset.font = font;
   rootEl.replaceChildren();
   createRoot(rootEl).render(
-    STUDY ? (
+    CRAFT_LAB ? (
+      <Suspense fallback={null}>
+        <CraftLab />
+      </Suspense>
+    ) : STUDY ? (
       <Suspense fallback={null}>
         <StudyApp />
       </Suspense>

@@ -8,7 +8,11 @@ The proof of concept for the crafting-generator architectures (see `docs/craftin
    - `VITE_LLM_API_KEY`: your key;
    - `VITE_LLM_BASE_URL`: optional. It defaults to `https://router.requesty.ai/v1`. Set `https://openrouter.ai/api/v1` if your key is an OpenRouter key.
 2. Run `pnpm dev` and open `http://localhost:5173/craft-lab`.
-3. Click **Alle ausführen**. Three prompts run through logic A, B and C. You can edit the prompts and the models.
+3. Type any wish (up to 80 characters; say colours and parts in the words), choose the size (small / natural / large) and surprise, then press **Craften** or Enter.
+   - The wish is interpreted once and built in three variants side by side: A, B and C.
+   - Every craft stays in the list below, newest on top, so results can be compared.
+   - Example chips fill in a prompt; *Prompt übernehmen* reuses an earlier one.
+   - The models can be changed under *Modelle und Verbindung*.
 
 Deployed, the page uses the game's proxy and its key. An image model must then be added to `LLM_ALLOWED_MODELS`, and the provider must support image output.
 

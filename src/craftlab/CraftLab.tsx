@@ -1,6 +1,6 @@
 // Craft Lab (/craft-lab): the proof of concept of the crafting-generator
 // architectures (docs/crafting-generator-architecture-proposals.md §7).
-// The same three prompts run through logic A (part graph + procedural), B (LLM
+// A crafting interface: every wish runs through logic A (part graph + procedural), B (LLM
 // vector drawing + check) and C (image model + S2 pipeline); one shared
 // interpretation per prompt (LLM-I), one shared renderer (S2). Live model calls,
 // nothing is made up: a failed call shows its error.
@@ -20,7 +20,6 @@ const LOGICS: { id: Logic; title: string; text: string }[] = [
   { id: 'B', title: 'B · LLM-Vektor + Prüfung', text: 'LLM zeichnet ein SVG, Code prüft und lässt einmal reparieren' },
   { id: 'C', title: 'C · Bildmodell + S2-Pipeline', text: 'Bildmodell malt Pixel-Art, Code zieht sie in den Spielstil' },
 ];
-const DEFAULT_PROMPTS = ['a blue watering can', 'a pirate ship with red sails', 'a sleepy corgi'];
 
 interface CellResult {
   status: 'idle' | 'running' | 'done' | 'error';
@@ -39,7 +38,6 @@ interface RowState {
   intentError?: string;
   cells: Record<Logic, CellResult>;
 }
-const emptyRow = (): RowState => ({ cells: { A: { status: 'idle', stats: [] }, B: { status: 'idle', stats: [] }, C: { status: 'idle', stats: [] } } });
 
 const store = (k: string, d: string) => {
   try {
@@ -134,47 +132,60 @@ const fmtTokens = (stats: CallStat[]) => {
   return p || c ? `${p} → ${c} Tokens` : 'Tokens: –';
 };
 
+interface Entry {
+  id: number;
+  prompt: string;
+  sizeStep: number;
+  surprise: boolean;
+  row: RowState;
+}
+const SIZE_LABEL: Record<number, string> = { [-1]: 'Klein', 0: 'Natürlich', 1: 'Groß' };
+const EXAMPLES = ['a blue watering can', 'a pirate ship with red sails', 'a sleepy corgi', 'a dragon teapot', 'a mushroom house', 'a hot air balloon'];
+
 export default function CraftLab() {
   const [textModel, setTextModel] = useState(() => store('text', 'google/gemini-2.5-flash-lite'));
   const [vectorModel, setVectorModel] = useState(() => store('vector', 'google/gemini-2.5-flash-lite'));
   const [imageModel, setImageModel] = useState(() => store('image', 'google/gemini-2.5-flash-image'));
-  const [prompts, setPrompts] = useState<string[]>(() => DEFAULT_PROMPTS.map((p, i) => store('prompt' + i, p)));
+  const [prompt, setPrompt] = useState('');
   const [sizeStep, setSizeStep] = useState(0);
   const [surprise, setSurprise] = useState(false);
-  const [rows, setRows] = useState<RowState[]>(() => DEFAULT_PROMPTS.map(emptyRow));
-  const [busy, setBusy] = useState(false);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const nextId = useRef(1);
 
   useEffect(() => save('text', textModel), [textModel]);
   useEffect(() => save('vector', vectorModel), [vectorModel]);
   useEffect(() => save('image', imageModel), [imageModel]);
-  useEffect(() => prompts.forEach((p, i) => save('prompt' + i, p)), [prompts]);
 
-  const patch = (ri: number, f: (r: RowState) => RowState) => setRows((rs) => rs.map((r, i) => (i === ri ? f(r) : r)));
-  const patchCell = (ri: number, l: Logic, c: Partial<CellResult>) =>
-    patch(ri, (r) => ({ ...r, cells: { ...r.cells, [l]: { ...r.cells[l], ...c } } }));
+  const patch = (id: number, f: (r: RowState) => RowState) => setEntries((es) => es.map((e) => (e.id === id ? { ...e, row: f(e.row) } : e)));
+  const patchCell = (id: number, l: Logic, c: Partial<CellResult>) =>
+    patch(id, (r) => ({ ...r, cells: { ...r.cells, [l]: { ...r.cells[l], ...c } } }));
 
-  async function runRow(ri: number) {
-    const prompt = prompts[ri].trim();
-    if (!prompt) return;
-    patch(ri, () => ({ ...emptyRow(), cells: { A: { status: 'running', stats: [] }, B: { status: 'running', stats: [] }, C: { status: 'running', stats: [] } } }));
+  async function craft(text: string) {
+    const p = text.trim().slice(0, 80);
+    if (!p) return;
+    const id = nextId.current++;
+    const step = sizeStep, surp = surprise;
+    const running: RowState = { cells: { A: { status: 'running', stats: [] }, B: { status: 'running', stats: [] }, C: { status: 'running', stats: [] } } };
+    setEntries((es) => [{ id, prompt: p, sizeStep: step, surprise: surp, row: running }, ...es]);
     let intent: Intent;
     try {
-      const r = await interpret(textModel, prompt, surprise);
+      const r = await interpret(textModel, p, surp);
       intent = r.intent;
-      patch(ri, (row) => ({ ...row, intent: r.intent, intentRaw: r.raw, intentStat: r.stat }));
+      patch(id, (row) => ({ ...row, intent: r.intent, intentRaw: r.raw, intentStat: r.stat }));
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      patch(ri, (row) => ({ ...row, intentError: msg, cells: { A: { status: 'error', stats: [], error: 'LLM-I fehlgeschlagen' }, B: { status: 'error', stats: [], error: 'LLM-I fehlgeschlagen' }, C: { status: 'error', stats: [], error: 'LLM-I fehlgeschlagen' } } }));
+      const err: CellResult = { status: 'error', stats: [], error: 'Interpretation (LLM-I) fehlgeschlagen' };
+      patch(id, (row) => ({ ...row, intentError: msg, cells: { A: err, B: err, C: err } }));
       return;
     }
-    const slot = ladderSlot(intent.ladder, sizeStep);
+    const slot = ladderSlot(intent.ladder, step);
     const run = async (l: Logic, f: () => Promise<Omit<CellResult, 'status' | 'wallMs'>>) => {
       const t0 = performance.now();
       try {
         const res = await f();
-        patchCell(ri, l, { ...res, status: 'done', wallMs: performance.now() - t0 });
+        patchCell(id, l, { ...res, status: 'done', wallMs: performance.now() - t0 });
       } catch (e) {
-        patchCell(ri, l, { status: 'error', error: e instanceof Error ? e.message : String(e), wallMs: performance.now() - t0 });
+        patchCell(id, l, { status: 'error', error: e instanceof Error ? e.message : String(e), wallMs: performance.now() - t0 });
       }
     };
     await Promise.all([
@@ -191,19 +202,11 @@ export default function CraftLab() {
         return { sprite, checks: checkSprite(sprite), stats: b.stats, detail: { svgChecks: b.checks, svg: b.svg }, preview: canvasUrl(b.img) };
       }),
       run('C', async () => {
-        const c = await paint(imageModel, intent, prompt);
+        const c = await paint(imageModel, intent, p);
         const sprite = renderS2(c.img, { slot });
         return { sprite, checks: checkSprite(sprite), stats: c.stats, detail: { imagePrompt: c.prompt }, preview: c.url };
       }),
     ]);
-  }
-  async function runAll() {
-    setBusy(true);
-    try {
-      await Promise.all(prompts.map((_, i) => runRow(i)));
-    } finally {
-      setBusy(false);
-    }
   }
 
   const css = {
@@ -212,7 +215,8 @@ export default function CraftLab() {
     card: { background: '#fff', borderRadius: 14, boxShadow: '0 4px 18px rgba(60,50,30,.07)', padding: 16 },
     input: { font: 'inherit', padding: '7px 10px', border: '1px solid #ddd6c8', borderRadius: 8, background: '#fffdf8', minWidth: 0, width: '100%', boxSizing: 'border-box' as const },
     label: { fontSize: 12, color: '#8a8273', display: 'block', marginBottom: 4 },
-    btn: { font: '600 14px Inter, system-ui, sans-serif', padding: '9px 16px', borderRadius: 10, border: 'none', background: '#c67b53', color: '#fff', cursor: 'pointer' },
+    btn: { font: '600 15px Inter, system-ui, sans-serif', padding: '11px 20px', borderRadius: 10, border: 'none', background: '#c67b53', color: '#fff', cursor: 'pointer' },
+    chip: { font: '12px Inter, system-ui, sans-serif', padding: '4px 10px', borderRadius: 999, border: '1px solid #e4dccb', background: '#fffdf8', color: '#6b6457', cursor: 'pointer' },
     small: { fontSize: 12, color: '#8a8273' },
     mono: { font: '12px ui-monospace, SFMono-Regular, Menlo, monospace', whiteSpace: 'pre-wrap' as const, wordBreak: 'break-word' as const, background: '#faf7f0', padding: 8, borderRadius: 8, maxHeight: 260, overflow: 'auto' },
   };
@@ -222,68 +226,92 @@ export default function CraftLab() {
       <div style={css.wrap}>
         <h1 style={{ margin: '0 0 4px', font: '700 26px Inter, system-ui, sans-serif' }}>Craft Lab</h1>
         <p style={{ ...css.small, margin: '0 0 16px', fontSize: 14 }}>
-          Proof of Concept der Crafting-Architekturen. Dieselben Prompts laufen durch A, B und C; eine gemeinsame Interpretation (LLM-I), ein gemeinsamer S2-Renderer. Alle Ergebnisse sind echte Modellantworten.
+          Beschreib, was gecraftet werden soll. Jeder Wunsch wird einmal interpretiert und dann in drei Varianten gebaut: A (Teile-Graph + prozedural), B (LLM-Vektor + Prüfung), C (Bildmodell + S2-Pipeline). Alle Ergebnisse sind echte Modellantworten.
         </p>
 
-        <div style={{ ...css.card, display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', marginBottom: 16 }}>
-          <div>
-            <span style={css.label}>Text-LLM (LLM-I, A)</span>
-            <input style={css.input} value={textModel} onChange={(e) => setTextModel(e.target.value)} />
-          </div>
-          <div>
-            <span style={css.label}>Vektor-LLM (B)</span>
-            <input style={css.input} value={vectorModel} onChange={(e) => setVectorModel(e.target.value)} />
-          </div>
-          <div>
-            <span style={css.label}>Bildmodell (C)</span>
-            <input style={css.input} value={imageModel} onChange={(e) => setImageModel(e.target.value)} />
-          </div>
-          <div style={{ display: 'flex', gap: 12, alignItems: 'end', flexWrap: 'wrap' }}>
+        <form
+          style={{ ...css.card, marginBottom: 16, display: 'grid', gap: 12 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void craft(prompt);
+          }}
+        >
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'end' }}>
+            <label style={{ flex: '1 1 320px' }}>
+              <span style={css.label}>Was soll gecraftet werden? (max. 80 Zeichen, Farben und Teile einfach dazuschreiben)</span>
+              <input style={{ ...css.input, fontSize: 16, padding: '10px 12px' }} value={prompt} maxLength={80} placeholder="z. B. a pirate ship with red sails" onChange={(e) => setPrompt(e.target.value)} autoFocus />
+            </label>
             <label>
               <span style={css.label}>Größe</span>
-              <select style={css.input} value={sizeStep} onChange={(e) => setSizeStep(Number(e.target.value))}>
+              <select style={{ ...css.input, padding: '10px 12px' }} value={sizeStep} onChange={(e) => setSizeStep(Number(e.target.value))}>
                 <option value={-1}>Klein (−1 Stufe)</option>
                 <option value={0}>Natürlich</option>
                 <option value={1}>Groß (+1 Stufe)</option>
               </select>
             </label>
-            <label style={{ display: 'flex', gap: 6, alignItems: 'center', paddingBottom: 8 }}>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'center', paddingBottom: 12 }}>
               <input type="checkbox" checked={surprise} onChange={(e) => setSurprise(e.target.checked)} /> Überraschung
             </label>
-          </div>
-          <div style={{ gridColumn: '1 / -1', ...css.small }}>
-            Anfragen gehen an <b>{LAB_BASE}</b>
-            {LAB_HAS_KEY ? '' : ' · ⚠️ kein Schlüssel: VITE_LLM_API_KEY in .env eintragen und pnpm dev neu starten'} · Farbe steht im Prompt (Teil, Schema
-            oder ganzes Objekt) · D (eigenes Modell) ist nicht enthalten: braucht einen eigenen Server.
-          </div>
-          <div style={{ gridColumn: '1 / -1', display: 'flex', gap: 10, alignItems: 'center' }}>
-            <button style={{ ...css.btn, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={runAll}>
-              {busy ? 'Läuft …' : 'Alle ausführen'}
+            <button type="submit" style={{ ...css.btn, opacity: prompt.trim() ? 1 : 0.5 }} disabled={!prompt.trim()}>
+              Craften
             </button>
-            <span style={css.small}>3 Prompts × 3 Logiken. Jede Logik bekommt dieselbe Interpretation.</span>
           </div>
-        </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span style={css.small}>Beispiele:</span>
+            {EXAMPLES.map((x) => (
+              <button key={x} type="button" style={css.chip} onClick={() => setPrompt(x)}>
+                {x}
+              </button>
+            ))}
+          </div>
+          <details>
+            <summary style={css.small}>Modelle und Verbindung</summary>
+            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', marginTop: 8 }}>
+              <label>
+                <span style={css.label}>Text-LLM (Interpretation, A)</span>
+                <input style={css.input} value={textModel} onChange={(e) => setTextModel(e.target.value)} />
+              </label>
+              <label>
+                <span style={css.label}>Vektor-LLM (B)</span>
+                <input style={css.input} value={vectorModel} onChange={(e) => setVectorModel(e.target.value)} />
+              </label>
+              <label>
+                <span style={css.label}>Bildmodell (C)</span>
+                <input style={css.input} value={imageModel} onChange={(e) => setImageModel(e.target.value)} />
+              </label>
+            </div>
+            <p style={{ ...css.small, margin: '8px 0 0' }}>
+              Anfragen gehen an <b>{LAB_BASE}</b>. D (eigenes Modell) ist nicht enthalten: braucht einen eigenen Server.
+            </p>
+          </details>
+          {!LAB_HAS_KEY && <div style={{ color: '#b44' }}>Kein Schlüssel gefunden: VITE_LLM_API_KEY in .env eintragen und pnpm dev neu starten.</div>}
+        </form>
 
-        {prompts.map((p, ri) => {
-          const row = rows[ri];
+        {!entries.length && <p style={{ ...css.small, textAlign: 'center', padding: 40 }}>Noch nichts gecraftet. Die Ergebnisse erscheinen hier, das neueste oben.</p>}
+
+        {entries.map((en) => {
+          const row = en.row;
           const it = row.intent;
           return (
-            <section key={ri} style={{ ...css.card, marginBottom: 16 }}>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 10 }}>
-                <b style={{ fontSize: 16 }}>Prompt {ri + 1}</b>
-                <input style={{ ...css.input, flex: '1 1 260px', width: 'auto' }} value={p} maxLength={80} onChange={(e) => setPrompts((ps) => ps.map((x, i) => (i === ri ? e.target.value : x)))} />
-                <button style={{ ...css.btn, background: '#7ea15b', opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={() => runRow(ri)}>
-                  Nur diesen
+            <section key={en.id} style={{ ...css.card, marginBottom: 16 }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 6 }}>
+                <b style={{ fontSize: 17 }}>„{en.prompt}“</b>
+                <span style={css.small}>
+                  Größe: {SIZE_LABEL[en.sizeStep]} · Überraschung: {en.surprise ? 'an' : 'aus'}
+                </span>
+                <button type="button" style={{ ...css.chip, marginLeft: 'auto' }} onClick={() => setPrompt(en.prompt)}>
+                  Prompt übernehmen
                 </button>
               </div>
-              {row.intentError && <p style={{ color: '#b44', margin: '0 0 8px' }}>LLM-I: {row.intentError}</p>}
+              {row.intentError && <p style={{ color: '#b44', margin: '0 0 8px', wordBreak: 'break-word' }}>Interpretation: {row.intentError}</p>}
+              {!it && !row.intentError && <p style={{ ...css.small, margin: '0 0 8px' }}>Interpretiere den Wunsch …</p>}
               {it && (
                 <details style={{ marginBottom: 10 }}>
                   <summary style={css.small}>
-                    LLM-I: <b>{it.name}</b> · {it.kind} · Größe „{ladderSlot(it.ladder, sizeStep).name}“ · {it.parts.length} Teile
+                    Interpretation: <b>{it.name}</b> · {it.kind} · Größe „{ladderSlot(it.ladder, en.sizeStep).name}“ · {it.parts.length} Teile
                     {it.colours.length ? ` · Farben: ${it.colours.map((c) => `${c.text} → ${c.scope}`).join(', ')}` : ''}
                     {it.extras.length ? ` · Extra: ${it.extras.map((e) => e.name).join(', ')}` : ''}
-                    {row.intentStat ? ` · ${Math.round(row.intentStat.ms)} ms · ${fmtTokens([row.intentStat])}` : ''}
+                    {row.intentStat ? ` · ${Math.round(row.intentStat.ms)} ms · ${fmtTokens([row.intentStat])} · ${fmtCost([row.intentStat])}` : ''}
                   </summary>
                   <pre style={css.mono}>{JSON.stringify(it, null, 1)}</pre>
                 </details>
@@ -295,7 +323,6 @@ export default function CraftLab() {
                     <div key={l.id} style={{ border: '1px solid #eee6d8', borderRadius: 12, padding: 12, minWidth: 0 }}>
                       <div style={{ fontWeight: 600 }}>{l.title}</div>
                       <div style={{ ...css.small, marginBottom: 8 }}>{l.text}</div>
-                      {c.status === 'idle' && <div style={{ ...css.small, padding: '30px 0' }}>Noch nicht ausgeführt</div>}
                       {c.status === 'running' && <div style={{ ...css.small, padding: '30px 0' }}>Läuft …</div>}
                       {c.status === 'error' && <div style={{ color: '#b44', padding: '12px 0', wordBreak: 'break-word' }}>Fehler: {c.error}</div>}
                       {c.status === 'done' && c.sprite && (
@@ -303,7 +330,7 @@ export default function CraftLab() {
                           <Scene sprite={c.sprite} />
                           <div style={{ ...css.small, marginTop: 8, display: 'grid', gap: 2 }}>
                             <span>
-                              {c.stats.length} Aufruf(e) + LLM-I · {Math.round(c.wallMs ?? 0)} ms · {fmtTokens(c.stats)} · {fmtCost(c.stats)}
+                              {c.stats.length} Aufruf(e) + Interpretation · {Math.round(c.wallMs ?? 0)} ms · {fmtTokens(c.stats)} · {fmtCost(c.stats)}
                             </span>
                             <span>
                               {c.sprite.lines.length}×{Math.max(...c.sprite.lines.map((x) => x.length))} Zeichen · {c.sprite.heightPx} Spielpixel hoch · {c.checks?.parts} Stück(e) · Abdeckung {Math.round((c.checks?.coverage ?? 0) * 100)} % · {c.checks?.tones} Töne

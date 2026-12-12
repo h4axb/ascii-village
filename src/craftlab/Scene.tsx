@@ -38,8 +38,9 @@ export function Scene({ sprite, withPalm = false }: { sprite: S2Sprite; withPalm
     const dpr = window.devicePixelRatio || 1;
     cv.width = W * dpr;
     cv.height = H * dpr;
+    // only the width: with max-width 100% the height follows (height: auto),
+    // so a scene wider than its column shrinks in proportion, never squashed
     cv.style.width = W + 'px';
-    cv.style.height = H + 'px';
     const g = cv.getContext('2d')!;
     g.scale(dpr, dpr);
     for (let y = 0; y < H; y += CW)

@@ -4,7 +4,7 @@
 // The image model then gets only that short prompt: image models follow a
 // short, concrete description better than a long style guide.
 import { chatText, isOpenAIImage, parseJSONText, type CallStat } from './api';
-import { FAITHFUL_RULE, FRANCHISE_RULE } from './intent';
+import { FRANCHISE_RULE } from './intent';
 import STYLE from './image-style.md?raw';
 
 export const DEFAULT_STYLE = STYLE;
@@ -14,13 +14,15 @@ You get the game's aesthetic guide and a player's wish. Write ONE prompt in Engl
 
 Rules for the prompt you write:
 - 60 to 120 words, one paragraph, plain text, no lists, no markdown, no quotes around it.
-- Start with what the object is, simplified to its 3 to 5 big, defining parts; say which part is exaggerated.
-- Name concrete colours for each part, as hex codes from the guide's palette; keep the player's colour wishes (map them to the nearest palette colour).
-- Describe the look positively (soft rounded toy-like shapes, matte, 2-tone soft shading, light from the top left).
-- State the hard rules explicitly: no outline or contour lines (shapes separated only by colour), no shadow of any kind, no black or very dark colours, no ground, no text, one single object, centred, side view slightly from above.
+- The GUIDE decides the look: the medium, the proportions, how much detail, which parts to keep or drop, the colours. Follow it exactly and describe that look positively.
+- Start with what the object is and its defining parts as the guide asks; name concrete colours for each part (as hex codes where the guide gives a palette); keep the player's colour wishes.
+- State the hard rules explicitly: no outline or contour lines (shapes separated only by colour), no shadow of any kind, no ground, no text, one single object, centred, side view slightly from above.
 - Background: ${transparent ? 'a fully transparent background' : 'a solid flat magenta (#FF00FF) background filling the whole image, never magenta in the object'}.
-- Do not name any existing game, brand or artist.
-- ${neutral ? FRANCHISE_RULE : FAITHFUL_RULE}
+${
+  neutral
+    ? `- Do not name any existing game, brand or artist.\n- ${FRANCHISE_RULE}`
+    : `- If the wish refers to a named franchise, character or existing design, NAME it in the prompt so the image model knows it (e.g. "the lion-head pirate ship from One Piece"), and describe its 2 to 3 signature features, drawn big enough to stay readable when the object is shown very small.`
+}
 - If the wish is not a physical object, paint the closest fitting object.
 Answer with JSON only: {"prompt": the prompt, "reference": the named franchise, character, brand or existing design the wish referred to (e.g. "One Piece"), or null}.`;
 

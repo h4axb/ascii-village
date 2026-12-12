@@ -102,6 +102,12 @@ A wish that names a franchise, character, brand or specific existing design (for
 - The Stil-Test can switch this off: *Bezüge auf Serien und Marken neutralisieren* (on by default; kept in this browser).
   - Off is for tests only. The interpretation and the writer then keep what makes the design recognisable, in plain words and without its name.
   - For the game, it stays on.
+- With the switch off, the prompt writer may **name** the original in the image prompt (e.g. "the lion-head pirate ship from One Piece"), so the image model knows the design. It also describes its 2–3 signature features, big enough to read at small size.
+- The guide decides the look. The writer's own rules only keep the hard ones: no outline, no shadow, one object, background.
+- Style guides in `src/craftlab/styles/` can be chosen in the Stil-Test's dropdown next to the upload:
+  - `in-game-simple.md`: at most 4 big parts, 2–3 big signature features, nothing small, flat 2-tone colour areas;
+  - `pixel-faithful.md`: see below.
+- *Farbtöne im Spiel-Look* (4 / 6 / 8 / 12) and the ladder size re-render the game look of every picture without a new model call.
 - `src/craftlab/styles/pixel-faithful.md` is a second style guide to upload in the Stil-Test: faithful pixel art of exactly the wish, but without any outline. It is the look of your own prompt minus the outline.
 
 ## Tab "Stil-Test"

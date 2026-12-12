@@ -5,7 +5,7 @@
 //   1 · your prompt (the prompt tab's current text, placeholders filled)
 //   2 · an LLM writes the prompt from the wish + the style guide (image-style.md)
 //   3 · as 2, plus the style reference image sent to the image model
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { chatImage, imageWithRef, isOpenAIImage, type CallStat } from './api';
 import { interpret } from './intent';
 import { cutBackground, forModel } from './imagegen';
@@ -13,6 +13,7 @@ import { DEFAULT_STYLE, currentStyle, neutralRefs, saveStyle, setNeutralRefs, wr
 import { currentRef, isCustomRef, replaceRef, resetRef } from './refstore';
 import { GOALS, measure, type StyleMetrics } from './metrics';
 import { LADDER, imgFromUrl, renderS2, type S2Sprite } from './s2';
+import type { Img } from '../glyph/bake';
 import { PALETTE, PRESETS, LLM_PRESET } from './PromptLab';
 import { Scene } from './Scene';
 import { RefNote } from './RefNote';
@@ -23,6 +24,16 @@ const VERSIONS: { k: Version; name: string }[] = [
   { k: 'llm', name: '2 · LLM-Prompt + Stil-MD' },
   { k: 'ref', name: '3 · LLM-Prompt + Stil-MD + Referenzbild' },
 ];
+// the style guides shipped in src/craftlab/styles/ (plus the default image-style.md)
+const GUIDES: { name: string; text: string }[] = [
+  { name: 'Standard (image-style.md)', text: DEFAULT_STYLE },
+  ...Object.entries(import.meta.glob('./styles/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).map(([path, text]) => ({
+    name: path.replace('./styles/', ''),
+    text,
+  })),
+];
+const TONES = [4, 6, 8, 12];
+
 const REF_NOTE =
   ' The attached image is a STYLE REFERENCE ONLY: match its proportions, rounded toy-like shapes, soft colours and low level of detail. Do not copy its objects, its scene, its ground, its grass or its shadows; paint only the object described, alone.';
 
@@ -32,7 +43,7 @@ interface Cell {
   prompt?: string;
   reference?: string | null;
   url?: string;
-  sprite?: S2Sprite;
+  img?: Img; // the cut picture; the game look is rendered from it with the current size / tones
   m?: StyleMetrics;
   stats: CallStat[];
   rating?: number;
@@ -78,6 +89,16 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
   useEffect(() => keep('st.wishes', wishes), [wishes]);
   useEffect(() => keep('st.model', model), [model]);
   useEffect(() => keep('st.slot', slot), [slot]);
+  const [tones, setTones] = useState(() => Number(load('st.tones', '12')) || 12);
+  useEffect(() => keep('st.tones', String(tones)), [tones]);
+  // the game look per picture, re-rendered when size or tones change (no new model call)
+  const spriteCache = useRef(new Map<string, S2Sprite>());
+  const spriteOf = (k: string, img: Img) => {
+    const ck = `${k}\u0000${slot}\u0000${tones}\u0000${img.data.length}`;
+    let sp = spriteCache.current.get(ck);
+    if (!sp) spriteCache.current.set(ck, (sp = renderS2(img, { slot: LADDER.find((s) => s.name === slot) ?? LADDER[5], tones })));
+    return sp;
+  };
   useEffect(() => keep('st.use', JSON.stringify(use)), [use]);
   useEffect(() => saveStyle(style), [style]);
   useEffect(() => {
@@ -127,8 +148,7 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
       const r = v === 'ref' ? await imageWithRef('Stil-Test', model, prompt, ref || (await currentRef()), { transparent: true }) : await chatImage('Stil-Test', model, prompt, { transparent: true });
       stats.push(r.stat);
       const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256));
-      const sprite = renderS2(img, { slot: LADDER.find((s) => s.name === slot) ?? LADDER[5] });
-      upd({ status: 'done', url: r.url, sprite, m: measure(img, alpha), stats });
+      upd({ status: 'done', url: r.url, img, m: measure(img, alpha), stats });
     } catch (e) {
       upd({ status: 'error', error: e instanceof Error ? e.message : String(e), stats });
     }
@@ -205,6 +225,16 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
                 ))}
               </select>
             </label>
+            <label>
+              <span style={css.label}>Farbtöne im Spiel-Look (ändert nur die Ansicht, kein neuer Aufruf)</span>
+              <select style={css.input} value={tones} onChange={(e) => setTones(Number(e.target.value))}>
+                {TONES.map((t) => (
+                  <option key={t} value={t}>
+                    {t} Töne{t === 12 ? ' (Standard)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div style={{ display: 'grid', gap: 4 }}>
               <span style={css.label}>Fassungen</span>
               {VERSIONS.map((v) => (
@@ -273,6 +303,23 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
             </span>
             <textarea style={{ ...css.input, ...css.mono, minHeight: 220, resize: 'vertical', fontSize: 12 }} value={style} spellCheck={false} onChange={(e) => setStyle(e.target.value)} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+              <select
+                style={{ ...css.input, width: 'auto', fontSize: 12, padding: '4px 8px' }}
+                value={GUIDES.find((g) => g.text.trim() === style.trim())?.name ?? ''}
+                onChange={(e) => {
+                  const g = GUIDES.find((x) => x.name === e.target.value);
+                  if (g) (setStyle(g.text), setMsg(`Stil-MD: ${g.name}`));
+                }}
+              >
+                <option value="" disabled>
+                  eigene (hochgeladen oder bearbeitet)
+                </option>
+                {GUIDES.map((g) => (
+                  <option key={g.name} value={g.name}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
               <label style={{ ...css.chip, display: 'inline-block' }}>
                 MD-Datei hochladen und ersetzen …
                 <input
@@ -362,9 +409,9 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
                           alt=""
                           style={{ width: '100%', height: 200, objectFit: 'contain', borderRadius: 8, display: 'block', background: 'repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px' }}
                         />
-                        {c.sprite && (
+                        {c.img && (
                           <div style={{ marginTop: 6 }}>
-                            <Scene sprite={c.sprite} />
+                            <Scene sprite={spriteOf(k, c.img)} withPalm={(LADDER.find((s) => s.name === slot)?.h ?? 0) >= 10} />
                           </div>
                         )}
                         {c.m && (

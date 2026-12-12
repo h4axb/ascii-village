@@ -71,3 +71,11 @@ This tab tunes the prompt of the image model (logic C).
 - *Hintergrund-Toleranz* (background cut) and *Töne* (palette size) tune the S2 step.
 
 Sizes: the interpretation now puts what you ride or sail (ships, boats, carts, balloons) at palm size. A ship that comes out smaller is moved up to palm size.
+
+## Background: why "no background" fails, and the magenta key
+
+Image models cannot write transparency. Asked for "no background", they paint the grey and white **checkerboard** they know from pictures of transparent images. The templates therefore ask for **a solid flat magenta background (#FF00FF)**, and the code cuts it out (`removeBackground` in `src/craftlab/s2.ts`):
+- The background colours are read from the whole image border (up to 4; a checkerboard has two). Everything connected to the border in those colours goes.
+- Magenta goes everywhere, even in enclosed gaps, and so does its pink fringe at the object's edge.
+- Enclosed patches that show both checkerboard colours go too.
+- An enclosed patch of one plain colour stays, because it may be a white sail. With a white background, holes such as the gaps in a ship's rigging therefore stay white. Magenta avoids that.

@@ -15,7 +15,7 @@ export function imagePrompt(it: Intent, prompt: string): string {
     `Visible parts: ${it.parts.map((p) => (p.count > 1 ? `${p.count} ${p.name}` : p.name)).join(', ')}.`,
     colours ? `Colours: ${colours}.` : '',
     extras ? `Add a small fitting extra: ${extras}.` : '',
-    'One single object, side view, centred, filling most of the image, on a plain pure white background.',
+    'One single object, side view, centred, filling most of the image, on a solid flat magenta (#FF00FF) background filling the whole image; no transparency, no checkerboard, no gradient; never use magenta in the object.',
     'No shadow, no ground, no text, no frame, no black outline.',
     'Cute chibi proportions, soft warm muted colours, light from the top left, clean readable silhouette, about 64 x 64 pixels.',
   ]

@@ -15,7 +15,7 @@ const PALETTE = ['#afc765', '#7ea15b', '#c9d77a', '#eac48c', '#58b9c8', '#8fd7d8
 export const PRESETS: { name: string; text: string }[] = [
   {
     name: 'Text · wie Variante C',
-    text: 'Pixel art game sprite of {{wish}}. Visible parts: {{parts}}. Colours: {{colours}}. One single object, side view, centred, filling most of the image, on a plain pure white background. No shadow, no ground, no text, no frame, no black outline. Cute chibi proportions, soft warm muted colours, light from the top left, clean readable silhouette, about 64 x 64 pixels.',
+    text: 'Pixel art game sprite of {{wish}}. Visible parts: {{parts}}. Colours: {{colours}}. One single object, side view, centred, filling most of the image, on a solid flat magenta (#FF00FF) background filling the whole image; no transparency, no checkerboard, no gradient; never use magenta in the object. No shadow, no ground, no text, no frame, no black outline. Cute chibi proportions, soft warm muted colours, light from the top left, clean readable silhouette, about 64 x 64 pixels.',
   },
   {
     name: 'JSON · Spielstil',
@@ -28,7 +28,7 @@ export const PRESETS: { name: string; text: string }[] = [
         style: { medium: 'pixel art', resolution: '64x64', palette: '{{palette}}', shading: 'soft, 3 tones per material, light from the top left', outline: 'none, edges in a darker tone of the same colour', proportions: 'cute chibi, big main shape' },
         view: 'side view',
         composition: 'one object, centred, filling about 80 % of the canvas',
-        background: 'plain pure white',
+        background: 'a solid flat magenta (#FF00FF) background filling the whole image; no transparency, no checkerboard, no gradient; never use magenta in the object',
         avoid: ['shadow', 'ground', 'text', 'frame', 'black outline', 'several objects', 'photo realism', '3D render'],
       },
       null,
@@ -44,7 +44,7 @@ export const PRESETS: { name: string; text: string }[] = [
         style: { medium: 'pixel art', resolution: '32x32', colours: 'at most 8 flat colours from {{palette}}', detail: 'only the big defining shapes, no tiny details', outline: 'none' },
         view: 'side view',
         composition: 'one object, centred, filling the canvas',
-        background: 'plain pure white',
+        background: 'a solid flat magenta (#FF00FF) background filling the whole image; no transparency, no checkerboard, no gradient; never use magenta in the object',
         avoid: ['shadow', 'ground', 'text', 'gradients', 'black outline'],
       },
       null,
@@ -62,7 +62,7 @@ export const PRESETS: { name: string; text: string }[] = [
         colours: '{{colours}}',
         style: { medium: 'pixel art', resolution: '64x64', palette: '{{palette}}', outline: 'none' },
         view: 'side view, slightly from above',
-        background: 'plain pure white',
+        background: 'a solid flat magenta (#FF00FF) background filling the whole image; no transparency, no checkerboard, no gradient; never use magenta in the object',
         avoid: ['shadow', 'ground', 'text', 'black outline', 'busy texture'],
       },
       null,
@@ -221,6 +221,9 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
           </span>
           <textarea style={{ ...css.input, ...css.mono, minHeight: 280, maxHeight: 'none', resize: 'vertical' }} value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} />
         </label>
+        <div style={css.small}>
+          Hinweis: Bildmodelle können keine echte Transparenz erzeugen. Bei „kein Hintergrund“ malen sie ein graues Schachbrett. Zuverlässig ist ein einfarbiger Magenta-Hintergrund (#FF00FF), den der Code herausschneidet; die Vorlagen verlangen ihn. Ein Schachbrett wird inzwischen auch erkannt.
+        </div>
         {jsonError && <div style={{ color: '#b44', fontSize: 12 }}>JSON ungültig: {jsonError} (wird trotzdem so gesendet)</div>}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" style={css.btn} onClick={() => void generate()}>

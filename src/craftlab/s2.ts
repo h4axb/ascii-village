@@ -10,7 +10,7 @@
 //     chosen by light (top left) and edge, as build.py does.
 // A port of the steps used for the style preview in this investigation
 // (.claude/skills/glyph-asset/build.py `fill: detail` + the S2 pass).
-import { medianCut, objectMask, type Img, type RGB } from '../glyph/bake';
+import { medianCut, type Img, type RGB } from '../glyph/bake';
 import { fitToGame } from '../craft/colours';
 
 export const CH_EM = 0.6; // a game pixel is 1 character wide and 0.6 lines tall
@@ -107,13 +107,105 @@ export function cropToObject(img: Img): Img {
   for (let y = 0; y < h; y++) data.set(img.data.subarray(((y + y0) * img.w + x0) * 4, ((y + y0) * img.w + x0 + w) * 4), y * w * 4);
   return { w, h, data };
 }
-// a plain background (white, a flat colour) made transparent: the corner
-// flood fill of the library baker (src/glyph/bake.ts objectMask)
+// The background made transparent. Image models cannot write transparency:
+// asked for "no background" they paint the grey / white checkerboard they know
+// from screenshots of transparent pictures. So:
+//   - the background colours are read from the whole border (up to 4 common
+//     ones: a checkerboard has two), and the border-connected pixels close to
+//     any of them go (white sails inside the object stay);
+//   - the key colour magenta #ff00ff (the templates ask for it) goes
+//     everywhere, also in enclosed gaps, and so does its pink fringe at the
+//     object's edge.
+const dist3 = (a: RGB, b: RGB) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const isKey = (c: RGB, tol: number) => dist3(c, [255, 0, 255]) <= tol * 2.2;
+// magenta-tinted: red and blue well above green (the key colour blended into an edge)
+const isFringe = (c: RGB) => c[0] - c[1] > 70 && c[2] - c[1] > 70 && Math.abs(c[0] - c[2]) < 90;
+export function borderColours(img: Img): RGB[] {
+  const { w, h, data } = img;
+  const counts = new Map<string, { c: RGB; n: number }>();
+  let total = 0;
+  const add = (i: number) => {
+    if (data[i * 4 + 3] <= 127) return;
+    total++;
+    const c: RGB = [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]];
+    const k = c.map((v) => v >> 4).join(','); // 16 levels per channel
+    const e = counts.get(k);
+    if (e) e.n++;
+    else counts.set(k, { c, n: 1 });
+  };
+  for (let x = 0; x < w; x++) add(x), add((h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) add(y * w), add(y * w + w - 1);
+  return [...counts.values()]
+    .filter((e) => e.n >= total * 0.05)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 4)
+    .map((e) => e.c);
+}
 export function removeBackground(img: Img, tolerance = 40): Img {
-  const m = objectMask(img, { bg: 'auto', bgTolerance: tolerance });
+  const { w, h } = img;
   const data = new Uint8ClampedArray(img.data);
-  for (let i = 0; i < m.length; i++) if (!m[i]) data[i * 4 + 3] = 0;
-  return { w: img.w, h: img.h, data };
+  const px = (i: number): RGB => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]];
+  const refs = borderColours(img);
+  const gone = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) if (data[i * 4 + 3] <= 127 || isKey(px(i), tolerance)) gone[i] = 1;
+  // flood from the border over the background colours
+  const near = (i: number) => refs.some((r) => dist3(px(i), r) <= tolerance);
+  const stack: number[] = [];
+  for (let x = 0; x < w; x++) stack.push(x, (h - 1) * w + x);
+  for (let y = 0; y < h; y++) stack.push(y * w, y * w + w - 1);
+  const seen = new Uint8Array(w * h);
+  while (stack.length) {
+    const i = stack.pop()!;
+    if (seen[i]) continue;
+    seen[i] = 1;
+    if (!gone[i] && !near(i)) continue;
+    gone[i] = 1;
+    const x = i % w, y = (i / w) | 0;
+    if (x > 0) stack.push(i - 1);
+    if (x < w - 1) stack.push(i + 1);
+    if (y > 0) stack.push(i - w);
+    if (y < h - 1) stack.push(i + w);
+  }
+  // enclosed bits of a checkerboard (gaps in rigging, a handle's hole): a patch
+  // not touching the border that holds BOTH board colours is background too;
+  // a patch of one plain colour stays (it may be a white sail)
+  if (refs.length >= 2) {
+    const which = (i: number) => {
+      let best = -1, bd = Infinity;
+      refs.forEach((r, k) => {
+        const d = dist3(px(i), r);
+        if (d <= tolerance && d < bd) (bd = d), (best = k);
+      });
+      return best;
+    };
+    const done = new Uint8Array(w * h);
+    for (let s = 0; s < w * h; s++) {
+      if (gone[s] || done[s] || which(s) < 0) continue;
+      const patch: number[] = [], kinds = new Set<number>(), st = [s];
+      done[s] = 1;
+      while (st.length) {
+        const i = st.pop()!;
+        patch.push(i);
+        kinds.add(which(i));
+        const x = i % w, y = (i / w) | 0;
+        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1])
+          if (j >= 0 && !done[j] && !gone[j] && which(j) >= 0) (done[j] = 1), st.push(j);
+      }
+      if (kinds.size >= 2) for (const i of patch) gone[i] = 1;
+    }
+  }
+  // the key colour's fringe: magenta-tinted pixels touching the background
+  for (let pass = 0; pass < 2; pass++) {
+    const drop: number[] = [];
+    for (let i = 0; i < w * h; i++) {
+      if (gone[i] || !isFringe(px(i))) continue;
+      const x = i % w, y = (i / w) | 0;
+      if ((x > 0 && gone[i - 1]) || (x < w - 1 && gone[i + 1]) || (y > 0 && gone[i - w]) || (y < h - 1 && gone[i + w])) drop.push(i);
+    }
+    for (const i of drop) gone[i] = 1;
+  }
+  for (let i = 0; i < w * h; i++) if (gone[i]) data[i * 4 + 3] = 0;
+  return { w, h, data };
 }
 
 // ---- the render ------------------------------------------------------------------------

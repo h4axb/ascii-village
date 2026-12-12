@@ -1,7 +1,7 @@
 // Craft Lab: the style reference image. One picture for every crafted object
-// (players never see it). The default is src/craftlab/ref/style-ref.webp; the
+// (players never see it). The default is src/craft/image/ref.webp (the game's, /1b); the
 // lab can replace it (kept in this browser, scaled down to 768 px).
-import DEFAULT_REF from './ref/style-ref.webp';
+import DEFAULT_REF from '../craft/image/ref.webp';
 
 const KEY = 'craftlab.ref';
 const MAX = 768;

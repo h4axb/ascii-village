@@ -15,6 +15,7 @@ import { dbOf, ensureSchema, gateLlm, handleAdmin, handleSession } from '../func
 import { handleEvents } from '../functions/api/events';
 import { handleStudy } from '../functions/api/study';
 import { handleJournal } from '../functions/api/journal';
+import { handleImages } from '../functions/api/images';
 import { cookieOf, handleUnlock, isStaticFile, isUnlocked, loginPage } from './lock';
 
 interface Env extends FeedbackEnv {
@@ -26,6 +27,9 @@ interface Env extends FeedbackEnv {
   LLM_MAX_TOKENS?: string;
   ALLOWED_ORIGINS?: string;
   LLM_OPEN_DAILY_LIMIT?: string;
+  // the image crafting of /1b (functions/api/images.ts)
+  LLM_API_KEY_IMG?: string;
+  LLM_IMAGE_MODELS?: string;
   // the journal's sources (functions/api/zotero.ts): the key is a secret
   ZOTERO_API_KEY?: string;
   ZOTERO_LIBRARY_TYPE?: string;
@@ -51,6 +55,7 @@ function previewSafe(env: Env): Env {
     ...env,
     'asciia-bay-crafting': undefined,
     LLM_API_KEY: undefined,
+    LLM_API_KEY_IMG: undefined,
     ZOTERO_API_KEY: undefined,
     ...(ownDb ? {} : { FEEDBACK_DB: undefined, asciia_feedback: undefined }),
   } as Env;
@@ -80,6 +85,12 @@ async function route(request: Request, env: Env): Promise<Response> {
     const refused = await gateLlm(request, env);
     if (refused) return refused;
     return onRequestPost({ request, env });
+  }
+  // the image model of /1b's crafting (functions/api/images.ts), with the same AI budgets
+  if (pathname === '/api/images/edits' || pathname === '/api/images/generations') {
+    const refused = await gateLlm(request, env);
+    if (refused) return refused;
+    return handleImages(request, env);
   }
   // crafting feedback (crafting panel 2) — see functions/api/feedback.ts
   if (pathname === '/api/feedback' || pathname === '/api/feedback/tags') return handleFeedback(request, env);
@@ -137,7 +148,7 @@ export default {
       const key = (request.headers.get('X-Test-Key') ?? '').trim() || keyCookie;
       // the dashboard asks with its password (Authorization), checked by its routes
       const admin = !!(request.headers.get('Authorization') ?? '').replace(/^Bearer\s*/i, '').trim();
-      const participantApi = pathname.startsWith('/api/session/') || pathname === '/api/events' || pathname.startsWith('/api/feedback') || pathname === '/api/chat/completions';
+      const participantApi = pathname.startsWith('/api/session/') || pathname === '/api/events' || pathname.startsWith('/api/feedback') || pathname === '/api/chat/completions' || pathname.startsWith('/api/images/');
       if ((participantApi && (await knownKey(env, key))) || (admin && (pathname.startsWith('/api/admin/') || pathname.startsWith('/api/study') || pathname.startsWith('/api/journal') || request.method === 'GET'))) {
         // a key only from the cookie: the handlers read it from the header
         if (!request.headers.get('X-Test-Key') && key) {

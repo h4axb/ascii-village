@@ -56,6 +56,8 @@ import { LINK } from './link';
 import { closestWords, kindOf, promptParts, themeOfObject, type Theme } from './craft/lexicon';
 import { fallbackSubject, missingAssetNote } from './craft/fallbackCraft';
 import { renderPlan, templatePlan } from './craft/spritePipeline';
+import { craftImage } from './craft/imageCraft';
+import { IMAGE_CRAFT } from './link';
 
 // ---- the fallback's surprise and closest reading (clarifyPrompt) ----
 const THEMES: Theme[] = ['ships', 'watering', 'pets'];
@@ -206,6 +208,9 @@ export interface ShopItem {
   // a palette key or '.' (= base colour). Both present or both absent.
   palette?: Record<string, string>;
   colors?: string[];
+  // crafted items of the image crafting (/1b, craft/imageCraft.ts): each
+  // cell's own fill, palette keys like `colors` ('.' = none); drawn solid
+  bg?: string[];
   scale?: number; // crafted items: player-chosen size multiplier
   // crafted items only: a lightweight "prompt memory" — a few inferred
   // descriptive traits (material/mood/etc., from craftDescribe) plus one
@@ -545,19 +550,41 @@ export async function craftItem(prompt: string, ui?: CraftUiHooks, opts: CraftOp
       unknown = { crafted: [...mainUnknown, ...words.filter((w) => !skipped.includes(w))], skipped };
     }
   }
+  // /1b: the image crafting first (craft/imageCraft.ts); if it fails, the
+  // normal crafting below takes over, so the player never sees the difference
+  let r: CraftResult | null = IMAGE_CRAFT ? await imageCrafted(read.fixed, ui) : null;
   // crafting never fails: anything that breaks on the way crafts the
   // fallback (blocked prompts are still refused inside)
-  let r: CraftResult;
-  try {
-    r = await craftFixed(read.fixed, ui, opts, read);
-  } catch (err) {
-    r = await fallbackCraft(read.fixed, opts, read, String(err));
+  if (!r) {
+    try {
+      r = await craftFixed(read.fixed, ui, opts, read);
+    } catch (err) {
+      r = await fallbackCraft(read.fixed, opts, read, String(err));
+    }
   }
   if (!r.ok) return r;
   if (unknown) r = { ...r, unknown };
   if (base && r.item) r = { ...r, base };
   r.item.tags = (r.item.tags ?? []).map((t) => (t.startsWith('prompt: ') ? `prompt: ${typed.trim()}` : t));
   return read.fixes.length ? { ...r, fixes: read.fixes } : r;
+}
+
+async function imageCrafted(prompt: string, ui?: CraftUiHooks): Promise<CraftResult | null> {
+  try {
+    const c = await craftImage(prompt, (s) => ui?.onStage?.(s));
+    const item = buildCraftedItem(c.kind, c.name, prompt);
+    item.sprite = c.sprite;
+    item.colors = c.colors;
+    item.bg = c.bg;
+    item.palette = c.palette;
+    item.color = c.color;
+    item.scale = c.scale;
+    item.tags = [c.kind, 'image', `prompt: ${prompt.trim()}`];
+    return { ok: true, item, refImage: c.refImage, kind: c.kind };
+  } catch (err) {
+    console.warn('[craft] image crafting failed, crafting the normal way:', err);
+    return null;
+  }
 }
 
 async function craftFixed(prompt: string, ui: CraftUiHooks | undefined, opts: CraftOpts, read: PromptRead): Promise<CraftResult> {

@@ -301,7 +301,7 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
 
         <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
           <div>
-            <span style={css.label}>Referenzbild (Fassung 3, für alle Objekte gleich, Spieler sehen es nie){refOwn ? ' · eigenes Bild' : ' · Standard (src/craftlab/ref/style-ref.webp)'}</span>
+            <span style={css.label}>Referenzbild (Fassung 3, für alle Objekte gleich, Spieler sehen es nie){refOwn ? ' · eigenes Bild' : ' · Standard (src/craft/image/ref.webp, auch im Spiel /1b)'}</span>
             {ref && <img src={ref} alt="Referenzbild" style={{ width: '100%', maxWidth: 360, borderRadius: 10, display: 'block', marginBottom: 8 }} />}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <label style={{ ...css.chip, display: 'inline-block' }}>

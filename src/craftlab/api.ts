@@ -10,6 +10,9 @@
 //     allow-list: an image model needs adding to LLM_ALLOWED_MODELS there).
 // No key is ever stored by the page.
 
+// the personal links' session headers (their AI budgets; empty elsewhere)
+import { aiHeaders } from '../quest/session';
+
 const env = import.meta.env;
 const DEV = env.DEV;
 export const LAB_BASE = DEV ? (env.VITE_LLM_BASE_URL?.trim() || 'https://router.requesty.ai/v1').replace(/\/$/, '') : '/api';
@@ -38,7 +41,7 @@ async function post(body: Record<string, unknown>, timeoutMs: number, key = LAB_
   try {
     const res = await fetch(`${LAB_BASE}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(DEV ? {} : aiHeaders()) },
       // usage.include: OpenRouter then reports the cost of the call
       body: JSON.stringify(/openrouter\.ai/.test(LAB_BASE) ? { ...body, usage: { include: true } } : body),
       signal: ctrl.signal,
@@ -106,7 +109,7 @@ async function postForm(form: FormData, timeoutMs: number, key: string, path: st
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   const t0 = performance.now();
   try {
-    const res = await fetch(`${LAB_BASE}${path}`, { method: 'POST', headers: key ? { Authorization: `Bearer ${key}` } : {}, body: form, signal: ctrl.signal });
+    const res = await fetch(`${LAB_BASE}${path}`, { method: 'POST', headers: { ...(key ? { Authorization: `Bearer ${key}` } : {}), ...(DEV ? {} : aiHeaders()) }, body: form, signal: ctrl.signal });
     const text = await res.text();
     let json: Record<string, unknown> = {};
     try {

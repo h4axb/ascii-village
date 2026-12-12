@@ -37,6 +37,7 @@ export interface PlacedItem {
   color?: string;
   palette?: Record<string, string>;
   colors?: string[];
+  bg?: string[]; // see ShopItem.bg
   scale?: number;
   tags?: string[]; // crafted items only — see ShopItem.tags
   textureModifier?: TextureModifier; // crafted items only — see ShopItem.textureModifier
@@ -71,6 +72,7 @@ export function placedToEnt(p: PlacedItem): Ent {
     interactable: false,
     palette: p.palette,
     colors: p.colors,
+    bg: p.bg,
     scale: p.scale,
     rotation: p.rotation,
   };

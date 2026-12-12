@@ -124,7 +124,7 @@ Checks whether the style aids reach the goals.
   2. LLM prompt + style guide;
   3. as 2, plus the style reference image.
 - The reference image:
-  - the default is `src/craftlab/ref/style-ref.webp`, and *Bild ersetzen* swaps it (kept in this browser, scaled to 768 px);
+  - the default is `src/craft/image/ref.webp` (the one the game uses on /1b), and *Bild ersetzen* swaps it (kept in this browser, scaled to 768 px);
   - GPT-Image gets it on `/images/edits` as an input file;
   - other models get it as an image part of the chat message;
   - the prompt says it is a style reference only.
@@ -144,3 +144,17 @@ Image models cannot write transparency. Asked for "no background", they paint th
 - Magenta goes everywhere, even in enclosed gaps, and so does its pink fringe at the object's edge.
 - Enclosed patches that show both checkerboard colours go too.
 - An enclosed patch of one plain colour stays, because it may be a white sail. With a white background, holes such as the gaps in a ship's rigging therefore stay white. Magenta avoids that.
+
+## In the game: link /1b
+
+`/1b` is `/1` (same quests, clarify questions, intro) with its own save. Its crafting is version 3 of the Stil-Test (`src/craft/imageCraft.ts`, called first by `craftItem` in `src/llm.ts`):
+1. The game's text model reads the wish (size on the ladder, kind, name; franchise names are always made generic) and writes the image prompt from `src/craft/image/style.md`.
+2. The image model gets the prompt with the reference picture `src/craft/image/ref.webp` (`/images/edits`, transparent background). The model is `VITE_LLM_IMAGE_MODEL`, by default `openai/gpt-image-1.5`.
+3. The background is cut and the picture rendered in the game look (S2), sized by the ladder. The item keeps its cell fills (`ShopItem.bg`); held, ridden, placed and inventory views draw them.
+4. If any step fails, the normal crafting takes over.
+
+Deployed build: the worker routes `/api/images/edits` and `/api/images/generations` (`functions/api/images.ts`) with the same AI budgets as the chat proxy. Cloudflare settings:
+- `LLM_IMAGE_MODELS`: the allowed image models (default `openai/gpt-image-1.5`).
+- `LLM_API_KEY_IMG` (secret, optional): its own key; otherwise the crafting key is used.
+
+The text model must be allowed in `LLM_ALLOWED_MODELS`, as for the normal crafting.

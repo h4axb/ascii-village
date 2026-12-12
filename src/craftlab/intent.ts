@@ -90,8 +90,12 @@ Reply with JSON only:
  "reference": the named franchise, character, brand or existing design the wish refers to, in a few words (e.g. "One Piece"), or null}
 Part archetypes (use the closest, generic ones; combine them for unusual objects):
 ${Object.entries(ARCHETYPES).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
-Rules: every part the wish names must appear. Creatures get a head-round with a pair of eyes (archetype eye, attach face, count 2). Keep the player's words; never add colours they did not say.
-${FRANCHISE_RULE} The subject, name, parts and description then describe only the generic object.`;
+Rules: every part the wish names must appear. Creatures get a head-round with a pair of eyes (archetype eye, attach face, count 2). Keep the player's words; never add colours they did not say.`;
+const NEUTRAL = `\n${FRANCHISE_RULE} The subject, name, parts and description then describe only the generic object.`;
+// with the rule off (lab only): the design's look is kept, described in plain words
+export const FAITHFUL_RULE =
+  'If the wish refers to a named franchise, character or existing design, keep what makes it recognisable (its shape, colours and characteristic parts), described in plain words, without writing the name.';
+const FAITHFUL = `\n${FAITHFUL_RULE} Put the name in "reference".`;
 
 const SURPRISE = `
 SURPRISE is on: add 1-2 small fitting extras to "extras" (same shape as parts, attached to a fitting part), e.g. a little flag, a flower, a pattern band, a tiny companion. They must suit the object and never change its main shape or colours.`;
@@ -117,12 +121,12 @@ function cleanPart(p: Record<string, unknown>, i: number, ids: Set<string>): Int
   };
 }
 
-export async function interpret(model: string, prompt: string, surprise: boolean): Promise<{ intent: Intent; raw: string; stat: CallStat }> {
+export async function interpret(model: string, prompt: string, surprise: boolean, neutral = true): Promise<{ intent: Intent; raw: string; stat: CallStat }> {
   const { data, raw, stat } = await chatJSON<Record<string, unknown>>(
     'LLM-I interpret',
     model,
     [
-      { role: 'system', content: SYSTEM + (surprise ? SURPRISE : '') },
+      { role: 'system', content: SYSTEM + (neutral ? NEUTRAL : FAITHFUL) + (surprise ? SURPRISE : '') },
       { role: 'user', content: `The wish: "${prompt}"` },
     ],
     { temperature: 0.2, maxTokens: 1400 },

@@ -14,6 +14,7 @@ import { renderS2, ladderSlot, checkSprite, type S2Sprite, type Checks } from '.
 import { Scene } from './Scene';
 import { PromptLab } from './PromptLab';
 import { StyleTest } from './StyleTest';
+import { neutralRefs } from './promptwriter';
 import { RefNote } from './RefNote';
 
 type Logic = 'A' | 'B' | 'C';
@@ -123,7 +124,7 @@ export default function CraftLab() {
     setEntries((es) => [{ id, prompt: p, sizeStep: step, surprise: surp, row: running }, ...es]);
     let intent: Intent;
     try {
-      const r = await interpret(textModel, p, surp);
+      const r = await interpret(textModel, p, surp, neutralRefs());
       intent = r.intent;
       patch(id, (row) => ({ ...row, intent: r.intent, intentRaw: r.raw, intentStat: r.stat }));
     } catch (e) {

@@ -99,6 +99,10 @@ A wish that names a franchise, character, brand or specific existing design (for
 - Where the rule is applied: the interpretation (`FRANCHISE_RULE` in `src/craftlab/intent.ts`) and the prompt writer (`src/craftlab/promptwriter.ts`) both follow it.
 - Both answer with `reference` (what they removed, or null). The lab then shows "Bezug entfernt: … → allgemein …" in the crafting tab, in the prompt tab's LLM mode and in the Stil-Test.
 - The prompt tab's own templates send `{{wish}}` unchanged, names included. They are the raw test tool.
+- The Stil-Test can switch this off: *Bezüge auf Serien und Marken neutralisieren* (on by default; kept in this browser).
+  - Off is for tests only. The interpretation and the writer then keep what makes the design recognisable, in plain words and without its name.
+  - For the game, it stays on.
+- `src/craftlab/styles/pixel-faithful.md` is a second style guide to upload in the Stil-Test: faithful pixel art of exactly the wish, but without any outline. It is the look of your own prompt minus the outline.
 
 ## Tab "Stil-Test"
 

@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { chatImage, imageWithRef, isOpenAIImage, type CallStat } from './api';
 import { interpret } from './intent';
 import { cutBackground, forModel } from './imagegen';
-import { DEFAULT_STYLE, currentStyle, saveStyle, writeImagePrompt } from './promptwriter';
+import { DEFAULT_STYLE, currentStyle, neutralRefs, saveStyle, setNeutralRefs, writeImagePrompt } from './promptwriter';
 import { currentRef, isCustomRef, replaceRef, resetRef } from './refstore';
 import { GOALS, measure, type StyleMetrics } from './metrics';
 import { LADDER, imgFromUrl, renderS2, type S2Sprite } from './s2';
@@ -72,6 +72,8 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
   const [msg, setMsg] = useState('');
   const [cells, setCells] = useState<Record<string, Cell>>({});
   const [busy, setBusy] = useState(false);
+  const [neutral, setNeutral] = useState(neutralRefs);
+  useEffect(() => setNeutralRefs(neutral), [neutral]);
 
   useEffect(() => keep('st.wishes', wishes), [wishes]);
   useEffect(() => keep('st.model', model), [model]);
@@ -102,7 +104,7 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
       if (v === 'own') {
         let text = ownTemplate(), parts = '', colours = '';
         if (/\{\{(parts|colours)\}\}/.test(text)) {
-          const it = await interpret(textModel, wish, false);
+          const it = await interpret(textModel, wish, false, neutral);
           stats.push(it.stat);
           parts = it.intent.parts.map((p) => (p.count > 1 ? `${p.count} ${p.name}` : p.name)).join(', ');
           colours = it.intent.colours.map((c) => c.text).join(', ') || 'natural colours';
@@ -116,7 +118,7 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
           .replace(/\{\{palette\}\}/g, PALETTE.join(', '));
         prompt = forModel(model, text);
       } else {
-        const w = await writeImagePrompt(textModel, model, wish, style, true);
+        const w = await writeImagePrompt(textModel, model, wish, style, true, neutral);
         stats.push(w.stat);
         prompt = v === 'ref' ? w.prompt + REF_NOTE : w.prompt;
         reference = w.reference;
@@ -212,6 +214,13 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
                 </label>
               ))}
             </div>
+            <label style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 13 }}>
+              <input type="checkbox" checked={neutral} onChange={(e) => setNeutral(e.target.checked)} style={{ marginTop: 3 }} />
+              <span>
+                Bezüge auf Serien und Marken neutralisieren (fürs Spiel empfohlen)
+                <span style={{ ...css.small, display: 'block' }}>Aus: „ship like in One Piece“ behält seine Erkennungsmerkmale, nur zum Testen.</span>
+              </span>
+            </label>
             <span style={css.small}>
               {transparent ? 'GPT-Image: echte Transparenz.' : 'Kein GPT-Image-Modell: Magenta-Hintergrund, der Code schneidet aus.'} Text-LLM für den Prompt: {textModel}.
             </span>

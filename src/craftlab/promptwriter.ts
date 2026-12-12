@@ -4,12 +4,12 @@
 // The image model then gets only that short prompt: image models follow a
 // short, concrete description better than a long style guide.
 import { chatText, isOpenAIImage, parseJSONText, type CallStat } from './api';
-import { FRANCHISE_RULE } from './intent';
+import { FAITHFUL_RULE, FRANCHISE_RULE } from './intent';
 import STYLE from './image-style.md?raw';
 
 export const DEFAULT_STYLE = STYLE;
 
-const WRITER = (transparent: boolean) => `You write prompts for an image generation model that paints single game objects.
+const WRITER = (transparent: boolean, neutral: boolean) => `You write prompts for an image generation model that paints single game objects.
 You get the game's aesthetic guide and a player's wish. Write ONE prompt in English that makes the image model paint the wished object in exactly this aesthetic.
 
 Rules for the prompt you write:
@@ -20,7 +20,7 @@ Rules for the prompt you write:
 - State the hard rules explicitly: no outline or contour lines (shapes separated only by colour), no shadow of any kind, no black or very dark colours, no ground, no text, one single object, centred, side view slightly from above.
 - Background: ${transparent ? 'a fully transparent background' : 'a solid flat magenta (#FF00FF) background filling the whole image, never magenta in the object'}.
 - Do not name any existing game, brand or artist.
-- ${FRANCHISE_RULE}
+- ${neutral ? FRANCHISE_RULE : FAITHFUL_RULE}
 - If the wish is not a physical object, paint the closest fitting object.
 Answer with JSON only: {"prompt": the prompt, "reference": the named franchise, character, brand or existing design the wish referred to (e.g. "One Piece"), or null}.`;
 
@@ -30,10 +30,11 @@ export async function writeImagePrompt(
   wish: string,
   style: string,
   transparent = true,
+  neutral = neutralRefs(),
 ): Promise<{ prompt: string; reference: string | null; stat: CallStat }> {
   const t = transparent && isOpenAIImage(imageModel);
   const { text, stat } = await chatText('Prompt-Schreiber', textModel, [
-    { role: 'system', content: `${WRITER(t)}\n\n--- AESTHETIC GUIDE ---\n${style}` },
+    { role: 'system', content: `${WRITER(t, neutral)}\n\n--- AESTHETIC GUIDE ---\n${style}` },
     { role: 'user', content: `Player's wish: ${wish}` },
   ]);
   // JSON {prompt, reference}; a plain-text answer is taken as the prompt
@@ -64,6 +65,25 @@ export function saveStyle(v: string) {
   try {
     if (v.trim() === DEFAULT_STYLE.trim()) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, v);
+  } catch {
+    /* fine */
+  }
+}
+
+// "Bezüge neutralisieren": a franchise / brand wish becomes a generic object
+// (default, and what the game should do). Off only for tests in the lab.
+const NKEY = 'craftlab.neutral';
+export function neutralRefs(): boolean {
+  try {
+    return localStorage.getItem(NKEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+export function setNeutralRefs(on: boolean) {
+  try {
+    if (on) localStorage.removeItem(NKEY);
+    else localStorage.setItem(NKEY, '0');
   } catch {
     /* fine */
   }

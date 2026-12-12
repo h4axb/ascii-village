@@ -52,20 +52,22 @@ export interface CResult {
   prompt: string;
   stats: CallStat[];
   alpha: boolean;
+  reference: string | null; // what the prompt writer removed (a franchise name)
 }
 
 // textModel set: an LLM writes the image prompt from the wish and the game's
 // aesthetic (image-style.md); otherwise the fixed template above
 export async function paint(model: string, it: Intent, prompt: string, textModel?: string): Promise<CResult> {
   const stats: CallStat[] = [];
-  let p: string;
+  let p: string, reference: string | null = null;
   if (textModel) {
     const w = await writeImagePrompt(textModel, model, prompt, currentStyle());
     stats.push(w.stat);
     p = w.prompt;
+    reference = w.reference;
   } else p = forModel(model, imagePrompt(it, prompt));
   const r = await chatImage('C paint', model, p, { transparent: true });
   stats.push(r.stat);
   const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256));
-  return { img, alpha, url: r.url, prompt: p, stats };
+  return { img, alpha, reference, url: r.url, prompt: p, stats };
 }

@@ -10,6 +10,7 @@ import { DEFAULT_STYLE, currentStyle, saveStyle, writeImagePrompt } from './prom
 import { interpret } from './intent';
 import { LADDER, imgFromUrl, renderS2, checkSprite, type S2Sprite, type Checks } from './s2';
 import { Scene } from './Scene';
+import { RefNote } from './RefNote';
 
 // the game's colour families (.claude/skills/glyph-asset/registers.md "Farbharmonie")
 export const PALETTE = ['#afc765', '#7ea15b', '#c9d77a', '#eac48c', '#58b9c8', '#8fd7d8', '#f9ecda', '#efddc8', '#c67b53', '#eb9263', '#9f6b4c', '#4f7f6e', '#dbeccb', '#f3c76b', '#f09ab5', '#a98bc0', '#ee4e4e', '#ff7164'];
@@ -89,6 +90,7 @@ interface Run {
   wish: string;
   slot: string;
   sent: string;
+  reference?: string | null;
   status: 'running' | 'done' | 'error';
   error?: string;
   url?: string;
@@ -199,7 +201,7 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
         // per model: a GPT-Image model is told "transparent", the others "magenta"
         const w = await writeImagePrompt(textModel, model, wish, style, transparent);
         stats.push(w.stat);
-        upd({ sent: w.prompt });
+        upd({ sent: w.prompt, reference: w.reference });
         const r = await chatImage('Bild-Prompt-Labor', model, w.prompt, { transparent });
         stats.push(r.stat);
         const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256), tolerance);
@@ -282,7 +284,7 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
         ) : (
         <label>
           <span style={css.label}>
-            Prompt fürs Bildmodell (JSON oder Text). Platzhalter: {'{{wish}}'}, {'{{parts}}'}, {'{{colours}}'} (aus der Interpretation, kostet einen Aufruf mehr), {'{{palette}}'} (Spielfarben)
+            Prompt fürs Bildmodell (JSON oder Text). Platzhalter: {'{{wish}}'}, {'{{parts}}'}, {'{{colours}}'} (aus der Interpretation, kostet einen Aufruf mehr), {'{{palette}}'} (Spielfarben). {'{{wish}}'} geht unverändert ans Modell, auch mit Namen von Serien oder Marken; nur die LLM-Vorlage macht daraus ein allgemeines Objekt.
           </span>
           <textarea style={{ ...css.input, ...css.mono, minHeight: 280, maxHeight: 'none', resize: 'vertical' }} value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} />
         </label>
@@ -378,6 +380,7 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
               </button>
             )}
           </div>
+          {r.reference && <RefNote css={css} reference={r.reference} />}
           {r.status === 'running' && <p style={css.small}>Läuft …</p>}
           {r.status === 'error' && <p style={{ color: '#b44', wordBreak: 'break-word' }}>Fehler: {r.error}</p>}
           {r.status === 'done' && r.sprite && (

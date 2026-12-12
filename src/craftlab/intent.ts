@@ -69,7 +69,12 @@ export interface Intent {
   colours: ColourPhrase[];
   extras: IntentPart[]; // the surprise (only when asked)
   description: string;
+  reference: string | null; // a named franchise / brand the wish referred to (removed: the object is generic)
 }
+
+// a wish that names an existing work ("one piece ship") becomes a generic object of that type
+export const FRANCHISE_RULE =
+  'If the wish refers to a named franchise, character, brand or a specific existing design (anime, film, game, toy, logo), treat it as a generic object of the same type: keep the object type and the player\'s plain wishes (colours, size, simple added parts), leave out that design\'s signature features (named figureheads, emblems, logos, jolly rogers, characteristic shapes) and never name it.';
 
 const SYSTEM = `You read a player's crafting wish for a cozy pixel-art island game and turn it into structured data. You do NOT draw and you give NO coordinates.
 Reply with JSON only:
@@ -81,10 +86,12 @@ Reply with JSON only:
  "parts": 3-9 parts, the main body first, each {"id": short id, "name": what it is, "archetype": one of the list below, "parent": the id it is attached to (null for the main body), "attach": one of ${ATTACH.map((a) => `"${a}"`).join(', ')}, "size": one of ${SIZES.map((s) => `"${s}"`).join(', ')} relative to its parent, "count": how many (1-4), "material": one of ${MATERIALS.map((m) => `"${m}"`).join(', ')}},
  "colours": the colour words of the wish, each {"text": the words, "scope": "part" if it names a part ("red sails"), "whole" if it says the whole thing is that colour ("all red", "completely red"), "scheme" if it colours the object in general ("a red ship"), "parts": the part ids it applies to (for part scope), "colour": the colour as a plain word, "hex": a soft, not neon "#rrggbb" for it},
  "extras": [],
- "description": one cozy sentence under 20 words}
+ "description": one cozy sentence under 20 words,
+ "reference": the named franchise, character, brand or existing design the wish refers to, in a few words (e.g. "One Piece"), or null}
 Part archetypes (use the closest, generic ones; combine them for unusual objects):
 ${Object.entries(ARCHETYPES).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
-Rules: every part the wish names must appear. Creatures get a head-round with a pair of eyes (archetype eye, attach face, count 2). Keep the player's words; never add colours they did not say.`;
+Rules: every part the wish names must appear. Creatures get a head-round with a pair of eyes (archetype eye, attach face, count 2). Keep the player's words; never add colours they did not say.
+${FRANCHISE_RULE} The subject, name, parts and description then describe only the generic object.`;
 
 const SURPRISE = `
 SURPRISE is on: add 1-2 small fitting extras to "extras" (same shape as parts, attached to a fitting part), e.g. a little flag, a flower, a pattern band, a tiny companion. They must suit the object and never change its main shape or colours.`;
@@ -155,6 +162,7 @@ export async function interpret(model: string, prompt: string, surprise: boolean
     colours,
     extras,
     description: String(data.description ?? '').slice(0, 200),
+    reference: typeof data.reference === 'string' && data.reference.trim() && !/^(null|none)$/i.test(data.reference.trim()) ? data.reference.trim().slice(0, 60) : null,
   };
   resolveColours(intent);
   return { intent, raw, stat };

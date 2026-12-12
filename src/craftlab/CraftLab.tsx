@@ -14,6 +14,7 @@ import { renderS2, ladderSlot, checkSprite, type S2Sprite, type Checks } from '.
 import { Scene } from './Scene';
 import { PromptLab } from './PromptLab';
 import { StyleTest } from './StyleTest';
+import { RefNote } from './RefNote';
 
 type Logic = 'A' | 'B' | 'C';
 const LOGICS: { id: Logic; title: string; text: string }[] = [
@@ -157,7 +158,7 @@ export default function CraftLab() {
       run('C', async () => {
         const c = await paint(imageModel, intent, p, textModel);
         const sprite = renderS2(c.img, { slot });
-        return { sprite, checks: checkSprite(sprite), stats: c.stats, detail: { imagePrompt: c.prompt }, preview: c.url };
+        return { sprite, checks: checkSprite(sprite), stats: c.stats, detail: { imagePrompt: c.prompt, ...(c.reference ? { reference: c.reference } : {}) }, preview: c.url };
       }),
     ]);
   }
@@ -281,6 +282,7 @@ export default function CraftLab() {
                   <pre style={css.mono}>{JSON.stringify(it, null, 1)}</pre>
                 </details>
               )}
+              {it?.reference && <RefNote css={css} reference={it.reference} generic={it.subject} />}
               <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
                 {LOGICS.map((l) => {
                   const c = row.cells[l.id];
@@ -292,6 +294,7 @@ export default function CraftLab() {
                       {c.status === 'error' && <div style={{ color: '#b44', padding: '12px 0', wordBreak: 'break-word' }}>Fehler: {c.error}</div>}
                       {c.status === 'done' && c.sprite && (
                         <>
+                          {typeof c.detail?.reference === 'string' && !it?.reference && <RefNote css={css} reference={c.detail.reference} />}
                           <Scene sprite={c.sprite} withPalm={c.sprite.heightPx >= 10} />
                           <div style={{ ...css.small, marginTop: 8, display: 'grid', gap: 2 }}>
                             <span>

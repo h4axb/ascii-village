@@ -91,6 +91,15 @@ Sizes: the interpretation now puts what you ride or sail (ships, boats, carts, b
   - in the prompt tab, it is the template "LLM schreibt den Prompt (+ Stil-Anhang)".
 - The guide can be edited or replaced in the lab, and the change is kept in this browser. To change it for everyone, edit the file.
 
+## Wishes with franchise names
+
+A wish that names a franchise, character, brand or specific existing design (for example "one piece ship") becomes a **generic object of the same type**: a cute pirate ship.
+- What stays: the player's plain wishes (colours, size, simple added parts).
+- What goes: the design's signature features (figureheads, emblems, logos, jolly rogers) and its name.
+- Where the rule is applied: the interpretation (`FRANCHISE_RULE` in `src/craftlab/intent.ts`) and the prompt writer (`src/craftlab/promptwriter.ts`) both follow it.
+- Both answer with `reference` (what they removed, or null). The lab then shows "Bezug entfernt: … → allgemein …" in the crafting tab, in the prompt tab's LLM mode and in the Stil-Test.
+- The prompt tab's own templates send `{{wish}}` unchanged, names included. They are the raw test tool.
+
 ## Tab "Stil-Test"
 
 Checks whether the style aids reach the goals.

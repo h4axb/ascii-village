@@ -15,6 +15,7 @@ import { GOALS, measure, type StyleMetrics } from './metrics';
 import { LADDER, imgFromUrl, renderS2, type S2Sprite } from './s2';
 import { PALETTE, PRESETS, LLM_PRESET } from './PromptLab';
 import { Scene } from './Scene';
+import { RefNote } from './RefNote';
 
 type Version = 'own' | 'llm' | 'ref';
 const VERSIONS: { k: Version; name: string }[] = [
@@ -29,6 +30,7 @@ interface Cell {
   status: 'wait' | 'running' | 'done' | 'error';
   error?: string;
   prompt?: string;
+  reference?: string | null;
   url?: string;
   sprite?: S2Sprite;
   m?: StyleMetrics;
@@ -96,7 +98,7 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
     upd({ status: 'running', error: undefined, rating: undefined });
     const stats: CallStat[] = [];
     try {
-      let prompt: string;
+      let prompt: string, reference: string | null = null;
       if (v === 'own') {
         let text = ownTemplate(), parts = '', colours = '';
         if (/\{\{(parts|colours)\}\}/.test(text)) {
@@ -117,8 +119,9 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
         const w = await writeImagePrompt(textModel, model, wish, style, true);
         stats.push(w.stat);
         prompt = v === 'ref' ? w.prompt + REF_NOTE : w.prompt;
+        reference = w.reference;
       }
-      upd({ prompt });
+      upd({ prompt, reference });
       const r = v === 'ref' ? await imageWithRef('Stil-Test', model, prompt, ref || (await currentRef()), { transparent: true }) : await chatImage('Stil-Test', model, prompt, { transparent: true });
       stats.push(r.stat);
       const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256));
@@ -336,6 +339,7 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
                 return (
                   <div key={v.k} style={{ border: '1px solid #eee5d6', borderRadius: 10, padding: 10, minWidth: 0 }}>
                     <div style={{ ...css.small, fontWeight: 600, marginBottom: 6 }}>{v.name}</div>
+                    {c?.reference && <RefNote css={css} reference={c.reference} />}
                     {!c || c.status === 'wait' ? (
                       <p style={css.small}>Wartet …</p>
                     ) : c.status === 'running' ? (

@@ -3,7 +3,8 @@
 // (image-style.md, attached in the background, never shown to players).
 // The image model then gets only that short prompt: image models follow a
 // short, concrete description better than a long style guide.
-import { chatText, isOpenAIImage, type CallStat } from './api';
+import { chatText, isOpenAIImage, parseJSONText, type CallStat } from './api';
+import { FRANCHISE_RULE } from './intent';
 import STYLE from './image-style.md?raw';
 
 export const DEFAULT_STYLE = STYLE;
@@ -19,18 +20,35 @@ Rules for the prompt you write:
 - State the hard rules explicitly: no outline or contour lines (shapes separated only by colour), no shadow of any kind, no black or very dark colours, no ground, no text, one single object, centred, side view slightly from above.
 - Background: ${transparent ? 'a fully transparent background' : 'a solid flat magenta (#FF00FF) background filling the whole image, never magenta in the object'}.
 - Do not name any existing game, brand or artist.
+- ${FRANCHISE_RULE}
 - If the wish is not a physical object, paint the closest fitting object.
-Answer with the prompt only.`;
+Answer with JSON only: {"prompt": the prompt, "reference": the named franchise, character, brand or existing design the wish referred to (e.g. "One Piece"), or null}.`;
 
-export async function writeImagePrompt(textModel: string, imageModel: string, wish: string, style: string, transparent = true): Promise<{ prompt: string; stat: CallStat }> {
+export async function writeImagePrompt(
+  textModel: string,
+  imageModel: string,
+  wish: string,
+  style: string,
+  transparent = true,
+): Promise<{ prompt: string; reference: string | null; stat: CallStat }> {
   const t = transparent && isOpenAIImage(imageModel);
   const { text, stat } = await chatText('Prompt-Schreiber', textModel, [
     { role: 'system', content: `${WRITER(t)}\n\n--- AESTHETIC GUIDE ---\n${style}` },
     { role: 'user', content: `Player's wish: ${wish}` },
   ]);
-  const prompt = text.replace(/^["'`]+|["'`]+$/g, '').trim();
+  // JSON {prompt, reference}; a plain-text answer is taken as the prompt
+  let prompt = '', reference: string | null = null;
+  try {
+    const j = parseJSONText<{ prompt?: unknown; reference?: unknown }>(text);
+    prompt = typeof j.prompt === 'string' ? j.prompt : '';
+    const r = typeof j.reference === 'string' ? j.reference.trim() : '';
+    reference = r && !/^(null|none)$/i.test(r) ? r.slice(0, 60) : null;
+  } catch {
+    prompt = text;
+  }
+  prompt = prompt.replace(/^["'`]+|["'`]+$/g, '').trim();
   if (prompt.length < 20) throw new Error(`the prompt writer gave no usable prompt: ${text.slice(0, 120)}`);
-  return { prompt, stat };
+  return { prompt, reference, stat };
 }
 
 // the lab may edit the guide (kept in this browser); the file stays the default

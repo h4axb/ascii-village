@@ -109,11 +109,14 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
   const [tones, setTones] = useState(() => Number(load('st.tones', '12')) || 12);
   useEffect(() => keep('st.tones', String(tones)), [tones]);
   // the game look per picture, re-rendered when size or tones change (no new model call)
-  const spriteCache = useRef(new Map<string, S2Sprite>());
-  const spriteOf = (k: string, img: Img) => {
-    const ck = `${k}\u0000${slot}\u0000${tones}\u0000${img.data.length}`;
-    let sp = spriteCache.current.get(ck);
-    if (!sp) spriteCache.current.set(ck, (sp = renderS2(img, { slot: LADDER.find((s) => s.name === slot) ?? LADDER[5], tones })));
+  // cached per picture object (a new picture of the same size is a new key), then per size / tones
+  const spriteCache = useRef(new WeakMap<Img, Map<string, S2Sprite>>());
+  const spriteOf = (img: Img) => {
+    let m = spriteCache.current.get(img);
+    if (!m) spriteCache.current.set(img, (m = new Map()));
+    const ck = `${slot}\u0000${tones}`;
+    let sp = m.get(ck);
+    if (!sp) m.set(ck, (sp = renderS2(img, { slot: LADDER.find((s) => s.name === slot) ?? LADDER[5], tones })));
     return sp;
   };
   useEffect(() => keep('st.use', JSON.stringify(use)), [use]);
@@ -467,7 +470,7 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
                         />
                         {c.img && (
                           <div style={{ marginTop: 6 }}>
-                            <Scene sprite={spriteOf(k, c.img)} withPalm={(LADDER.find((s) => s.name === slot)?.h ?? 0) >= 10} />
+                            <Scene sprite={spriteOf(c.img)} withPalm={(LADDER.find((s) => s.name === slot)?.h ?? 0) >= 10} />
                           </div>
                         )}
                         {c.m && (

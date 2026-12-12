@@ -103,6 +103,11 @@ A wish that names a franchise, character, brand or specific existing design (for
   - Off is for tests only. The interpretation and the writer then keep what makes the design recognisable, in plain words and without its name.
   - For the game, it stays on.
 - With the switch off, the prompt writer may **name** the original in the image prompt (e.g. "the lion-head pirate ship from One Piece"), so the image model knows the design. It also describes its 2–3 signature features, big enough to read at small size.
+- *Im Netz nachschlagen* (Stil-Test, only with the switch off) looks a named design up on the web first (`src/craftlab/research.ts`).
+  - The model is your choice, e.g. `perplexity/sonar` or a router's `…:online` model. It must be one with web search.
+  - It returns the design's name and up to 8 visual features, plus its sources when the model reports them. The prompt writer gets these features.
+  - The lookup runs once per wish and run, shared by versions 2 and 3.
+  - Each cell shows "Nachgeschlagen: …" with the features and links.
 - The guide decides the look. The writer's own rules only keep the hard ones: no outline, no shadow, one object, background.
 - Style guides in `src/craftlab/styles/` can be chosen in the Stil-Test's dropdown next to the upload:
   - `in-game-simple.md`: at most 4 big parts, 2–3 big signature features, nothing small, flat 2-tone colour areas;

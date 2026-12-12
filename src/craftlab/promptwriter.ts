@@ -33,11 +33,12 @@ export async function writeImagePrompt(
   style: string,
   transparent = true,
   neutral = neutralRefs(),
+  facts?: string, // looked up on the web (research.ts), only when not neutralising
 ): Promise<{ prompt: string; reference: string | null; stat: CallStat }> {
   const t = transparent && isOpenAIImage(imageModel);
   const { text, stat } = await chatText('Prompt-Schreiber', textModel, [
     { role: 'system', content: `${WRITER(t, neutral)}\n\n--- AESTHETIC GUIDE ---\n${style}` },
-    { role: 'user', content: `Player's wish: ${wish}` },
+    { role: 'user', content: `Player's wish: ${wish}${facts ? `\n\nLooked up on the web, the design's visual features (use the ones that fit the guide):\n${facts}` : ''}` },
   ]);
   // JSON {prompt, reference}; a plain-text answer is taken as the prompt
   let prompt = '', reference: string | null = null;

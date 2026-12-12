@@ -16,6 +16,7 @@ import { LADDER, imgFromUrl, renderS2, type S2Sprite } from './s2';
 import type { Img } from '../glyph/bake';
 import { PALETTE, PRESETS, LLM_PRESET } from './PromptLab';
 import { Scene } from './Scene';
+import { researchDesign, type Research } from './research';
 import { RefNote } from './RefNote';
 
 type Version = 'own' | 'llm' | 'ref';
@@ -42,6 +43,7 @@ interface Cell {
   error?: string;
   prompt?: string;
   reference?: string | null;
+  research?: Research;
   url?: string;
   img?: Img; // the cut picture; the game look is rendered from it with the current size / tones
   m?: StyleMetrics;
@@ -85,6 +87,21 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
   const [busy, setBusy] = useState(false);
   const [neutral, setNeutral] = useState(neutralRefs);
   useEffect(() => setNeutralRefs(neutral), [neutral]);
+  // web lookup of a named design (only with neutral off), once per wish and run
+  const [lookup, setLookup] = useState(() => load('st.lookup', '1') === '1');
+  const [searchModel, setSearchModel] = useState(() => load('st.searchModel', 'perplexity/sonar'));
+  useEffect(() => keep('st.lookup', lookup ? '1' : '0'), [lookup]);
+  useEffect(() => keep('st.searchModel', searchModel), [searchModel]);
+  const researched = useRef(new Map<string, Promise<Research>>());
+  const researchOf = (wish: string) => {
+    let r = researched.current.get(wish);
+    if (!r) {
+      r = researchDesign(searchModel, wish);
+      researched.current.set(wish, r);
+      r.catch(() => researched.current.delete(wish)); // a failure is retried next time
+    }
+    return r;
+  };
 
   useEffect(() => keep('st.wishes', wishes), [wishes]);
   useEffect(() => keep('st.model', model), [model]);
@@ -139,7 +156,15 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
           .replace(/\{\{palette\}\}/g, PALETTE.join(', '));
         prompt = forModel(model, text);
       } else {
-        const w = await writeImagePrompt(textModel, model, wish, style, true, neutral);
+        let facts: string | undefined;
+        if (!neutral && lookup) {
+          const first = !researched.current.has(wish);
+          const rs = await researchOf(wish);
+          if (first) stats.push(rs.stat); // the shared lookup is counted once
+          upd({ research: rs });
+          if (rs.features.length) facts = `${rs.reference ? `${rs.reference}: ` : ''}${rs.features.map((f) => `- ${f}`).join('\n')}`;
+        }
+        const w = await writeImagePrompt(textModel, model, wish, style, true, neutral, facts);
         stats.push(w.stat);
         prompt = v === 'ref' ? w.prompt + REF_NOTE : w.prompt;
         reference = w.reference;
@@ -156,6 +181,7 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
 
   async function runAll() {
     setBusy(true);
+    researched.current.clear(); // a new run looks the designs up again
     const jobs = list.flatMap((w) => vs.map((v) => () => one(w, v.k)));
     setCells((c) => {
       const n = { ...c };
@@ -251,6 +277,19 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
                 <span style={{ ...css.small, display: 'block' }}>Aus: „ship like in One Piece“ behält seine Erkennungsmerkmale, nur zum Testen.</span>
               </span>
             </label>
+            <div style={{ display: 'grid', gap: 4, opacity: neutral ? 0.5 : 1 }}>
+              <label style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 13 }}>
+                <input type="checkbox" checked={lookup} disabled={neutral} onChange={(e) => setLookup(e.target.checked)} style={{ marginTop: 3 }} />
+                <span>
+                  Im Netz nachschlagen (nur wenn der Schalter oben aus ist)
+                  <span style={{ ...css.small, display: 'block' }}>Ein Modell mit Websuche sucht die Merkmale des genannten Designs; sie gehen an den Prompt-Schreiber (Fassungen 2 und 3). Einmal pro Wunsch und Lauf.</span>
+                </span>
+              </label>
+              <label>
+                <span style={css.label}>Such-Modell (mit Websuche, z. B. perplexity/sonar oder ein „…:online“-Modell)</span>
+                <input style={{ ...css.input, ...css.mono }} value={searchModel} disabled={neutral || !lookup} spellCheck={false} onChange={(e) => setSearchModel(e.target.value)} />
+              </label>
+            </div>
             <span style={css.small}>
               {transparent ? 'GPT-Image: echte Transparenz.' : 'Kein GPT-Image-Modell: Magenta-Hintergrund, der Code schneidet aus.'} Text-LLM für den Prompt: {textModel}.
             </span>
@@ -395,7 +434,24 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
                 return (
                   <div key={v.k} style={{ border: '1px solid #eee5d6', borderRadius: 10, padding: 10, minWidth: 0 }}>
                     <div style={{ ...css.small, fontWeight: 600, marginBottom: 6 }}>{v.name}</div>
-                    {c?.reference && <RefNote css={css} reference={c.reference} />}
+                    {c?.reference && neutral && <RefNote css={css} reference={c.reference} />}
+                    {c?.research && (
+                      <details style={{ marginBottom: 6 }}>
+                        <summary style={{ ...css.small, color: '#4f7f6e' }}>
+                          Nachgeschlagen: {c.research.reference ?? 'kein bestimmtes Design'} · {c.research.features.length} Merkmale{c.research.sources.length ? ` · ${c.research.sources.length} Quellen` : ''}
+                        </summary>
+                        <ul style={{ ...css.small, margin: '4px 0', paddingLeft: 18 }}>
+                          {c.research.features.map((f) => (
+                            <li key={f}>{f}</li>
+                          ))}
+                        </ul>
+                        {c.research.sources.map((u) => (
+                          <a key={u} href={u} target="_blank" rel="noreferrer" style={{ ...css.small, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {u}
+                          </a>
+                        ))}
+                      </details>
+                    )}
                     {!c || c.status === 'wait' ? (
                       <p style={css.small}>Wartet …</p>
                     ) : c.status === 'running' ? (

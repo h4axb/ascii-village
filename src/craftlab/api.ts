@@ -188,9 +188,19 @@ export async function imageWithRef(
 }
 
 // a plain text answer (the prompt writer)
-export async function chatText(label: string, model: string, messages: Msg[], opts: { temperature?: number; maxTokens?: number } = {}): Promise<{ text: string; stat: CallStat }> {
-  const { json, ms } = await post({ model, messages, temperature: opts.temperature ?? 0.5, max_tokens: opts.maxTokens ?? 600 }, 45000);
-  return { text: textOf(messageOf(json)).trim(), stat: statOf(label, model, json, ms) };
+export async function chatText(
+  label: string,
+  model: string,
+  messages: Msg[],
+  opts: { temperature?: number; maxTokens?: number; timeoutMs?: number } = {},
+): Promise<{ text: string; stat: CallStat; sources: string[] }> {
+  const { json, ms } = await post({ model, messages, temperature: opts.temperature ?? 0.5, max_tokens: opts.maxTokens ?? 600 }, opts.timeoutMs ?? 45000);
+  // web-search models list their sources (Perplexity: citations / search_results; others: url annotations)
+  const sources = new Set<string>();
+  for (const c of (json.citations as unknown[] | undefined) ?? []) if (typeof c === 'string') sources.add(c);
+  for (const r of (json.search_results as { url?: string }[] | undefined) ?? []) if (r?.url) sources.add(r.url);
+  for (const a of ((messageOf(json).annotations as { url_citation?: { url?: string } }[] | undefined) ?? [])) if (a?.url_citation?.url) sources.add(a.url_citation.url);
+  return { text: textOf(messageOf(json)).trim(), stat: statOf(label, model, json, ms), sources: [...sources].slice(0, 8) };
 }
 
 // An image model through the same chat route (modalities ["image","text"]).

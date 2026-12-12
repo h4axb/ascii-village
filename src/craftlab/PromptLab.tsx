@@ -6,12 +6,13 @@
 import { useEffect, useState } from 'react';
 import { chatImage, imageModelIds, isOpenAIImage, type CallStat } from './api';
 import { cutBackground, forModel } from './imagegen';
+import { DEFAULT_STYLE, currentStyle, saveStyle, writeImagePrompt } from './promptwriter';
 import { interpret } from './intent';
 import { LADDER, imgFromUrl, renderS2, checkSprite, type S2Sprite, type Checks } from './s2';
 import { Scene } from './Scene';
 
 // the game's colour families (.claude/skills/glyph-asset/registers.md "Farbharmonie")
-const PALETTE = ['#afc765', '#7ea15b', '#c9d77a', '#eac48c', '#58b9c8', '#8fd7d8', '#f9ecda', '#efddc8', '#c67b53', '#eb9263', '#9f6b4c', '#4f7f6e', '#dbeccb', '#f3c76b', '#f09ab5', '#a98bc0', '#ee4e4e', '#ff7164'];
+export const PALETTE = ['#afc765', '#7ea15b', '#c9d77a', '#eac48c', '#58b9c8', '#8fd7d8', '#f9ecda', '#efddc8', '#c67b53', '#eb9263', '#9f6b4c', '#4f7f6e', '#dbeccb', '#f3c76b', '#f09ab5', '#a98bc0', '#ee4e4e', '#ff7164'];
 
 export const PRESETS: { name: string; text: string }[] = [
   {
@@ -77,6 +78,9 @@ export const PRESETS: { name: string; text: string }[] = [
 const KNOWN_MODELS = ['vertex/gemini-3.1-flash-image', 'vertex/gemini-3-pro-image', 'vertex/gemini-2.5-flash-image', 'openai/gpt-image-1.5', 'openai/gpt-image-1', 'openai/gpt-image-2'];
 const splitModels = (v: string) => [...new Set(v.split(/[\s,;]+/).map((m) => m.trim()).filter(Boolean))];
 
+// not a template: an LLM writes the image prompt from the wish + the style guide
+export const LLM_PRESET = 'LLM schreibt den Prompt (+ Stil-Anhang)';
+
 interface Run {
   id: number;
   model: string;
@@ -126,7 +130,10 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
     }
   });
   const all = [...PRESETS, ...own];
-  const [preset, setPreset] = useState(() => load('pl.preset', PRESETS[1].name));
+  const [preset, setPreset] = useState(() => load('pl.preset', LLM_PRESET));
+  const [style, setStyle] = useState(currentStyle);
+  useEffect(() => saveStyle(style), [style]);
+  const llm = preset === LLM_PRESET;
   const [text, setText] = useState(() => load('pl.text', PRESETS[1].text));
   const [models, setModels] = useState(() => load('pl.models', imageModel));
   const [transparent, setTransparent] = useState(() => load('pl.transparent', '1') === '1');
@@ -170,7 +177,7 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
   function generateAll() {
     const ms = picked.length ? picked : [imageModel];
     setNextId(nextId + ms.length);
-    const shared = /\{\{(parts|colours)\}\}/.test(text) ? interpret(textModel, wish, false) : null;
+    const shared = !llm && /\{\{(parts|colours)\}\}/.test(text) ? interpret(textModel, wish, false) : null;
     ms.forEach((m, k) => void generate(m, nextId + k, shared, k === 0));
   }
 
@@ -187,6 +194,18 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
         if (first) stats.push(it.stat); // the shared call is counted once
         parts = it.intent.parts.map((p) => (p.count > 1 ? `${p.count} ${p.name}` : p.name)).join(', ');
         colours = it.intent.colours.map((c) => `${c.text} (${c.scope === 'part' ? 'only those parts' : c.scope === 'whole' ? 'the whole object' : 'as the main colour'})`).join(', ') || 'natural colours';
+      }
+      if (llm) {
+        // per model: a GPT-Image model is told "transparent", the others "magenta"
+        const w = await writeImagePrompt(textModel, model, wish, style, transparent);
+        stats.push(w.stat);
+        upd({ sent: w.prompt });
+        const r = await chatImage('Bild-Prompt-Labor', model, w.prompt, { transparent });
+        stats.push(r.stat);
+        const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256), tolerance);
+        const sprite = renderS2(img, { slot: LADDER.find((s) => s.name === slot) ?? LADDER[6], tones });
+        upd({ status: 'done', alpha, url: r.url, sprite, checks: checkSprite(sprite), stats, ms: performance.now() - t0 });
+        return;
       }
       // placeholders, JSON-safe (quotes in the wish are escaped)
       const esc = (v: string) => JSON.stringify(v).slice(1, -1);
@@ -234,10 +253,12 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
               value={preset}
               onChange={(e) => {
                 setPreset(e.target.value);
+                if (e.target.value === LLM_PRESET) return;
                 const p = all.find((x) => x.name === e.target.value);
                 if (p) setText(p.text);
               }}
             >
+              <option value={LLM_PRESET}>{LLM_PRESET}</option>
               {all.map((p) => (
                 <option key={p.name} value={p.name}>
                   {p.name}
@@ -246,12 +267,26 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
             </select>
           </label>
         </div>
+        {llm ? (
+          <label>
+            <span style={css.label}>
+              Stil-Anhang (src/craftlab/image-style.md): geht im Hintergrund an das Text-LLM ({textModel}), das aus dem Wunsch einen kurzen Bild-Prompt schreibt. Spieler sehen ihn nie. Änderungen hier gelten in diesem Browser; dauerhaft für alle: die Datei ändern.
+              {style.trim() !== DEFAULT_STYLE.trim() && (
+                <button type="button" style={{ ...css.chip, marginLeft: 8 }} onClick={() => setStyle(DEFAULT_STYLE)}>
+                  Auf Datei-Stand zurücksetzen
+                </button>
+              )}
+            </span>
+            <textarea style={{ ...css.input, ...css.mono, minHeight: 280, maxHeight: 'none', resize: 'vertical' }} value={style} spellCheck={false} onChange={(e) => setStyle(e.target.value)} />
+          </label>
+        ) : (
         <label>
           <span style={css.label}>
             Prompt fürs Bildmodell (JSON oder Text). Platzhalter: {'{{wish}}'}, {'{{parts}}'}, {'{{colours}}'} (aus der Interpretation, kostet einen Aufruf mehr), {'{{palette}}'} (Spielfarben)
           </span>
           <textarea style={{ ...css.input, ...css.mono, minHeight: 280, maxHeight: 'none', resize: 'vertical' }} value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} />
         </label>
+        )}
         <div style={{ display: 'grid', gap: 6 }}>
           <label>
             <span style={css.label}>Bildmodell(e): ein Name oder mehrere, mit Komma getrennt. Jedes Modell wird mit demselben Prompt getestet, nebeneinander unten.</span>
@@ -284,7 +319,7 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
             Gemini-Modelle können keine echte Transparenz: bei „kein Hintergrund“ malen sie ein Schachbrett. Für sie bleibt der Magenta-Hintergrund (#FF00FF), den der Code herausschneidet. Kommt ein Bild mit echter Transparenz zurück, wird nichts ausgeschnitten.
           </div>
         </div>
-        {jsonError && <div style={{ color: '#b44', fontSize: 12 }}>JSON ungültig: {jsonError} (wird trotzdem so gesendet)</div>}
+        {!llm && jsonError && <div style={{ color: '#b44', fontSize: 12 }}>JSON ungültig: {jsonError} (wird trotzdem so gesendet)</div>}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <button type="button" style={css.btn} onClick={generateAll}>
             {picked.length > 1 ? `${picked.length} Modelle testen` : 'Generieren'}

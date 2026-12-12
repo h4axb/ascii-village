@@ -100,6 +100,99 @@ export async function chatJSON<T>(
   return { data: parseJSONText<T>(raw), raw, stat: statOf(label, model, json, ms) };
 }
 
+// a multipart request (the images edits endpoint takes files)
+async function postForm(form: FormData, timeoutMs: number, key: string, path: string): Promise<{ json: Record<string, unknown>; ms: number }> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
+  const t0 = performance.now();
+  try {
+    const res = await fetch(`${LAB_BASE}${path}`, { method: 'POST', headers: key ? { Authorization: `Bearer ${key}` } : {}, body: form, signal: ctrl.signal });
+    const text = await res.text();
+    let json: Record<string, unknown> = {};
+    try {
+      json = JSON.parse(text);
+    } catch {
+      /* not JSON */
+    }
+    if (!res.ok) {
+      const e = (json.error as { message?: string } | string | undefined) ?? text.slice(0, 200);
+      throw new Error(`HTTP ${res.status}: ${typeof e === 'string' ? e : (e?.message ?? JSON.stringify(e)).slice(0, 300)}`);
+    }
+    return { json, ms: performance.now() - t0 };
+  } catch (err) {
+    if (ctrl.signal.aborted) throw new Error(`no answer within ${Math.round(timeoutMs / 1000)} s`);
+    throw err;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+const dataUrlToBlob = async (url: string) => (await fetch(url)).blob();
+
+// A picture with a style reference image. GPT-Image: the edits endpoint with
+// the reference as input file (multipart); every model: the chat route with
+// the reference as an image part of the message. Every failed try is listed.
+export async function imageWithRef(
+  label: string,
+  model: string,
+  prompt: string,
+  refUrl: string,
+  opts: { transparent?: boolean } = {},
+): Promise<{ url: string; stat: CallStat; text: string }> {
+  model = model.replace(/^vertex\/google\//, 'vertex/');
+  type Try = { name: string; run: () => Promise<{ json: Record<string, unknown>; ms: number }> };
+  const edits = (name: string, extra: Record<string, string>): Try => ({
+    name,
+    run: async () => {
+      const f = new FormData();
+      f.append('model', model);
+      f.append('prompt', prompt);
+      f.append('n', '1');
+      for (const [k, v] of Object.entries(extra)) f.append(k, v);
+      const blob = await dataUrlToBlob(refUrl);
+      f.append('image', new File([blob], `reference.${blob.type.split('/')[1] || 'png'}`, { type: blob.type || 'image/png' }));
+      return postForm(f, 150000, IMG_KEY, '/images/edits');
+    },
+  });
+  const content = [
+    { type: 'text', text: prompt },
+    { type: 'image_url', image_url: { url: refUrl } },
+  ];
+  const chat: Try[] = [
+    { name: 'chat + Bild + modalities', run: () => post({ model, messages: [{ role: 'user', content }], modalities: ['image', 'text'] }, 120000, IMG_KEY) },
+    { name: 'chat + Bild', run: () => post({ model, messages: [{ role: 'user', content }] }, 120000, IMG_KEY) },
+  ];
+  const tries: Try[] = isOpenAIImage(model)
+    ? [
+        ...(opts.transparent ? [edits('edits · transparent', { size: '1024x1024', quality: 'low', background: 'transparent', output_format: 'png' })] : []),
+        edits('edits', { size: '1024x1024', quality: 'low' }),
+        ...chat,
+      ]
+    : chat;
+  const failed: string[] = [];
+  for (const t of tries) {
+    let reply: { json: Record<string, unknown>; ms: number };
+    try {
+      reply = await t.run();
+    } catch (err) {
+      failed.push(`${t.name}: ${err instanceof Error ? err.message : String(err)}`);
+      continue;
+    }
+    const { json, ms } = reply;
+    const d = (json.data as { b64_json?: string; url?: string }[] | undefined)?.[0];
+    const url = d?.b64_json ? `data:image/png;base64,${d.b64_json}` : (d?.url ?? findImage(json));
+    if (url) return { url, stat: { ...statOf(label, model, json, ms), label: `${label} (${t.name})` }, text: textOf(messageOf(json)) };
+    failed.push(`${t.name}: answered without a picture`);
+  }
+  throw new Error(`with reference image: ${failed.join(' | ')}`);
+}
+
+// a plain text answer (the prompt writer)
+export async function chatText(label: string, model: string, messages: Msg[], opts: { temperature?: number; maxTokens?: number } = {}): Promise<{ text: string; stat: CallStat }> {
+  const { json, ms } = await post({ model, messages, temperature: opts.temperature ?? 0.5, max_tokens: opts.maxTokens ?? 600 }, 45000);
+  return { text: textOf(messageOf(json)).trim(), stat: statOf(label, model, json, ms) };
+}
+
 // An image model through the same chat route (modalities ["image","text"]).
 // Where the picture comes back differs between providers (OpenRouter:
 // message.images[].image_url.url; others: content parts with image_url /

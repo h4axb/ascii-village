@@ -13,6 +13,7 @@ import { paint } from './imagegen';
 import { renderS2, ladderSlot, checkSprite, type S2Sprite, type Checks } from './s2';
 import { Scene } from './Scene';
 import { PromptLab } from './PromptLab';
+import { StyleTest } from './StyleTest';
 
 type Logic = 'A' | 'B' | 'C';
 const LOGICS: { id: Logic; title: string; text: string }[] = [
@@ -97,7 +98,10 @@ export default function CraftLab() {
   const [sizeStep, setSizeStep] = useState(0);
   const [surprise, setSurprise] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [tab, setTab] = useState<'craft' | 'prompt'>(() => (store('tab', 'craft') === 'prompt' ? 'prompt' : 'craft'));
+  const [tab, setTab] = useState<'craft' | 'prompt' | 'style'>(() => {
+    const t = store('tab', 'craft');
+    return t === 'prompt' || t === 'style' ? t : 'craft';
+  });
   useEffect(() => save('tab', tab), [tab]);
   const nextId = useRef(1);
 
@@ -151,7 +155,7 @@ export default function CraftLab() {
         return { sprite, checks: checkSprite(sprite), stats: b.stats, detail: { svgChecks: b.checks, svg: b.svg }, preview: canvasUrl(b.img) };
       }),
       run('C', async () => {
-        const c = await paint(imageModel, intent, p);
+        const c = await paint(imageModel, intent, p, textModel);
         const sprite = renderS2(c.img, { slot });
         return { sprite, checks: checkSprite(sprite), stats: c.stats, detail: { imagePrompt: c.prompt }, preview: c.url };
       }),
@@ -179,13 +183,14 @@ export default function CraftLab() {
           Beschreib, was gecraftet werden soll. Jeder Wunsch wird einmal interpretiert und dann in drei Varianten gebaut: A (Teile-Graph + prozedural), B (LLM-Vektor + Prüfung), C (Bildmodell + S2-Pipeline). Alle Ergebnisse sind echte Modellantworten.
         </p>
 
-        <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-          {([['craft', 'Craften (A · B · C)'], ['prompt', 'Bild-Prompt-Labor (C)']] as const).map(([k, label]) => (
+        <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+          {([['craft', 'Craften (A · B · C)'], ['prompt', 'Bild-Prompt-Labor (C)'], ['style', 'Stil-Test']] as const).map(([k, label]) => (
             <button key={k} type="button" onClick={() => setTab(k)} style={{ ...css.chip, padding: '8px 14px', fontSize: 14, ...(tab === k ? { background: '#c67b53', color: '#fff', border: '1px solid #c67b53' } : {}) }}>
               {label}
             </button>
           ))}
         </div>
+        {tab === 'style' && <StyleTest imageModel={imageModel} textModel={textModel} css={css} />}
         {tab === 'prompt' && <PromptLab imageModel={imageModel} textModel={textModel} css={css} />}
         {tab === 'craft' && (
         <>

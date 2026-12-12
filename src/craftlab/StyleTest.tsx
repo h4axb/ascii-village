@@ -1,0 +1,400 @@
+// Craft Lab, tab "Stil-Test": do the style aids reach the goals (no outline,
+// no dark colours, no shadow, cute and simple)? Several wishes, each painted in
+// up to three versions, every picture measured (metrics.ts, nothing is changed)
+// and rated by you:
+//   1 · your prompt (the prompt tab's current text, placeholders filled)
+//   2 · an LLM writes the prompt from the wish + the style guide (image-style.md)
+//   3 · as 2, plus the style reference image sent to the image model
+import { useEffect, useState } from 'react';
+import { chatImage, imageWithRef, isOpenAIImage, type CallStat } from './api';
+import { interpret } from './intent';
+import { cutBackground, forModel } from './imagegen';
+import { DEFAULT_STYLE, currentStyle, saveStyle, writeImagePrompt } from './promptwriter';
+import { currentRef, isCustomRef, replaceRef, resetRef } from './refstore';
+import { GOALS, measure, type StyleMetrics } from './metrics';
+import { LADDER, imgFromUrl, renderS2, type S2Sprite } from './s2';
+import { PALETTE, PRESETS, LLM_PRESET } from './PromptLab';
+import { Scene } from './Scene';
+
+type Version = 'own' | 'llm' | 'ref';
+const VERSIONS: { k: Version; name: string }[] = [
+  { k: 'own', name: '1 · Dein Prompt' },
+  { k: 'llm', name: '2 · LLM-Prompt + Stil-MD' },
+  { k: 'ref', name: '3 · LLM-Prompt + Stil-MD + Referenzbild' },
+];
+const REF_NOTE =
+  ' The attached image is a STYLE REFERENCE ONLY: match its proportions, rounded toy-like shapes, soft colours and low level of detail. Do not copy its objects, its scene, its ground, its grass or its shadows; paint only the object described, alone.';
+
+interface Cell {
+  status: 'wait' | 'running' | 'done' | 'error';
+  error?: string;
+  prompt?: string;
+  url?: string;
+  sprite?: S2Sprite;
+  m?: StyleMetrics;
+  stats: CallStat[];
+  rating?: number;
+}
+const key = (wish: string, v: Version) => `${wish}\u0000${v}`;
+
+const load = (k: string, d: string) => {
+  try {
+    return localStorage.getItem('craftlab.' + k) ?? d;
+  } catch {
+    return d;
+  }
+};
+const keep = (k: string, v: string) => {
+  try {
+    localStorage.setItem('craftlab.' + k, v);
+  } catch {
+    /* fine */
+  }
+};
+const pct = (v: number) => `${Math.round(v * 100)} %`;
+
+export function StyleTest({ imageModel, textModel, css }: { imageModel: string; textModel: string; css: Record<string, React.CSSProperties> }) {
+  const [wishes, setWishes] = useState(() => load('st.wishes', 'a pirate ship with red sails\na teapot\na wooden bench\na bicycle\na lantern'));
+  const [model, setModel] = useState(() => load('st.model', imageModel));
+  const [use, setUse] = useState<Record<Version, boolean>>(() => {
+    try {
+      return { own: true, llm: true, ref: true, ...JSON.parse(load('st.use', '{}')) };
+    } catch {
+      return { own: true, llm: true, ref: true };
+    }
+  });
+  const [slot, setSlot] = useState(() => load('st.slot', 'Spieler–Palme'));
+  const [style, setStyle] = useState(currentStyle);
+  const [ref, setRef] = useState('');
+  const [refOwn, setRefOwn] = useState(isCustomRef);
+  const [msg, setMsg] = useState('');
+  const [cells, setCells] = useState<Record<string, Cell>>({});
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => keep('st.wishes', wishes), [wishes]);
+  useEffect(() => keep('st.model', model), [model]);
+  useEffect(() => keep('st.slot', slot), [slot]);
+  useEffect(() => keep('st.use', JSON.stringify(use)), [use]);
+  useEffect(() => saveStyle(style), [style]);
+  useEffect(() => {
+    void currentRef().then(setRef);
+  }, [refOwn]);
+
+  const list = [...new Set(wishes.split('\n').map((w) => w.trim()).filter(Boolean))].slice(0, 10);
+  const vs = VERSIONS.filter((v) => use[v.k]);
+  const transparent = isOpenAIImage(model);
+
+  // the prompt tab's text (its LLM mode has none: then the tab's default template)
+  const ownTemplate = () => {
+    const preset = load('pl.preset', '');
+    return preset === LLM_PRESET ? PRESETS[1].text : load('pl.text', PRESETS[1].text);
+  };
+
+  async function one(wish: string, v: Version) {
+    const k = key(wish, v);
+    const upd = (p: Partial<Cell>) => setCells((c) => ({ ...c, [k]: { ...(c[k] ?? { status: 'wait', stats: [] }), ...p } }));
+    upd({ status: 'running', error: undefined, rating: undefined });
+    const stats: CallStat[] = [];
+    try {
+      let prompt: string;
+      if (v === 'own') {
+        let text = ownTemplate(), parts = '', colours = '';
+        if (/\{\{(parts|colours)\}\}/.test(text)) {
+          const it = await interpret(textModel, wish, false);
+          stats.push(it.stat);
+          parts = it.intent.parts.map((p) => (p.count > 1 ? `${p.count} ${p.name}` : p.name)).join(', ');
+          colours = it.intent.colours.map((c) => c.text).join(', ') || 'natural colours';
+        }
+        const esc = (s: string) => JSON.stringify(s).slice(1, -1);
+        text = text
+          .replace(/\{\{wish\}\}/g, esc(wish))
+          .replace(/\{\{parts\}\}/g, esc(parts))
+          .replace(/\{\{colours\}\}/g, esc(colours))
+          .replace(/"\{\{palette\}\}"/g, JSON.stringify(PALETTE))
+          .replace(/\{\{palette\}\}/g, PALETTE.join(', '));
+        prompt = forModel(model, text);
+      } else {
+        const w = await writeImagePrompt(textModel, model, wish, style, true);
+        stats.push(w.stat);
+        prompt = v === 'ref' ? w.prompt + REF_NOTE : w.prompt;
+      }
+      upd({ prompt });
+      const r = v === 'ref' ? await imageWithRef('Stil-Test', model, prompt, ref || (await currentRef()), { transparent: true }) : await chatImage('Stil-Test', model, prompt, { transparent: true });
+      stats.push(r.stat);
+      const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256));
+      const sprite = renderS2(img, { slot: LADDER.find((s) => s.name === slot) ?? LADDER[5] });
+      upd({ status: 'done', url: r.url, sprite, m: measure(img, alpha), stats });
+    } catch (e) {
+      upd({ status: 'error', error: e instanceof Error ? e.message : String(e), stats });
+    }
+  }
+
+  async function runAll() {
+    setBusy(true);
+    const jobs = list.flatMap((w) => vs.map((v) => () => one(w, v.k)));
+    setCells((c) => {
+      const n = { ...c };
+      for (const w of list) for (const v of vs) n[key(w, v.k)] = { status: 'wait', stats: [] };
+      return n;
+    });
+    // three at a time
+    let i = 0;
+    await Promise.all(
+      Array.from({ length: 3 }, async () => {
+        while (i < jobs.length) await jobs[i++]();
+      }),
+    );
+    setBusy(false);
+  }
+
+  const rate = (k: string, r: number) => setCells((c) => ({ ...c, [k]: { ...c[k], rating: c[k].rating === r ? undefined : r } }));
+
+  // per version: how many pictures meet each goal, the mean rating, the cost
+  const summary = vs.map((v) => {
+    const done = list.map((w) => cells[key(w, v.k)]).filter((c): c is Cell => !!c && c.status === 'done' && !!c.m);
+    const ok = (f: (m: StyleMetrics) => boolean) => `${done.filter((c) => f(c.m!)).length}/${done.length}`;
+    const rated = done.filter((c) => c.rating);
+    const cost = done.flatMap((c) => c.stats).reduce((a, s) => a + (s.cost ?? 0), 0);
+    return {
+      v,
+      n: done.length,
+      outline: ok((m) => m.outline <= GOALS.outline),
+      dark: ok((m) => m.dark <= GOALS.dark),
+      shadow: ok((m) => m.shadow <= GOALS.shadow),
+      alpha: ok((m) => m.alpha),
+      colours: done.length ? Math.round(done.reduce((a, c) => a + c.m!.colours, 0) / done.length) : 0,
+      rating: rated.length ? (rated.reduce((a, c) => a + (c.rating ?? 0), 0) / rated.length).toFixed(1) : '–',
+      cost,
+    };
+  });
+
+  const goalTag = (val: number, goal: number, label: string) => (
+    <span style={{ color: val <= goal ? '#4f7f6e' : '#b44', whiteSpace: 'nowrap' }}>
+      {val <= goal ? '✓' : '✗'} {label} {pct(val)}
+    </span>
+  );
+
+  return (
+    <div>
+      <div style={{ ...css.card, display: 'grid', gap: 14, marginBottom: 16 }}>
+        <p style={{ ...css.small, margin: 0, fontSize: 13 }}>
+          Prüft, ob die Hilfen das Ziel erreichen: kein Umriss, keine dunklen Farben, keine Schatten, niedlich und einfach. Jeder Wunsch wird in den gewählten Fassungen gemalt. Der Code <b>misst</b> jedes Bild nur (er ändert nichts); dazu kommt deine Note 1–5.
+        </p>
+        <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+          <label>
+            <span style={css.label}>Wünsche, einer pro Zeile (höchstens 10)</span>
+            <textarea style={{ ...css.input, minHeight: 130, resize: 'vertical' }} value={wishes} onChange={(e) => setWishes(e.target.value)} />
+          </label>
+          <div style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
+            <label>
+              <span style={css.label}>Bildmodell</span>
+              <input style={{ ...css.input, ...css.mono }} value={model} spellCheck={false} onChange={(e) => setModel(e.target.value)} />
+            </label>
+            <label>
+              <span style={css.label}>Größe auf der Leiter (Spiel-Look)</span>
+              <select style={css.input} value={slot} onChange={(e) => setSlot(e.target.value)}>
+                {LADDER.map((s) => (
+                  <option key={s.name} value={s.name}>
+                    {s.name} · {s.h} px
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div style={{ display: 'grid', gap: 4 }}>
+              <span style={css.label}>Fassungen</span>
+              {VERSIONS.map((v) => (
+                <label key={v.k} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
+                  <input type="checkbox" checked={use[v.k]} onChange={(e) => setUse({ ...use, [v.k]: e.target.checked })} />
+                  {v.name}
+                </label>
+              ))}
+            </div>
+            <span style={css.small}>
+              {transparent ? 'GPT-Image: echte Transparenz.' : 'Kein GPT-Image-Modell: Magenta-Hintergrund, der Code schneidet aus.'} Text-LLM für den Prompt: {textModel}.
+            </span>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }}>
+          <div>
+            <span style={css.label}>Referenzbild (Fassung 3, für alle Objekte gleich, Spieler sehen es nie){refOwn ? ' · eigenes Bild' : ' · Standard (src/craftlab/ref/style-ref.webp)'}</span>
+            {ref && <img src={ref} alt="Referenzbild" style={{ width: '100%', maxWidth: 360, borderRadius: 10, display: 'block', marginBottom: 8 }} />}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <label style={{ ...css.chip, display: 'inline-block' }}>
+                Bild ersetzen …
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    try {
+                      setRef(await replaceRef(f));
+                      setRefOwn(true);
+                      setMsg(`Referenzbild ersetzt: ${f.name}`);
+                    } catch (err) {
+                      setMsg(err instanceof Error ? err.message : String(err));
+                    }
+                  }}
+                />
+              </label>
+              {refOwn && (
+                <button
+                  type="button"
+                  style={css.chip}
+                  onClick={() => {
+                    resetRef();
+                    setRefOwn(false);
+                    setMsg('Standard-Referenzbild wiederhergestellt.');
+                  }}
+                >
+                  Standard wiederherstellen
+                </button>
+              )}
+            </div>
+          </div>
+          <div>
+            <span style={css.label}>
+              Stil-MD (Fassungen 2 und 3: geht im Hintergrund an das Text-LLM){style.trim() === DEFAULT_STYLE.trim() ? ' · Standard (src/craftlab/image-style.md)' : ' · geändert'}
+            </span>
+            <textarea style={{ ...css.input, ...css.mono, minHeight: 220, resize: 'vertical', fontSize: 12 }} value={style} spellCheck={false} onChange={(e) => setStyle(e.target.value)} />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+              <label style={{ ...css.chip, display: 'inline-block' }}>
+                MD-Datei hochladen und ersetzen …
+                <input
+                  type="file"
+                  accept=".md,.markdown,.txt,text/markdown,text/plain"
+                  style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (!f) return;
+                    const t = await f.text();
+                    if (!t.trim()) return setMsg('Die Datei ist leer.');
+                    setStyle(t);
+                    setMsg(`Stil-MD ersetzt: ${f.name} (${t.length} Zeichen)`);
+                  }}
+                />
+              </label>
+              {style.trim() !== DEFAULT_STYLE.trim() && (
+                <button type="button" style={css.chip} onClick={() => (setStyle(DEFAULT_STYLE), setMsg('Standard-Stil-MD wiederhergestellt.'))}>
+                  Standard wiederherstellen
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+        {msg && <div style={css.small}>{msg}</div>}
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" style={{ ...css.btn, opacity: busy || !list.length || !vs.length ? 0.6 : 1 }} disabled={busy || !list.length || !vs.length} onClick={() => void runAll()}>
+            {busy ? 'Läuft …' : `Test starten · ${list.length * vs.length} Bilder`}
+          </button>
+          <span style={css.small}>Ziele: Umriss ≤ {pct(GOALS.outline)} der Kante dunkel · dunkle Pixel ≤ {pct(GOALS.dark)} · Schatten ≤ {pct(GOALS.shadow)}</span>
+        </div>
+      </div>
+
+      {summary.some((s) => s.n) && (
+        <div style={{ ...css.card, marginBottom: 16, overflowX: 'auto' }}>
+          <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13, minWidth: 560 }}>
+            <thead>
+              <tr style={{ textAlign: 'left', color: '#8a8273' }}>
+                {['Fassung', 'Bilder', 'ohne Umriss', 'ohne Dunkles', 'ohne Schatten', 'transparent', 'Farben Ø', 'deine Note Ø', 'Kosten'].map((h) => (
+                  <th key={h} style={{ padding: '4px 8px', fontWeight: 500 }}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {summary.map((s) => (
+                <tr key={s.v.k} style={{ borderTop: '1px solid #eee5d6' }}>
+                  <td style={{ padding: '6px 8px', fontWeight: 600 }}>{s.v.name}</td>
+                  <td style={{ padding: '6px 8px' }}>{s.n}</td>
+                  <td style={{ padding: '6px 8px' }}>{s.outline}</td>
+                  <td style={{ padding: '6px 8px' }}>{s.dark}</td>
+                  <td style={{ padding: '6px 8px' }}>{s.shadow}</td>
+                  <td style={{ padding: '6px 8px' }}>{s.alpha}</td>
+                  <td style={{ padding: '6px 8px' }}>{s.colours}</td>
+                  <td style={{ padding: '6px 8px' }}>{s.rating}</td>
+                  <td style={{ padding: '6px 8px' }}>{s.cost ? `$${s.cost.toFixed(4)}` : '–'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {list.map((w) =>
+        vs.some((v) => cells[key(w, v.k)]) ? (
+          <section key={w} style={{ ...css.card, marginBottom: 16 }}>
+            <b>„{w}“</b>
+            <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', marginTop: 8 }}>
+              {vs.map((v) => {
+                const k = key(w, v.k), c = cells[k];
+                return (
+                  <div key={v.k} style={{ border: '1px solid #eee5d6', borderRadius: 10, padding: 10, minWidth: 0 }}>
+                    <div style={{ ...css.small, fontWeight: 600, marginBottom: 6 }}>{v.name}</div>
+                    {!c || c.status === 'wait' ? (
+                      <p style={css.small}>Wartet …</p>
+                    ) : c.status === 'running' ? (
+                      <p style={css.small}>Läuft …</p>
+                    ) : c.status === 'error' ? (
+                      <p style={{ color: '#b44', fontSize: 12, wordBreak: 'break-word' }}>Fehler: {c.error}</p>
+                    ) : (
+                      <>
+                        <img
+                          src={c.url}
+                          alt=""
+                          style={{ width: '100%', height: 200, objectFit: 'contain', borderRadius: 8, display: 'block', background: 'repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px' }}
+                        />
+                        {c.sprite && (
+                          <div style={{ marginTop: 6 }}>
+                            <Scene sprite={c.sprite} />
+                          </div>
+                        )}
+                        {c.m && (
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12, marginTop: 6 }}>
+                            {goalTag(c.m.outline, GOALS.outline, 'Umriss')}
+                            {goalTag(c.m.dark, GOALS.dark, 'dunkel')}
+                            {goalTag(c.m.shadow, GOALS.shadow, 'Schatten')}
+                            <span style={css.small}>
+                              {c.m.colours} Farben · {c.m.alpha ? 'transparent' : 'ausgeschnitten'}
+                            </span>
+                          </div>
+                        )}
+                        <div style={{ display: 'flex', gap: 4, alignItems: 'center', marginTop: 6 }}>
+                          <span style={css.small}>Deine Note:</span>
+                          {[1, 2, 3, 4, 5].map((r) => (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={() => rate(k, r)}
+                              style={{ ...css.chip, padding: '2px 8px', ...(c.rating === r ? { background: '#c67b53', color: '#fff', borderColor: '#c67b53' } : {}) }}
+                            >
+                              {r}
+                            </button>
+                          ))}
+                          <button type="button" style={{ ...css.chip, padding: '2px 8px', marginLeft: 'auto' }} onClick={() => void one(w, v.k)} title="Nur dieses Bild neu erzeugen">
+                            ↻
+                          </button>
+                        </div>
+                      </>
+                    )}
+                    {c?.prompt && (
+                      <details style={{ marginTop: 6 }}>
+                        <summary style={css.small}>Gesendeter Prompt</summary>
+                        <pre style={{ ...css.mono, whiteSpace: 'pre-wrap', fontSize: 11 }}>{c.prompt}</pre>
+                      </details>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null,
+      )}
+    </div>
+  );
+}

@@ -4,6 +4,7 @@
 // cut from its background and handed to the shared S2 renderer.
 import { chatImage, isOpenAIImage, type CallStat } from './api';
 import type { Intent } from './intent';
+import { currentStyle, writeImagePrompt } from './promptwriter';
 import { imgFromUrl, removeBackground } from './s2';
 import type { Img } from '../glyph/bake';
 
@@ -53,9 +54,18 @@ export interface CResult {
   alpha: boolean;
 }
 
-export async function paint(model: string, it: Intent, prompt: string): Promise<CResult> {
-  const p = forModel(model, imagePrompt(it, prompt));
+// textModel set: an LLM writes the image prompt from the wish and the game's
+// aesthetic (image-style.md); otherwise the fixed template above
+export async function paint(model: string, it: Intent, prompt: string, textModel?: string): Promise<CResult> {
+  const stats: CallStat[] = [];
+  let p: string;
+  if (textModel) {
+    const w = await writeImagePrompt(textModel, model, prompt, currentStyle());
+    stats.push(w.stat);
+    p = w.prompt;
+  } else p = forModel(model, imagePrompt(it, prompt));
   const r = await chatImage('C paint', model, p, { transparent: true });
+  stats.push(r.stat);
   const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256));
-  return { img, alpha, url: r.url, prompt: p, stats: [r.stat] };
+  return { img, alpha, url: r.url, prompt: p, stats };
 }

@@ -80,6 +80,39 @@ This tab tunes the prompt of the image model (logic C).
 
 Sizes: the interpretation now puts what you ride or sail (ships, boats, carts, balloons) at palm size. A ship that comes out smaller is moved up to palm size.
 
+## LLM prompt writer and style guide
+
+- An LLM can write the image prompt (`src/craftlab/promptwriter.ts`). The text LLM gets:
+  - the player's wish;
+  - the game's aesthetic guide `src/craftlab/image-style.md`, attached in the background (players never see it).
+- It answers with one short prompt of 60–120 words, with concrete palette colours and the hard rules: no outline, no shadow, no dark colours. It never names an existing game.
+- Where it is used:
+  - logic C in the crafting tab always uses it;
+  - in the prompt tab, it is the template "LLM schreibt den Prompt (+ Stil-Anhang)".
+- The guide can be edited or replaced in the lab, and the change is kept in this browser. To change it for everyone, edit the file.
+
+## Tab "Stil-Test"
+
+Checks whether the style aids reach the goals.
+
+- Enter up to 10 wishes. Each wish is painted in up to three versions:
+  1. your prompt (the prompt tab's text);
+  2. LLM prompt + style guide;
+  3. as 2, plus the style reference image.
+- The reference image:
+  - the default is `src/craftlab/ref/style-ref.webp`, and *Bild ersetzen* swaps it (kept in this browser, scaled to 768 px);
+  - GPT-Image gets it on `/images/edits` as an input file;
+  - other models get it as an image part of the chat message;
+  - the prompt says it is a style reference only.
+- The style guide: *MD-Datei hochladen und ersetzen* swaps it; *Standard wiederherstellen* goes back to the file.
+- Every picture is **measured, not changed** (`src/craftlab/metrics.ts`):
+  - outline: share of the silhouette's edge pixels that are dark (goal ≤ 10 %);
+  - near-black pixels (goal ≤ 2 %);
+  - shadow: dark half-transparent pixels, plus grey dark pixels at the bottom (goal ≤ 2 %);
+  - the number of colours;
+  - whether the picture came back transparent.
+- You rate each picture 1–5. A table sums up each version: how many pictures meet each goal, the mean rating, and the cost.
+
 ## Background: why "no background" fails, and the magenta key
 
 Image models cannot write transparency. Asked for "no background", they paint the grey and white **checkerboard** they know from pictures of transparent images. The templates therefore ask for **a solid flat magenta background (#FF00FF)**, and the code cuts it out (`removeBackground` in `src/craftlab/s2.ts`):

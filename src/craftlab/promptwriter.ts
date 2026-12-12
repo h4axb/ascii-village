@@ -1,0 +1,52 @@
+// Craft Lab: the prompt writer. A text LLM turns the player's wish into one
+// text prompt for the image model, following the game's aesthetic
+// (image-style.md, attached in the background, never shown to players).
+// The image model then gets only that short prompt: image models follow a
+// short, concrete description better than a long style guide.
+import { chatText, isOpenAIImage, type CallStat } from './api';
+import STYLE from './image-style.md?raw';
+
+export const DEFAULT_STYLE = STYLE;
+
+const WRITER = (transparent: boolean) => `You write prompts for an image generation model that paints single game objects.
+You get the game's aesthetic guide and a player's wish. Write ONE prompt in English that makes the image model paint the wished object in exactly this aesthetic.
+
+Rules for the prompt you write:
+- 60 to 120 words, one paragraph, plain text, no lists, no markdown, no quotes around it.
+- Start with what the object is, simplified to its 3 to 5 big, defining parts; say which part is exaggerated.
+- Name concrete colours for each part, as hex codes from the guide's palette; keep the player's colour wishes (map them to the nearest palette colour).
+- Describe the look positively (soft rounded toy-like shapes, matte, 2-tone soft shading, light from the top left).
+- State the hard rules explicitly: no outline or contour lines (shapes separated only by colour), no shadow of any kind, no black or very dark colours, no ground, no text, one single object, centred, side view slightly from above.
+- Background: ${transparent ? 'a fully transparent background' : 'a solid flat magenta (#FF00FF) background filling the whole image, never magenta in the object'}.
+- Do not name any existing game, brand or artist.
+- If the wish is not a physical object, paint the closest fitting object.
+Answer with the prompt only.`;
+
+export async function writeImagePrompt(textModel: string, imageModel: string, wish: string, style: string, transparent = true): Promise<{ prompt: string; stat: CallStat }> {
+  const t = transparent && isOpenAIImage(imageModel);
+  const { text, stat } = await chatText('Prompt-Schreiber', textModel, [
+    { role: 'system', content: `${WRITER(t)}\n\n--- AESTHETIC GUIDE ---\n${style}` },
+    { role: 'user', content: `Player's wish: ${wish}` },
+  ]);
+  const prompt = text.replace(/^["'`]+|["'`]+$/g, '').trim();
+  if (prompt.length < 20) throw new Error(`the prompt writer gave no usable prompt: ${text.slice(0, 120)}`);
+  return { prompt, stat };
+}
+
+// the lab may edit the guide (kept in this browser); the file stays the default
+const KEY = 'craftlab.style';
+export function currentStyle(): string {
+  try {
+    return localStorage.getItem(KEY) || DEFAULT_STYLE;
+  } catch {
+    return DEFAULT_STYLE;
+  }
+}
+export function saveStyle(v: string) {
+  try {
+    if (v.trim() === DEFAULT_STYLE.trim()) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, v);
+  } catch {
+    /* fine */
+  }
+}

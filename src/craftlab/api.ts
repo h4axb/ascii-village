@@ -191,13 +191,14 @@ export async function chatImage(
     const msg = messageOf(json);
     failed.push(`${t.name}: answered without a picture (fields: ${Object.keys(json).join(', ') || 'none'}; message: ${Object.keys(msg).join(', ') || 'none'}; text: ${textOf(msg).slice(0, 100) || 'empty'})`);
   }
-  const ids = await imageModelIds();
+  // the full list, GPT-Image / DALL-E first (they were cut off at 25 before)
+  const ids = (await imageModelIds(200))?.sort((x, y) => Number(isOpenAIImage(y)) - Number(isOpenAIImage(x))) ?? null;
   throw new Error(
     `${failed.join(' | ')} — ` +
       (ids === null
         ? 'the provider’s model list could not be read.'
         : ids.length
-          ? `image models this key can call: ${ids.join(', ')}`
+          ? `image models this key can call (${ids.length}${ids.some(isOpenAIImage) ? '' : ', none of them GPT-Image'}): ${ids.join(', ')}`
           : 'the provider lists no model with “image” in its id for this key.'),
   );
 }

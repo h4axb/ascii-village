@@ -132,12 +132,12 @@ function findImage(json: Record<string, unknown>): string {
 
 // The models the provider offers this key whose id names "image" (GET /models),
 // to show which image model ids exist when a call says "model not found".
-async function imageModelIds(): Promise<string[] | null> {
+export async function imageModelIds(limit = 25): Promise<string[] | null> {
   try {
     const res = await fetch(`${LAB_BASE}/models`, { headers: IMG_KEY ? { Authorization: `Bearer ${IMG_KEY}` } : {} });
     if (!res.ok) return null;
     const j = (await res.json()) as { data?: { id?: string }[] };
-    return (j.data ?? []).map((m) => m.id ?? '').filter((id) => /image/i.test(id)).slice(0, 25);
+    return (j.data ?? []).map((m) => m.id ?? '').filter((id) => /image|dall-e|banana/i.test(id)).slice(0, limit);
   } catch {
     return null;
   }
@@ -147,14 +147,33 @@ async function imageModelIds(): Promise<string[] | null> {
 // route with image output, the chat route without the modalities field (some
 // routers refuse it), and the OpenAI images endpoint. Every failed try is
 // listed in the error, with the image models the key can call.
-export async function chatImage(label: string, model: string, prompt: string): Promise<{ url: string; stat: CallStat; text: string }> {
+// OpenAI's image models (gpt-image-*, dall-e) answer only on the images
+// endpoint, and gpt-image can return a real alpha channel (background:
+// "transparent"); for them that endpoint is tried first.
+export const isOpenAIImage = (model: string) => /gpt-image|dall-e/i.test(model);
+
+export async function chatImage(
+  label: string,
+  model: string,
+  prompt: string,
+  opts: { transparent?: boolean } = {},
+): Promise<{ url: string; stat: CallStat; text: string }> {
   // the model library's copy button gives `vertex/google/<model>`; the API's ids are `vertex/<model>`
   model = model.replace(/^vertex\/google\//, 'vertex/');
-  const tries: { name: string; run: () => Promise<{ json: Record<string, unknown>; ms: number }> }[] = [
+  type Try = { name: string; run: () => Promise<{ json: Record<string, unknown>; ms: number }> };
+  const chat: Try[] = [
     { name: 'chat + modalities', run: () => post({ model, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] }, 90000, IMG_KEY) },
     { name: 'chat', run: () => post({ model, messages: [{ role: 'user', content: prompt }] }, 90000, IMG_KEY) },
-    { name: '/images/generations', run: () => post({ model, prompt, n: 1, response_format: 'b64_json' }, 90000, IMG_KEY, '/images/generations') },
   ];
+  const gen = (name: string, extra: Record<string, unknown>): Try => ({ name, run: () => post({ model, prompt, n: 1, ...extra }, 120000, IMG_KEY, '/images/generations') });
+  const tries: Try[] = isOpenAIImage(model)
+    ? [
+        ...(opts.transparent ? [gen('images · transparent', { size: '1024x1024', quality: 'low', background: 'transparent', output_format: 'png' })] : []),
+        gen('images', { size: '1024x1024', quality: 'low' }),
+        gen('images (plain)', {}),
+        ...chat,
+      ]
+    : [...chat, gen('/images/generations', { response_format: 'b64_json' })];
   const failed: string[] = [];
   for (const t of tries) {
     let reply: { json: Record<string, unknown>; ms: number };

@@ -2,7 +2,7 @@
 // it into the game's look (proposals §3 C). The interpreter's parts, colour
 // scopes and surprise extras go into a fixed prompt template; the picture is
 // cut from its background and handed to the shared S2 renderer.
-import { chatImage, type CallStat } from './api';
+import { chatImage, isOpenAIImage, type CallStat } from './api';
 import type { Intent } from './intent';
 import { imgFromUrl, removeBackground } from './s2';
 import type { Img } from '../glyph/bake';
@@ -23,16 +23,39 @@ export function imagePrompt(it: Intent, prompt: string): string {
     .join(' ');
 }
 
+// the magenta background rule of the prompts; with a model that can return real
+// transparency it is swapped for a transparent background
+export const MAGENTA_RULE = 'a solid flat magenta (#FF00FF) background filling the whole image; no transparency, no checkerboard, no gradient; never use magenta in the object';
+export const TRANSPARENT_RULE = 'a fully transparent background (alpha 0), nothing drawn behind or around the object';
+export const forModel = (model: string, prompt: string, transparent = true) =>
+  transparent && isOpenAIImage(model) ? prompt.split(MAGENTA_RULE).join(TRANSPARENT_RULE) : prompt;
+
+// share of the picture that is really transparent (alpha channel)
+export function alphaShare(img: Img): number {
+  let n = 0;
+  for (let i = 3; i < img.data.length; i += 4) if (img.data[i] < 128) n++;
+  return n / (img.w * img.h);
+}
+
+// cut the background: a picture with real transparency is kept as it is (the
+// colour keying would only risk eating object pixels); otherwise magenta /
+// border colours are removed
+export function cutBackground(raw: Img, tolerance = 48): { img: Img; alpha: boolean } {
+  const alpha = alphaShare(raw) > 0.05;
+  return { img: alpha ? raw : removeBackground(raw, tolerance), alpha };
+}
+
 export interface CResult {
   img: Img;
   url: string;
   prompt: string;
   stats: CallStat[];
+  alpha: boolean;
 }
 
 export async function paint(model: string, it: Intent, prompt: string): Promise<CResult> {
-  const p = imagePrompt(it, prompt);
-  const r = await chatImage('C paint', model, p);
-  const raw = await imgFromUrl(r.url, 256);
-  return { img: removeBackground(raw, 48), url: r.url, prompt: p, stats: [r.stat] };
+  const p = forModel(model, imagePrompt(it, prompt));
+  const r = await chatImage('C paint', model, p, { transparent: true });
+  const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256));
+  return { img, alpha, url: r.url, prompt: p, stats: [r.stat] };
 }

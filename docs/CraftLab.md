@@ -69,6 +69,14 @@ This tab tunes the prompt of the image model (logic C).
   - *Text · wie Variante C*, *JSON · Spielstil*, *JSON · groß & einfach* and *JSON · Silhouette zuerst* come with the tab.
   - *Als Vorlage speichern* keeps your own templates in this browser.
 - *Hintergrund-Toleranz* (background cut) and *Töne* (palette size) tune the S2 step.
+- *Bildmodell(e)*: type one model id, or several separated by commas. *Generieren* then runs the same prompt on each model at the same time, one result per model, each labelled with its id.
+  - The chips add or remove a model. *Liste vom Anbieter laden* adds the image model ids this key can really call (GET `/models`).
+  - The field is kept in this browser; *Einstellungen übernehmen* on a run puts its model back in.
+- *Echte Transparenz anfordern* (on by default) applies to the GPT-Image models (`gpt-image-*`, marked ◌):
+  - they are asked on `/images/generations` with `background: "transparent"`, `output_format: "png"`, `quality: "low"`;
+  - their prompt gets "a fully transparent background" instead of the magenta rule;
+  - if the router refuses those fields, the call is retried without them.
+  - A picture that comes back with a real alpha channel is not cut at all ("echte Transparenz ✓" under the raw picture). Logic C does the same.
 
 Sizes: the interpretation now puts what you ride or sail (ships, boats, carts, balloons) at palm size. A ship that comes out smaller is moved up to palm size.
 

@@ -4,9 +4,10 @@
 // interpretation call, made only when the prompt uses them), {{palette}} (the
 // game's harmony colours). Every run is kept below, newest first.
 import { useEffect, useState } from 'react';
-import { chatImage, type CallStat } from './api';
+import { chatImage, imageModelIds, isOpenAIImage, type CallStat } from './api';
+import { cutBackground, forModel } from './imagegen';
 import { interpret } from './intent';
-import { LADDER, imgFromUrl, removeBackground, renderS2, checkSprite, type S2Sprite, type Checks } from './s2';
+import { LADDER, imgFromUrl, renderS2, checkSprite, type S2Sprite, type Checks } from './s2';
 import { Scene } from './Scene';
 
 // the game's colour families (.claude/skills/glyph-asset/registers.md "Farbharmonie")
@@ -71,8 +72,15 @@ export const PRESETS: { name: string; text: string }[] = [
   },
 ];
 
+// image models from the provider's list (Requesty, Dec 2026) to pick quickly;
+// "Liste laden" reads the ids this key can really call
+const KNOWN_MODELS = ['vertex/gemini-3.1-flash-image', 'vertex/gemini-3-pro-image', 'vertex/gemini-2.5-flash-image', 'openai/gpt-image-1.5', 'openai/gpt-image-1', 'openai/gpt-image-2'];
+const splitModels = (v: string) => [...new Set(v.split(/[\s,;]+/).map((m) => m.trim()).filter(Boolean))];
+
 interface Run {
   id: number;
+  model: string;
+  alpha?: boolean;
   preset: string;
   wish: string;
   slot: string;
@@ -120,6 +128,10 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
   const all = [...PRESETS, ...own];
   const [preset, setPreset] = useState(() => load('pl.preset', PRESETS[1].name));
   const [text, setText] = useState(() => load('pl.text', PRESETS[1].text));
+  const [models, setModels] = useState(() => load('pl.models', imageModel));
+  const [transparent, setTransparent] = useState(() => load('pl.transparent', '1') === '1');
+  const [listed, setListed] = useState<string[] | null>(null);
+  const [listMsg, setListMsg] = useState('');
   const [tolerance, setTolerance] = useState(48);
   const [tones, setTones] = useState(12);
   const [runs, setRuns] = useState<Run[]>([]);
@@ -130,6 +142,18 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
   useEffect(() => keep('pl.text', text), [text]);
   useEffect(() => keep('pl.preset', preset), [preset]);
   useEffect(() => keep('pl.own', JSON.stringify(own)), [own]);
+  useEffect(() => keep('pl.models', models), [models]);
+  useEffect(() => keep('pl.transparent', transparent ? '1' : '0'), [transparent]);
+  const picked = splitModels(models);
+  const toggleModel = (m: string) => setModels((v) => (splitModels(v).includes(m) ? splitModels(v).filter((x) => x !== m) : [...splitModels(v), m]).join(', '));
+
+  async function loadList() {
+    setListMsg('Lade …');
+    const ids = await imageModelIds(200);
+    if (ids === null) setListMsg('Liste nicht lesbar (Schlüssel oder Netz prüfen).');
+    else setListMsg(ids.length ? `${ids.length} Bildmodelle für deinen Schlüssel:` : 'Keine Bildmodelle gefunden.');
+    setListed(ids);
+  }
 
   const jsonError = (() => {
     const t = text.trim();
@@ -142,37 +166,44 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
     }
   })();
 
-  async function generate() {
-    const id = nextId;
-    setNextId(id + 1);
-    const base: Run = { id, preset, wish, slot, sent: '', status: 'running', stats: [] };
+  // one run per entered model, all at the same time (shared interpretation)
+  function generateAll() {
+    const ms = picked.length ? picked : [imageModel];
+    setNextId(nextId + ms.length);
+    const shared = /\{\{(parts|colours)\}\}/.test(text) ? interpret(textModel, wish, false) : null;
+    ms.forEach((m, k) => void generate(m, nextId + k, shared, k === 0));
+  }
+
+  async function generate(model: string, id: number, shared: ReturnType<typeof interpret> | null, first: boolean) {
+    const base: Run = { id, model, preset, wish, slot, sent: '', status: 'running', stats: [] };
     setRuns((rs) => [base, ...rs]);
     const upd = (p: Partial<Run>) => setRuns((rs) => rs.map((r) => (r.id === id ? { ...r, ...p } : r)));
     const t0 = performance.now();
     try {
       const stats: CallStat[] = [];
       let parts = '', colours = '';
-      if (/\{\{(parts|colours)\}\}/.test(text)) {
-        const it = await interpret(textModel, wish, false);
-        stats.push(it.stat);
+      if (shared) {
+        const it = await shared;
+        if (first) stats.push(it.stat); // the shared call is counted once
         parts = it.intent.parts.map((p) => (p.count > 1 ? `${p.count} ${p.name}` : p.name)).join(', ');
         colours = it.intent.colours.map((c) => `${c.text} (${c.scope === 'part' ? 'only those parts' : c.scope === 'whole' ? 'the whole object' : 'as the main colour'})`).join(', ') || 'natural colours';
       }
       // placeholders, JSON-safe (quotes in the wish are escaped)
       const esc = (v: string) => JSON.stringify(v).slice(1, -1);
-      const sent = text
+      const filled = text
         .replace(/\{\{wish\}\}/g, esc(wish))
         .replace(/\{\{parts\}\}/g, esc(parts))
         .replace(/\{\{colours\}\}/g, esc(colours))
         .replace(/"\{\{palette\}\}"/g, JSON.stringify(PALETTE))
         .replace(/\{\{palette\}\}/g, PALETTE.join(', '));
+      const sent = forModel(model, filled, transparent);
       upd({ sent });
-      const r = await chatImage('Bild-Prompt-Labor', imageModel, sent);
+      const r = await chatImage('Bild-Prompt-Labor', model, sent, { transparent });
       stats.push(r.stat);
-      const img = removeBackground(await imgFromUrl(r.url, 256), tolerance);
+      const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256), tolerance);
       const ladder = LADDER.find((s) => s.name === slot) ?? LADDER[6];
       const sprite = renderS2(img, { slot: ladder, tones });
-      upd({ status: 'done', url: r.url, sprite, checks: checkSprite(sprite), stats, ms: performance.now() - t0 });
+      upd({ status: 'done', alpha, url: r.url, sprite, checks: checkSprite(sprite), stats, ms: performance.now() - t0 });
     } catch (e) {
       upd({ status: 'error', error: e instanceof Error ? e.message : String(e), ms: performance.now() - t0 });
     }
@@ -221,13 +252,42 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
           </span>
           <textarea style={{ ...css.input, ...css.mono, minHeight: 280, maxHeight: 'none', resize: 'vertical' }} value={text} spellCheck={false} onChange={(e) => setText(e.target.value)} />
         </label>
-        <div style={css.small}>
-          Hinweis: Bildmodelle können keine echte Transparenz erzeugen. Bei „kein Hintergrund“ malen sie ein graues Schachbrett. Zuverlässig ist ein einfarbiger Magenta-Hintergrund (#FF00FF), den der Code herausschneidet; die Vorlagen verlangen ihn. Ein Schachbrett wird inzwischen auch erkannt.
+        <div style={{ display: 'grid', gap: 6 }}>
+          <label>
+            <span style={css.label}>Bildmodell(e): ein Name oder mehrere, mit Komma getrennt. Jedes Modell wird mit demselben Prompt getestet, nebeneinander unten.</span>
+            <input style={{ ...css.input, ...css.mono }} value={models} spellCheck={false} placeholder={imageModel} onChange={(e) => setModels(e.target.value)} />
+          </label>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            {[...new Set([...KNOWN_MODELS, ...(listed ?? [])])].map((m) => (
+              <button
+                key={m}
+                type="button"
+                style={{ ...css.chip, ...(picked.includes(m) ? { background: '#c67b53', color: '#fff', borderColor: '#c67b53' } : {}), fontSize: 12 }}
+                onClick={() => toggleModel(m)}
+                title={isOpenAIImage(m) ? 'kann echte Transparenz liefern' : 'malt auf Magenta, der Code schneidet aus'}
+              >
+                {picked.includes(m) ? '✓ ' : '+ '}
+                {m}
+                {isOpenAIImage(m) ? ' ◌' : ''}
+              </button>
+            ))}
+            <button type="button" style={{ ...css.chip, fontSize: 12 }} onClick={() => void loadList()}>
+              Liste vom Anbieter laden
+            </button>
+            {listMsg && <span style={css.small}>{listMsg}</span>}
+          </div>
+          <label style={{ ...css.small, display: 'flex', gap: 6, alignItems: 'center' }}>
+            <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} />
+            Echte Transparenz anfordern (nur GPT-Image-Modelle, ◌): ihr Prompt bekommt statt Magenta „transparent background“, Anfrage mit background: transparent.
+          </label>
+          <div style={css.small}>
+            Gemini-Modelle können keine echte Transparenz: bei „kein Hintergrund“ malen sie ein Schachbrett. Für sie bleibt der Magenta-Hintergrund (#FF00FF), den der Code herausschneidet. Kommt ein Bild mit echter Transparenz zurück, wird nichts ausgeschnitten.
+          </div>
         </div>
         {jsonError && <div style={{ color: '#b44', fontSize: 12 }}>JSON ungültig: {jsonError} (wird trotzdem so gesendet)</div>}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button type="button" style={css.btn} onClick={() => void generate()}>
-            Generieren
+          <button type="button" style={css.btn} onClick={generateAll}>
+            {picked.length > 1 ? `${picked.length} Modelle testen` : 'Generieren'}
           </button>
           <button
             type="button"
@@ -254,7 +314,6 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
             Töne{' '}
             <input type="number" min={3} max={24} value={tones} onChange={(e) => setTones(Number(e.target.value))} style={{ ...css.input, width: 56, display: 'inline-block' }} />
           </label>
-          <span style={css.small}>Bildmodell: {imageModel}</span>
         </div>
       </div>
 
@@ -263,6 +322,7 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
         <section key={r.id} style={{ ...css.card, marginBottom: 16 }}>
           <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 8 }}>
             <b>„{r.wish}“</b>
+            <code style={{ ...css.mono, fontSize: 12, background: '#f3ece4', padding: '1px 6px', borderRadius: 4 }}>{r.model}</code>
             <span style={css.small}>
               {r.preset} · Größe {r.slot}
               {r.ms ? ` · ${Math.round(r.ms)} ms gesamt` : ''}
@@ -274,6 +334,7 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
                 onClick={() => {
                   setWish(r.wish);
                   setSlot(r.slot);
+                  setModels(r.model);
                   const p = all.find((x) => x.name === r.preset);
                   if (p) setText(p.text);
                 }}
@@ -288,7 +349,7 @@ export function PromptLab({ imageModel, textModel, css }: { imageModel: string; 
             <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-end' }}>
               <figure style={{ margin: 0 }}>
                 <img src={r.url} alt="" style={{ width: 180, imageRendering: 'pixelated', background: '#eee', borderRadius: 8, display: 'block' }} />
-                <figcaption style={css.small}>Rohbild des Modells</figcaption>
+                <figcaption style={css.small}>Rohbild · {r.alpha ? 'echte Transparenz ✓' : 'Hintergrund ausgeschnitten'}</figcaption>
               </figure>
               <figure style={{ margin: 0, minWidth: 0, flex: '1 1 360px' }}>
                 <Scene sprite={r.sprite} withPalm />

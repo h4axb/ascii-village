@@ -200,7 +200,7 @@ import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
 import CraftModal from './CraftModal';
 import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } from './feedback/client';
 import { CraftPrefsSettings } from './CraftFeedback';
-import { LINK, IS_LINK1 } from './link';
+import { LINK, IS_LINK1, IMAGE_CRAFT } from './link';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
 import { NEW_DESIGN } from './design';
 import { assetLook } from './artDirection';
@@ -1454,7 +1454,7 @@ const CINEMATIC_START = (() => {
 })();
 // The test links /1 and /2 (not the players' /intro/1, /intro/2) can skip
 // the intro, in the live game too
-const SKIP_INTRO_LINK = /^\/([12]|1b)\/?$/.test(PATH) || REVIEW; // (the review build too)
+const SKIP_INTRO_LINK = /^\/([12]|1b)\/?$/.test(PATH) || /^\/intro\/1b\/?$/.test(PATH) || REVIEW; // (the review build too)
 // the review build's last words instead of the survey (review.ts)
 const REVIEW_END = ['That’s the end of the game. Thank you for playing!', 'Finish the game to go back to the start screen.'];
 // /1 and /2 (the study orders) play it like / does: once for a new save,
@@ -1589,7 +1589,10 @@ function Game() {
         ? (['pre', 'post'] as const).flatMap((v) =>
             Array.from({ length: TEST_START_TOKENS }, (_, i): OwnedItem => ({ ...variantToken(v, 0), ownedId: `own-test-${v}-${i}` })),
           )
-        : []),
+        : // /1b (the image crafting): a new save starts with one blank token to craft with
+          IMAGE_CRAFT
+          ? [{ ...universalToken(0), ownedId: 'own-1b-start' }]
+          : []),
   );
   const [equipped, setEquipped] = useState<OwnedItem | null>(() =>
     saved?.equippedId ? (saved.bag.find((o) => o.ownedId === saved.equippedId) ?? null) : null,

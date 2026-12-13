@@ -140,7 +140,7 @@ export async function imageWithRef(
   model: string,
   prompt: string,
   refUrl: string,
-  opts: { transparent?: boolean } = {},
+  opts: { transparent?: boolean; quality?: 'low' | 'medium' | 'high'; size?: string } = {},
 ): Promise<{ url: string; stat: CallStat; text: string }> {
   model = model.replace(/^vertex\/google\//, 'vertex/');
   type Try = { name: string; run: () => Promise<{ json: Record<string, unknown>; ms: number }> };
@@ -167,13 +167,13 @@ export async function imageWithRef(
   ];
   const tries: Try[] = isOpenAIImage(model)
     ? [
-        ...(opts.transparent ? [edits('edits · transparent', { size: '1024x1024', quality: 'low', background: 'transparent', output_format: 'png' })] : []),
-        edits('edits', { size: '1024x1024', quality: 'low' }),
+        ...(opts.transparent ? [edits('edits · transparent', { size: opts.size ?? '1024x1024', quality: opts.quality ?? 'low', background: 'transparent', output_format: 'png' })] : []),
+        edits('edits', { size: opts.size ?? '1024x1024', quality: opts.quality ?? 'low' }),
         // no chat tries (an OpenAI image model never answers there); if the
         // provider takes no picture for this model: the prompt alone
         {
           name: 'generations (ohne Referenzbild)',
-          run: () => post({ model, prompt, n: 1, size: '1024x1024', quality: 'low', ...(opts.transparent ? { background: 'transparent', output_format: 'png' } : {}) }, 120000, IMG_KEY, '/images/generations'),
+          run: () => post({ model, prompt, n: 1, size: opts.size ?? '1024x1024', quality: opts.quality ?? 'low', ...(opts.transparent ? { background: 'transparent', output_format: 'png' } : {}) }, 120000, IMG_KEY, '/images/generations'),
         },
       ]
     : chat;
@@ -267,7 +267,7 @@ export async function chatImage(
   label: string,
   model: string,
   prompt: string,
-  opts: { transparent?: boolean } = {},
+  opts: { transparent?: boolean; quality?: 'low' | 'medium' | 'high'; size?: string } = {},
 ): Promise<{ url: string; stat: CallStat; text: string }> {
   // the model library's copy button gives `vertex/google/<model>`; the API's ids are `vertex/<model>`
   model = model.replace(/^vertex\/google\//, 'vertex/');
@@ -279,8 +279,8 @@ export async function chatImage(
   const gen = (name: string, extra: Record<string, unknown>): Try => ({ name, run: () => post({ model, prompt, n: 1, ...extra }, 120000, IMG_KEY, '/images/generations') });
   const tries: Try[] = isOpenAIImage(model)
     ? [
-        ...(opts.transparent ? [gen('images · transparent', { size: '1024x1024', quality: 'low', background: 'transparent', output_format: 'png' })] : []),
-        gen('images', { size: '1024x1024', quality: 'low' }),
+        ...(opts.transparent ? [gen('images · transparent', { size: opts.size ?? '1024x1024', quality: opts.quality ?? 'low', background: 'transparent', output_format: 'png' })] : []),
+        gen('images', { size: opts.size ?? '1024x1024', quality: opts.quality ?? 'low' }),
         gen('images (plain)', {}),
         ...chat,
       ]

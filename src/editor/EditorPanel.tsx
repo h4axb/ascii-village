@@ -11,6 +11,7 @@ import { REFS, buildFromMatch, matchRefs } from '../craft/refCraft';
 import { DevImageTab } from '../DevImageTab';
 import { DevIntroTab } from '../DevIntroTab';
 import { ThemeTab } from './ThemeTab';
+import { ModelsTab } from './ModelsTab';
 import { GroundTab } from './GroundTab';
 import { START_EDITOR } from '../mapSource';
 import { groundDoc, showGround, type GroundDoc } from '../ground';
@@ -24,7 +25,7 @@ import { PLACEABLE_KINDS, locksOf, isEditable, ISLAND_NAMES } from './useWorldEd
 import type { WorldEditor, EditorTab } from './useWorldEditor';
 import { SIGN_TILT_MAX, type SignSettings } from '../wayfinder';
 
-const TABS: { id: EditorTab | 'image' | 'theme'; label: string }[] = [
+const TABS: { id: EditorTab | 'image' | 'theme' | 'models'; label: string }[] = [
   { id: 'objects', label: 'Objects' },
   { id: 'assets', label: 'Assets' },
   { id: 'markers', label: 'Markers' },
@@ -32,6 +33,7 @@ const TABS: { id: EditorTab | 'image' | 'theme'; label: string }[] = [
   { id: 'intro', label: 'Intro' },
   { id: 'ground', label: 'Ground' },
   { id: 'theme', label: 'Theme' },
+  { id: 'models', label: 'Models' },
   { id: 'start', label: 'Start screen' },
   { id: 'islands', label: 'Islands' },
 ];
@@ -1092,13 +1094,13 @@ export function EditorPanel({
   onFocus(id: string): void;
   onStartPreview?(): void; // /start-editor: show the start screen full-window
 }) {
-  const [tab, setTab] = useState<EditorTab | 'image' | 'theme'>(ed.tab);
+  const [tab, setTab] = useState<EditorTab | 'image' | 'theme' | 'models'>(ed.tab);
   const [collapsed, setCollapsed] = useState(false);
   if (!ed.open) return null;
   const selEnt = ed.selected && !ed.selected.startsWith('marker:') ? (ed.structEnts.find((e) => e.id === ed.selected) ?? null) : null;
-  const pick = (t: EditorTab | 'image' | 'theme') => {
+  const pick = (t: EditorTab | 'image' | 'theme' | 'models') => {
     setTab(t);
-    if (t !== 'image' && t !== 'theme') ed.setTab(t);
+    if (t !== 'image' && t !== 'theme' && t !== 'models') ed.setTab(t);
   };
   return (
     <div className={'wed-panel' + (collapsed ? ' collapsed' : '')}>
@@ -1160,6 +1162,7 @@ export function EditorPanel({
             {tab === 'intro' && <DevIntroTab tool={introTool} />}
             {tab === 'ground' && <GroundTab />}
             {tab === 'theme' && <ThemeTab />}
+            {tab === 'models' && <ModelsTab />}
             {tab === 'start' && <StartTab ed={ed} onFocus={onFocus} onPreview={onStartPreview} />}
             {tab === 'islands' && <IslandsTab ed={ed} />}
           </div>

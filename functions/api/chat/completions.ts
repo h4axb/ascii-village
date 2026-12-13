@@ -20,6 +20,10 @@
 //   ALLOWED_ORIGINS     text    — extra origins (comma list), e.g. a custom domain.
 //                                 The site's own origin is always allowed.
 
+// the editor's model setting (src/data/craftModels.json): its text model is
+// always allowed too, so a model saved there works after the next deploy
+import craftModels from '../../../src/data/craftModels.json';
+
 interface Env {
   'asciia-bay-crafting'?: string;
   LLM_API_KEY?: string;
@@ -78,7 +82,7 @@ export async function onRequestPost({ request, env }: Ctx): Promise<Response> {
     return fail(400, 'expected { model, messages }');
   }
 
-  const models = list(env.LLM_ALLOWED_MODELS || DEFAULT_MODELS);
+  const models = [...list(env.LLM_ALLOWED_MODELS || DEFAULT_MODELS), craftModels.text.model];
   if (typeof body.model !== 'string' || !models.includes(body.model)) {
     return fail(400, `model not allowed: ${String(body.model)}`);
   }

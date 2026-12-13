@@ -6,6 +6,8 @@
 - If the wish refers to something well known, keep what makes it recognisable:
   its shape, its colours, its characteristic parts (a figurehead, a flag motif,
   a special sail), described in plain words.
+- Natural, believable proportions for the subject (body, head, wings, legs
+  in sensible sizes).
 - Side view, one single object, centred, filling most of
   the image.
 

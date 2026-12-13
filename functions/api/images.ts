@@ -9,6 +9,10 @@
 //                                crafting key (asciia-bay-crafting) is used
 //   LLM_BASE_URL, ALLOWED_ORIGINS as for chat/completions.ts
 
+// the editor's model setting (src/data/craftModels.json): its image model is
+// always allowed too
+import craftModels from '../../src/data/craftModels.json';
+
 export interface ImageEnv {
   'asciia-bay-crafting'?: string;
   LLM_API_KEY?: string;
@@ -43,7 +47,7 @@ export async function handleImages(request: Request, env: ImageEnv): Promise<Res
   const allowed = [new URL(request.url).origin, ...list(env.ALLOWED_ORIGINS)];
   if (!origin || !allowed.includes(origin)) return fail(403, 'origin not allowed');
   if (Number(request.headers.get('Content-Length') ?? 0) > MAX_BODY_BYTES) return fail(413, 'request too large');
-  const models = list(env.LLM_IMAGE_MODELS || DEFAULT_MODELS);
+  const models = [...list(env.LLM_IMAGE_MODELS || DEFAULT_MODELS), craftModels.image.model];
   const base = (env.LLM_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, '');
 
   let body: BodyInit;

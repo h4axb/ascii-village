@@ -158,3 +158,46 @@ Deployed build: the worker routes `/api/images/edits` and `/api/images/generatio
 - `LLM_API_KEY_IMG` (secret, optional): its own key; otherwise the crafting key is used.
 
 The text model must be allowed in `LLM_ALLOWED_MODELS`, as for the normal crafting.
+
+## The crafting models: world editor, tab "Models"
+
+`src/data/craftModels.json` (read through `src/craftModels.ts`) holds:
+- the **text model** of every crafting call on every link;
+- the **image model** of /1b and how it is asked: quality low / medium / high (GPT-Image only), size, transparency, reference picture;
+- **prices** per model ($ per million tokens).
+
+How it is used:
+- Precedence:
+  - the text model: the review build's own model, then this file, then `VITE_LLM_MODEL`;
+  - the image model: `VITE_LLM_IMAGE_MODEL` / `VITE_LLM_IMAGE_QUALITY` (tests), then this file.
+- The server's proxies always allow the models named in the file, so a model saved there works after the next deploy without a Cloudflare change.
+- The world editor (E) → **Models**:
+  - edit both models and their settings;
+  - see what the calls send and the estimated cost of one /1b craft (and of a text call on the other links);
+  - see the measured tokens / cost of the last /1b crafts in this browser.
+- Changes apply at once in the dev session. **save models** writes the file; saving restarts the dev server, so the page reloads. The live game uses the file after commit, merge and deploy.
+
+The cost estimate uses typical token counts:
+- GPT-Image output at 1024²: low ≈ 272, medium ≈ 1,056, high ≈ 4,160 tokens.
+- The reference picture as input: ≈ 800 tokens.
+
+Prices marked "bitte prüfen" are not verified.
+
+## /1b: crafting with a plan (CraftModal `imagePlan`, `src/craft/imagePlan.ts`)
+
+On /1b the plan replaces /1's clarify questions:
+1. **Ideas on focus.** Focusing the empty prompt field shows idea tags. After a plan, the object's own suggestions appear instead.
+2. **Plan, free.**
+   - Enter reads the wish (one text call) into chips: object, size, colours and parts. Parts and colours can be left out, which costs no call.
+   - Suggestions can be added (one text call each), and so can typed details.
+   - A quick sketch is drawn locally from the parts, free.
+3. **Craft it! → 3 drafts.** One image prompt, then 3 pictures at quality low with the reference picture. The player picks one.
+4. **Finish.** The chosen draft is redrawn at quality medium, with the draft as input. If that fails, the draft itself is used. Then come the result and /1's rating.
+5. **Refine it.**
+   - The player types a change, and Mitchy proposes the new prompt as "New / Stays" (a text call, free).
+   - "Do it!" edits the current picture at medium and uses 1 of **2 energy per token** (no coins). A failed edit gives the energy back.
+   - "Back to the previous version" restores the earlier result.
+
+Any failure in the plan or the drafts crafts the normal way.
+
+Cost, estimated with gpt-image-1.5: 3 drafts ≈ 3 ct plus the finish ≈ 4 ct, so about 7–8 ct per craft. Each refinement ≈ 4 ct.

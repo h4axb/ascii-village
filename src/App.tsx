@@ -8161,6 +8161,7 @@ function Game() {
               // a variant token (/test) opens its own design, whatever the quest's
               feedback={modal.token.variant ? modal.token.variant === 'post' : questCond ? questCond === 'post' : CRAFT_FEEDBACK}
               clarify={modal.token.variant ? modal.token.variant === 'pre' : questCond ? questCond === 'pre' : CRAFT_CLARIFY}
+              imagePlan={IMAGE_CRAFT}
               cond={modal.token.variant ?? questCond ?? undefined}
               launch={isStep(quest, 'vehicle') && !modal.token.free ? { label: QL.launch, go: () => questLaunch() } : undefined}
               player={{

@@ -4,7 +4,7 @@
 // models, so the browser never sees a key.
 //
 // Settings (Cloudflare dashboard → Worker → Settings → Variables and Secrets):
-//   LLM_IMAGE_MODELS   text    — comma list, default openai/gpt-image-1.5
+//   LLM_IMAGE_MODELS   text    — comma list, default azure/openai/gpt-image-1.5 (Requesty's id)
 //   LLM_API_KEY_IMG    secret  — optional own key for images; without it the
 //                                crafting key (asciia-bay-crafting) is used
 //   LLM_BASE_URL, ALLOWED_ORIGINS as for chat/completions.ts
@@ -19,7 +19,7 @@ export interface ImageEnv {
 }
 
 const DEFAULT_BASE_URL = 'https://router.requesty.ai/v1';
-const DEFAULT_MODELS = 'openai/gpt-image-1.5';
+const DEFAULT_MODELS = 'azure/openai/gpt-image-1.5';
 const MAX_BODY_BYTES = 6 * 1024 * 1024; // a reference picture of up to ~4 MB plus the prompt
 
 const list = (v: string | undefined) =>

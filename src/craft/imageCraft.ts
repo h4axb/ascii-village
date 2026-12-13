@@ -4,7 +4,7 @@
 //      franchise names are always made generic: craftlab/intent.ts)
 //   2. an LLM writes the image prompt from the wish and the style guide
 //      (craft/image/style.md, never shown to players)
-//   3. the image model (default openai/gpt-image-1.5) paints it, with the
+//   3. the image model (default azure/openai/gpt-image-1.5, Requesty's id) paints it, with the
 //      reference picture (craft/image/ref.webp) as the style to follow and a
 //      transparent background
 //   4. the background is cut and the picture rendered in the game's glyph
@@ -19,7 +19,7 @@ import STYLE from './image/style.md?raw';
 import REF from './image/ref.webp';
 import { MODELS } from '../llmClient';
 
-const IMAGE_MODEL = import.meta.env.VITE_LLM_IMAGE_MODEL?.trim() || 'openai/gpt-image-1.5';
+const IMAGE_MODEL = import.meta.env.VITE_LLM_IMAGE_MODEL?.trim() || 'azure/openai/gpt-image-1.5';
 const REF_NOTE =
   ' The attached image is a STYLE REFERENCE ONLY: match its pixel-art look, proportions, colours and level of detail. Do not copy its objects; paint only the object described, alone.';
 
@@ -102,6 +102,7 @@ export async function craftImage(wish: string, onStage?: (s: 'drawing') => void)
   stats.push(it.stat, w.stat);
   const r = await imageWithRef('craft image', IMAGE_MODEL, w.prompt + REF_NOTE, await refDataUrl(), { transparent: isOpenAIImage(IMAGE_MODEL) });
   stats.push(r.stat);
+  console.info('[craft] image via', r.stat.label.replace(/^craft image /, ''));
   const { img } = cutBackground(await imgFromUrl(r.url, 256));
   const slot = LADDER.find((s) => s.name === it.intent.ladder) ?? LADDER[4];
   const sp = renderS2(img, { slot });

@@ -22,7 +22,7 @@ import { craftModels, recordMeasured, type ImageQuality } from '../craftModels';
 
 // the image model and its settings: the editor's Models tab (src/data/craftModels.json);
 // VITE_LLM_IMAGE_MODEL / VITE_LLM_IMAGE_QUALITY override them (tests)
-const imageSettings = () => {
+export const imageSettings = () => {
   const s = craftModels().image;
   return {
     ...s,
@@ -30,7 +30,7 @@ const imageSettings = () => {
     quality: ((import.meta.env.VITE_LLM_IMAGE_QUALITY?.trim() as ImageQuality | undefined) || s.quality || 'medium') as ImageQuality,
   };
 };
-const REF_NOTE =
+export const REF_NOTE =
   ' The attached image is a STYLE REFERENCE ONLY: match its pixel-art look, proportions, colours and level of detail. Do not copy its objects; paint only the object described, alone.';
 
 export type ImageKind = 'plant' | 'pets' | 'clothing' | 'vehicle' | 'food' | 'utensils';
@@ -50,7 +50,7 @@ export interface ImageCraft {
 
 // the reference picture as a JPEG data URL of at most 768 px (sent as a file)
 let refUrl: Promise<string> | null = null;
-function refDataUrl(): Promise<string> {
+export function refDataUrl(): Promise<string> {
   refUrl ??= (async () => {
     const im = new Image();
     im.src = REF;
@@ -101,7 +101,7 @@ export function spriteToItem(sp: S2Sprite): Pick<ImageCraft, 'sprite' | 'colors'
   return { sprite: sp.lines, colors, bg, palette, color };
 }
 
-const KINDS: ImageKind[] = ['plant', 'pets', 'clothing', 'vehicle', 'food', 'utensils'];
+export const KINDS: ImageKind[] = ['plant', 'pets', 'clothing', 'vehicle', 'food', 'utensils'];
 
 export async function craftImage(wish: string, onStage?: (s: 'drawing') => void): Promise<ImageCraft> {
   onStage?.('drawing');

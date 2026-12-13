@@ -182,3 +182,22 @@ The cost estimate uses typical token counts:
 - The reference picture as input: ≈ 800 tokens.
 
 Prices marked "bitte prüfen" are not verified.
+
+## /1b: crafting with a plan (CraftModal `imagePlan`, `src/craft/imagePlan.ts`)
+
+On /1b the plan replaces /1's clarify questions:
+1. **Ideas on focus.** Focusing the empty prompt field shows idea tags. After a plan, the object's own suggestions appear instead.
+2. **Plan, free.**
+   - Enter reads the wish (one text call) into chips: object, size, colours and parts. Parts and colours can be left out, which costs no call.
+   - Suggestions can be added (one text call each), and so can typed details.
+   - A quick sketch is drawn locally from the parts, free.
+3. **Craft it! → 3 drafts.** One image prompt, then 3 pictures at quality low with the reference picture. The player picks one.
+4. **Finish.** The chosen draft is redrawn at quality medium, with the draft as input. If that fails, the draft itself is used. Then come the result and /1's rating.
+5. **Refine it.**
+   - The player types a change, and Mitchy proposes the new prompt as "New / Stays" (a text call, free).
+   - "Do it!" edits the current picture at medium and uses 1 of **2 energy per token** (no coins). A failed edit gives the energy back.
+   - "Back to the previous version" restores the earlier result.
+
+Any failure in the plan or the drafts crafts the normal way.
+
+Cost, estimated with gpt-image-1.5: 3 drafts ≈ 3 ct plus the finish ≈ 4 ct, so about 7–8 ct per craft. Each refinement ≈ 4 ct.

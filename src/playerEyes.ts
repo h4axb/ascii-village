@@ -20,7 +20,7 @@ const PALETTES: Record<Dir, Record<string, string>> = {
 const EYE_ZONES: Partial<Record<Dir, { rows: [number, number]; cols: [number, number]; warm?: true }>> = {
   down: { rows: [12, 16], cols: [0, 99], warm: true },
   left: { rows: [11, 14], cols: [12, 17] },
-  right: { rows: [11, 14], cols: [26, 31] },
+  right: { rows: [11, 14], cols: [26, 33] },
   // the watering frames: the walk-right head a row lower and a cell right
   waterRight: { rows: [12, 15], cols: [28, 33] },
   waterLeft: { rows: [12, 15], cols: [10, 15] },

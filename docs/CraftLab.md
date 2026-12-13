@@ -183,24 +183,32 @@ The cost estimate uses typical token counts:
 
 Prices marked "bitte prüfen" are not verified.
 
-## /1b: crafting with a plan (CraftModal `imagePlan`, `src/craft/imagePlan.ts`)
+## /1b: crafting in the chat (CraftModal `imagePlan`, `src/craft/imagePlan.ts`)
 
-On /1b the plan replaces /1's clarify questions:
-1. **Ideas on focus.** Focusing the empty prompt field shows idea tags. After a plan, the object's own suggestions appear instead.
-2. **Plan, free.**
-   - Enter reads the wish (one text call) into chips: object, size, colours and parts. Parts and colours can be left out, which costs no call.
-   - Suggestions can be added (one text call each), and so can typed details.
-   - A quick sketch is drawn locally from the parts, free.
-3. **Craft it! → 3 drafts.** One image prompt, then 3 pictures at quality low with the reference picture. The player picks one.
-4. **Finish.** The chosen draft is redrawn at quality medium, with the draft as input. If that fails, the draft itself is used. Then come the result and /1's rating.
-5. **Refine it.**
-   - The player types a change, and Mitchy proposes the new prompt as "New / Stays" (a text call, free).
-   - "Do it!" edits the current picture at medium and uses 1 of **2 energy per token** (no coins). A failed edit gives the energy back.
-   - "Back to the previous version" restores the earlier result.
+On /1b this replaces /1's clarify questions:
+1. **Ideas on focus.** Focusing the empty prompt field shows idea tags.
+2. **The plan in chat.** Enter reads the wish (one text call). Mitchy says back casually what she understood: a summary, then one bubble per detail (size, colours, parts, feel). Typed details are added to the plan and read again.
+3. **Other players' crafts.** Shown only if there are liked /1b crafts of the same object type: `GET /api/feedback/crafts`, anonymous, newest 60 with `vote = up`.
+   - Mitchy mentions them.
+   - A fixed-size bubble lists them, with tabs by object type and pages.
+   - Clicking one shows that craft and its prompt.
+   - Options: "Iterate on my idea" / "Craft it anyway".
+4. **Craft it!** paints one picture right away. The quality comes from the editor's Models tab (medium by default). The button counts **"Craft it! n/3": 3 crafts per token**, and the first craft and every executed iteration use one. A failed craft gives it back.
+5. **After a craft**, the options are:
+   - equip / inventory;
+   - **Iterate**: the player types a change, Mitchy proposes "New / Stays" (free), and "Do it!" edits the picture (uses a craft);
+   - **Paint it yourself**;
+   - back to the previous version.
+6. **The paint workshop** (`src/craft/PaintWorkshop.tsx`) replaces the chat inside the panel:
+   - paint, erase and undo cells;
+   - colours: the item's own, the game palette, or any colour;
+   - "Back to the chat": Mitchy shows the painted asset and asks what next;
+   - "Save & leave the workshop": the item goes into the inventory.
+   - In the inventory, "Paint" on an image-crafted item opens the same workshop; saving changes that item.
 
-Any failure in the plan or the drafts crafts the normal way.
+The text model is guarded: an image model set as the text model (e.g. "…banana…") is never used for text. The default text model is used instead, with a console warning.
 
-Cost, estimated with gpt-image-1.5: 3 drafts ≈ 3 ct plus the finish ≈ 4 ct, so about 7–8 ct per craft. Each refinement ≈ 4 ct.
+Cost, estimated: one craft ≈ 4 ct (gpt-image, medium); each iteration ≈ 4 ct. Planning, the other players' crafts and painting are free.
 
 ## From picture to game look: the faithful converter (`src/craftlab/pixelArt.ts`)
 

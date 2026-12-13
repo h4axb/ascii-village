@@ -12,9 +12,9 @@
 import { chatJSON, imageWithRef, chatImage, isOpenAIImage, type CallStat } from '../craftlab/api';
 import { interpret, type Intent } from '../craftlab/intent';
 import { writeImagePrompt } from '../craftlab/promptwriter';
-import { cutBackground } from '../craftlab/imagegen';
+import { fidelity, loadArt, renderPixelArt } from '../craftlab/pixelArt';
 import { compose, drawComposition } from '../craftlab/procedural';
-import { LADDER, imgFromUrl, renderS2 } from '../craftlab/s2';
+import { LADDER, renderS2 } from '../craftlab/s2';
 import { KINDS, REF_NOTE, imageSettings, refDataUrl, spriteToItem, type ImageCraft, type ImageKind } from './imageCraft';
 import { MODELS } from '../llmClient';
 import { recordMeasured } from '../craftModels';
@@ -73,10 +73,13 @@ export function sketch(plan: Plan): SpriteLook | null {
   }
 }
 
+// the picture in the game look, faithfully (craftlab/pixelArt.ts)
 async function toLook(url: string, it: Intent) {
-  const { img } = cutBackground(await imgFromUrl(url, 256));
-  const sp = renderS2(img, { slot: slotOf(it) });
+  const art = await loadArt(url);
+  const sp = renderPixelArt(art.grid, slotOf(it));
   if (sp.cells < 4) throw new Error('the picture had no object');
+  const f = fidelity(art.grid, sp);
+  console.info(`[craft] fidelity aspect ${f.aspectArt.toFixed(2)}→${f.aspectSprite.toFixed(2)} · shape ${f.shape.toFixed(2)} · art pixel ${art.pixelSize || 'none'} (${art.grid.w}x${art.grid.h})`);
   return { sp, item: spriteToItem(sp) };
 }
 

@@ -79,7 +79,7 @@ async function toLook(url: string, it: Intent) {
   const sp = renderPixelArt(art.grid, slotOf(it));
   if (sp.cells < 4) throw new Error('the picture had no object');
   const f = fidelity(art.grid, sp);
-  console.info(`[craft] fidelity aspect ${f.aspectArt.toFixed(2)}→${f.aspectSprite.toFixed(2)} · shape ${f.shape.toFixed(2)} · art pixel ${art.pixelSize || 'none'} (${art.grid.w}x${art.grid.h})`);
+  console.info(`[craft] fidelity aspect ${f.aspectArt.toFixed(2)}→${f.aspectSprite.toFixed(2)} · shape ${f.shape.toFixed(2)} · details ${sp.details.kept}/${sp.details.found} · ${sp.lines.length}x${sp.lines[0]?.length ?? 0} cells · art pixel ${art.pixelSize || 'none'} (${art.grid.w}x${art.grid.h})`);
   return { sp, item: spriteToItem(sp) };
 }
 

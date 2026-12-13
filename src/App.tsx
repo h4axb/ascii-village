@@ -200,7 +200,7 @@ import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
 import CraftModal from './CraftModal';
 import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } from './feedback/client';
 import { CraftPrefsSettings } from './CraftFeedback';
-import { LINK } from './link';
+import { LINK, IS_LINK1, IMAGE_CRAFT } from './link';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
 import { NEW_DESIGN } from './design';
 import { assetLook } from './artDirection';
@@ -1429,7 +1429,7 @@ function readIntroBMarkers(): {
 //   /2/feedback  the feedback dashboard instead of the game (see main.tsx)
 // Each link keeps its own save and craft history (link.ts).
 const PATH = window.location.pathname;
-const CRAFT_CLARIFY = LINK === '1';
+const CRAFT_CLARIFY = IS_LINK1;
 const CRAFT_FEEDBACK = LINK === '2';
 const CRAFT_CHOICES = LINK === '3';
 // /test, the testing link: the /1 quests (order AB, no intro), plus free
@@ -1454,14 +1454,14 @@ const CINEMATIC_START = (() => {
 })();
 // The test links /1 and /2 (not the players' /intro/1, /intro/2) can skip
 // the intro, in the live game too
-const SKIP_INTRO_LINK = /^\/[12]\/?$/.test(PATH) || REVIEW; // (the review build too)
+const SKIP_INTRO_LINK = /^\/([12]|1b)\/?$/.test(PATH) || /^\/intro\/1b\/?$/.test(PATH) || REVIEW; // (the review build too)
 // the review build's last words instead of the survey (review.ts)
 const REVIEW_END = ['That’s the end of the game. Thank you for playing!', 'Finish the game to go back to the start screen.'];
 // /1 and /2 (the study orders) play it like / does: once for a new save,
 // never again once it's done (quest steps autosave)
 const INTRO_LINK: 'skip' | 'force' | 'default' = /^\/([034]|test|start-editor)\/?$/.test(PATH)
   ? 'skip'
-  : /^\/intro(\/[0-4])?\/?$/.test(PATH) || INTRO_CINEMATIC || INTRO_OLD
+  : /^\/intro(\/([0-4]|1b))?\/?$/.test(PATH) || INTRO_CINEMATIC || INTRO_OLD
     ? 'force'
     : 'default';
 
@@ -1589,7 +1589,10 @@ function Game() {
         ? (['pre', 'post'] as const).flatMap((v) =>
             Array.from({ length: TEST_START_TOKENS }, (_, i): OwnedItem => ({ ...variantToken(v, 0), ownedId: `own-test-${v}-${i}` })),
           )
-        : []),
+        : // /1b (the image crafting): a new save starts with one blank token to craft with
+          IMAGE_CRAFT
+          ? [{ ...universalToken(0), ownedId: 'own-1b-start' }]
+          : []),
   );
   const [equipped, setEquipped] = useState<OwnedItem | null>(() =>
     saved?.equippedId ? (saved.bag.find((o) => o.ownedId === saved.equippedId) ?? null) : null,
@@ -6445,8 +6448,11 @@ function Game() {
           sprite={equipped.sprite}
           colors={equipped.colors}
           palette={equipped.palette}
+
+          bg={equipped.bg}
           color={equipped.color}
           texture={equipped.textureModifier}
+          solidCells={!!equipped.bg}
         />
       ) : (
         <IconHand size={28} />
@@ -7100,6 +7106,7 @@ function Game() {
                   rotation={p.rotation}
                   palette={p.palette}
                   colors={p.colors}
+                  bg={p.bg}
                   color={p.color}
                   texture={p.textureModifier}
                   chargeFrac={pushCharge?.id === p.id ? pushCharge.frac : null}
@@ -7193,6 +7200,8 @@ function Game() {
                   sprite={equipped.sprite}
                   colors={equipped.colors}
                   palette={equipped.palette}
+
+                  bg={equipped.bg}
                   color={equipped.color}
                   texture={equipped.textureModifier}
                   solidCells
@@ -7268,6 +7277,8 @@ function Game() {
                     sprite={rideBoat.sprite}
                     colors={rideBoat.colors}
                     palette={rideBoat.palette}
+
+                    bg={rideBoat.bg}
                     color={rideBoat.color}
                     texture={rideBoat.textureModifier}
                     solidCells
@@ -7323,6 +7334,8 @@ function Game() {
                         sprite={equipped.sprite}
                         colors={equipped.colors}
                         palette={equipped.palette}
+
+                        bg={equipped.bg}
                         color={equipped.color}
                         texture={equipped.textureModifier}
                         solidCells
@@ -7355,6 +7368,8 @@ function Game() {
                           sprite={equipped.sprite}
                           colors={equipped.colors}
                           palette={equipped.palette}
+
+                          bg={equipped.bg}
                           color={equipped.color}
                           texture={equipped.textureModifier}
                           solidCells
@@ -7401,6 +7416,8 @@ function Game() {
                     sprite={equipped.sprite}
                     colors={equipped.colors}
                     palette={equipped.palette}
+
+                    bg={equipped.bg}
                     color={equipped.color}
                     texture={equipped.textureModifier}
                     solidCells
@@ -8328,7 +8345,7 @@ function RecraftSheet({
             return (
               <div key={o.ownedId} className="recraft-row">
                 <span className="recraft-thumb">
-                  <FitSprite look={{ sprite: o.sprite, color: o.color, palette: o.palette, colors: o.colors }} fill={0.8} maxScale={1.6} cells />
+                  <FitSprite look={{ sprite: o.sprite, color: o.color, palette: o.palette, colors: o.colors, bg: o.bg }} fill={0.8} maxScale={1.6} cells />
                 </span>
                 <span className="recraft-text">
                   <span className="recraft-name">{o.name}</span>
@@ -8354,7 +8371,7 @@ function RecraftSheet({
                 onMouseLeave={() => setTip(null)}
               >
                 <span className="recraft-thumb">
-                  <FitSprite look={{ sprite: o.sprite, color: o.color, palette: o.palette, colors: o.colors }} fill={0.8} maxScale={1.6} cells />
+                  <FitSprite look={{ sprite: o.sprite, color: o.color, palette: o.palette, colors: o.colors, bg: o.bg }} fill={0.8} maxScale={1.6} cells />
                 </span>
                 <span className="recraft-text">
                   <span className="recraft-name">{o.name}</span>
@@ -8436,7 +8453,7 @@ function ShopBuy({
           <SlotGrid
             slots={items.map((it) => ({
               key: it.id,
-              look: { sprite: it.sprite, color: it.color, palette: it.palette, colors: it.colors },
+              look: { sprite: it.sprite, color: it.color, palette: it.palette, colors: it.colors, bg: it.bg },
               tag: it.kind === 'token' ? 'TOKEN' : undefined,
               label: `${it.name}, ${it.price} coins`,
             }))}
@@ -8450,7 +8467,7 @@ function ShopBuy({
         </div>
         {picked ? (
           <DetailPanel
-            look={{ sprite: picked.sprite, color: picked.color, palette: picked.palette, colors: picked.colors }}
+            look={{ sprite: picked.sprite, color: picked.color, palette: picked.palette, colors: picked.colors, bg: picked.bg }}
             title={picked.name}
             stats={[
               { icon: <IconCoin />, value: picked.price, label: 'Price' },
@@ -8753,7 +8770,7 @@ function InventorySheet({
     })),
     ...bag.map((o) => ({
       key: o.ownedId,
-      look: { sprite: o.sprite, colors: o.colors, palette: o.palette, color: o.color, texture: o.textureModifier },
+      look: { sprite: o.sprite, colors: o.colors, bg: o.bg, palette: o.palette, color: o.color, texture: o.textureModifier },
       tag: o.kind === 'token' ? 'TOKEN' : equippedId === o.ownedId ? 'EQ' : undefined,
       label: o.name,
       // payment takes resources only; equip-pick only what can be held
@@ -8863,7 +8880,7 @@ function InventorySheet({
     const nameFor = (l: string) => (l === 'Equip' ? 'Equip to hand' : l === 'Unequip' ? 'Put away' : l);
     detail = (
       <DetailPanel
-        look={{ sprite: owned.sprite, colors: owned.colors, palette: owned.palette, color: owned.color, texture: owned.textureModifier }}
+        look={{ sprite: owned.sprite, colors: owned.colors, bg: owned.bg, palette: owned.palette, color: owned.color, texture: owned.textureModifier }}
         title={owned.name}
         titleAside={coinValue(owned.price)}
         stats={[{ icon: <IconBag />, value: 1, label: equippedId === owned.ownedId ? 'In Hand' : 'In Inventory' }]}
@@ -9066,6 +9083,7 @@ function PlacedItemView({
   rotation,
   palette,
   colors,
+  bg,
   color,
   texture,
   ghost,
@@ -9080,6 +9098,7 @@ function PlacedItemView({
   rotation: 0 | 1 | 2 | 3;
   palette?: Record<string, string>;
   colors?: string[];
+  bg?: string[]; // an image-crafted item's cell fills (ShopItem.bg)
   color?: string;
   texture?: TextureModifier;
   ghost?: 'valid' | 'invalid' | 'warn';
@@ -9132,6 +9151,7 @@ function PlacedItemView({
         sprite={sprite}
         colors={ghost ? undefined : colors}
         palette={ghost ? undefined : palette}
+        bg={ghost ? undefined : bg}
         color={ghost ? undefined : color}
         // ghost stays a plain valid/invalid tint — a shiny/neon/metallic
         // effect would fight the red/green readability the ghost exists for.

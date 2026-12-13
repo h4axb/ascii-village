@@ -150,12 +150,14 @@ const STAGE_TEXT: Record<string, string> = {
 const lookOf = (it: {
   sprite: string[];
   colors?: string[];
+  bg?: string[];
   palette?: Record<string, string>;
   color?: string;
   textureModifier?: SpriteLook['texture'];
 }): SpriteLook => ({
   sprite: it.sprite,
   colors: it.colors,
+  bg: it.bg,
   palette: it.palette,
   color: it.color,
   texture: it.textureModifier,
@@ -849,7 +851,7 @@ export default function CraftModal({
       category: item.category,
       sprite: item.sprite,
       color: item.color,
-      ...(item.palette && item.colors ? { palette: item.palette, colors: item.colors } : {}),
+      ...(item.palette && item.colors ? { palette: item.palette, colors: item.colors, ...(item.bg ? { bg: item.bg } : {}) } : {}),
       textureModifier: item.textureModifier,
       fn: item.fn,
       punchline: item.funcDesc,

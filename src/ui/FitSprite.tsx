@@ -8,6 +8,7 @@ import { ColoredSprite, type TextureModifier } from '../ColoredSprite';
 export interface SpriteLook {
   sprite: string[];
   colors?: string[];
+  bg?: string[]; // each cell's own fill (palette keys), e.g. an image-crafted item
   palette?: Record<string, string>;
   color?: string;
   texture?: TextureModifier;
@@ -71,6 +72,7 @@ export function FitSprite({
         sprite={cellLook.sprite}
         colors={cellLook.colors}
         palette={cellLook.palette}
+        bg={cellLook.bg}
         color={cellLook.color}
         texture={cellLook.texture}
         solidCells={!!solid || cells}

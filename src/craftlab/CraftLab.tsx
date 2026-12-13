@@ -5,14 +5,17 @@
 // interpretation per prompt (LLM-I), one shared renderer (S2). Live model calls,
 // nothing is made up: a failed call shows its error.
 import { useEffect, useRef, useState } from 'react';
-import { GAME_FONT } from '../font';
-import player from '../data/player.json';
-import { LAB_BASE, LAB_HAS_KEY, type CallStat } from './api';
+import { LAB_BASE, LAB_HAS_KEY, LAB_IMG_KEY, type CallStat } from './api';
 import { interpret, type Intent } from './intent';
 import { compose, drawComposition } from './procedural';
 import { drawVector } from './vector';
 import { paint } from './imagegen';
 import { renderS2, ladderSlot, checkSprite, type S2Sprite, type Checks } from './s2';
+import { Scene } from './Scene';
+import { PromptLab } from './PromptLab';
+import { StyleTest } from './StyleTest';
+import { neutralRefs } from './promptwriter';
+import { RefNote } from './RefNote';
 
 type Logic = 'A' | 'B' | 'C';
 const LOGICS: { id: Logic; title: string; text: string }[] = [
@@ -62,65 +65,6 @@ function canvasUrl(img: { w: number; h: number; data: Uint8ClampedArray }) {
   return cv.toDataURL();
 }
 
-// ---- the scene: the sprite on the game's grass grid next to the player ----------------
-const F = 22; // px per text line at scale 1 (one ground pixel = 0.6 F)
-function Scene({ sprite }: { sprite: S2Sprite }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const cv = ref.current;
-    if (!cv) return;
-    const CW = F * 0.6;
-    const pl = player as { sprite: string[]; colors: string[]; palette: Record<string, string> };
-    const ps = 0.15;
-    const pW = Math.max(...pl.sprite.map((r) => [...r].length)) * CW * ps, pH = pl.sprite.length * F * ps;
-    const sW = Math.max(...sprite.lines.map((r) => [...r].length)) * CW * sprite.scale, sH = sprite.lines.length * F * sprite.scale;
-    const pad = CW * 2, gap = CW * 3;
-    const W = Math.ceil((pad * 2 + pW + gap + sW) / CW) * CW, H = Math.ceil((pad * 2 + Math.max(pH, sH)) / CW) * CW;
-    const dpr = window.devicePixelRatio || 1;
-    cv.width = W * dpr;
-    cv.height = H * dpr;
-    cv.style.width = W + 'px';
-    cv.style.height = H + 'px';
-    const g = cv.getContext('2d')!;
-    g.scale(dpr, dpr);
-    for (let y = 0; y < H; y += CW) for (let x = 0; x < W; x += CW) {
-      g.fillStyle = (x / CW + y / CW) % 2 ? '#a9c464' : '#afc765';
-      g.fillRect(x, y, CW, CW);
-    }
-    const base = H - pad;
-    // the player (as the game draws it: glyphs on a darkened backing of their colour)
-    const dk = (h: string, f: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - f)).toString(16).padStart(2, '0')).join('');
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = `500 ${F * ps}px ${GAME_FONT}`;
-    pl.sprite.forEach((row, r) => [...row].forEach((ch, c) => {
-      if (ch === ' ') return;
-      const hex = pl.palette[pl.colors[r]?.[c] ?? ''];
-      if (!hex) return;
-      const x = pad + c * CW * ps, y = base - pH + r * F * ps;
-      g.fillStyle = dk(hex, 0.1);
-      g.fillRect(x, y, CW * ps + 0.3, F * ps + 0.3);
-      g.fillStyle = hex;
-      g.fillText(ch, x + (CW * ps) / 2, y + (F * ps) / 2);
-    }));
-    // the crafted sprite
-    const s = sprite.scale, x0 = pad + pW + gap, y0 = base - sH;
-    g.font = `500 ${F * s}px ${GAME_FONT}`;
-    sprite.lines.forEach((row, r) => [...row].forEach((ch, c) => {
-      const bg = sprite.bg[r][c], fg = sprite.fg[r][c];
-      if (!bg) return;
-      const x = x0 + c * CW * s, y = y0 + r * F * s;
-      g.fillStyle = bg;
-      g.fillRect(x, y, CW * s + 0.3, F * s + 0.3);
-      if (fg && ch !== ' ') {
-        g.fillStyle = fg;
-        g.fillText(ch, x + (CW * s) / 2, y + (F * s) / 2);
-      }
-    }));
-  }, [sprite]);
-  return <canvas ref={ref} style={{ borderRadius: 10, display: 'block', maxWidth: '100%', height: 'auto' }} />;
-}
-
 const fmtCost = (stats: CallStat[]) => {
   const known = stats.filter((s) => typeof s.cost === 'number');
   if (!known.length) return 'Kosten: nicht gemeldet';
@@ -139,17 +83,28 @@ interface Entry {
   surprise: boolean;
   row: RowState;
 }
+const IMAGE_MODEL = 'vertex/gemini-3.1-flash-image';
+const IMG_KEY_TEXT = { own: 'Bild-Schlüssel: VITE_LLM_API_KEY_IMG ✓', text: 'Bild-Schlüssel: VITE_LLM_API_KEY_IMG fehlt, nutze VITE_LLM_API_KEY', none: 'Bild-Schlüssel fehlt', proxy: 'Bild-Schlüssel: der des Servers (Proxy)' };
 const SIZE_LABEL: Record<number, string> = { [-1]: 'Klein', 0: 'Natürlich', 1: 'Groß' };
 const EXAMPLES = ['a blue watering can', 'a pirate ship with red sails', 'a sleepy corgi', 'a dragon teapot', 'a mushroom house', 'a hot air balloon'];
 
 export default function CraftLab() {
   const [textModel, setTextModel] = useState(() => store('text', 'google/gemini-2.5-flash-lite'));
   const [vectorModel, setVectorModel] = useState(() => store('vector', 'google/gemini-2.5-flash-lite'));
-  const [imageModel, setImageModel] = useState(() => store('image', 'google/gemini-2.5-flash-image'));
+  const [imageModel, setImageModel] = useState(() => {
+    // earlier defaults move to the current one
+    const v = store('image', IMAGE_MODEL);
+    return v === 'google/gemini-2.5-flash-image' || v.startsWith('vertex/google/') ? IMAGE_MODEL : v;
+  });
   const [prompt, setPrompt] = useState('');
   const [sizeStep, setSizeStep] = useState(0);
   const [surprise, setSurprise] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [tab, setTab] = useState<'craft' | 'prompt' | 'style'>(() => {
+    const t = store('tab', 'craft');
+    return t === 'prompt' || t === 'style' ? t : 'craft';
+  });
+  useEffect(() => save('tab', tab), [tab]);
   const nextId = useRef(1);
 
   useEffect(() => save('text', textModel), [textModel]);
@@ -169,7 +124,7 @@ export default function CraftLab() {
     setEntries((es) => [{ id, prompt: p, sizeStep: step, surprise: surp, row: running }, ...es]);
     let intent: Intent;
     try {
-      const r = await interpret(textModel, p, surp);
+      const r = await interpret(textModel, p, surp, neutralRefs());
       intent = r.intent;
       patch(id, (row) => ({ ...row, intent: r.intent, intentRaw: r.raw, intentStat: r.stat }));
     } catch (e) {
@@ -202,15 +157,16 @@ export default function CraftLab() {
         return { sprite, checks: checkSprite(sprite), stats: b.stats, detail: { svgChecks: b.checks, svg: b.svg }, preview: canvasUrl(b.img) };
       }),
       run('C', async () => {
-        const c = await paint(imageModel, intent, p);
+        const c = await paint(imageModel, intent, p, textModel);
         const sprite = renderS2(c.img, { slot });
-        return { sprite, checks: checkSprite(sprite), stats: c.stats, detail: { imagePrompt: c.prompt }, preview: c.url };
+        return { sprite, checks: checkSprite(sprite), stats: c.stats, detail: { imagePrompt: c.prompt, ...(c.reference ? { reference: c.reference } : {}) }, preview: c.url };
       }),
     ]);
   }
 
   const css = {
-    page: { minHeight: '100vh', background: '#f6f4ef', color: '#3d3a35', font: '14px/1.45 Inter, system-ui, sans-serif', padding: '24px 16px 60px' },
+    // its own scroll container: the game's stylesheet locks the page (body overflow: hidden)
+    page: { position: 'fixed' as const, inset: 0, overflowY: 'auto' as const, WebkitOverflowScrolling: 'touch' as const, background: '#f6f4ef', color: '#3d3a35', font: '14px/1.45 Inter, system-ui, sans-serif', padding: '24px 16px 60px', boxSizing: 'border-box' as const },
     wrap: { maxWidth: 1320, margin: '0 auto' },
     card: { background: '#fff', borderRadius: 14, boxShadow: '0 4px 18px rgba(60,50,30,.07)', padding: 16 },
     input: { font: 'inherit', padding: '7px 10px', border: '1px solid #ddd6c8', borderRadius: 8, background: '#fffdf8', minWidth: 0, width: '100%', boxSizing: 'border-box' as const },
@@ -229,6 +185,17 @@ export default function CraftLab() {
           Beschreib, was gecraftet werden soll. Jeder Wunsch wird einmal interpretiert und dann in drei Varianten gebaut: A (Teile-Graph + prozedural), B (LLM-Vektor + Prüfung), C (Bildmodell + S2-Pipeline). Alle Ergebnisse sind echte Modellantworten.
         </p>
 
+        <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+          {([['craft', 'Craften (A · B · C)'], ['prompt', 'Bild-Prompt-Labor (C)'], ['style', 'Stil-Test']] as const).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setTab(k)} style={{ ...css.chip, padding: '8px 14px', fontSize: 14, ...(tab === k ? { background: '#c67b53', color: '#fff', border: '1px solid #c67b53' } : {}) }}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {tab === 'style' && <StyleTest imageModel={imageModel} textModel={textModel} css={css} />}
+        {tab === 'prompt' && <PromptLab imageModel={imageModel} textModel={textModel} css={css} />}
+        {tab === 'craft' && (
+        <>
         <form
           style={{ ...css.card, marginBottom: 16, display: 'grid', gap: 12 }}
           onSubmit={(e) => {
@@ -281,7 +248,7 @@ export default function CraftLab() {
               </label>
             </div>
             <p style={{ ...css.small, margin: '8px 0 0' }}>
-              Anfragen gehen an <b>{LAB_BASE}</b>. D (eigenes Modell) ist nicht enthalten: braucht einen eigenen Server.
+              Anfragen gehen an <b>{LAB_BASE}</b>. {IMG_KEY_TEXT[LAB_IMG_KEY]}. D (eigenes Modell) ist nicht enthalten: braucht einen eigenen Server.
             </p>
           </details>
           {!LAB_HAS_KEY && <div style={{ color: '#b44' }}>Kein Schlüssel gefunden: VITE_LLM_API_KEY in .env eintragen und pnpm dev neu starten.</div>}
@@ -316,6 +283,7 @@ export default function CraftLab() {
                   <pre style={css.mono}>{JSON.stringify(it, null, 1)}</pre>
                 </details>
               )}
+              {it?.reference && <RefNote css={css} reference={it.reference} generic={it.subject} />}
               <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))' }}>
                 {LOGICS.map((l) => {
                   const c = row.cells[l.id];
@@ -327,7 +295,8 @@ export default function CraftLab() {
                       {c.status === 'error' && <div style={{ color: '#b44', padding: '12px 0', wordBreak: 'break-word' }}>Fehler: {c.error}</div>}
                       {c.status === 'done' && c.sprite && (
                         <>
-                          <Scene sprite={c.sprite} />
+                          {typeof c.detail?.reference === 'string' && !it?.reference && <RefNote css={css} reference={c.detail.reference} />}
+                          <Scene sprite={c.sprite} withPalm={c.sprite.heightPx >= 10} />
                           <div style={{ ...css.small, marginTop: 8, display: 'grid', gap: 2 }}>
                             <span>
                               {c.stats.length} Aufruf(e) + Interpretation · {Math.round(c.wallMs ?? 0)} ms · {fmtTokens(c.stats)} · {fmtCost(c.stats)}
@@ -350,6 +319,8 @@ export default function CraftLab() {
             </section>
           );
         })}
+        </>
+        )}
       </div>
     </div>
   );

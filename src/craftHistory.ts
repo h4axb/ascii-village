@@ -27,6 +27,7 @@ export interface CraftRecord {
   color?: string;
   palette?: Record<string, string>; // per-region colour (paint-by-number), when present
   colors?: string[]; //               grid same shape as sprite, cells = palette keys
+  bg?: string[]; // cell fills of an image-crafted item (/1b), palette keys
   textureModifier?: TextureModifier; // visual finish effect — see ColoredSprite's `texture` prop
   punchline: string; // the item's funcDesc, shown in quotes
   fn?: ItemFunction; // the translated function — re-clamped on load, see below

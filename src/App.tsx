@@ -49,7 +49,7 @@ import TerrainCanvas from './TerrainCanvas';
 import { resetTerrainStructs, rectOverWater } from './terrain';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
-import { SHADOW, shadowShapeOf, shadowRects } from './shadows';
+import { SHADOW, SHADOW_SHAPES, shadowShapeOf, shadowRects } from './shadows';
 import type { Ent, ItemType, EntityKind, WorldDoc } from './world';
 import {
   getFunFact,
@@ -4394,6 +4394,12 @@ function Game() {
     introDoneAtMountRef.current = true;
     writeSave(snapRef.current());
   }, [introDone]);
+  // a painted item (inventory → Paint → Save) is saved at once, like a quest
+  // step: otherwise a reload brings back the last saved, unpainted look
+  const [paintSaved, setPaintSaved] = useState(0);
+  useEffect(() => {
+    if (paintSaved) writeSave(snapRef.current());
+  }, [paintSaved]);
   // a user test shouldn't depend on remembering to save: every quest step
   // (and every first discovery) is written straight away
   useEffect(() => {
@@ -4594,22 +4600,24 @@ function Game() {
   }, [player]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the pet follows on the player's trail, far enough back that the two
-  // sprites never overlap and keep a small gap (about one tile). Each step it
-  // takes is a small hop.
+  // sprites never overlap and keep a small gap (about one tile); it glides
+  // over the ground, its shadow with it (same transition).
   const prevPlayerRef = useRef(player);
   const petTrailRef = useRef<{ x: number; y: number }[]>([]);
   const petIdxRef = useRef(-1); // the pet's place on the trail (-1: not on it yet)
-  const [petHop, setPetHop] = useState(0);
   // walking right the companion is mirrored (it faces the way it goes); it keeps
   // that side until the player walks left again
   const [petFlip, setPetFlip] = useState(false);
   // the companion as an ent for the shadow layer: where its sprite is drawn
   // (a small-scale pet stands with its feet on the player's ground row)
-  const petShadowEnt = (it: OwnedItem, pos: { x: number; y: number }) => {
+  const petShadowEnt = (it: OwnedItem, pos: { x: number; y: number }, flip: boolean) => {
     const small = !!it.scale && it.scale < 0.4;
     const k = small ? it.scale! : 1;
     const y = small ? pos.y + (character.sprite.length * PLAYER_SCALE - it.sprite.length * k) / TILE_LN : pos.y;
-    return { id: 'pet-shadow', kind: 'placed', x: pos.x, y, sprite: it.sprite, scale: k };
+    // mirrored with the pet (its foot columns flip too)
+    const cols = Math.max(...it.sprite.map((l) => l.length));
+    const sprite = flip ? it.sprite.map((l) => [...l.padEnd(cols)].reverse().join('')) : it.sprite;
+    return { id: 'pet-shadow', kind: 'placed', x: pos.x, y, sprite, scale: k };
   };
   useEffect(() => {
     if (equipped?.equip?.mode === 'pet' && prevPlayerRef.current !== player) {
@@ -4641,10 +4649,8 @@ function Game() {
         const x = dx > 0 ? (plLeft - GAP - petCh) / TILE_CH : (plRight + GAP) / TILE_CH;
         petIdxRef.current = 0;
         setPetPos({ x, y: player.y });
-        setPetHop((h) => h + 1);
       } else if (next !== was && next < trail.length) {
         setPetPos(trail[next]);
-        setPetHop((h) => h + 1);
       }
     }
     prevPlayerRef.current = player;
@@ -7252,8 +7258,6 @@ function Game() {
                     // deliberate trailing-follow lag, now direction-corrected
                     // too since glideDur already folds in speedScale().
                     transitionDuration: `${glideDur * 1.5}s`,
-                    // a small hop per step (two identical keyframes, swapped, so each step restarts it)
-                    animation: petHop ? `${petHop % 2 ? 'pet-hop-a' : 'pet-hop-b'} ${Math.max(0.26, glideDur * 1.5)}s ease-out` : undefined,
                   }}
                   sprite={equipped.sprite}
                   colors={equipped.colors}
@@ -7548,7 +7552,7 @@ function Game() {
                   ones stay even. The house, fences and gates have none: the
                   terrain shades the ground round their foot (terrain.ts AO) */}
               <div className="fence-shadows" style={{ '--fence-shadow': SHADOW.colour(), opacity: SHADOW.opacity.object } as React.CSSProperties}>
-                {[...ents, ...(equipped?.equip?.mode === 'pet' && petPos ? [petShadowEnt(equipped, petPos)] : [])].flatMap((e) => {
+                {ents.flatMap((e) => {
                   const shape = shadowShapeOf(e);
                   if (!shape) return [];
                   // a crafted object on the water (a boat) has none
@@ -7559,6 +7563,27 @@ function Game() {
                     <i key={`${e.id}-${i}`} style={{ left: `${r.left}ch`, width: `${r.width}ch`, top: `${r.top / GROUND_PER_LINE}em` }} />
                   ));
                 })}
+                {/* the companion's shadow glides with it: its own box at the pet's
+                    place, with the pet's transition (same duration, linear) */}
+                {equipped?.equip?.mode === 'pet' &&
+                  petPos &&
+                  (() => {
+                    const e = petShadowEnt(equipped, petPos, petFlip);
+                    return (
+                      <div
+                        className="pet-shadow"
+                        style={{
+                          left: `${petPos.x * TILE_CH}ch`,
+                          top: `${petPos.y * TILE_LN}em`,
+                          transition: `left ${glideDur * 1.5}s linear, top ${glideDur * 1.5}s linear`,
+                        }}
+                      >
+                        {shadowRects({ ...e, x: 0, y: e.y - petPos.y }, SHADOW_SHAPES.placed, TILE_CH, TILE_LN, GROUND_PER_LINE).map((r, i) => (
+                          <i key={i} style={{ left: `${r.left}ch`, width: `${r.width}ch`, top: `${r.top / GROUND_PER_LINE}em` }} />
+                        ))}
+                      </div>
+                    );
+                  })()}
               </div>
               {/* a hint's sparkles round the nearest resources */}
               {hintSparkles.length > 0 && (
@@ -8219,6 +8244,9 @@ function Game() {
                         const look = { sprite: edited.sprite, colors: edited.colors, bg: edited.bg, palette: edited.palette, color: edited.color };
                         setBag((b) => b.map((x) => (x.ownedId === o.ownedId ? { ...x, ...look } : x)));
                         setEquipped((e) => (e?.ownedId === o.ownedId ? { ...e, ...look } : e));
+                        // written to the save right away (after this render, so the
+                        // snapshot has the painted look): a reload keeps the paint
+                        setPaintSaved((n) => n + 1);
                         showToast(`saved your ${o.name}!`);
                         back();
                       }}
@@ -8985,7 +9013,7 @@ function InventorySheet({
         {owned.tags && owned.tags.length > 0 && (
           <div className="ds-chips">
             {owned.tags.map((t) => (
-              <span key={t} className="ds-chip">
+              <span key={t} className={'ds-chip' + (t.startsWith('prompt: ') ? ' ds-chip-prompt' : '')}>
                 {t}
               </span>
             ))}

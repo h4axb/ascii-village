@@ -5240,6 +5240,14 @@ html.ds-v2 .ent.flowerplus span {
   color: #9adcc4;
 }
 
-/* the companion's little hop per step (App.tsx, petHop) */
-@keyframes pet-hop-a { 0% { transform: translateY(0); } 40% { transform: translateY(-0.4em); } 100% { transform: translateY(0); } }
-@keyframes pet-hop-b { 0% { transform: translateY(0); } 40% { transform: translateY(-0.4em); } 100% { transform: translateY(0); } }
+/* the companion's shadow: its own box that glides with the pet (App.tsx) */
+.fence-shadows > .pet-shadow {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.fence-shadows > .pet-shadow > i {
+  position: absolute;
+  height: 0.3em;
+  background: var(--fence-shadow, #1c2a12);
+}

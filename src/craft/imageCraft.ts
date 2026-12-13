@@ -13,8 +13,8 @@
 import { chatImage, imageWithRef, isOpenAIImage, type CallStat } from '../craftlab/api';
 import { interpret } from '../craftlab/intent';
 import { writeImagePrompt } from '../craftlab/promptwriter';
-import { cutBackground } from '../craftlab/imagegen';
-import { LADDER, imgFromUrl, renderS2, type S2Sprite } from '../craftlab/s2';
+import { loadArt, renderPixelArt } from '../craftlab/pixelArt';
+import { LADDER, type S2Sprite } from '../craftlab/s2';
 import STYLE from './image/style.md?raw';
 import REF from './image/ref.webp';
 import { MODELS } from '../llmClient';
@@ -119,9 +119,10 @@ export async function craftImage(wish: string, onStage?: (s: 'drawing') => void)
   stats.push(r.stat);
   console.info('[craft] image via', r.stat.label.replace(/^craft image /, ''), `· ${im.model} · ${im.quality} · ${im.size}`);
   recordMeasured({ at: Date.now(), model: im.model, quality: im.quality, calls: stats.map((s) => ({ label: s.label, model: s.model, in: s.promptTokens, out: s.completionTokens, cost: s.cost })) });
-  const { img } = cutBackground(await imgFromUrl(r.url, 256));
+  // the picture in the game look, faithfully (craftlab/pixelArt.ts)
+  const art = await loadArt(r.url);
   const slot = LADDER.find((s) => s.name === it.intent.ladder) ?? LADDER[4];
-  const sp = renderS2(img, { slot });
+  const sp = renderPixelArt(art.grid, slot);
   if (sp.cells < 4) throw new Error('the picture had no object');
   const kind = (KINDS as string[]).includes(it.intent.kind) ? (it.intent.kind as ImageKind) : 'utensils';
   return { name: it.intent.name, kind, ...spriteToItem(sp), scale: sp.scale, refImage: r.url, reference: w.reference ?? it.intent.reference, stats };

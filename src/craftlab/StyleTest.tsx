@@ -12,7 +12,8 @@ import { cutBackground, forModel } from './imagegen';
 import { DEFAULT_STYLE, currentStyle, neutralRefs, saveStyle, setNeutralRefs, writeImagePrompt } from './promptwriter';
 import { currentRef, isCustomRef, replaceRef, resetRef } from './refstore';
 import { GOALS, measure, type StyleMetrics } from './metrics';
-import { LADDER, imgFromUrl, renderS2, type S2Sprite } from './s2';
+import { LADDER, imgFromUrl, type S2Sprite } from './s2';
+import { loadArt, renderPixelArt } from './pixelArt';
 import type { Img } from '../glyph/bake';
 import { PALETTE, PRESETS, LLM_PRESET } from './PromptLab';
 import { Scene } from './Scene';
@@ -116,7 +117,7 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
     if (!m) spriteCache.current.set(img, (m = new Map()));
     const ck = `${slot}\u0000${tones}`;
     let sp = m.get(ck);
-    if (!sp) m.set(ck, (sp = renderS2(img, { slot: LADDER.find((s) => s.name === slot) ?? LADDER[5], tones })));
+    if (!sp) m.set(ck, (sp = renderPixelArt(img, LADDER.find((s) => s.name === slot) ?? LADDER[5], Math.max(tones, 4))));
     return sp;
   };
   useEffect(() => keep('st.use', JSON.stringify(use)), [use]);
@@ -175,8 +176,10 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
       upd({ prompt, reference });
       const r = v === 'ref' ? await imageWithRef('Stil-Test', model, prompt, ref || (await currentRef()), { transparent: true }) : await chatImage('Stil-Test', model, prompt, { transparent: true });
       stats.push(r.stat);
+      // the metrics on the cut picture; the game look from the faithful converter (pixelArt.ts), as in the game
       const { img, alpha } = cutBackground(await imgFromUrl(r.url, 256));
-      upd({ status: 'done', url: r.url, img, m: measure(img, alpha), stats });
+      const art = await loadArt(r.url);
+      upd({ status: 'done', url: r.url, img: art.grid, m: measure(img, alpha), stats });
     } catch (e) {
       upd({ status: 'error', error: e instanceof Error ? e.message : String(e), stats });
     }

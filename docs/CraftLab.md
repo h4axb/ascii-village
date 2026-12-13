@@ -201,3 +201,22 @@ On /1b the plan replaces /1's clarify questions:
 Any failure in the plan or the drafts crafts the normal way.
 
 Cost, estimated with gpt-image-1.5: 3 drafts ≈ 3 ct plus the finish ≈ 4 ct, so about 7–8 ct per craft. Each refinement ≈ 4 ct.
+
+## From picture to game look: the faithful converter (`src/craftlab/pixelArt.ts`)
+
+Every image craft (/1b: drafts, finish, edits; the Stil-Test) is converted in three steps:
+1. **`loadArt`** loads the picture at full size with **no smoothing** and cuts the background.
+2. It **detects the art-pixel size** from the runs of one colour and reads the picture back to its own small grid, one colour per art pixel.
+   - A picture that is not pixel art gets an area-averaged grid with 16 colours.
+3. **`renderPixelArt`** puts the grid onto the game's cells, sized by the ladder.
+   - The columns follow the art's own aspect.
+   - Each cell takes the most common exact colour of the art pixels it covers.
+   - It adds no extra shading, darkening or palette pull, and a soft glyph from the material ramp.
+
+The earlier S2 renderer shrank the 1024 px picture to 256 px with smoothing and quantised the blurred colours. Stripes turned into a camouflage pattern, and the colours went dull.
+
+`fidelity` logs the aspect (art → sprite) and the silhouette match:
+
+    [craft] fidelity aspect 1.71→1.71 · shape 0.97 · art pixel 7 (108x63)
+
+The local plan sketch (procedural) still uses S2.

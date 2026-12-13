@@ -1,6 +1,6 @@
 {
   "text": {
-    "model": "gpt-6.3-astra"
+    "model": "google/gemini-nano-banana-2.1"
   },
   "image": {
     "model": "azure/openai/gpt-image-2",

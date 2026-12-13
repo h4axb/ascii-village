@@ -753,16 +753,19 @@ export default function CraftModal({
     setPhase('planning');
     setPlanBusy(true);
     setTagsOpen(false);
-    void readPlan(prompt)
+    void readPlan(prompt, base)
       .then((p) => {
         if (closed.current) return;
         setIplan(p);
         setPlanBusy(false);
-        // Mitchy says back what she understood, casually, one detail per bubble
-        const { summary, details } = planLines(p);
-        push({ who: 'mitchy', kind: 'text', text: base ? 'Got it! Now I picture it like this:' : summary });
-        details.forEach((d) => push({ who: 'mitchy', kind: 'text', text: d }));
-        push({ who: 'mitchy', kind: 'text', text: 'Is that what you want? Add anything, or I craft it right away.' });
+        // Mitchy says back what goes into the picture, casually, in 2-3 bubbles
+        if (p.reply && p.reply.length >= 2) p.reply.forEach((text) => push({ who: 'mitchy', kind: 'text', text }));
+        else {
+          const { summary, details } = planLines(p);
+          push({ who: 'mitchy', kind: 'text', text: base ? 'Got it! Now I picture it like this:' : summary });
+          details.forEach((d) => push({ who: 'mitchy', kind: 'text', text: d }));
+          push({ who: 'mitchy', kind: 'text', text: 'Is that what you want? Add anything, or I craft it right away.' });
+        }
         if (!base) void showOthers(p.intent.kind);
       })
       .catch((err: unknown) => {

@@ -187,7 +187,12 @@ Prices marked "bitte prüfen" are not verified.
 
 On /1b this replaces /1's clarify questions:
 1. **Ideas on focus.** Focusing the empty prompt field shows idea tags.
-2. **The plan in chat.** Enter reads the wish (one text call). Mitchy says back casually what she understood: a summary, then one bubble per detail (size, colours, parts, feel). Typed details are added to the plan and read again.
+2. **The plan in chat.** Enter reads the wish (one text call, `readPlan`). The text LLM writes:
+   - the full description for the image prompt. It holds every detail the player asked for. A named design (e.g. "One Piece ship") gets its signature features in plain words, such as the figurehead, the sail motif and the colours, never the franchise's name.
+   - the details that must show. The prompt writer gets them as hard requirements (mode `'features'`: keep the features, no names, no lettering).
+   - Mitchy's answer in 2–3 casual bubbles: a varied reaction, one flowing sentence of what goes into the picture (size, colours, details, no labels, nothing technical), and a question.
+
+   Typed additions are read again together with the plan so far. The style guide (`src/craft/image/style.md`) asks for about 128 px, fine enough for faces, figureheads and emblems.
 3. **Other players' crafts.** Shown only if there are liked /1b crafts of the same object type: `GET /api/feedback/crafts`, anonymous, newest 60 with `vote = up`.
    - Mitchy mentions them.
    - A fixed-size bubble lists them, with tabs by object type and pages.

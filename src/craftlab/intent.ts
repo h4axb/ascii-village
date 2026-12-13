@@ -70,6 +70,7 @@ export interface Intent {
   extras: IntentPart[]; // the surprise (only when asked)
   description: string;
   reference: string | null; // a named franchise / brand the wish referred to (removed: the object is generic)
+  suggestions: string[]; // 6-8 short ideas the player could add (colours, details, size, mood)
 }
 
 // a wish that names an existing work ("one piece ship") becomes a generic object of that type
@@ -87,7 +88,8 @@ Reply with JSON only:
  "colours": the colour words of the wish, each {"text": the words, "scope": "part" if it names a part ("red sails"), "whole" if it says the whole thing is that colour ("all red", "completely red"), "scheme" if it colours the object in general ("a red ship"), "parts": the part ids it applies to (for part scope), "colour": the colour as a plain word, "hex": a soft, not neon "#rrggbb" for it},
  "extras": [],
  "description": one cozy sentence under 20 words,
- "reference": the named franchise, character, brand or existing design the wish refers to, in a few words (e.g. "One Piece"), or null}
+ "reference": the named franchise, character, brand or existing design the wish refers to, in a few words (e.g. "One Piece"), or null,
+ "suggestions": 6-8 short ideas (2-4 words each, lower case, no full sentences) the player could add to THIS object: a colour change, a fitting detail, a size, a mood; never what the wish already says}
 Part archetypes (use the closest, generic ones; combine them for unusual objects):
 ${Object.entries(ARCHETYPES).map(([k, v]) => `- ${k}: ${v}`).join('\n')}
 Rules: every part the wish names must appear. Creatures get a head-round with a pair of eyes (archetype eye, attach face, count 2). Keep the player's words; never add colours they did not say.`;
@@ -166,6 +168,7 @@ export async function interpret(model: string, prompt: string, surprise: boolean
     colours,
     extras,
     description: String(data.description ?? '').slice(0, 200),
+    suggestions: (Array.isArray(data.suggestions) ? data.suggestions : []).map((x) => String(x).trim().toLowerCase()).filter((x) => x && x.length <= 32).slice(0, 8),
     reference: typeof data.reference === 'string' && data.reference.trim() && !/^(null|none)$/i.test(data.reference.trim()) ? data.reference.trim().slice(0, 60) : null,
   };
   resolveColours(intent);

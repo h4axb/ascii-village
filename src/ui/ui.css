@@ -2711,3 +2711,151 @@
   background: rgba(255, 255, 255, 0.04);
   border-radius: var(--ds-radius-sm);
 }
+
+/* ---- /1b: the plan, the drafts, refining (CraftModal imagePlan) ---- */
+.ds-bubble.cw3-iplan,
+.ds-bubble.cw3-drafts-bubble,
+.ds-bubble.cw3-revise {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+.cw3-iplan-head {
+  color: var(--ds-name);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.cw3-chips,
+.cw3-sugg,
+.cw3-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.cw3-chip {
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--ds-line);
+  background: var(--ds-surface-hi);
+  color: var(--ds-text);
+  white-space: nowrap;
+}
+.cw3-chip.main {
+  border-color: var(--ds-name);
+  color: var(--ds-name);
+}
+button.cw3-chip {
+  cursor: pointer;
+}
+button.cw3-chip:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.cw3-chip.off {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+.cw3-chip.add {
+  border-style: dashed;
+  color: var(--ds-text-soft);
+}
+.cw3-iplan-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+  align-items: flex-start;
+}
+.cw3-sketch {
+  width: 200px;
+  max-width: 100%;
+  height: 130px;
+  background: rgba(0, 0, 0, 0.18);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.cw3-iplan-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 180px;
+  min-width: 0;
+  font-size: 12px;
+}
+.cw3-drafts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 170px));
+  gap: 10px;
+}
+.cw3-draft {
+  position: relative;
+  height: 130px;
+  padding: 0;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-sm);
+  background: rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  cursor: pointer;
+}
+.cw3-draft:hover:not(:disabled),
+.cw3-draft.sel {
+  border-color: var(--ds-name);
+  box-shadow: 0 0 0 2px var(--ds-name);
+}
+.cw3-draft:disabled {
+  cursor: default;
+}
+.cw3-draft.dim {
+  opacity: 0.45;
+}
+.cw3-draft-n {
+  position: absolute;
+  left: 6px;
+  top: 4px;
+  font-size: 12px;
+  color: var(--ds-name);
+}
+.cw3-revise-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.cw3-revise-raw {
+  margin-top: 6px;
+  font-size: 12px;
+}
+/* the same small size whatever the bubble's own button style */
+.ds-bubble .cw3-chip,
+.cw3-tags .cw3-chip {
+  font-size: 12px;
+  line-height: 1.2;
+}
+/* the ideas above the prompt field (on focus) */
+.cw3-tags {
+  padding: 0 0 8px;
+}
+@media (max-width: 640px) {
+  .cw3-drafts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .cw3-draft {
+    height: 90px;
+  }
+  .cw3-sketch {
+    width: 100%;
+  }
+}
+/* the ideas take their own line above the prompt row */
+.cw3-bottom {
+  flex-wrap: wrap;
+}
+.cw3-bottom > .cw3-tags {
+  flex: 1 0 100%;
+}

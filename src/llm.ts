@@ -56,7 +56,7 @@ import { LINK } from './link';
 import { closestWords, kindOf, promptParts, themeOfObject, type Theme } from './craft/lexicon';
 import { fallbackSubject, missingAssetNote } from './craft/fallbackCraft';
 import { renderPlan, templatePlan } from './craft/spritePipeline';
-import { craftImage } from './craft/imageCraft';
+import { craftImage, type ImageCraft } from './craft/imageCraft';
 import { IMAGE_CRAFT } from './link';
 
 // ---- the fallback's surprise and closest reading (clarifyPrompt) ----
@@ -569,18 +569,22 @@ export async function craftItem(prompt: string, ui?: CraftUiHooks, opts: CraftOp
   return read.fixes.length ? { ...r, fixes: read.fixes } : r;
 }
 
+// an image craft (craft/imageCraft.ts, craft/imagePlan.ts) as the game's item
+export function imageResult(c: ImageCraft, prompt: string): CraftResult {
+  const item = buildCraftedItem(c.kind, c.name, prompt);
+  item.sprite = c.sprite;
+  item.colors = c.colors;
+  item.bg = c.bg;
+  item.palette = c.palette;
+  item.color = c.color;
+  item.scale = c.scale;
+  item.tags = [c.kind, 'image', `prompt: ${prompt.trim()}`];
+  return { ok: true, item, refImage: c.refImage, kind: c.kind };
+}
+
 async function imageCrafted(prompt: string, ui?: CraftUiHooks): Promise<CraftResult | null> {
   try {
-    const c = await craftImage(prompt, (s) => ui?.onStage?.(s));
-    const item = buildCraftedItem(c.kind, c.name, prompt);
-    item.sprite = c.sprite;
-    item.colors = c.colors;
-    item.bg = c.bg;
-    item.palette = c.palette;
-    item.color = c.color;
-    item.scale = c.scale;
-    item.tags = [c.kind, 'image', `prompt: ${prompt.trim()}`];
-    return { ok: true, item, refImage: c.refImage, kind: c.kind };
+    return imageResult(await craftImage(prompt, (s) => ui?.onStage?.(s)), prompt);
   } catch (err) {
     console.warn('[craft] image crafting failed, crafting the normal way:', err);
     return null;

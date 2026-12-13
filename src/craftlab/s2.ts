@@ -208,6 +208,184 @@ export function removeBackground(img: Img, tolerance = 40): Img {
   return { w, h, data };
 }
 
+// ---- clean-up of a model picture (before the render) ----------------------------
+// Image models draw pixel art with a dark outline whatever the prompt says, and
+// a cut background leaves pin holes and specks. The /glyph-asset rules (no
+// outline, no black, a clean silhouette) are enforced here, as trace.cjs does:
+//   - the OUTER outline (dark pixels touching the outside) goes;
+//   - INNER dark lines (thin: lighter pixels on both sides) become a darker tone
+//     of the material next to them; dark AREAS (a porthole, an eye) stay, lifted
+//     out of black;
+//   - small enclosed holes are filled with the colour around them; big gaps
+//     (between sails) stay;
+//   - loose specks far smaller than the object go.
+export interface CleanReport { outlineRemoved: number; linesRecoloured: number; holesFilled: number; specksRemoved: number }
+const lumaRGB = (c: RGB) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+export function cleanRaster(src: Img, o: { outline?: boolean; holes?: boolean } = {}): { img: Img; report: CleanReport } {
+  const { w, h } = src;
+  const d = new Uint8ClampedArray(src.data);
+  const A = (i: number) => d[i * 4 + 3] > 127;
+  const C = (i: number): RGB => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]];
+  const set = (i: number, c: RGB) => ((d[i * 4] = c[0]), (d[i * 4 + 1] = c[1]), (d[i * 4 + 2] = c[2]), (d[i * 4 + 3] = 255));
+  const N4 = (i: number) => {
+    const x = i % w, y = (i / w) | 0, out: number[] = [];
+    if (x > 0) out.push(i - 1);
+    if (x < w - 1) out.push(i + 1);
+    if (y > 0) out.push(i - w);
+    if (y < h - 1) out.push(i + w);
+    return out;
+  };
+  const report: CleanReport = { outlineRemoved: 0, linesRecoloured: 0, holesFilled: 0, specksRemoved: 0 };
+  // "dark": far below the object's typical brightness, or near black
+  const lumas: number[] = [];
+  for (let i = 0; i < w * h; i += 2) if (A(i)) lumas.push(lumaRGB(C(i)));
+  lumas.sort((a, b) => a - b);
+  const median = lumas[lumas.length >> 1] ?? 128;
+  const darkLimit = Math.min(70, median * 0.45);
+  const dark = (i: number) => A(i) && lumaRGB(C(i)) < darkLimit;
+  if (o.outline !== false) {
+    // outer outline: peel dark pixels that touch the outside (up to 3 px thick)
+    for (let pass = 0; pass < 3; pass++) {
+      const peel: number[] = [];
+      for (let i = 0; i < w * h; i++) if (dark(i) && N4(i).some((j) => !A(j))) peel.push(i);
+      for (const i of peel) d[i * 4 + 3] = 0;
+      report.outlineRemoved += peel.length;
+      if (!peel.length) break;
+    }
+    // inner lines: thin dark runs (light on both sides) -> the neighbour's darker tone
+    for (let pass = 0; pass < 3; pass++) {
+      const recolour: [number, RGB][] = [];
+      for (let i = 0; i < w * h; i++) {
+        if (!dark(i)) continue;
+        const x = i % w, y = (i / w) | 0;
+        const lightAt = (xx: number, yy: number) => xx >= 0 && yy >= 0 && xx < w && yy < h && A(yy * w + xx) && !dark(yy * w + xx);
+        // thin: within 2 px there is non-dark on both sides (left+right or up+down)
+        const thinH = (lightAt(x - 1, y) || lightAt(x - 2, y)) && (lightAt(x + 1, y) || lightAt(x + 2, y));
+        const thinV = (lightAt(x, y - 1) || lightAt(x, y - 2)) && (lightAt(x, y + 1) || lightAt(x, y + 2));
+        if (!thinH && !thinV) continue;
+        // the most common non-dark colour around, a darker tone of it
+        const near = new Map<string, { c: RGB; n: number }>();
+        for (let dy = -2; dy <= 2; dy++)
+          for (let dx = -2; dx <= 2; dx++) {
+            if (!lightAt(x + dx, y + dy)) continue;
+            const c = C((y + dy) * w + x + dx), k = c.map((v) => v >> 3).join(',');
+            const e = near.get(k);
+            if (e) e.n++;
+            else near.set(k, { c, n: 1 });
+          }
+        const best = [...near.values()].sort((a, b) => b.n - a.n)[0];
+        if (best) recolour.push([i, rgbOf(shift(hexOf(best.c), -0.28))]);
+      }
+      for (const [i, c] of recolour) set(i, c);
+      report.linesRecoloured += recolour.length;
+      if (!recolour.length) break;
+    }
+    // the dark areas that stay (portholes, eyes): lifted out of black
+    for (let i = 0; i < w * h; i++) if (A(i) && lumaRGB(C(i)) < 38) set(i, C(i).map((v) => v * 0.6 + 30) as RGB);
+  }
+  if (o.holes !== false) {
+    // components of transparent pixels; the ones not touching the border are holes
+    let area = 0;
+    for (let i = 0; i < w * h; i++) if (A(i)) area++;
+    const seen = new Uint8Array(w * h);
+    for (let s = 0; s < w * h; s++) {
+      if (A(s) || seen[s]) continue;
+      const comp: number[] = [], st = [s];
+      let border = false;
+      seen[s] = 1;
+      while (st.length) {
+        const i = st.pop()!;
+        comp.push(i);
+        const x = i % w, y = (i / w) | 0;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border = true;
+        for (const j of N4(i)) if (!A(j) && !seen[j]) (seen[j] = 1), st.push(j);
+      }
+      // small holes (a pin hole, a cut-out bit of background) are filled
+      if (!border && comp.length <= Math.max(6, area * 0.012)) {
+        for (let pass = 0; pass < 8 && comp.some((i) => !A(i)); pass++)
+          for (const i of comp) {
+            if (A(i)) continue;
+            const nb = N4(i).filter(A);
+            if (!nb.length) continue;
+            const c = nb.map(C).reduce((a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]] as RGB, [0, 0, 0] as RGB);
+            set(i, c.map((v) => v / nb.length) as RGB);
+          }
+        report.holesFilled++;
+      }
+    }
+    // specks: opaque pieces far smaller than the biggest one
+    const comps: number[][] = [];
+    const seen2 = new Uint8Array(w * h);
+    for (let s = 0; s < w * h; s++) {
+      if (!A(s) || seen2[s]) continue;
+      const comp: number[] = [], st = [s];
+      seen2[s] = 1;
+      while (st.length) {
+        const i = st.pop()!;
+        comp.push(i);
+        for (const j of N4(i)) if (A(j) && !seen2[j]) (seen2[j] = 1), st.push(j);
+      }
+      comps.push(comp);
+    }
+    const biggest = Math.max(0, ...comps.map((c) => c.length));
+    for (const c of comps)
+      if (c.length < biggest * 0.015) {
+        for (const i of c) d[i * 4 + 3] = 0;
+        report.specksRemoved++;
+      }
+  }
+  return { img: { w, h, data: d }, report };
+}
+
+// ---- small details (portholes, eyes, buttons) -------------------------------------
+// A detail: a compact patch of one colour clearly lighter or darker than what
+// surrounds it, smaller than a few glyph cells. The render gives it priority, so
+// it keeps at least one cell instead of being outvoted by the surface around it.
+interface Detail { pixels: Set<number>; colour: RGB; cx: number; cy: number }
+function findDetails(img: Img, cellArea: number): Detail[] {
+  const { w, h, data } = img;
+  const A = (i: number) => data[i * 4 + 3] > 127;
+  const C = (i: number): RGB => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]];
+  const q = (i: number) => C(i).map((v) => v >> 4).join(',');
+  const seen = new Uint8Array(w * h);
+  const out: Detail[] = [];
+  for (let s = 0; s < w * h; s++) {
+    if (!A(s) || seen[s]) continue;
+    const k = q(s), comp: number[] = [], st = [s];
+    seen[s] = 1;
+    while (st.length) {
+      const i = st.pop()!;
+      comp.push(i);
+      const x = i % w, y = (i / w) | 0;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1])
+        if (j >= 0 && !seen[j] && A(j) && q(j) === k) (seen[j] = 1), st.push(j);
+      if (comp.length > cellArea * 6) break;
+    }
+    if (comp.length < Math.max(2, cellArea * 0.15) || comp.length > cellArea * 6) continue;
+    // the ring around it: mostly opaque (inside the object) and a clear contrast
+    const inside = new Set(comp);
+    let ringL = 0, ringN = 0, out0 = 0;
+    for (const i of comp) {
+      const x = i % w, y = (i / w) | 0;
+      for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const j = yy * w + xx;
+        if (inside.has(j)) continue;
+        if (!A(j)) out0++;
+        else (ringL += lumaRGB(C(j))), ringN++;
+      }
+    }
+    if (!ringN || out0 > ringN * 0.5) continue;
+    const col = C(comp[0]);
+    if (Math.abs(lumaRGB(col) - ringL / ringN) < 45) continue;
+    let sx = 0, sy = 0;
+    for (const i of comp) (sx += i % w), (sy += (i / w) | 0);
+    out.push({ pixels: inside, colour: col, cx: sx / comp.length, cy: sy / comp.length });
+  }
+  return out;
+}
+
 // ---- the render ------------------------------------------------------------------------
 export interface S2Sprite {
   lines: string[];
@@ -219,12 +397,14 @@ export interface S2Sprite {
   slot: string;
   tones: number;
   cells: number; // drawn cells
+  details: { found: number; kept: number }; // small details in the picture, and how many still show
 }
 export interface S2Options {
   slot: LadderSlot;
   tones?: number; // palette size (default 12)
   // per raster pixel: a material name (procedural drawings know their parts)
   materialAt?: (x: number, y: number) => string | null;
+  details?: boolean; // small details get at least a cell (default on)
 }
 
 export function renderS2(src: Img, o: S2Options): S2Sprite {
@@ -245,7 +425,13 @@ export function renderS2(src: Img, o: S2Options): S2Sprite {
     if (!h) toneHex.set(k, (h = hexOf(fitToGame(t))));
     return h;
   };
-  // one colour per cell: the commonest tone among its opaque pixels
+  // the small details, and which pixel belongs to which
+  const cellArea = (img.w / cols) * (img.h / rows);
+  const details = o.details === false ? [] : findDetails(img, cellArea);
+  const detailOf = new Int32Array(img.w * img.h).fill(-1);
+  details.forEach((dt, n) => dt.pixels.forEach((i) => (detailOf[i] = n)));
+  // one colour per cell: the commonest tone among its opaque pixels, unless a
+  // small detail covers a fair share of it (then the detail's colour)
   const key: (string | null)[][] = [], mat: (string | null)[][] = [];
   for (let r = 0; r < rows; r++) {
     key.push([]);
@@ -254,6 +440,7 @@ export function renderS2(src: Img, o: S2Options): S2Sprite {
       const px0 = Math.floor((c * img.w) / cols), px1 = Math.max(px0 + 1, Math.floor(((c + 1) * img.w) / cols));
       const py0 = Math.floor((r * img.h) / rows), py1 = Math.max(py0 + 1, Math.floor(((r + 1) * img.h) / rows));
       const count = new Map<string, number>();
+      const dcount = new Map<number, number>();
       let opaque = 0, total = 0;
       for (let y = py0; y < py1; y++)
         for (let x = px0; x < px1; x++) {
@@ -261,6 +448,8 @@ export function renderS2(src: Img, o: S2Options): S2Sprite {
           const i = (y * img.w + x) * 4;
           if (img.data[i + 3] <= 127) continue;
           opaque++;
+          const dn = detailOf[y * img.w + x];
+          if (dn >= 0) dcount.set(dn, (dcount.get(dn) ?? 0) + 1);
           const h = hexAt([img.data[i], img.data[i + 1], img.data[i + 2]]);
           count.set(h, (count.get(h) ?? 0) + 1);
         }
@@ -269,7 +458,11 @@ export function renderS2(src: Img, o: S2Options): S2Sprite {
         mat[r].push(null);
         continue;
       }
-      const h = [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      const topDetail = [...dcount.entries()].sort((a, b) => b[1] - a[1])[0];
+      const h =
+        topDetail && topDetail[1] >= (py1 - py0) * (px1 - px0) * 0.18
+          ? hexAt(details[topDetail[0]].colour)
+          : [...count.entries()].sort((a, b) => b[1] - a[1])[0][0];
       key[r].push(h);
       const cx = Math.min(img.w - 1, Math.floor(((c + 0.5) * img.w) / cols)), cy = Math.min(img.h - 1, Math.floor(((r + 0.5) * img.h) / rows));
       mat[r].push(o.materialAt?.(cx + 0, cy + 0) ?? materialOfColour(h));
@@ -310,7 +503,16 @@ export function renderS2(src: Img, o: S2Options): S2Sprite {
     }
     lines.push(line);
   }
-  return { lines, fg, bg, scale: s, heightPx, widthPx, slot: o.slot.name, tones: toneHex.size, cells };
+  // the detail check: does each detail's cell show its colour (or its shade)?
+  let kept = 0;
+  for (const dt of details) {
+    const c = Math.min(cols - 1, Math.floor((dt.cx / img.w) * cols)), r = Math.min(rows - 1, Math.floor((dt.cy / img.h) * rows));
+    const want = hexAt(dt.colour);
+    let ok = false;
+    for (let dr = -1; dr <= 1 && !ok; dr++) for (let dc = -1; dc <= 1 && !ok; dc++) if (key[r + dr]?.[c + dc] === want) ok = true;
+    if (ok) kept++;
+  }
+  return { lines, fg, bg, scale: s, heightPx, widthPx, slot: o.slot.name, tones: toneHex.size, cells, details: { found: details.length, kept } };
 }
 
 // ---- simple checks that need no model (validation, §3) ----------------------------

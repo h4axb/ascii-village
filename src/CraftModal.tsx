@@ -379,6 +379,17 @@ export default function CraftModal({
   }, [clarify]);
   const inputRef = useRef<HTMLInputElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
+  // the prompt row lies over the chat's bottom (the newest message shows under it): its height
+  // as --cw3-bh on the frame, so the chat can scroll its last message above it
+  const bottomRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = bottomRef.current;
+    const frame = el?.parentElement;
+    if (!el || !frame || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => frame.style.setProperty('--cw3-bh', `${Math.ceil(el.offsetHeight)}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
 
   const busy = phase === 'working';
   const done = phase === 'folded';
@@ -1686,7 +1697,7 @@ export default function CraftModal({
           )}
         </div>
 
-        <div className="cw3-bottom">
+        <div className="cw3-bottom" ref={bottomRef}>
           {imagePlan && tagsOpen && !input.trim() && !popup && !busy && (phase === 'input' || phase === 'failed' || phase === 'planning') && (
             <div className="cw3-tags" role="listbox" aria-label="Ideas">
               <span className="ds-muted">{phase === 'planning' ? 'Add to the plan:' : 'Ideas:'}</span>

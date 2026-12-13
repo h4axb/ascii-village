@@ -166,9 +166,76 @@ export async function loadArt(url: string, tolerance = 48): Promise<Art> {
 }
 
 // ---- the render ------------------------------------------------------------------------
-export function renderPixelArt(art: Img, slot: LadderSlot, maxTones = 20): S2Sprite {
-  const s = slot.scale, heightPx = slot.h;
+// ---- details: eyes, a mouth, a nose, buttons ------------------------------------------
+// Small patches of one colour that differ clearly from what is around them.
+// Each cell takes its commonest colour, so they would be outvoted by the
+// surface around them; the render gives them priority instead.
+interface Details { of: Int32Array; colour: string[]; centre: [number, number][]; size: number[] }
+function findDetails(art: Img): Details {
+  const { w, h, data: d } = art;
+  const A = (i: number) => d[i * 4 + 3] > 127;
+  const dist = (i: number, j: number) => Math.hypot(d[i * 4] - d[j * 4], d[i * 4 + 1] - d[j * 4 + 1], d[i * 4 + 2] - d[j * 4 + 2]);
+  let opaque = 0;
+  for (let i = 0; i < w * h; i++) if (A(i)) opaque++;
+  // a candidate: clearly unlike most of its opaque neighbours
+  const cand = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (!A(i)) continue;
+      let n = 0, far = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          const j = yy * w + xx;
+          if (!A(j)) continue;
+          n++;
+          if (dist(i, j) >= 60) far++;
+        }
+      if (n >= 3 && far * 2 >= n) cand[i] = 1;
+    }
+  // patches of near-equal candidate colours; only small ones are details
+  const maxSize = Math.max(3, Math.round(opaque * 0.012));
+  const of = new Int32Array(w * h).fill(-1);
+  const colour: string[] = [], centre: [number, number][] = [], size: number[] = [];
+  const seen = new Uint8Array(w * h);
+  for (let s0 = 0; s0 < w * h; s0++) {
+    if (!cand[s0] || seen[s0]) continue;
+    const comp: number[] = [], st = [s0];
+    seen[s0] = 1;
+    while (st.length) {
+      const i = st.pop()!;
+      comp.push(i);
+      const x = i % w, y = (i / w) | 0;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1, x > 0 && y > 0 ? i - w - 1 : -1, x < w - 1 && y > 0 ? i - w + 1 : -1, x > 0 && y < h - 1 ? i + w - 1 : -1, x < w - 1 && y < h - 1 ? i + w + 1 : -1])
+        if (j >= 0 && cand[j] && !seen[j] && dist(j, s0) < 48) (seen[j] = 1), st.push(j);
+    }
+    if (comp.length > maxSize) continue;
+    const id = colour.length;
+    let sx = 0, sy = 0;
+    for (const i of comp) (of[i] = id), (sx += i % w), (sy += (i / w) | 0);
+    colour.push(hexOf([d[comp[0] * 4], d[comp[0] * 4 + 1], d[comp[0] * 4 + 2]]));
+    centre.push([sx / comp.length, sy / comp.length]);
+    size.push(comp.length);
+  }
+  return { of, colour, centre, size };
+}
+
+// ---- the render ------------------------------------------------------------------------
+// density: cells per ladder cell along each axis (2 = cells half the size, the
+// in-game size unchanged: item.scale = the sprite's scale). Capped so a big
+// object stays light (every cell is drawn) and never finer than the art.
+export interface PixelArtOptions { maxTones?: number; density?: number; maxCells?: number }
+export function renderPixelArt(art: Img, slot: LadderSlot, opts: PixelArtOptions | number = {}): S2Sprite & { details: { found: number; kept: number } } {
+  const o = typeof opts === 'number' ? { maxTones: opts } : opts;
+  const maxTones = o.maxTones ?? 20;
+  const heightPx = slot.h;
   const widthPx = Math.max(1, (heightPx * art.w) / art.h);
+  const cols0 = widthPx / slot.scale, rows0 = (heightPx * CH_EM) / slot.scale;
+  const density = Math.max(0.5, Math.min(o.density ?? 2, Math.sqrt((o.maxCells ?? 6000) / Math.max(1, cols0 * rows0)), art.w / cols0, art.h / rows0));
+  const s = slot.scale / density;
   const cols = Math.max(1, Math.round(widthPx / s));
   const rows = Math.max(1, Math.round((heightPx * CH_EM) / s));
   // the palette: the art's own colours; merged only when there are too many
@@ -176,26 +243,45 @@ export function renderPixelArt(art: Img, slot: LadderSlot, maxTones = 20): S2Spr
   for (let i = 0; i < art.data.length; i += 4) if (art.data[i + 3] > 127) sample.push([art.data[i], art.data[i + 1], art.data[i + 2]]);
   const distinct = new Set(sample.map((c) => c.join(','))).size;
   const tone = distinct > maxTones ? medianCut(sample, maxTones) : (c: RGB) => c;
+  const det = findDetails(art);
+  // each detail keeps at least the cell under its centre
+  const forced = new Map<string, number>();
+  det.centre.forEach(([x, y], id) => forced.set(`${Math.min(rows - 1, Math.floor(((y + 0.5) * rows) / art.h))},${Math.min(cols - 1, Math.floor(((x + 0.5) * cols) / art.w))}`, id));
   const key: (string | null)[][] = [];
-  // each cell: 3 x 3 sample points spread over the art pixels it covers
+  const isDetail: boolean[][] = [];
   for (let r = 0; r < rows; r++) {
     key.push([]);
+    isDetail.push([]);
+    const ay0 = Math.floor((r * art.h) / rows), ay1 = Math.max(ay0 + 1, Math.floor(((r + 1) * art.h) / rows));
     for (let c = 0; c < cols; c++) {
+      const ax0 = Math.floor((c * art.w) / cols), ax1 = Math.max(ax0 + 1, Math.floor(((c + 1) * art.w) / cols));
       const count = new Map<string, number>();
+      const dcount = new Map<number, number>();
       let opaque = 0, n = 0;
-      for (let sy = 0; sy < 3; sy++)
-        for (let sx = 0; sx < 3; sx++) {
-          const ax = Math.min(art.w - 1, Math.floor(((c + (sx + 0.5) / 3) * art.w) / cols));
-          const ay = Math.min(art.h - 1, Math.floor(((r + (sy + 0.5) / 3) * art.h) / rows));
+      // every art pixel the cell covers (the centre ones count double)
+      for (let ay = ay0; ay < Math.min(art.h, ay1); ay++)
+        for (let ax = ax0; ax < Math.min(art.w, ax1); ax++) {
           const i = (ay * art.w + ax) * 4;
-          n++;
+          const wgt = ax > ax0 && ax < ax1 - 1 && ay > ay0 && ay < ay1 - 1 ? 2 : 1;
+          n += wgt;
           if (art.data[i + 3] <= 127) continue;
-          opaque++;
+          opaque += wgt;
+          const dn = det.of[ay * art.w + ax];
+          if (dn >= 0) dcount.set(dn, (dcount.get(dn) ?? 0) + wgt);
           const hx = hexOf(tone([art.data[i], art.data[i + 1], art.data[i + 2]]));
-          // the centre sample counts double: a thin line keeps its cell
-          count.set(hx, (count.get(hx) ?? 0) + (sx === 1 && sy === 1 ? 2 : 1));
+          count.set(hx, (count.get(hx) ?? 0) + wgt);
         }
-      key[r].push(opaque * 2 >= n ? [...count.entries()].sort((a, b) => b[1] - a[1])[0][0] : null);
+      if (opaque * 2 < n) {
+        key[r].push(null);
+        isDetail[r].push(false);
+        continue;
+      }
+      // a detail wins its centre cell, and any cell it covers a fair share of
+      const f = forced.get(`${r},${c}`);
+      const top = [...dcount.entries()].sort((a, b) => b[1] - a[1])[0];
+      const dn = f !== undefined ? f : top && top[1] >= opaque * 0.3 ? top[0] : -1;
+      key[r].push(dn >= 0 ? det.colour[dn] : [...count.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+      isDetail[r].push(dn >= 0);
     }
   }
   const lines: string[] = [], fg: (string | null)[][] = [], bg: (string | null)[][] = [];
@@ -215,16 +301,30 @@ export function renderPixelArt(art: Img, slot: LadderSlot, maxTones = 20): S2Spr
       }
       cells++;
       tones.add(k);
+      const L = luma(k) / 255;
+      bg[r].push(k);
+      if (isDetail[r][c]) {
+        // a detail: its own colour, a quiet glyph of a mid tone of it
+        line += '·';
+        fg[r].push(L > 0.5 ? shift(k, -0.12) : shift(k, 0.14));
+        continue;
+      }
       // a soft glyph: the material's ramp, lighter cells take the lighter mark
       const ramp = MATERIAL_RAMP[materialOfColour(k)] ?? '·';
-      const L = luma(k) / 255;
       line += ramp[Math.min(ramp.length - 1, Math.floor((1 - L) * ramp.length))];
-      bg[r].push(k);
       fg[r].push(L > 0.6 ? shift(k, -0.16) : shift(k, 0.2));
     }
     lines.push(line);
   }
-  return { lines, fg, bg, scale: s, heightPx, widthPx, slot: slot.name, tones: tones.size, cells };
+  // the check: is each detail's colour still in a cell near it?
+  let kept = 0;
+  det.centre.forEach(([x, y], id) => {
+    const r = Math.min(rows - 1, Math.floor(((y + 0.5) * rows) / art.h)), c = Math.min(cols - 1, Math.floor(((x + 0.5) * cols) / art.w));
+    let ok = false;
+    for (let dr = -1; dr <= 1 && !ok; dr++) for (let dc = -1; dc <= 1 && !ok; dc++) if (key[r + dr]?.[c + dc] === det.colour[id]) ok = true;
+    if (ok) kept++;
+  });
+  return { lines, fg, bg, scale: s, heightPx, widthPx, slot: slot.name, tones: tones.size, cells, details: { found: det.colour.length, kept } };
 }
 
 // how faithful the sprite is to the art: aspect, and the silhouettes' overlap

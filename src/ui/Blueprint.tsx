@@ -64,7 +64,11 @@ export function Blueprint({ lines, stage }: { lines: string[]; stage: string | n
       <div className="bp-paper">
         <div className={'bp-art' + (drawing ? ' drawing' : '')}>
           {drawing ? (
-            <pre className="bp-lines">{lines.join('\n')}</pre>
+            // anchored at the paper's top, one size until it would overflow: new rows never move
+            // the rows already there (centred, every new row shifted the drawing by half a row)
+            <pre className="bp-lines" style={{ fontSize: `${Math.min(6, 150 / Math.max(lines.length, 1)).toFixed(2)}px` }}>
+              {lines.join('\n')}
+            </pre>
           ) : (
             t >= PAPER_TICKS && (
               <svg className="bp-outline" viewBox="0 0 296 168" aria-hidden="true">

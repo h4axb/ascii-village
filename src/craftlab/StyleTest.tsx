@@ -17,6 +17,7 @@ import { loadArt, renderPixelArt } from './pixelArt';
 import type { Img } from '../glyph/bake';
 import { PALETTE, PRESETS, LLM_PRESET } from './PromptLab';
 import { Scene } from './Scene';
+import { craftModels } from '../craftModels';
 import { researchDesign, type Research } from './research';
 import { RefNote } from './RefNote';
 
@@ -69,7 +70,14 @@ const keep = (k: string, v: string) => {
 };
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 
-export function StyleTest({ imageModel, textModel, css }: { imageModel: string; textModel: string; css: Record<string, React.CSSProperties> }) {
+// a name that is an image model, typed where a text model belongs
+export const looksLikeImageModel = (m: string) => /image|banana|gpt-image|dall-e/i.test(m);
+
+export function StyleTest({ imageModel, textModel: labTextModel, css }: { imageModel: string; textModel: string; css: Record<string, React.CSSProperties> }) {
+  // the text model of the Stil-Test (reading, the image prompt): its own field; default the game's setting
+  const gameText = craftModels().text.model || labTextModel;
+  const [textModel, setTextModel] = useState(() => load('st.textModel', gameText));
+  useEffect(() => keep('st.textModel', textModel), [textModel]);
   const [wishes, setWishes] = useState(() => load('st.wishes', 'a pirate ship with red sails\na teapot\na wooden bench\na bicycle\na lantern'));
   const [model, setModel] = useState(() => load('st.model', imageModel));
   const [use, setUse] = useState<Record<Version, boolean>>(() => {
@@ -246,6 +254,25 @@ export function StyleTest({ imageModel, textModel, css }: { imageModel: string; 
             <label>
               <span style={css.label}>Bildmodell</span>
               <input style={{ ...css.input, ...css.mono }} value={model} spellCheck={false} onChange={(e) => setModel(e.target.value)} />
+            </label>
+            <label>
+              <span style={css.label}>
+                Text-Modell (liest den Wunsch, schreibt den Bild-Prompt)
+                {textModel !== gameText && (
+                  <button type="button" style={{ ...css.chip, marginLeft: 6, padding: '1px 8px' }} onClick={() => setTextModel(gameText)} title={gameText}>
+                    wie im Spiel
+                  </button>
+                )}
+              </span>
+              <input list="st-text-models" style={{ ...css.input, ...css.mono }} value={textModel} spellCheck={false} onChange={(e) => setTextModel(e.target.value.trim())} />
+              <datalist id="st-text-models">
+                {[...new Set([gameText, 'google/gemini-2.5-flash-lite', 'google/gemini-2.5-flash'])].map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+              {looksLikeImageModel(textModel) && (
+                <span style={{ ...css.small, color: '#b44', display: 'block', marginTop: 4 }}>Das ist ein Bildmodell – als Text-Modell teurer und unzuverlässiger (JSON-Antworten).</span>
+              )}
             </label>
             <label>
               <span style={css.label}>Größe auf der Leiter (Spiel-Look)</span>

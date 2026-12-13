@@ -616,7 +616,7 @@ type Modal =
   // token being consumed into an item during the success→folded flow
   // `recraft`: reworking a crafted item (Mitchy's Recraft, 12 coins paid):
   // its old chat comes back, and the new result replaces that item
-  | { t: 'craft'; token: OwnedItem; confirmClose?: boolean; recraft?: { replaces: string; name: string; chat: ChatLine[] } }
+  | { t: 'craft'; token: OwnedItem; confirmClose?: boolean; recraft?: { replaces: string; name: string; chat: ChatLine[]; item?: OwnedItem; prompt?: string } }
   | { t: 'recraft'; line?: string }
   // (/1b) the paint workshop on an owned crafted item (craft/PaintWorkshop.tsx)
   | { t: 'paint'; ownedId: string }
@@ -2154,7 +2154,7 @@ function Game() {
   // a restored pet needs a position to walk from
   useEffect(() => {
     if (equipped?.equip?.mode === 'pet' && !petPos) {
-      setPetPos({ x: Math.max(0, player.x - 2), y: player.y });
+      { petTrailRef.current = []; petIdxRef.current = -1; setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
     }
   }, [equipped]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -4593,11 +4593,59 @@ function Game() {
     if (pickupMenuId) setPickupMenuId(null);
   }, [player]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // the pet trails one step behind the player
+  // the pet follows on the player's trail, far enough back that the two
+  // sprites never overlap and keep a small gap (about one tile). Each step it
+  // takes is a small hop.
   const prevPlayerRef = useRef(player);
+  const petTrailRef = useRef<{ x: number; y: number }[]>([]);
+  const petIdxRef = useRef(-1); // the pet's place on the trail (-1: not on it yet)
+  const [petHop, setPetHop] = useState(0);
+  // walking right the companion is mirrored (it faces the way it goes); it keeps
+  // that side until the player walks left again
+  const [petFlip, setPetFlip] = useState(false);
+  // the companion as an ent for the shadow layer: where its sprite is drawn
+  // (a small-scale pet stands with its feet on the player's ground row)
+  const petShadowEnt = (it: OwnedItem, pos: { x: number; y: number }) => {
+    const small = !!it.scale && it.scale < 0.4;
+    const k = small ? it.scale! : 1;
+    const y = small ? pos.y + (character.sprite.length * PLAYER_SCALE - it.sprite.length * k) / TILE_LN : pos.y;
+    return { id: 'pet-shadow', kind: 'placed', x: pos.x, y, sprite: it.sprite, scale: k };
+  };
   useEffect(() => {
     if (equipped?.equip?.mode === 'pet' && prevPlayerRef.current !== player) {
-      setPetPos(prevPlayerRef.current);
+      const prev = prevPlayerRef.current;
+      const trail = petTrailRef.current;
+      trail.unshift({ x: prev.x, y: prev.y });
+      if (trail.length > 24) trail.length = 24;
+      const pet = spriteTiles(equipped.sprite, equipped.scale && equipped.scale < 0.4 ? equipped.scale : 1);
+      // steps back along the trail for a gap of about one tile: walking right the
+      // pet trails on the left (its own width counts), walking left on the right
+      // (the player's width), walking down above (the player's height), up below
+      const dx = player.x - prev.x, dy = player.y - prev.y;
+      if (dx) setPetFlip(dx > 0);
+      const back = dx > 0 ? pet.wT + 1 : dx < 0 ? PLAYER_T.wT + 1 : dy > 0 ? PLAYER_T.hT + 1 : dy < 0 ? pet.hT + 1 : 2;
+      // where the pet is on the trail now (it shifted one back with the new
+      // step): it moves at most two steps forward at once and never back
+      const was = Math.min(petIdxRef.current < 0 ? trail.length : petIdxRef.current + 1, trail.length);
+      const next = back - 1 < was ? Math.max(back - 1, was - 2) : was;
+      petIdxRef.current = next;
+      // walking straight sideways: right beside the player with a gap of half
+      // a tile between the drawn sprites (the trail only knows whole tiles)
+      const small = !!equipped.scale && equipped.scale < 0.4;
+      const petCh = Math.max(1, ...equipped.sprite.map((l) => l.length)) * (small ? equipped.scale! : 1);
+      const cols0 = Math.max(...character.sprite.map((l) => l.length));
+      const plLeft = player.x * TILE_CH; // the player's canvas starts at its tile's left edge
+      const plRight = plLeft + PLAYER_SCALE * cols0;
+      const GAP = TILE_CH / 2;
+      if (dx && dy === 0 && trail[1]?.y === player.y) {
+        const x = dx > 0 ? (plLeft - GAP - petCh) / TILE_CH : (plRight + GAP) / TILE_CH;
+        petIdxRef.current = 0;
+        setPetPos({ x, y: player.y });
+        setPetHop((h) => h + 1);
+      } else if (next !== was && next < trail.length) {
+        setPetPos(trail[next]);
+        setPetHop((h) => h + 1);
+      }
     }
     prevPlayerRef.current = player;
   }, [player, equipped]);
@@ -5582,7 +5630,7 @@ function Game() {
       ownedId: `own-${Date.now()}-recraft`,
     };
     const chat: ChatLine[] = rec?.chat ?? (rec ? [{ who: 'me', text: rec.prompt }] : []);
-    setModal({ t: 'craft', token, recraft: { replaces: item.ownedId, name: item.name, chat } });
+    setModal({ t: 'craft', token, recraft: { replaces: item.ownedId, name: item.name, chat, item, prompt: rec?.prompt } });
   }
   // Reworks of one crafted item (the in-panel Adjust and Mitchy's Recraft
   // together): 3 on the quest links, plus any granted on the dashboard
@@ -5662,7 +5710,7 @@ function Game() {
     // a boat goes on the water, not in the hand
     if (owned.equip.float && questRef.current) return;
     if (owned.equip.mode === 'pet') {
-      setPetPos({ x: Math.max(0, player.x - 2), y: player.y });
+      { petTrailRef.current = []; petIdxRef.current = -1; setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
     }
     setEquipped(owned);
     setModal(null);
@@ -5702,7 +5750,7 @@ function Game() {
     }
     setBag((b) => [...b.filter((x) => x.ownedId !== tokenId && x.ownedId !== replaces), owned]);
     if (equip && owned.equip) {
-      if (owned.equip.mode === 'pet') setPetPos({ x: Math.max(0, player.x - 2), y: player.y });
+      if (owned.equip.mode === 'pet') { petTrailRef.current = []; petIdxRef.current = -1; setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
       setEquipped(owned);
       if (owned.equip.mode === 'vehicle' && owned.equip.float) showToast('you can sail onto the water now!');
     }
@@ -7185,23 +7233,27 @@ function Game() {
                   style={{
                     left: `${petPos.x * TILE_CH}ch`,
                     top: `${petPos.y * TILE_LN}em`,
-                    zIndex: petPos.y + 1,
+                    zIndex: equipped.scale && equipped.scale < 0.4 ? petPos.y + PLAYER_T.hT : petPos.y + 1,
                     // a fine reference-built pet (a dog) is drawn at its own
                     // small scale, standing on its tile
                     // feet on the player's ground row
                     ...(equipped.scale && equipped.scale < 0.4
                       ? {
-                          scale: `${equipped.scale}`,
+                          // mirrored about its left edge: shifted right by its drawn width
+                          scale: petFlip ? `${-equipped.scale} ${equipped.scale}` : `${equipped.scale}`,
                           transformOrigin: '0 100%',
-                          translate: `0 ${character.sprite.length * PLAYER_SCALE - equipped.sprite.length}em`,
-                          zIndex: petPos.y + PLAYER_T.hT,
+                          translate: `${petFlip ? `${Math.max(1, ...equipped.sprite.map((l) => l.length)) * equipped.scale}ch` : '0'} ${character.sprite.length * PLAYER_SCALE - equipped.sprite.length}em`,
                         }
-                      : {}),
+                      : petFlip
+                        ? { scale: '-1 1' }
+                        : {}),
                     // glideDur (not raw stepDur) so the pet gets the same
                     // jitter margin as the rig/camera; the 1.2x keeps its
                     // deliberate trailing-follow lag, now direction-corrected
                     // too since glideDur already folds in speedScale().
-                    transitionDuration: `${glideDur * 1.2}s`,
+                    transitionDuration: `${glideDur * 1.5}s`,
+                    // a small hop per step (two identical keyframes, swapped, so each step restarts it)
+                    animation: petHop ? `${petHop % 2 ? 'pet-hop-a' : 'pet-hop-b'} ${Math.max(0.26, glideDur * 1.5)}s ease-out` : undefined,
                   }}
                   sprite={equipped.sprite}
                   colors={equipped.colors}
@@ -7496,9 +7548,11 @@ function Game() {
                   ones stay even. The house, fences and gates have none: the
                   terrain shades the ground round their foot (terrain.ts AO) */}
               <div className="fence-shadows" style={{ '--fence-shadow': SHADOW.colour(), opacity: SHADOW.opacity.object } as React.CSSProperties}>
-                {ents.flatMap((e) => {
+                {[...ents, ...(equipped?.equip?.mode === 'pet' && petPos ? [petShadowEnt(equipped, petPos)] : [])].flatMap((e) => {
                   const shape = shadowShapeOf(e);
                   if (!shape) return [];
+                  // a crafted object on the water (a boat) has none
+                  if (e.kind === 'placed' && isWater(Math.floor(e.x + spriteTiles(e.sprite, e.scale).wT / 2), e.y + spriteTiles(e.sprite, e.scale).hT - 1)) return [];
                   // vertically in the terrain's own ground rows: GROUND_PER_LINE
                   // of them per text line whatever the font, so tops go in em
                   return shadowRects(e, shape, TILE_CH, TILE_LN, GROUND_PER_LINE).map((r, i) => (
@@ -8205,7 +8259,7 @@ function Game() {
               money={money}
               onSpend={(coins) => setMoney((mo) => mo - coins)}
               onBugReport={() => setBugReport(Date.now())}
-              resume={modal.recraft ? { name: modal.recraft.name, chat: modal.recraft.chat } : undefined}
+              resume={modal.recraft ? { name: modal.recraft.name, chat: modal.recraft.chat, item: modal.recraft.item, prompt: modal.recraft.prompt } : undefined}
               reworks={
                 QUEST_ENABLED && !modal.token.free && craftPanelRef.current
                   ? { used: craftPanelRef.current.used, of: reworksOf(craftPanelRef.current.chain), chain: craftPanelRef.current.chain, onRework }

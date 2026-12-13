@@ -5239,3 +5239,7 @@ html.ds-v2 .ent.flowerplus span {
   background: rgba(154, 220, 196, 0.25);
   color: #9adcc4;
 }
+
+/* the companion's little hop per step (App.tsx, petHop) */
+@keyframes pet-hop-a { 0% { transform: translateY(0); } 40% { transform: translateY(-0.4em); } 100% { transform: translateY(0); } }
+@keyframes pet-hop-b { 0% { transform: translateY(0); } 40% { transform: translateY(-0.4em); } 100% { transform: translateY(0); } }

@@ -67,7 +67,7 @@ import {
 } from './ui';
 import { NEW_DESIGN } from './design';
 import { Blueprint } from './ui/Blueprint';
-import { applyEdit, craftNow, planLines, planWish, readPlan, revise, STARTER_TAGS, type Plan } from './craft/imagePlan';
+import { applyEdit, craftNow, planLines, readPlan, revise, STARTER_TAGS, type Plan } from './craft/imagePlan';
 import { PaintWorkshop } from './craft/PaintWorkshop';
 import type { CraftResult } from './llm';
 
@@ -248,7 +248,8 @@ export default function CraftModal({
   launch?: { label: string; go: () => void };
   // a recraft (Mitchy's Recraft, already paid): that item's old chat comes
   // back and she waits for the new prompt
-  resume?: { name: string; chat: ChatLine[] };
+  // `item`: the item being recrafted, shown as Mitchy's result card first (as in crafting)
+  resume?: { name: string; chat: ChatLine[]; item?: ShopItem; prompt?: string };
   // reworks of this item (the in-panel "Adjust" and Mitchy's Recraft
   // together): how many it has had and how many it may have; onRework runs
   // when one starts. Without it: one adjustment, as on the open links.
@@ -272,6 +273,7 @@ export default function CraftModal({
     resume
       ? [
           ...resume.chat.map((l): Turn => ({ who: l.who, kind: 'text', text: l.text })),
+          ...(resume.item ? [{ who: 'mitchy', kind: 'result', item: resume.item, prompt: resume.prompt ?? '', status: `Here's your ${resume.name} as it is now.` } as Turn] : []),
           {
             who: 'mitchy',
             kind: 'text',
@@ -386,7 +388,13 @@ export default function CraftModal({
     const el = bottomRef.current;
     const frame = el?.parentElement;
     if (!el || !frame || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => frame.style.setProperty('--cw3-bh', `${Math.ceil(el.offsetHeight)}px`));
+    const ro = new ResizeObserver(() => {
+      // a chat read at its end stays at its end when the row grows (the ideas appear)
+      const chat = chatRef.current;
+      const atEnd = !!chat && chat.scrollHeight - chat.scrollTop - chat.clientHeight < 160;
+      frame.style.setProperty('--cw3-bh', `${Math.ceil(el.offsetHeight)}px`);
+      if (chat && atEnd) chat.scrollTop = chat.scrollHeight;
+    });
     ro.observe(el);
     return () => ro.disconnect();
   });
@@ -561,7 +569,6 @@ export default function CraftModal({
               ? { status: 'There it is. What do you think?' }
               : {}),
         });
-        if (r.refImage) push({ who: 'mitchy', kind: 'drawing', src: r.refImage });
         // a colour the helper couldn't mix exactly, or (/1) a first try without
         // a reference picture: Mitchy says so under the result
         if (r.note) push({ who: 'mitchy', kind: 'text', text: r.note });
@@ -803,7 +810,9 @@ export default function CraftModal({
     const plan = iplan;
     if (!plan || planBusy || craftsUsed >= CRAFTS) return;
     setCraftsUsed((n) => n + 1);
-    const wish = planWish(plan);
+    // the item, its history and a recraft keep what the player typed; the image
+    // prompt is built from the plan's full description inside craftNow
+    const wish = plan.prompt;
     const result = craftNow(plan)
       .then(({ craft, prompt }) => {
         pendingImg.current = { url: craft.refImage, prompt, plan };

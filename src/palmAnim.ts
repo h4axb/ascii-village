@@ -157,7 +157,7 @@ function fruitDrops(overlay: Overlay[], rows: number): Map<number, number> {
 }
 
 // fruit fall slower than the dates: the dates' curve on a slowed clock
-const FRUIT_SLOW = 0.6;
+const FRUIT_SLOW = 0.85;
 const fruitY = (g: number, frame: number) => fallY(g, frame * FRUIT_SLOW);
 
 export function fruitFall(overlay: Overlay[], frame: number, rows: number): Overlay[] {

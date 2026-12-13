@@ -9,7 +9,8 @@
 - Natural, believable proportions for the subject (body, head, wings, legs
   in sensible sizes).
 - Side view, one single object, centred, filling most of
-  the image.
+  the image. Its front faces LEFT (a ship's bow, an animal's head on the left
+  side); the game mirrors it when it moves to the right.
 
 ## Look
 - Classic pixel art: crisp square pixels, about 128 pixels across, flat colour

@@ -53,6 +53,9 @@ export const SHADOW_SHAPES: Record<string, ShadowShape> = {
   // a palm: a small oval round the base of the trunk only (its fronds droop
   // low beside it and must not count as foot)
   palm: { rows: [1, 0, 1], pad: 1, foot: 0.03, minFoot: 1, minWidth: 3, lift: 0.85 },
+  // a crafted object set down in the world, and the companion: like a bench,
+  // a low oval under the bottom rows
+  placed: { rows: [1, 0, 1], pad: 0.5, foot: 0.12, minFoot: 2, lift: 0.85 },
 };
 
 // the shape an object gets (none for everything else: category A and C)

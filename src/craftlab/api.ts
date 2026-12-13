@@ -169,7 +169,12 @@ export async function imageWithRef(
     ? [
         ...(opts.transparent ? [edits('edits · transparent', { size: '1024x1024', quality: 'low', background: 'transparent', output_format: 'png' })] : []),
         edits('edits', { size: '1024x1024', quality: 'low' }),
-        ...chat,
+        // no chat tries (an OpenAI image model never answers there); if the
+        // provider takes no picture for this model: the prompt alone
+        {
+          name: 'generations (ohne Referenzbild)',
+          run: () => post({ model, prompt, n: 1, size: '1024x1024', quality: 'low', ...(opts.transparent ? { background: 'transparent', output_format: 'png' } : {}) }, 120000, IMG_KEY, '/images/generations'),
+        },
       ]
     : chat;
   const failed: string[] = [];

@@ -76,7 +76,7 @@ export const PRESETS: { name: string; text: string }[] = [
 
 // image models from the provider's list (Requesty, Dec 2026) to pick quickly;
 // "Liste laden" reads the ids this key can really call
-const KNOWN_MODELS = ['vertex/gemini-3.1-flash-image', 'vertex/gemini-3-pro-image', 'vertex/gemini-2.5-flash-image', 'openai/gpt-image-1.5', 'openai/gpt-image-1', 'openai/gpt-image-2'];
+const KNOWN_MODELS = ['vertex/gemini-3.1-flash-image', 'vertex/gemini-3-pro-image', 'vertex/gemini-2.5-flash-image', 'azure/openai/gpt-image-1.5', 'azure/openai/gpt-image-1', 'azure/openai/gpt-image-2'];
 const splitModels = (v: string) => [...new Set(v.split(/[\s,;]+/).map((m) => m.trim()).filter(Boolean))];
 
 // not a template: an LLM writes the image prompt from the wish + the style guide

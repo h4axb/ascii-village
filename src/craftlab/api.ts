@@ -1,5 +1,5 @@
 // Craft Lab (/craft-lab): the model calls of the architecture proof of concept
-// (docs/crafting-generator-architecture-proposals.md §7). Not part of the game.
+//. Not part of the game.
 //
 // Where the calls go: exactly like the game's crafting (src/llmClient.ts):
 //   - `pnpm dev`: straight to the provider with the key from `.env`,

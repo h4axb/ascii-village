@@ -6439,7 +6439,13 @@ function Game() {
   // than reusing PLAYER_SCALE as-is — otherwise the character would visibly
   // grow or shrink the instant you start/stop walking.
   // sailing the boat: the player stands still in it, no walk cycle
-  const cycle = walkDir && !(quest?.riding && quest.boat) && !watering ? WALK_CYCLES[walkDir] : null;
+  // walking down sprinting (Shift): the frames without the peeking sole (sprites.ts)
+  const cycle =
+    walkDir && !(quest?.riding && quest.boat) && !watering
+      ? walkDir === 'down' && dash
+        ? { ...WALK_CYCLES.down, frames: S.WALK_DOWN_SPRINT_FRAMES }
+        : WALK_CYCLES[walkDir]
+      : null;
   // seated on a bench (once there): the sit frames, when they exist
   const sit = sitting && !walkDir && S.SIT_ANIM ? S.SIT_ANIM : null;
   const walkAnim = sit

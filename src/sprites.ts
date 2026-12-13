@@ -238,6 +238,18 @@ export interface WalkFrame {
   shortsMask?: string[];
 }
 export const WALK_DOWN_FRAMES: WalkFrame[] = walkDownData.frames;
+// Sprinting (Shift) down: the same frames, but on the lifted-leg frames (1: the
+// right leg, 3: the left) the lifted leg is cut off under the shorts completely —
+// the grey sole that peeks out while walking goes too (read as a faster stride).
+function cutLiftedLeg(f: WalkFrame, side: 'L' | 'R'): WalkFrame {
+  const w = Math.max(...f.sprite.map((l) => l.length));
+  const last = Math.max(...(f.shortsMask ?? []).map((l, y) => (l.trim() ? y : -1)));
+  if (last < 0) return f;
+  const cut = (rows?: string[]) =>
+    rows?.map((l, y) => (y <= last ? l : [...l].map((ch, x) => ((side === 'R' ? x >= w / 2 : x < w / 2) ? ' ' : ch)).join('')));
+  return { sprite: cut(f.sprite)!, colors: cut(f.colors)!, shirtMask: cut(f.shirtMask), shortsMask: cut(f.shortsMask) };
+}
+export const WALK_DOWN_SPRINT_FRAMES: WalkFrame[] = WALK_DOWN_FRAMES.map((f, i) => (i === 1 ? cutLiftedLeg(f, 'R') : i === 3 ? cutLiftedLeg(f, 'L') : f));
 export const WALK_DOWN_PALETTE: Record<string, string> = walkDownData.palette;
 export const WALK_DOWN_PAD_TOP: number = walkDownData.padTop ?? 0;
 export const WALK_UP_FRAMES: WalkFrame[] = walkUpData.frames;

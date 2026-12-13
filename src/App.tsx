@@ -2154,7 +2154,7 @@ function Game() {
   // a restored pet needs a position to walk from
   useEffect(() => {
     if (equipped?.equip?.mode === 'pet' && !petPos) {
-      { petTrailRef.current = []; petIdxRef.current = -1; setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
+      { resetPetPath(); setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
     }
   }, [equipped]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -2696,12 +2696,23 @@ function Game() {
   // every step, showing as the camera stalling one frame, then jumping.
   useLayoutEffect(() => {
     applyWalkTransform(performance.now(), true);
+    petTick(performance.now(), true);
   });
+  // the companion on the player's visual place this frame (also during a camera tween)
+  const petT0Ref = useRef(0);
+  function petTick(now: number, force = false) {
+    const anim = stepAnimRef.current;
+    const progress = anim.durMs > 0 ? Math.min(1, (now - anim.t0) / anim.durMs) : 1;
+    const dt = petT0Ref.current ? Math.min(0.1, (now - petT0Ref.current) / 1000) : 0.016;
+    petT0Ref.current = now;
+    updatePet(anim.fromX + (anim.toX - anim.fromX) * progress, anim.fromY + (anim.toY - anim.fromY) * progress, dt, force);
+  }
 
   useEffect(() => {
     let raf = requestAnimationFrame(function tick() {
       raf = requestAnimationFrame(tick);
       applyWalkTransform(performance.now());
+      petTick(performance.now());
       if (
         modalRef.current ||
         placingRef.current ||
@@ -4599,15 +4610,92 @@ function Game() {
     if (pickupMenuId) setPickupMenuId(null);
   }, [player]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // the pet follows on the player's trail, far enough back that the two
-  // sprites never overlap and keep a small gap (about one tile); it glides
-  // over the ground, its shadow with it (same transition).
-  const prevPlayerRef = useRef(player);
-  const petTrailRef = useRef<{ x: number; y: number }[]>([]);
-  const petIdxRef = useRef(-1); // the pet's place on the trail (-1: not on it yet)
+  // The companion follows the player's PATH, a fixed distance behind, from the
+  // same rAF loop that moves the player and the camera (updatePet below): it
+  // takes the player's route at the player's pace, walking or dashing, and its
+  // shadow moves in the same frame. Walking right it trails on the left (its
+  // own width + half a tile behind), walking left on the right (the player's
+  // width + half a tile), up or down about a tile behind.
+  const petPathRef = useRef<{ x: number; y: number }[]>([]); // the player's visual places, oldest first
+  const petDRef = useRef(2); // the current distance behind (eased towards the target)
+  const petLastRef = useRef<{ x: number; y: number } | null>(null);
+  const petFlipRef = useRef(false);
+  const petWrapRef = useRef<HTMLDivElement>(null);
+  const petShadowRef = useRef<HTMLDivElement>(null);
+  const petDimsRef = useRef({ petW: 1, small: false });
+  const playerWT = (PLAYER_SCALE * Math.max(...character.sprite.map((l) => l.length))) / TILE_CH;
+  if (equipped?.equip?.mode === 'pet') {
+    const small = !!equipped.scale && equipped.scale < 0.4;
+    petDimsRef.current = { petW: (Math.max(1, ...equipped.sprite.map((l) => l.length)) * (small ? equipped.scale! : 1)) / TILE_CH, small };
+  }
+  const playerWTRef = useRef(playerWT);
+  playerWTRef.current = playerWT;
+  function resetPetPath() {
+    petPathRef.current = [];
+    petLastRef.current = null;
+  }
   // walking right the companion is mirrored (it faces the way it goes); it keeps
-  // that side until the player walks left again
+  // that side until it moves left again
   const [petFlip, setPetFlip] = useState(false);
+  function updatePet(visX: number, visY: number, dt: number, force = false) {
+    const eq = equippedRef.current;
+    if (!eq || eq.equip?.mode !== 'pet') return;
+    const { petW, small } = petDimsRef.current;
+    const path = petPathRef.current;
+    const last = path[path.length - 1];
+    const moved = last ? Math.hypot(visX - last.x, visY - last.y) : Infinity;
+    if (moved > 3) {
+      // a start or a jump (boat, scene, load): beside the player, on its left
+      petPathRef.current = [{ x: visX - petW - 0.5, y: visY }, { x: visX, y: visY }];
+      petDRef.current = petW + 0.5;
+    } else if (moved > 0.02) {
+      path.push({ x: visX, y: visY });
+      // the distance behind for the way it is going now, eased (no jumps)
+      const dx = visX - last!.x, dy = visY - last!.y;
+      const target = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? petW + 0.5 : playerWTRef.current + 0.5) : 1.2;
+      petDRef.current += (target - petDRef.current) * Math.min(1, dt * 5);
+      // keep about 30 tiles of path
+      let len = 0;
+      for (let i = path.length - 1; i > 0; i--) {
+        len += Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y);
+        if (len > 30) {
+          path.splice(0, i - 1);
+          break;
+        }
+      }
+    }
+    // the point D back along the path from the player
+    const pts = petPathRef.current;
+    let left = petDRef.current;
+    let px = pts[0].x, py = pts[0].y;
+    let cx = visX, cy = visY;
+    for (let i = pts.length - 1; i >= 0; i--) {
+      const seg = Math.hypot(cx - pts[i].x, cy - pts[i].y);
+      if (seg >= left) {
+        const t = seg ? left / seg : 0;
+        px = cx + (pts[i].x - cx) * t;
+        py = cy + (pts[i].y - cy) * t;
+        break;
+      }
+      left -= seg;
+      cx = pts[i].x;
+      cy = pts[i].y;
+    }
+    // facing from its own movement
+    const prev = petLastRef.current;
+    if (prev && Math.abs(px - prev.x) > 0.004) {
+      const f = px > prev.x;
+      if (f !== petFlipRef.current) {
+        petFlipRef.current = f;
+        setPetFlip(f);
+      }
+    }
+    petLastRef.current = { x: px, y: py };
+    const tf = `translate3d(${px * TILE_CH}ch, ${py * TILE_LN}em, 0)`;
+    setMotion(petWrapRef.current, tf, force);
+    setMotion(petShadowRef.current, tf, force);
+    if (petWrapRef.current) petWrapRef.current.style.zIndex = String(Math.floor(py) + (small ? PLAYER_T.hT : 1));
+  }
   // the companion as an ent for the shadow layer: where its sprite is drawn
   // (a small-scale pet stands with its feet on the player's ground row)
   const petShadowEnt = (it: OwnedItem, pos: { x: number; y: number }, flip: boolean) => {
@@ -4619,43 +4707,6 @@ function Game() {
     const sprite = flip ? it.sprite.map((l) => [...l.padEnd(cols)].reverse().join('')) : it.sprite;
     return { id: 'pet-shadow', kind: 'placed', x: pos.x, y, sprite, scale: k };
   };
-  useEffect(() => {
-    if (equipped?.equip?.mode === 'pet' && prevPlayerRef.current !== player) {
-      const prev = prevPlayerRef.current;
-      const trail = petTrailRef.current;
-      trail.unshift({ x: prev.x, y: prev.y });
-      if (trail.length > 24) trail.length = 24;
-      const pet = spriteTiles(equipped.sprite, equipped.scale && equipped.scale < 0.4 ? equipped.scale : 1);
-      // steps back along the trail for a gap of about one tile: walking right the
-      // pet trails on the left (its own width counts), walking left on the right
-      // (the player's width), walking down above (the player's height), up below
-      const dx = player.x - prev.x, dy = player.y - prev.y;
-      if (dx) setPetFlip(dx > 0);
-      const back = dx > 0 ? pet.wT + 1 : dx < 0 ? PLAYER_T.wT + 1 : dy > 0 ? PLAYER_T.hT + 1 : dy < 0 ? pet.hT + 1 : 2;
-      // where the pet is on the trail now (it shifted one back with the new
-      // step): it moves at most two steps forward at once and never back
-      const was = Math.min(petIdxRef.current < 0 ? trail.length : petIdxRef.current + 1, trail.length);
-      const next = back - 1 < was ? Math.max(back - 1, was - 2) : was;
-      petIdxRef.current = next;
-      // walking straight sideways: right beside the player with a gap of half
-      // a tile between the drawn sprites (the trail only knows whole tiles)
-      const small = !!equipped.scale && equipped.scale < 0.4;
-      const petCh = Math.max(1, ...equipped.sprite.map((l) => l.length)) * (small ? equipped.scale! : 1);
-      const cols0 = Math.max(...character.sprite.map((l) => l.length));
-      const plLeft = player.x * TILE_CH; // the player's canvas starts at its tile's left edge
-      const plRight = plLeft + PLAYER_SCALE * cols0;
-      const GAP = TILE_CH / 2;
-      if (dx && dy === 0 && trail[1]?.y === player.y) {
-        const x = dx > 0 ? (plLeft - GAP - petCh) / TILE_CH : (plRight + GAP) / TILE_CH;
-        petIdxRef.current = 0;
-        setPetPos({ x, y: player.y });
-      } else if (next !== was && next < trail.length) {
-        setPetPos(trail[next]);
-      }
-    }
-    prevPlayerRef.current = player;
-  }, [player, equipped]);
-
   // ---- zoom (mouse wheel): smooth, and anchored under the cursor ----
   // (camRef, the handler's snapshot, is declared with the other event-time refs
   // near the top — the layout tool needs it before this point.)
@@ -5716,7 +5767,7 @@ function Game() {
     // a boat goes on the water, not in the hand
     if (owned.equip.float && questRef.current) return;
     if (owned.equip.mode === 'pet') {
-      { petTrailRef.current = []; petIdxRef.current = -1; setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
+      { resetPetPath(); setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
     }
     setEquipped(owned);
     setModal(null);
@@ -5756,7 +5807,7 @@ function Game() {
     }
     setBag((b) => [...b.filter((x) => x.ownedId !== tokenId && x.ownedId !== replaces), owned]);
     if (equip && owned.equip) {
-      if (owned.equip.mode === 'pet') { petTrailRef.current = []; petIdxRef.current = -1; setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
+      if (owned.equip.mode === 'pet') { resetPetPath(); setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
       setEquipped(owned);
       if (owned.equip.mode === 'vehicle' && owned.equip.float) showToast('you can sail onto the water now!');
     }
@@ -7234,12 +7285,13 @@ function Game() {
                 })()}
 
               {equipped?.equip?.mode === 'pet' && petPos && (
+                // placed by updatePet (rAF) on the player's path; React never sets its transform
+                <div className="pet-wrap" ref={petWrapRef}>
                 <ColoredSprite
                   className="ent pet"
                   style={{
-                    left: `${petPos.x * TILE_CH}ch`,
-                    top: `${petPos.y * TILE_LN}em`,
-                    zIndex: equipped.scale && equipped.scale < 0.4 ? petPos.y + PLAYER_T.hT : petPos.y + 1,
+                    left: 0,
+                    top: 0,
                     // a fine reference-built pet (a dog) is drawn at its own
                     // small scale, standing on its tile
                     // feet on the player's ground row
@@ -7253,11 +7305,6 @@ function Game() {
                       : petFlip
                         ? { scale: '-1 1' }
                         : {}),
-                    // glideDur (not raw stepDur) so the pet gets the same
-                    // jitter margin as the rig/camera; the 1.2x keeps its
-                    // deliberate trailing-follow lag, now direction-corrected
-                    // too since glideDur already folds in speedScale().
-                    transitionDuration: `${glideDur * 1.5}s`,
                   }}
                   sprite={equipped.sprite}
                   colors={equipped.colors}
@@ -7268,6 +7315,7 @@ function Game() {
                   texture={equipped.textureModifier}
                   solidCells
                 />
+                </div>
               )}
 
               {/* Player rig: the ONLY element positioned in world space. The
@@ -7563,21 +7611,14 @@ function Game() {
                     <i key={`${e.id}-${i}`} style={{ left: `${r.left}ch`, width: `${r.width}ch`, top: `${r.top / GROUND_PER_LINE}em` }} />
                   ));
                 })}
-                {/* the companion's shadow glides with it: its own box at the pet's
-                    place, with the pet's transition (same duration, linear) */}
+                {/* the companion's shadow: its own box, moved by updatePet in the
+                    same frame as the companion */}
                 {equipped?.equip?.mode === 'pet' &&
                   petPos &&
                   (() => {
                     const e = petShadowEnt(equipped, petPos, petFlip);
                     return (
-                      <div
-                        className="pet-shadow"
-                        style={{
-                          left: `${petPos.x * TILE_CH}ch`,
-                          top: `${petPos.y * TILE_LN}em`,
-                          transition: `left ${glideDur * 1.5}s linear, top ${glideDur * 1.5}s linear`,
-                        }}
-                      >
+                      <div className="pet-shadow" ref={petShadowRef}>
                         {shadowRects({ ...e, x: 0, y: e.y - petPos.y }, SHADOW_SHAPES.placed, TILE_CH, TILE_LN, GROUND_PER_LINE).map((r, i) => (
                           <i key={i} style={{ left: `${r.left}ch`, width: `${r.width}ch`, top: `${r.top / GROUND_PER_LINE}em` }} />
                         ))}

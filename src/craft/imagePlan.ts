@@ -1,6 +1,8 @@
 // /1b's crafting with a plan (CraftModal `imagePlan`):
-//   readPlan   the wish read by the text LLM: object, size, colours, parts,
-//              suggestions to add (cheap text call)
+//   readPlan   the wish read by the text LLM (one cheap call): what goes into the
+//              picture (the full wish, the details that must show, incl. the
+//              signature features of a named design in plain words), the size,
+//              ideas to add, and Mitchy's casual 2-3 bubble answer
 //   sketch     the plan drawn locally (procedural parts → game look), free
 //   drafts     3 pictures at quality low (one prompt, 3 image calls)
 //   finishDraft the chosen draft redrawn at quality medium (the draft as input)
@@ -10,7 +12,7 @@
 // Model, size, transparency and the reference picture come from the
 // editor's Models tab (src/craftModels.ts).
 import { chatJSON, imageWithRef, chatImage, isOpenAIImage, type CallStat } from '../craftlab/api';
-import { interpret, type Intent } from '../craftlab/intent';
+import type { Intent } from '../craftlab/intent';
 import { writeImagePrompt } from '../craftlab/promptwriter';
 import { fidelity, loadArt, renderPixelArt } from '../craftlab/pixelArt';
 import { compose, drawComposition } from '../craftlab/procedural';
@@ -25,6 +27,9 @@ export interface Plan {
   prompt: string; // what the player typed (plus the details they added)
   intent: Intent;
   removed: string[]; // chips the player took out: part ids, or `colour:<text>`
+  wish?: string; // the reader's full description for the image prompt
+  details?: string[]; // what must show in the picture
+  reply?: string[]; // Mitchy's answer, 2-3 casual bubbles
 }
 export interface Draft {
   url: string; // the model's picture
@@ -35,9 +40,48 @@ export interface Draft {
 const slotOf = (it: Intent) => LADDER.find((s) => s.name === it.ladder) ?? LADDER[4];
 const lookOf = (x: ReturnType<typeof spriteToItem>): SpriteLook => ({ sprite: x.sprite, colors: x.colors, bg: x.bg, palette: x.palette, color: x.color });
 
-export async function readPlan(prompt: string): Promise<Plan> {
-  const r = await interpret(MODELS.fast, prompt, false, true);
-  return { prompt, intent: r.intent, removed: [] };
+const PLAN_SYSTEM = `You help Mitchy, the cozy crafting shopkeeper of a pixel-art island game. A player tells her what to craft; an image model will paint it as ONE object.
+Read the player's wish and reply with JSON only:
+{"subject": the object in 1-3 words,
+ "name": a short charming item name,
+ "kind": "plant" | "pets" | "clothing" | "vehicle" | "food" | "utensils",
+ "ladder": its size in the game, one of ${LADDER.map((s) => `"${s.name}"`).join(', ')} (ships, boats, carts and trees "Palme"; a person or a pet "Spieler"; small animals "Zaun–Spieler"; things you hold "Zaun–Spieler" or "Zaun"; buildings "Haus"),
+ "wish": one paragraph in English for the image prompt: the object and EVERY detail the player asked for (shapes, parts, colours, materials, motifs, mood), nothing left out, nothing simplified. If the wish names an existing design (an anime, film, game, toy, e.g. "One Piece pirate ship"), add that design's recognisable signature features in plain words (its figurehead, the motif on its sail or flag, its colours, its characteristic shapes) so the picture looks like it, but never write the franchise's or character's name and no lettering,
+ "details": 3-7 short phrases, the details that must clearly show in the picture (the player's own first, then the signature features you added), e.g. "a white sheep head with a curly mane as figurehead",
+ "suggestions": 6-8 short ideas the player could still add (2-4 words each), not repeating what is already in,
+ "reply": Mitchy's answer as 2 or 3 short chat bubbles (an array of strings): first a natural, casual reaction to the idea (vary it, never the same opener; may be playful), then ONE flowing sentence or two of what she will put in, in everyday words, weaving in the size, the colours and the details (no lists, no labels like "Size:" or "Colours:", no technical words, no franchise names), then a short question whether to craft it or add something. Warm, short, like texting a friend.}`;
+
+const ROOT: Omit<Intent['parts'][number], 'name'> = { id: 'body', archetype: 'body-wide', parent: null, attach: 'center' as never, size: 'large' as never, count: 1, material: 'wood' };
+
+// `base`: the plan so far, the wish adds to it ("add a red flag")
+export async function readPlan(prompt: string, base?: Plan): Promise<Plan> {
+  const user = base
+    ? `The plan so far: ${base.wish ?? base.prompt}\nThe player now adds: ${prompt.slice(base.prompt.length).replace(/^,\s*/, '') || prompt}`
+    : `The wish: "${prompt}"`;
+  const { data } = await chatJSON<Record<string, unknown>>('plan', MODELS.fast, [
+    { role: 'system', content: PLAN_SYSTEM },
+    { role: 'user', content: user },
+  ], { temperature: 0.7, maxTokens: 900 });
+  const str = (v: unknown, d = '') => (typeof v === 'string' && v.trim() ? v.trim() : d);
+  const list = (v: unknown, n: number) => (Array.isArray(v) ? v.map((x) => str(x)).filter(Boolean).slice(0, n) : []);
+  const wish = str(data.wish);
+  if (!wish) throw new Error('the plan reader gave no wish');
+  const subject = str(data.subject, 'thing');
+  const ladder = LADDER.some((l) => l.name === data.ladder) ? String(data.ladder) : base?.intent.ladder ?? 'Zaun–Spieler';
+  const intent: Intent = {
+    subject,
+    name: str(data.name, base?.intent.name ?? subject),
+    kind: str(data.kind, base?.intent.kind ?? 'utensils'),
+    ladder,
+    aspect: 1,
+    parts: [{ ...ROOT, name: subject }],
+    colours: [],
+    extras: [],
+    description: wish,
+    reference: null,
+    suggestions: list(data.suggestions, 8),
+  };
+  return { prompt, intent, removed: [], wish, details: list(data.details, 7), reply: list(data.reply, 3) };
 }
 
 // the plan without the removed chips
@@ -54,6 +98,7 @@ function kept(plan: Plan): Intent {
 
 // the wish the prompt writer gets: what was typed, and what the player took out
 export function planWish(plan: Plan): string {
+  if (plan.wish) return `${plan.wish}${plan.details?.length ? `\nMust clearly show, drawn big enough to read when small: ${plan.details.join('; ')}.` : ''}`;
   const it = plan.intent;
   const parts = it.parts.filter((p) => plan.removed.includes(p.id)).map((p) => p.name);
   const colours = it.colours.filter((c) => plan.removed.includes(`colour:${c.text}`)).map((c) => c.text);
@@ -87,7 +132,7 @@ async function toLook(url: string, it: Intent) {
 export async function drafts(plan: Plan, n = 3): Promise<Draft[]> {
   const im = imageSettings();
   const transparent = im.transparent && isOpenAIImage(im.model);
-  const w = await writeImagePrompt(MODELS.fast, im.model, planWish(plan), STYLE, transparent, true);
+  const w = await writeImagePrompt(MODELS.fast, im.model, planWish(plan), STYLE, transparent, 'features');
   const ref = im.reference ? await refDataUrl() : null;
   const opts = { transparent, quality: 'low' as const, size: im.size };
   const one = async (): Promise<Draft> => {
@@ -194,7 +239,7 @@ export async function craftNow(plan: Plan): Promise<{ craft: ImageCraft; prompt:
   const im = imageSettings();
   const transparent = im.transparent && isOpenAIImage(im.model);
   const stats: CallStat[] = [];
-  const w = await writeImagePrompt(MODELS.fast, im.model, planWish(plan), STYLE, transparent, true);
+  const w = await writeImagePrompt(MODELS.fast, im.model, planWish(plan), STYLE, transparent, 'features');
   stats.push(w.stat);
   const opts = { transparent, quality: im.quality, size: im.size };
   const r = im.reference

@@ -9,7 +9,7 @@ import STYLE from './image-style.md?raw';
 
 export const DEFAULT_STYLE = STYLE;
 
-const WRITER = (transparent: boolean, neutral: boolean) => `You write prompts for an image generation model that paints single game objects.
+const WRITER = (transparent: boolean, neutral: boolean | 'features') => `You write prompts for an image generation model that paints single game objects.
 You get the game's aesthetic guide and a player's wish. Write ONE prompt in English that makes the image model paint the wished object in exactly this aesthetic.
 
 Rules for the prompt you write:
@@ -19,7 +19,9 @@ Rules for the prompt you write:
 - State the hard rules explicitly: no outline or contour lines (shapes separated only by colour), no shadow of any kind, no ground, no text, one single object, centred, side view slightly from above.
 - Background: ${transparent ? 'a fully transparent background' : 'a solid flat magenta (#FF00FF) background filling the whole image, never magenta in the object'}.
 ${
-  neutral
+  neutral === 'features'
+    ? `- Never name an existing franchise, game, brand, character or artist, and no lettering. When the wish describes the signature features of a known design (a figurehead, the motif on a sail, its colours and shapes), keep every one of them, described in plain words and drawn big enough to stay readable when the object is shown small.\n- Keep every detail the wish lists; do not simplify or drop any.`
+    : neutral
     ? `- Do not name any existing game, brand or artist.\n- ${FRANCHISE_RULE}`
     : `- If the wish refers to a named franchise, character or existing design, NAME it in the prompt so the image model knows it (e.g. "the lion-head pirate ship from One Piece"), and describe its 2 to 3 signature features, drawn big enough to stay readable when the object is shown very small.`
 }
@@ -32,7 +34,7 @@ export async function writeImagePrompt(
   wish: string,
   style: string,
   transparent = true,
-  neutral = neutralRefs(),
+  neutral: boolean | 'features' = neutralRefs(),
   facts?: string, // looked up on the web (research.ts), only when not neutralising
 ): Promise<{ prompt: string; reference: string | null; stat: CallStat }> {
   const t = transparent && isOpenAIImage(imageModel);

@@ -54,7 +54,17 @@ const authHeader = (): Record<string, string> => (API_KEY ? { Authorization: `Be
 // The one model: the review build's own, else the editor's setting
 // (src/data/craftModels.json, the world editor's Models tab; read on every
 // call, so a change in the tab applies at once), else VITE_LLM_MODEL.
-const MODEL = () => REVIEW_AI?.model || craftModels().text.model?.trim() || import.meta.env.VITE_LLM_MODEL?.trim() || 'google/gemini-2.5-flash-lite';
+const DEFAULT_TEXT_MODEL = 'google/gemini-2.5-flash-lite';
+// an image model set as the text model answers without JSON or text: never used for text
+const isImageModel = (m: string) => /image|banana|gpt-image|dall-e/i.test(m);
+let warned = '';
+const MODEL = () => {
+  const m = REVIEW_AI?.model || craftModels().text.model?.trim() || import.meta.env.VITE_LLM_MODEL?.trim() || DEFAULT_TEXT_MODEL;
+  if (!isImageModel(m)) return m;
+  if (warned !== m) console.warn(`[llm] ${m} is an image model; using ${DEFAULT_TEXT_MODEL} for text`);
+  warned = m;
+  return DEFAULT_TEXT_MODEL;
+};
 const MODEL_FAST = import.meta.env.VITE_LLM_MODEL_FAST?.trim();
 const MODEL_SMART = import.meta.env.VITE_LLM_MODEL_SMART?.trim();
 // Optional retry-once-with-a-different-model fallbacks; unset = disabled.

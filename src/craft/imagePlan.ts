@@ -172,3 +172,39 @@ export const SIZE_WORDS: Record<string, string> = {
 };
 // ideas on an empty prompt field
 export const STARTER_TAGS = ['a cozy lantern', 'a little sailboat', 'a flower hat', 'a teapot', 'a sleepy cat', 'red', 'tiny', 'glowing', 'wooden'];
+
+// ---- the chat plan and the direct craft (/1b) ----------------------------------------
+// Mitchy's casual summary and the plan's details as chat lines
+export function planLines(plan: Plan): { summary: string; details: string[] } {
+  const it = plan.intent;
+  const size = SIZE_WORDS[it.ladder] ?? it.ladder;
+  const colours = it.colours.map((c) => c.text);
+  const parts = it.parts.slice(1).map((p) => (p.count > 1 ? `${p.count} ${p.name}` : p.name));
+  const details = [
+    `Size: ${size}`,
+    ...(colours.length ? [`Colours: ${colours.join(', ')}`] : []),
+    ...(parts.length ? [`Parts: ${parts.join(', ')}`] : []),
+    ...(it.description ? [`Feel: ${it.description}`] : []),
+  ];
+  return { summary: `So you'd like ${/^(a|an|the|some)\b/i.test(it.subject) ? '' : /^[aeiou]/i.test(it.subject) ? 'an ' : 'a '}${it.subject}, right? Here's what I'm picturing:`, details };
+}
+
+// one finished picture right away (quality from the editor's setting, medium by default)
+export async function craftNow(plan: Plan): Promise<{ craft: ImageCraft; prompt: string }> {
+  const im = imageSettings();
+  const transparent = im.transparent && isOpenAIImage(im.model);
+  const stats: CallStat[] = [];
+  const w = await writeImagePrompt(MODELS.fast, im.model, planWish(plan), STYLE, transparent, true);
+  stats.push(w.stat);
+  const opts = { transparent, quality: im.quality, size: im.size };
+  const r = im.reference
+    ? await imageWithRef('craft', im.model, w.prompt + REF_NOTE, await refDataUrl(), opts)
+    : await chatImage('craft', im.model, w.prompt, opts);
+  stats.push(r.stat);
+  console.info('[craft] craft via', r.stat.label.replace(/^craft /, ''), `· ${im.model} · ${im.quality}`);
+  recordMeasured({ at: Date.now(), model: im.model, quality: im.quality, calls: stats.map((s) => ({ label: s.label, model: s.model, in: s.promptTokens, out: s.completionTokens, cost: s.cost })) });
+  const it = plan.intent;
+  const { sp, item } = await toLook(r.url, it);
+  const kind = (KINDS as string[]).includes(it.kind) ? (it.kind as ImageKind) : 'utensils';
+  return { craft: { name: it.name, kind, ...item, scale: sp.scale, refImage: r.url, reference: it.reference, stats }, prompt: w.prompt };
+}

@@ -93,7 +93,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     return handleImages(request, env);
   }
   // crafting feedback (crafting panel 2) — see functions/api/feedback.ts
-  if (pathname === '/api/feedback' || pathname === '/api/feedback/tags') return handleFeedback(request, env);
+  if (pathname === '/api/feedback' || pathname === '/api/feedback/tags' || pathname === '/api/feedback/crafts') return handleFeedback(request, env);
   // the user test's participant ids — see functions/api/participant.ts
   if (pathname === '/api/participant') return handleParticipant(request, env);
   // personal invite links, the run log, the dashboard's Participants tab

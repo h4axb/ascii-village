@@ -66,7 +66,7 @@ export interface FeedbackRecord {
   applied: P; // the preferences this result was crafted with
   answers: P | null; // "Tune future crafts" answers (null = not tuned)
   scope: 'kind' | 'all' | 'session' | null;
-  sprite: { lines: string[]; colors?: string[]; palette?: Record<string, string> };
+  sprite: { lines: string[]; colors?: string[]; bg?: string[]; palette?: Record<string, string> };
   // The quest user test (src/quest/): which crafting panel was active —
   // pre-clarification or post-reflection — when this was crafted or rated.
   cond?: 'pre' | 'post';
@@ -192,10 +192,12 @@ export function normalizeFeedback(raw: unknown): FeedbackRecord | string {
   const s = (r.sprite ?? {}) as Record<string, unknown>;
   const lines = Array.isArray(s.lines) ? s.lines.filter((l): l is string => typeof l === 'string').slice(0, 80).map((l) => l.slice(0, 200)) : [];
   const colors = Array.isArray(s.colors) ? s.colors.filter((l): l is string => typeof l === 'string').slice(0, 80).map((l) => l.slice(0, 200)) : undefined;
+  // an image craft's cell fills (/1b)
+  const bg = Array.isArray(s.bg) ? s.bg.filter((l): l is string => typeof l === 'string').slice(0, 80).map((l) => l.slice(0, 200)) : undefined;
   let palette: Record<string, string> | undefined;
   if (s.palette && typeof s.palette === 'object') {
     palette = {};
-    for (const [k, hex] of Object.entries(s.palette as Record<string, unknown>).slice(0, 80)) {
+    for (const [k, hex] of Object.entries(s.palette as Record<string, unknown>).slice(0, 240)) {
       if (k.length <= 2 && typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex)) palette[k] = hex;
     }
   }
@@ -227,7 +229,7 @@ export function normalizeFeedback(raw: unknown): FeedbackRecord | string {
     applied: prefs(r.applied),
     answers: r.answers ? prefs(r.answers) : null,
     scope,
-    sprite: { lines, ...(colors ? { colors } : {}), ...(palette ? { palette } : {}) },
+    sprite: { lines, ...(colors ? { colors } : {}), ...(bg ? { bg } : {}), ...(palette ? { palette } : {}) },
     ...(cond ? { cond } : {}),
     ...(participant ? { participant } : {}),
     ...(order ? { order } : {}),

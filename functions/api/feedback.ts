@@ -37,7 +37,7 @@ export interface FeedbackEnv {
   ALLOWED_ORIGINS?: string;
 }
 
-const MAX_BODY_BYTES = 48 * 1024;
+const MAX_BODY_BYTES = 96 * 1024; // an image craft's sprite (/1b) carries cell fills too
 const MAX_ROWS = 10000;
 const TAG_LINKS = ['/1', '/intro/1'];
 const TAGS_SHOWN = 8;
@@ -183,6 +183,24 @@ export async function handleFeedback(request: Request, env: FeedbackEnv): Promis
     return new Response(JSON.stringify(tagsByVote(recs)), {
       headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' },
     });
+  }
+
+  // other players' liked crafts on /1b (the crafting panel's "others made …"):
+  // anonymous (no player, session or participant), newest first
+  if (request.method === 'GET' && new URL(request.url).pathname === '/api/feedback/crafts') {
+    const { results } = await db
+      .prepare("SELECT data FROM feedback WHERE link IN ('/1b', '/intro/1b') AND vote = 'up' ORDER BY at DESC LIMIT 60")
+      .all<{ data: string }>();
+    const crafts = results.flatMap((r) => {
+      try {
+        const d = JSON.parse(r.data) as { name?: unknown; kind?: unknown; prompt?: unknown; sprite?: { lines?: unknown } };
+        if (typeof d.name !== 'string' || !d.sprite || !Array.isArray(d.sprite.lines) || !d.sprite.lines.length) return [];
+        return [{ name: d.name, kind: typeof d.kind === 'string' ? d.kind : '', prompt: typeof d.prompt === 'string' ? d.prompt : '', sprite: d.sprite }];
+      } catch {
+        return [];
+      }
+    });
+    return new Response(JSON.stringify({ crafts }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } });
   }
 
   if (request.method === 'POST') {

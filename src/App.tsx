@@ -201,6 +201,7 @@ import CraftModal from './CraftModal';
 import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } from './feedback/client';
 import { CraftPrefsSettings } from './CraftFeedback';
 import { LINK, IS_LINK1, IMAGE_CRAFT } from './link';
+import { PaintWorkshop } from './craft/PaintWorkshop';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
 import { NEW_DESIGN } from './design';
 import { assetLook } from './artDirection';
@@ -617,6 +618,8 @@ type Modal =
   // its old chat comes back, and the new result replaces that item
   | { t: 'craft'; token: OwnedItem; confirmClose?: boolean; recraft?: { replaces: string; name: string; chat: ChatLine[] } }
   | { t: 'recraft'; line?: string }
+  // (/1b) the paint workshop on an owned crafted item (craft/PaintWorkshop.tsx)
+  | { t: 'paint'; ownedId: string }
   | { t: 'houseMenu'; sel: number }
   | { t: 'storage'; slot: number; sel: number; menuOpen: boolean }
   | { t: 'crop'; slot: number; sel?: number }
@@ -5870,12 +5873,15 @@ function Game() {
     else if (owned.equip && !launchIt) labels.push(isEquipped ? 'Unequip' : 'Equip');
     if (launchIt) labels.push(QL.launch);
     else if (canPlace) labels.push('Place in world');
+    // (/1b) an image-crafted item can be painted by hand
+    if (IMAGE_CRAFT && owned.bg) labels.push('Paint');
     return {
       labels,
       pick: (i) => {
         const label = labels[i];
         if (label === 'Plant in garden') return plantOwned(owned);
         if (label === 'Place in world') return startPlacement(owned);
+        if (label === 'Paint') return setModal({ t: 'paint', ownedId: owned.ownedId });
         if (label === QL.launch) return isStep(questRef.current, 'vehicle') && !owned.free ? questLaunch(owned) : questDropBoat(owned);
         return ownedAction(owned);
       },
@@ -8141,6 +8147,32 @@ function Game() {
               );
             })()}
 
+          {modal.t === 'paint' &&
+            (() => {
+              const o = bag.find((x) => x.ownedId === modal.ownedId);
+              if (!o) return null;
+              const back = () => setModal({ t: 'detailOwned', ownedId: o.ownedId, sel: 0 });
+              return (
+                <Sheet label="Paint workshop" onBack={back} onClose={() => setModal(null)} money={money} fill>
+                  <div className="cw3 pw-sheet">
+                    <PaintWorkshop
+                      item={o}
+                      title={`Paint your ${o.name}`}
+                      backLabel="Cancel"
+                      saveLabel="Save"
+                      onBack={back}
+                      onSave={(edited) => {
+                        const look = { sprite: edited.sprite, colors: edited.colors, bg: edited.bg, palette: edited.palette, color: edited.color };
+                        setBag((b) => b.map((x) => (x.ownedId === o.ownedId ? { ...x, ...look } : x)));
+                        setEquipped((e) => (e?.ownedId === o.ownedId ? { ...e, ...look } : e));
+                        showToast(`saved your ${o.name}!`);
+                        back();
+                      }}
+                    />
+                  </div>
+                </Sheet>
+              );
+            })()}
           {modal.t === 'recraft' && (
             <RecraftSheet
               items={bag.filter((o) => o.kind !== 'token')}

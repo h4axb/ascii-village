@@ -29,7 +29,7 @@
 // with every answer changeable; Craft it! commits, Esc skips. Each result is
 // rated in a fixed-size panel (CraftClarify.tsx); failures offer no
 // alternatives. Leaving keeps the last finished design, as above.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useMitchyLook } from './useMitchyLook';
 import * as S from './sprites';
 import { craftItem, imageResult, mitchyChat, getMitchyLine, preflightCraft, clarifyPrompt, localClarify, type ClarifyResult } from './llm';
@@ -49,7 +49,7 @@ import {
   type PositiveReason,
 } from './feedback/schema';
 import { logEvent } from './quest/runlog';
-import { loadSharedTags, newFeedbackId, playerId, sendFeedback, SESSION, type SharedTags } from './feedback/client';
+import { loadCrafts, loadSharedTags, newFeedbackId, playerId, sendFeedback, SESSION, type OthersCraft, type SharedTags } from './feedback/client';
 import { appendHistory, ago, loadHistory, type CraftRecord, type ChatLine } from './craftHistory';
 import { MITCHY_NAME } from './introPartB';
 import {
@@ -67,11 +67,16 @@ import {
 } from './ui';
 import { NEW_DESIGN } from './design';
 import { Blueprint } from './ui/Blueprint';
-import { applyEdit, drafts as paintDrafts, finishDraft, fromDraft, planWish, readPlan, revise, sketch, SIZE_WORDS, STARTER_TAGS, type Draft, type Plan } from './craft/imagePlan';
+import { applyEdit, craftNow, planLines, planWish, readPlan, revise, STARTER_TAGS, type Plan } from './craft/imagePlan';
+import { PaintWorkshop } from './craft/PaintWorkshop';
 import type { CraftResult } from './llm';
 
-// (/1b, imagePlan) reworks per token: executing a change edits the picture
-const ENERGY = 2;
+// (/1b, imagePlan) crafts per token: the first craft and every executed iteration
+const CRAFTS = 3;
+// other players' crafts: per page of the bubble, and the object types' names
+const OTHERS_PER_PAGE = 6;
+const KIND_WORDS: Record<string, string> = { vehicle: 'vehicles', pets: 'pets', plant: 'plants', clothing: 'clothes', food: 'food', utensils: 'things' };
+const othersLook = (c: OthersCraft): SpriteLook => ({ sprite: c.sprite.lines, colors: c.sprite.colors, bg: c.sprite.bg, palette: c.sprite.palette });
 // the plan's suggestions the player hasn't added yet
 const freshSuggestions = (p: Plan) => p.intent.suggestions.filter((s) => !p.prompt.toLowerCase().includes(s.toLowerCase()));
 
@@ -135,8 +140,8 @@ type Turn =
   | { who: 'mitchy'; kind: 'plan' } // (clarify) the plan panel, live from `clar`
   | { who: 'mitchy'; kind: 'drawing'; src: string } // (/4) the AI's own drawing, before it became glyphs
   // (imagePlan) the plan bubble (live from `iplan`), the drafts, a proposed change
-  | { who: 'mitchy'; kind: 'iplan' }
-  | { who: 'mitchy'; kind: 'drafts'; drafts: Draft[]; picked?: number }
+  | { who: 'mitchy'; kind: 'others' } // other players' crafts (live from `others`)
+  | { who: 'mitchy'; kind: 'peek'; craft: OthersCraft } // one of them, opened
   | { who: 'mitchy'; kind: 'revise'; changes: string[]; keeps: string; prompt: string };
 
 // one line of the conversation, for the run log
@@ -145,7 +150,7 @@ function turnLog(t: Turn): Record<string, unknown> | null {
   if (t.kind === 'result') return { who: 'mitchy', result: t.item.name, prompt: t.prompt };
   if (t.kind === 'alts') return { who: 'mitchy', text: t.intro, options: t.options };
   if (t.kind === 'concepts') return { who: 'mitchy', concepts: t.concepts.map((c) => c.name), surprise: t.surprise };
-  if (t.kind === 'drafts') return { who: 'mitchy', drafts: t.drafts.length, picked: t.picked ?? null };
+  if (t.kind === 'peek') return { who: 'mitchy', peek: t.craft.name };
   if (t.kind === 'revise') return { who: 'mitchy', changes: t.changes, keeps: t.keeps };
   return null;
 }
@@ -324,7 +329,12 @@ export default function CraftModal({
   // (imagePlan) the plan being edited, its free sketch, the refining state
   const [iplan, setIplan] = useState<Plan | null>(null);
   const [planBusy, setPlanBusy] = useState(false);
-  const [energyUsed, setEnergyUsed] = useState(0);
+  const [craftsUsed, setCraftsUsed] = useState(0);
+  const craftsLeft = CRAFTS - craftsUsed;
+  // other players' related crafts (by object type), the bubble's tab and page
+  const [others, setOthers] = useState<{ groups: { kind: string; items: OthersCraft[] }[]; tab: number; page: number } | null>(null);
+  // the paint workshop open on this result
+  const [painting, setPainting] = useState<Result | null>(null);
   const [revising, setRevising] = useState(false);
   const [proposal, setProposal] = useState<{ prompt: string; changes: string[]; keeps: string; change: string } | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
@@ -334,7 +344,6 @@ export default function CraftModal({
   const lastImg = useRef<ImgState | null>(null);
   const pendingImg = useRef<ImgState | null>(null);
   const [versions, setVersions] = useState<{ res: Result; img: ImgState | null }[]>([]);
-  const sketchLook = useMemo(() => (iplan ? sketch(iplan) : null), [iplan]);
   // The AI couldn't be reached: a popup says so plainly, tries once more on
   // its own after AI_RETRY_MS, and after that asks the player to tell the
   // host. `retry` repeats exactly the step that failed; no token is spent.
@@ -594,9 +603,9 @@ export default function CraftModal({
         // the rework failed: coins back, and the previous design is still
         // there to take (or to try adjusting again)
         if (!imagePlan) onSpend(-ADJUST_PRICE);
-        else setEnergyUsed((n) => Math.max(0, n - 1)); // the energy comes back
+        else setCraftsUsed((n) => Math.max(0, n - 1)); // the craft comes back
         setPhase('success');
-        push({ who: 'mitchy', kind: 'text', text: imagePlan ? `${r.reply} (Your energy is back.)` : `${r.reply} (Your ${ADJUST_PRICE} coins are back in your pocket.)` });
+        push({ who: 'mitchy', kind: 'text', text: imagePlan ? `${r.reply} (That one didn't count.)` : `${r.reply} (Your ${ADJUST_PRICE} coins are back in your pocket.)` });
         push({ who: 'mitchy', kind: 'result', item: rework.item, prompt: rework.prompt });
         setPopup(rework);
       } else {
@@ -736,16 +745,14 @@ export default function CraftModal({
     void readPlan(prompt)
       .then((p) => {
         if (closed.current) return;
-        setIplan({ ...p, removed: base?.removed ?? [] });
+        setIplan(p);
         setPlanBusy(false);
-        if (!base) {
-          push({
-            who: 'mitchy',
-            kind: 'text',
-            text: "Here's my plan. Tap a part or colour to leave it out, add details below, then press Craft it! Planning is free.",
-          });
-          push({ who: 'mitchy', kind: 'iplan' });
-        }
+        // Mitchy says back what she understood, casually, one detail per bubble
+        const { summary, details } = planLines(p);
+        push({ who: 'mitchy', kind: 'text', text: base ? 'Got it! Now I picture it like this:' : summary });
+        details.forEach((d) => push({ who: 'mitchy', kind: 'text', text: d }));
+        push({ who: 'mitchy', kind: 'text', text: 'Is that what you want? Add anything, or I craft it right away.' });
+        if (!base) void showOthers(p.intent.kind);
       })
       .catch((err: unknown) => {
         if (closed.current) return;
@@ -756,55 +763,82 @@ export default function CraftModal({
         startCraft(prompt, undefined, { direct: true, quiet: true });
       });
   }
-  function togglePlanChip(key: string) {
-    setIplan((p) => (p && phase === 'planning' ? { ...p, removed: p.removed.includes(key) ? p.removed.filter((k) => k !== key) : [...p.removed, key] } : p));
+  // other players' crafts of the same object type: only mentioned when there are some
+  async function showOthers(kind: string) {
+    const all = await loadCrafts();
+    if (closed.current) return;
+    const byKind = new Map<string, OthersCraft[]>();
+    for (const c of all) byKind.set(c.kind || 'utensils', [...(byKind.get(c.kind || 'utensils') ?? []), c]);
+    if (!byKind.get(kind)?.length) return;
+    const groups = [{ kind, items: byKind.get(kind)! }, ...[...byKind.entries()].filter(([k]) => k !== kind).map(([k, items]) => ({ kind: k, items }))];
+    setOthers({ groups, tab: 0, page: 0 });
+    push({
+      who: 'mitchy',
+      kind: 'text',
+      text: `Psst, other villagers crafted ${KIND_WORDS[kind] ?? 'things'} like this too. Take a look if you like!`,
+    });
+    push({ who: 'mitchy', kind: 'others' });
   }
-  // Craft it! on the plan: three quick drafts to pick from
-  function runDrafts() {
-    const plan = iplan;
-    if (!plan || planBusy) return;
-    push({ who: 'me', kind: 'text', text: 'Craft it!' });
-    setPhase('working');
-    setStage('drawing');
-    setPartial([]);
-    setBusyLine('Painting three quick drafts for you…');
-    void paintDrafts(plan, 3)
-      .then((ds) => {
-        if (closed.current) return;
-        setStage(null);
-        setBusyLine(null);
-        setPhase('picking');
-        push({ who: 'mitchy', kind: 'text', text: 'Pick the one you like best and I will finish it properly.' });
-        push({ who: 'mitchy', kind: 'drafts', drafts: ds });
-      })
-      .catch((err: unknown) => {
-        if (closed.current) return;
-        console.warn('[craft] drafts failed, crafting directly:', err);
-        setBusyLine(null);
-        startCraft(planWish(plan), undefined, { direct: true, quiet: true });
-      });
+  function peekCraft(c: OthersCraft) {
+    if (phase !== 'planning') return;
+    push({ who: 'me', kind: 'text', text: `Show me "${c.name}"!` });
+    push({ who: 'mitchy', kind: 'peek', craft: c });
   }
-  function pickDraft(turn: number, i: number, d: Draft) {
+  // Craft it!: one finished picture right away (uses one of the token's crafts)
+  function runCraft(say = 'Yes, craft it!') {
     const plan = iplan;
-    if (!plan || phase !== 'picking') return;
-    setThread((l) => l.map((t, j) => (j === turn && t.kind === 'drafts' ? { ...t, picked: i } : t)));
+    if (!plan || planBusy || craftsUsed >= CRAFTS) return;
+    setCraftsUsed((n) => n + 1);
     const wish = planWish(plan);
-    pendingImg.current = { url: d.url, prompt: d.prompt, plan };
-    const result = finishDraft(plan, d)
-      .catch((err: unknown) => {
-        console.warn('[craft] finishing the draft failed, taking it as it is:', err);
-        return fromDraft(plan, d);
+    const result = craftNow(plan)
+      .then(({ craft, prompt }) => {
+        pendingImg.current = { url: craft.refImage, prompt, plan };
+        return imageResult(craft, wish);
       })
-      .then((c) => imageResult(c, wish));
-    startCraft(wish, undefined, { say: `Draft ${i + 1}, please!`, direct: true, result });
+      .catch((err: unknown) => {
+        console.warn('[craft] image craft failed, crafting the normal way:', err);
+        return craftItem(wish);
+      });
+    startCraft(wish, undefined, { say, direct: true, result });
+  }
+  // the paint workshop on the result; back in the chat Mitchy shows the painted asset
+  function startPaint() {
+    if (!popup) return;
+    if (clarify) finishRating();
+    setRevising(false);
+    setProposal(null);
+    setPainting(popup);
+  }
+  function paintBack(edited: ShopItem, changed: boolean) {
+    const prev = painting;
+    setPainting(null);
+    if (!prev) return;
+    if (!changed) {
+      push({ who: 'mitchy', kind: 'text', text: 'Back already? No changes, all good. What would you like to do next?' });
+      return;
+    }
+    const res: Result = { item: edited, prompt: prev.prompt };
+    setVersions((v) => [...v, { res: prev, img: lastImg.current }]);
+    flushFb();
+    setFb(null);
+    push({ who: 'me', kind: 'text', text: 'I painted it a bit myself!' });
+    push({ who: 'mitchy', kind: 'result', item: edited, prompt: prev.prompt, status: 'Ooh, that looks lovely, very you! What next: craft another version, paint more, or keep it?' });
+    setPopup(res);
+    lastResult.current = res;
+  }
+  function paintSave(edited: ShopItem) {
+    const prev = painting;
+    setPainting(null);
+    if (!prev) return;
+    choose(false, { item: edited, prompt: prev.prompt });
   }
   // Refine it: say what to change; Mitchy proposes (free), Do it edits the picture
   function startRevise() {
-    if (!popup || energyUsed >= ENERGY || !lastImg.current) return;
+    if (!popup || craftsUsed >= CRAFTS || !lastImg.current) return;
     if (clarify) finishRating();
     setRevising(true);
     setProposal(null);
-    push({ who: 'mitchy', kind: 'text', text: 'Sure! What should I change? Planning is free; only "Do it" uses energy.' });
+    push({ who: 'mitchy', kind: 'text', text: `Sure! What should I change? Talking it through is free; only "Do it" uses one of your crafts (${CRAFTS - craftsUsed} left).` });
     setTimeout(() => inputRef.current?.focus(), 0);
   }
   function proposeChange(change: string) {
@@ -831,8 +865,8 @@ export default function CraftModal({
   }
   function doRevise() {
     const img = lastImg.current, prev = popup, p = proposal;
-    if (!img || !prev || !p || energyUsed >= ENERGY) return;
-    setEnergyUsed((n) => n + 1);
+    if (!img || !prev || !p || craftsUsed >= CRAFTS) return;
+    setCraftsUsed((n) => n + 1);
     setVersions((v) => [...v, { res: prev, img }]);
     flushFb();
     setFb(null);
@@ -879,7 +913,7 @@ export default function CraftModal({
           push({ who: 'me', kind: 'text', text: t });
           setInput('');
           makePlan(t, iplan);
-        } else if (!t) runDrafts();
+        } else if (!t) runCraft();
         return;
       }
       if (phase === 'picking') return;
@@ -962,7 +996,7 @@ export default function CraftModal({
       ...(f.fallback ? { fallback: f.fallback } : {}),
       answers: f.answers,
       scope: f.scope,
-      sprite: { lines: item.sprite, ...(item.palette && item.colors ? { palette: item.palette, colors: item.colors } : {}) },
+      sprite: { lines: item.sprite, ...(item.palette && item.colors ? { palette: item.palette, colors: item.colors, ...(item.bg ? { bg: item.bg } : {}) } : {}) },
     };
   }
   const sentFb = useRef('');
@@ -1145,13 +1179,31 @@ export default function CraftModal({
     : imagePlan && popup && revising
       ? [
           ...(proposal
-            ? [{ label: `Do it! (uses 1 energy, ${ENERGY - energyUsed} left)`, go: doRevise, disabled: planBusy || energyUsed >= ENERGY }]
+            ? [{ label: `Do it! (uses 1 craft, ${craftsLeft}/${CRAFTS} left)`, go: doRevise, disabled: planBusy || craftsLeft <= 0 }]
             : []),
           { label: 'Never mind, keep this one.', go: cancelRevise },
         ]
+    : imagePlan && phase === 'planning' && iplan && lastMitchy?.kind === 'peek'
+      ? [
+          {
+            label: 'Iterate on my idea',
+            go: () => {
+              push({ who: 'mitchy', kind: 'text', text: 'Sure! Tell me what to add or change.' });
+              setTimeout(() => inputRef.current?.focus(), 0);
+            },
+          },
+          { label: `Craft it anyway (${craftsLeft}/${CRAFTS})`, go: () => runCraft('Craft it anyway!'), disabled: planBusy || craftsLeft <= 0 },
+        ]
     : imagePlan && phase === 'planning' && iplan
       ? [
-          { label: 'Craft it! Show me 3 drafts', go: runDrafts, disabled: planBusy },
+          { label: `Yes, craft it! (${craftsLeft}/${CRAFTS})`, go: () => runCraft(), disabled: planBusy || craftsLeft <= 0 },
+          {
+            label: 'Add something',
+            go: () => {
+              push({ who: 'mitchy', kind: 'text', text: 'Sure! Type what to add.' });
+              setTimeout(() => inputRef.current?.focus(), 0);
+            },
+          },
           {
             label: 'Start over with a new idea',
             go: () => {
@@ -1197,13 +1249,14 @@ export default function CraftModal({
                 ...(lastImg.current
                   ? [
                       {
-                        label: `Refine it (energy ${'●'.repeat(Math.max(0, ENERGY - energyUsed))}${'○'.repeat(Math.min(ENERGY, energyUsed))})`,
+                        label: `Iterate (${craftsLeft}/${CRAFTS} crafts left)`,
                         go: startRevise,
-                        disabled: energyUsed >= ENERGY,
-                        title: energyUsed >= ENERGY ? 'No energy left for this token.' : 'Tell Mitchy what to change; planning is free, "Do it" uses energy.',
+                        disabled: craftsLeft <= 0,
+                        title: craftsLeft <= 0 ? 'No crafts left for this token.' : 'Tell Mitchy what to change; talking is free, "Do it" uses a craft.',
                       },
                     ]
                   : []),
+                { label: 'Paint it yourself', go: startPaint },
                 ...(versions.length ? [{ label: 'Back to the previous version', go: goBackVersion }] : []),
               ]
             : adjusted || launch
@@ -1306,77 +1359,59 @@ export default function CraftModal({
             </div>,
           );
       }
-      else if (t.kind === 'iplan') {
-        if (iplan) {
-          const it = iplan.intent;
+      else if (t.kind === 'others') {
+        if (others) {
+          const g = others.groups[others.tab] ?? others.groups[0];
+          const pages = Math.max(1, Math.ceil(g.items.length / OTHERS_PER_PAGE));
+          const page = Math.min(others.page, pages - 1);
           const open = phase === 'planning';
-          const chip = (key: string, label: string) => {
-            const off = iplan.removed.includes(key);
-            return (
-              <button
-                key={key}
-                type="button"
-                className={'cw3-chip x' + (off ? ' off' : '')}
-                disabled={!open}
-                onClick={() => togglePlanChip(key)}
-                title={off ? 'put it back' : 'leave it out'}
-              >
-                {label}
-                <span aria-hidden>{off ? ' +' : ' ×'}</span>
-              </button>
-            );
-          };
           add(
             'mitchy',
-            <Bubble key={i} className="cw3-iplan">
-              <div className="cw3-iplan-head">Mitchy understands:</div>
-              <div className="cw3-chips">
-                <span className="cw3-chip main">{it.subject}</span>
-                <span className="cw3-chip">{SIZE_WORDS[it.ladder] ?? it.ladder}</span>
-                {it.colours.map((c) => chip(`colour:${c.text}`, c.text))}
-                {it.parts.slice(1).map((p) => chip(p.id, p.count > 1 ? `${p.count} ${p.name}` : p.name))}
-              </div>
-              <div className="cw3-iplan-row">
-                <Frame className="cw3-sketch" brackets={false}>
-                  {sketchLook ? <FitSprite look={sketchLook} fill={0.82} maxScale={2.4} cells /> : <span className="ds-muted">no sketch</span>}
-                </Frame>
-                <div className="cw3-iplan-side">
-                  <span className="ds-muted">Quick sketch of the plan (free). The finished piece will look nicer.</span>
-                  {open && freshSuggestions(iplan).length > 0 && (
-                    <div className="cw3-sugg">
-                      {freshSuggestions(iplan).map((s) => (
-                        <button key={s} type="button" className="cw3-chip add" disabled={planBusy} onClick={() => (push({ who: 'me', kind: 'text', text: s }), makePlan(s, iplan))}>
-                          + {s}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {planBusy && <span className="ds-muted">updating the plan…</span>}
+            <Bubble key={i} className="cw3-others">
+              <div className="cw3-others-box">
+                <div className="cw3-others-tabs" role="tablist">
+                  {others.groups.map((x, j) => (
+                    <button
+                      key={x.kind}
+                      type="button"
+                      role="tab"
+                      aria-selected={j === others.tab}
+                      className={'cw3-chip' + (j === others.tab ? ' main' : '')}
+                      onClick={() => setOthers({ ...others, tab: j, page: 0 })}
+                    >
+                      {KIND_WORDS[x.kind] ?? x.kind} ({x.items.length})
+                    </button>
+                  ))}
                 </div>
+                <div className="cw3-others-grid">
+                  {g.items.slice(page * OTHERS_PER_PAGE, (page + 1) * OTHERS_PER_PAGE).map((c, j) => (
+                    <button key={`${page}-${j}`} type="button" className="cw3-others-item" disabled={!open} onClick={() => peekCraft(c)} title={c.prompt}>
+                      <FitSprite look={othersLook(c)} fill={0.82} maxScale={1.4} cells />
+                      <span>{c.name}</span>
+                    </button>
+                  ))}
+                </div>
+                {pages > 1 && (
+                  <div className="cw3-others-pages">
+                    {Array.from({ length: pages }, (_, p) => (
+                      <button key={p} type="button" className={'cw3-chip' + (p === page ? ' main' : '')} onClick={() => setOthers({ ...others, page: p })}>
+                        {p + 1}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </Bubble>,
           );
         }
-      } else if (t.kind === 'drafts')
+      } else if (t.kind === 'peek')
         add(
           'mitchy',
-          <Bubble key={i} className="cw3-drafts-bubble">
-            <div className="cw3-drafts">
-              {t.drafts.map((d, j) => (
-                <button
-                  key={j}
-                  type="button"
-                  className={'cw3-draft' + (t.picked === j ? ' sel' : t.picked !== undefined ? ' dim' : '')}
-                  disabled={phase !== 'picking' || t.picked !== undefined}
-                  onClick={() => pickDraft(i, j, d)}
-                  aria-label={`Draft ${j + 1}`}
-                >
-                  <FitSprite look={d.look} fill={0.82} maxScale={2.4} cells />
-                  <span className="cw3-draft-n">{j + 1}</span>
-                </button>
-              ))}
-            </div>
+          <Bubble key={i}>
+            <ResultCard look={othersLook(t.craft)} name={t.craft.name} />
+            {t.craft.prompt && <div className="cw3-peek-prompt ds-muted">Their prompt: “{t.craft.prompt}”</div>}
           </Bubble>,
+          <Bubble key={`${i}q`}>Want to keep shaping your own idea, or craft it anyway?</Bubble>,
         );
       else if (t.kind === 'revise')
         add(
@@ -1488,7 +1523,15 @@ export default function CraftModal({
   }
 
   // (imagePlan) the button says what it does: ask about a change, add a detail
-  const craftLabel = busy ? 'Send' : imagePlan && revising ? 'Ask' : imagePlan && phase === 'planning' && input.trim() ? 'Add' : 'Craft it!';
+  const craftLabel = busy
+    ? 'Send'
+    : imagePlan && revising
+      ? 'Ask'
+      : imagePlan && phase === 'planning' && input.trim()
+        ? 'Add'
+        : imagePlan
+          ? `Craft it! ${craftsLeft}/${CRAFTS}`
+          : 'Craft it!';
   const placeholder = busy
     ? 'Chat with Mitchy while she works …'
     : imagePlan && revising
@@ -1528,6 +1571,10 @@ export default function CraftModal({
           <IconHistory size={20} />
         </button>
 
+        {painting ? (
+          <PaintWorkshop item={painting.item} onBack={paintBack} onSave={paintSave} />
+        ) : (
+        <>
         <div className="cw3-body">
           <div className="cw3-chat" ref={chatRef}>
             {viewRec && (
@@ -1689,6 +1736,8 @@ export default function CraftModal({
             <span className="cw3-craft-label">{craftLabel}</span>
           </button>
         </div>
+        </>
+        )}
       </Frame>
 
       {/* the AI couldn't be reached: say so, retry, then ask for the host */}

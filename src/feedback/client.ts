@@ -126,3 +126,17 @@ export async function loadSharedTags(): Promise<SharedTags> {
     return { up: [], down: [] };
   }
 }
+
+// other players' liked crafts on /1b (functions/api/feedback.ts /crafts), by object type
+export interface OthersCraft { name: string; kind: string; prompt: string; sprite: { lines: string[]; colors?: string[]; bg?: string[]; palette?: Record<string, string> } }
+export async function loadCrafts(): Promise<OthersCraft[]> {
+  if (REVIEW) return [];
+  try {
+    const res = await fetch('/api/feedback/crafts');
+    if (!res.ok) return [];
+    const d = (await res.json()) as { crafts?: OthersCraft[] };
+    return Array.isArray(d.crafts) ? d.crafts.filter((c) => c && typeof c.name === 'string' && Array.isArray(c.sprite?.lines)) : [];
+  } catch {
+    return [];
+  }
+}

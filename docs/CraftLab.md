@@ -1,6 +1,6 @@
 # Craft Lab (`/craft-lab`)
 
-The proof of concept for the crafting-generator architectures (see `docs/crafting-generator-architecture-proposals.md`). It is a page of its own; the game is unchanged.
+The proof of concept for the crafting-generator architectures. It is a page of its own; the game is unchanged.
 
 ## Run it
 

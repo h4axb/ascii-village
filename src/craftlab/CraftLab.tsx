@@ -1,5 +1,5 @@
 // Craft Lab (/craft-lab): the proof of concept of the crafting-generator
-// architectures (docs/crafting-generator-architecture-proposals.md §7).
+// architectures.
 // A crafting interface: every wish runs through logic A (part graph + procedural), B (LLM
 // vector drawing + check) and C (image model + S2 pipeline); one shared
 // interpretation per prompt (LLM-I), one shared renderer (S2). Live model calls,

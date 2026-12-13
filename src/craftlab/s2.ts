@@ -1,4 +1,4 @@
-// Craft Lab: the shared renderer "R-S2" (docs/crafting-generator-architecture-proposals.md §3).
+// Craft Lab: the shared renderer "R-S2".
 // Any raster (procedural drawing, SVG, image model) -> a glyph sprite in the
 // chosen style S2 "richer" of the /glyph-asset skill:
 //   - sized by the size ladder (.claude/skills/glyph-asset/registers.md):

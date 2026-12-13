@@ -309,6 +309,12 @@ const shipSeatsSavePlugin = () =>
   jsonSavePlugin('ship-seats-save', '/__dev/save-ship-seats', 'src/data/shipSeats.json', (v) => !!v && typeof v === 'object' && !Array.isArray(v));
 const seatsSavePlugin = () =>
   jsonSavePlugin('seats-save', '/__dev/save-seats', 'src/data/seats.json', (v) => !!v && typeof v === 'object' && !Array.isArray(v));
+// the crafting's models (the world editor's Models tab, src/craftModels.ts)
+const craftModelsSavePlugin = () =>
+  jsonSavePlugin('craft-models-save', '/__dev/save-craft-models', 'src/data/craftModels.json', (v) => {
+    const d = v as { text?: { model?: unknown }; image?: { model?: unknown; quality?: unknown }; prices?: unknown };
+    return !!d && typeof d.text?.model === 'string' && typeof d.image?.model === 'string' && ['low', 'medium', 'high'].includes(String(d.image?.quality)) && typeof d.prices === 'object';
+  });
 // the start screen's own ground (/start-editor, src/mapSource.ts)
 const startGroundSavePlugin = () =>
   jsonSavePlugin('startground-save', '/__dev/save-startground', 'src/data/startground.json', (v) => {
@@ -435,7 +441,7 @@ function buildStamp(): string {
 
 export default defineConfig({
   define: { __STUDY_BUILD__: JSON.stringify(buildStamp()) },
-  plugins: [react(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), themeSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), startLayoutsPlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
+  plugins: [react(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), themeSavePlugin(), craftModelsSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), startLayoutsPlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
   server: {
     // Pinned so a dev server never silently drifts onto a different port
     // (Vite's default is to auto-increment on conflict) — localStorage is

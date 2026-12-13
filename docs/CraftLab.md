@@ -158,3 +158,27 @@ Deployed build: the worker routes `/api/images/edits` and `/api/images/generatio
 - `LLM_API_KEY_IMG` (secret, optional): its own key; otherwise the crafting key is used.
 
 The text model must be allowed in `LLM_ALLOWED_MODELS`, as for the normal crafting.
+
+## The crafting models: world editor, tab "Models"
+
+`src/data/craftModels.json` (read through `src/craftModels.ts`) holds:
+- the **text model** of every crafting call on every link;
+- the **image model** of /1b and how it is asked: quality low / medium / high (GPT-Image only), size, transparency, reference picture;
+- **prices** per model ($ per million tokens).
+
+How it is used:
+- Precedence:
+  - the text model: the review build's own model, then this file, then `VITE_LLM_MODEL`;
+  - the image model: `VITE_LLM_IMAGE_MODEL` / `VITE_LLM_IMAGE_QUALITY` (tests), then this file.
+- The server's proxies always allow the models named in the file, so a model saved there works after the next deploy without a Cloudflare change.
+- The world editor (E) → **Models**:
+  - edit both models and their settings;
+  - see what the calls send and the estimated cost of one /1b craft (and of a text call on the other links);
+  - see the measured tokens / cost of the last /1b crafts in this browser.
+- Changes apply at once in the dev session. **save models** writes the file; saving restarts the dev server, so the page reloads. The live game uses the file after commit, merge and deploy.
+
+The cost estimate uses typical token counts:
+- GPT-Image output at 1024²: low ≈ 272, medium ≈ 1,056, high ≈ 4,160 tokens.
+- The reference picture as input: ≈ 800 tokens.
+
+Prices marked "bitte prüfen" are not verified.

@@ -1,0 +1,21 @@
+{
+  "text": {
+    "model": "google/gemini-2.5-flash-lite"
+  },
+  "image": {
+    "model": "azure/openai/gpt-image-1.5",
+    "quality": "medium",
+    "size": "1024x1024",
+    "transparent": true,
+    "reference": true
+  },
+  "prices": {
+    "google/gemini-2.5-flash-lite": { "in": 0.1, "out": 0.4, "check": true },
+    "azure/openai/gpt-image-1.5": { "in": 5, "out": 10, "imageIn": 8, "imageOut": 32 },
+    "azure/openai/gpt-image-1": { "in": 5, "imageIn": 10, "imageOut": 40 },
+    "azure/openai/gpt-image-2": { "in": 5, "imageIn": 8, "imageOut": 30 },
+    "vertex/gemini-3.1-flash-image": { "in": 0.5, "out": 3, "imageIn": 0.5, "imageOut": 60 },
+    "vertex/gemini-3-pro-image": { "in": 2, "out": 12, "imageIn": 2, "imageOut": 120 },
+    "google/gemini-nano-banana-3": { "in": 1.5, "out": 7.5, "imageIn": 1.5, "imageOut": 30 }
+  }
+}

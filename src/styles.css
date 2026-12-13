@@ -4346,6 +4346,7 @@ pre {
 }
 .wed-tabs {
   display: flex;
+  flex-wrap: wrap; /* the tab row wraps instead of widening the panel */
   align-items: center;
   gap: 3px;
   margin: 8px 0 6px;

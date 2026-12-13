@@ -28,6 +28,7 @@
 // VITE_LLM_DISABLED=1 at build time ships a build with the mock/offline
 // behavior instead (no proxy calls at all).
 import { aiHeaders } from './quest/session';
+import { craftModels } from './craftModels';
 import { REVIEW, readReviewAi } from './review';
 // the review build: the developer's own provider and key (review.ts), called
 // straight from their browser; no key, no AI (the offline crafting)
@@ -50,19 +51,26 @@ const authHeader = (): Record<string, string> => (API_KEY ? { Authorization: `Be
 // earlier version defaulted SMART to claude-sonnet-5, which silently put
 // sprite generation back on an expensive model whenever the env line went
 // missing. Now a missing env line can only ever mean "use the one model".
-const MODEL = REVIEW_AI?.model || import.meta.env.VITE_LLM_MODEL?.trim() || 'google/gemini-2.5-flash-lite';
-const MODEL_FAST = import.meta.env.VITE_LLM_MODEL_FAST?.trim() || MODEL;
-const MODEL_SMART = import.meta.env.VITE_LLM_MODEL_SMART?.trim() || MODEL;
+// The one model: the review build's own, else the editor's setting
+// (src/data/craftModels.json, the world editor's Models tab; read on every
+// call, so a change in the tab applies at once), else VITE_LLM_MODEL.
+const MODEL = () => REVIEW_AI?.model || craftModels().text.model?.trim() || import.meta.env.VITE_LLM_MODEL?.trim() || 'google/gemini-2.5-flash-lite';
+const MODEL_FAST = import.meta.env.VITE_LLM_MODEL_FAST?.trim();
+const MODEL_SMART = import.meta.env.VITE_LLM_MODEL_SMART?.trim();
 // Optional retry-once-with-a-different-model fallbacks; unset = disabled.
 const MODEL_FAST_FALLBACK = import.meta.env.VITE_LLM_MODEL_FAST_FALLBACK?.trim() || undefined;
 const MODEL_SMART_FALLBACK = import.meta.env.VITE_LLM_MODEL_SMART_FALLBACK?.trim() || undefined;
 
 export const MODELS = {
-  fast: MODEL_FAST,
+  get fast(): string {
+    return MODEL_FAST || MODEL();
+  },
   fastFallback: MODEL_FAST_FALLBACK,
-  smart: MODEL_SMART,
+  get smart(): string {
+    return MODEL_SMART || MODEL();
+  },
   smartFallback: MODEL_SMART_FALLBACK,
-} as const;
+};
 
 // Callers use this to decide whether to hit the API or fall back to their
 // built-in mock behavior. Dev: only when a key is present. Prod: on (the

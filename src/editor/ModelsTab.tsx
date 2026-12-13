@@ -110,6 +110,11 @@ export function ModelsTab() {
             ))}
           </datalist>
         </label>
+        {/image|banana|gpt-image|dall-e/i.test(c.text.model) && (
+          <div className="wed-hint" style={{ color: '#e77' }}>
+            This looks like an image model. As the text model it is slower, dearer and less reliable with JSON answers.
+          </div>
+        )}
         {priceRow(c.text.model, ['in', 'out'])}
         <div className="wed-hint">One model for every call of the crafting (reading, questions, planning, drawing, Mitchy). What the calls send:</div>
         <table style={{ width: '100%', fontSize: 11, borderCollapse: 'collapse' }}>

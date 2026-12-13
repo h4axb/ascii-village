@@ -579,3 +579,27 @@ html.ds-v2 .bp-paper { width: 68.2cqw; gap: 1.8cqw; }
 html.ds-v2 .bp-art { height: 38.7cqw; }
 html.ds-v2 .bp-status { font-size: min(16px, 3.7cqw) !important; }
 html.ds-v2 .bp-bar { height: min(7px, 1.6cqw); }
+
+/* ---- round 2 ---------------------------------------------------------------------- */
+/* the bookmark: face and coin-brown edge both run on under the panel (no gap at its edge) */
+html.ds-v2 .cw3-bookmark {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 77'%3E%3Cpath d='M0 3H52A12 12 0 0 1 64 15V77L40 66.6L16 77H0Z' fill='%238a6a24'/%3E%3Cpath d='M0 0H50A12 12 0 0 1 62 12V74L38 63.6L14 74H0Z' fill='%23ffda6e'/%3E%3C/svg%3E") !important;
+  background-position: 0 0 !important;
+  background-size: 64px 77px !important;
+}
+/* no beige strip at the top: the chat runs up to the panel's edge */
+html.ds-v2 .ds-frame.cw3 { padding-top: 0 !important; }
+html.ds-v2 .cw3-chat { padding-top: 46px !important; }
+/* inventory: the detail panel never grows past the card; long texts scroll in it */
+html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom)) .ds-detail {
+  max-height: calc(min(560px, calc(100dvh - 180px)) - 72px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #c9a99c transparent;
+}
+/* sprites in boxes keep the game's monospace grid (the panels' Fredoka would be inherited) */
+html.ds-v2 .ds-fit > pre, html.ds-v2 .cw3-art pre { font-family: var(--game-font, monospace) !important; }
+@media (max-width: 820px) {
+  html.ds-v2 .cw3-bookmark { background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 50'%3E%3Cpath d='M2 12A12 12 0 0 1 14 3H32A12 12 0 0 1 44 15V50H2Z' fill='%238a6a24'/%3E%3Cpath d='M0 9A12 12 0 0 1 12 0H30A12 12 0 0 1 42 12V50H0Z' fill='%23ffda6e'/%3E%3C/svg%3E") !important; background-size: 100% 100% !important; }
+  html.ds-v2 .cw3-chat { padding-top: 40px !important; }
+}

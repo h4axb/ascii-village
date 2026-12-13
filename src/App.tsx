@@ -4394,6 +4394,12 @@ function Game() {
     introDoneAtMountRef.current = true;
     writeSave(snapRef.current());
   }, [introDone]);
+  // a painted item (inventory → Paint → Save) is saved at once, like a quest
+  // step: otherwise a reload brings back the last saved, unpainted look
+  const [paintSaved, setPaintSaved] = useState(0);
+  useEffect(() => {
+    if (paintSaved) writeSave(snapRef.current());
+  }, [paintSaved]);
   // a user test shouldn't depend on remembering to save: every quest step
   // (and every first discovery) is written straight away
   useEffect(() => {
@@ -8238,6 +8244,9 @@ function Game() {
                         const look = { sprite: edited.sprite, colors: edited.colors, bg: edited.bg, palette: edited.palette, color: edited.color };
                         setBag((b) => b.map((x) => (x.ownedId === o.ownedId ? { ...x, ...look } : x)));
                         setEquipped((e) => (e?.ownedId === o.ownedId ? { ...e, ...look } : e));
+                        // written to the save right away (after this render, so the
+                        // snapshot has the painted look): a reload keeps the paint
+                        setPaintSaved((n) => n + 1);
                         showToast(`saved your ${o.name}!`);
                         back();
                       }}

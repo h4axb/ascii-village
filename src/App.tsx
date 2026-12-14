@@ -1288,6 +1288,9 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
       style={NEW_DESIGN ? ({ ...startDesign2Vars(START_SCREEN.design2), ...MENU_ENTER } as React.CSSProperties) : undefined}
     >
       {!uiOnly && <LandingWorld portrait={portrait} map={map} live={preview} />}
+      {/* the page opens from black: a short fade once the start screen is
+          there (design-v2.css .landing-fadein) */}
+      {NEW_DESIGN && !uiOnly && <div className="landing-fadein" aria-hidden="true" />}
       {/* the new design: the title in 16x8 Pxl Sans, one line, no subtitle
           (UMSETZUNGSPLAN 1b); /alt keeps the title image and the subtitle */}
       {NEW_DESIGN && !portrait && <PixelTitle animate={!uiOnly} />}

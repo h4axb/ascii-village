@@ -82,7 +82,7 @@ async function start() {
   if (STUDY) return mount(await loadGameFont());
   if (DASHBOARD) return mount(await loadGameFont());
   if (JOURNAL) return mount('ok');
-  rootEl.innerHTML = '<div class="font-gate"><p>loading…</p></div>';
+  rootEl.innerHTML = '<div class="font-gate loading"><p>loading…</p></div>';
   const r = await loadGameFont();
   if (r === 'ok') return mount(r);
   const gate = document.createElement('div');

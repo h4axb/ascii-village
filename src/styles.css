@@ -5141,6 +5141,14 @@ body.wed-dragging * {
   gap: 14px;
   color: var(--ui-body);
 }
+/* while loading: plain black; the word "loading…" only if it takes a while */
+.font-gate.loading p {
+  opacity: 0;
+  animation: gate-show 0.3s ease 0.8s forwards;
+}
+@keyframes gate-show {
+  to { opacity: 1; }
+}
 .font-gate div {
   display: flex;
   gap: 10px;

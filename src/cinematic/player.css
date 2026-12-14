@@ -1,0 +1,126 @@
+/* /intro-player (IntroPlayer.tsx): the cinematic like a video, a bar that fades out */
+.intro-player {
+  position: fixed;
+  inset: 0;
+  background: #000;
+}
+.intro-player.idle,
+.intro-player.idle * {
+  cursor: none;
+}
+.ip-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2147483000;
+  padding: 44px 24px 16px;
+  color: #fff;
+  font: 13px/1.2 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+  transition: opacity 0.45s ease;
+}
+.ip-bar.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.ip-track {
+  position: relative;
+  height: 14px;
+}
+.ip-seg {
+  position: absolute;
+  top: 5px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.25);
+  border-right: 2px solid rgba(0, 0, 0, 0.7);
+  box-sizing: border-box;
+}
+.ip-fill {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ffd84a;
+  pointer-events: none;
+}
+.ip-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.ip-range::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 14px;
+}
+.ip-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffd84a;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35);
+}
+.ip-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffd84a;
+}
+.ip-range::-moz-range-track {
+  background: transparent;
+}
+.ip-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.ip-row button {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  font: inherit;
+  cursor: pointer;
+}
+.ip-row button:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.ip-row button.on {
+  color: #222;
+  background: #ffd84a;
+}
+.ip-time {
+  font-variant-numeric: tabular-nums;
+}
+.ip-seq {
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ip-grow {
+  flex: 1;
+}
+@media (max-width: 520px) {
+  .ip-bar {
+    padding: 36px 12px 12px;
+  }
+  .ip-row {
+    gap: 6px;
+  }
+  .ip-seq {
+    display: none;
+  }
+}

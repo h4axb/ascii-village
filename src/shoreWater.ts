@@ -19,8 +19,11 @@
 import { GROUND_W, GROUND_H } from './world';
 import { terrainField, onTerrainRegion, WATERLINE_ND, KIND_SAND, KIND_WATER, vnoise, hash2, type TerrainField } from './terrain';
 import { themeColor } from './theme';
+import shoreWaterSaved from './data/shoreWater.json';
 
-export const SHORE_WATER = {
+// the defaults (the Wasser-Labor's values); the editor's Wasser tab saves
+// changes to src/data/shoreWater.json, merged over these
+export const SHORE_WATER_DEFAULTS = {
   tempo: 1.2, // water time per real second
   height: 1.3, // scales every wave height
   cSpeed: 1.1, // caustic drift speed (× OCEAN_CFG drift)
@@ -64,6 +67,15 @@ export const SHORE_WATER = {
   wet: 0.17, // wet sand darkening
   dry: 5, // s to dry
 };
+export type ShoreWaterParams = typeof SHORE_WATER_DEFAULTS;
+// live: the editor's sliders change this object in place
+export const SHORE_WATER: ShoreWaterParams = { ...SHORE_WATER_DEFAULTS };
+for (const [k, v] of Object.entries(shoreWaterSaved as Record<string, unknown>))
+  if (k in SHORE_WATER && typeof v === 'number' && Number.isFinite(v)) SHORE_WATER[k as keyof ShoreWaterParams] = v;
+// call after changing SHORE_WATER: the coast's wave delays are rebuilt
+export function shoreWaterChanged(): void {
+  dirty = true;
+}
 const P = SHORE_WATER;
 const WL = WATERLINE_ND;
 const N = GROUND_W * GROUND_H;

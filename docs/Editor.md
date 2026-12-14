@@ -97,6 +97,54 @@ point it the other way or tilt it (−30°…+30°). The pictures on the boards
 Mitchy and the garden can be moved but not removed (the game needs them);
 moving the house brings its door, chair and clothesline hotspots along.
 
+## The editor window
+
+The editor is a window: drag it by its title bar, resize it from either lower
+corner, `–` folds it to the title bar, `□` maximises it. Where it sits and how
+big it is stays in `localStorage` (`wed-window`).
+
+## Verlauf (history)
+
+Every save from every tab (objects, markers, assets, start screen and its
+layouts, theme, ground, seats, models, Wasser, the intro's texts, stylesheet
+and stills, the old intro clips) goes through `saveTracked` in
+`vite.config.ts`: the files' content before and after the save is copied to
+`editor-history/<id>/before|after/`, with a `meta.json`. The **Verlauf** tab
+lists them by day and area; **zu diesem Stand** writes the files back as they
+were right after that save, **Stand davor** as they were right before it.
+A restore is itself a new entry, and the page reloads afterwards.
+`editor-history/` is git-ignored (the newest 400 entries are kept).
+
+## Wasser tab
+
+The shore water's numbers (`src/shoreWater.ts`), live while the sea moves
+behind the window: the wave field, the swash on the beach, the foam, the
+crests outside, wet sand, the glints. Presets: Sommerbrise (the default),
+Friedlich, Wie früher. **Wasser speichern** writes `src/data/shoreWater.json`.
+
+## Intro tab
+
+The intro cinematic as one simulation, in a preview (`/intro-player?embed=1`):
+the timeline shows its sequences (`SHOT_LIST` in `src/cinematic/config.ts`).
+Pick one and the slider covers only that sequence: step it frame by frame
+(30 per second) or play it, looped if you like, at 0.25–1×. **Ganzes Intro im
+neuen Tab abspielen** opens `/intro-player`: the whole intro like a video, its
+bar fading out after 2 s without the mouse (Space play/pause, ←/→ 5 s, F full
+screen). The player never hands over to the game and never touches a save.
+
+- **Bilder**: replace any of the eight stills (PNG, JPG, WebP). The picture is
+  fitted to 1672 × 643 and written as `public/intro/cinematic/0N-shot.webp`;
+  the laptop screen stays where it was measured in the old still.
+- **Texte**: the title, the notification, the laptop clock per still and every
+  mail. The preview shows the draft after a short pause; **Texte speichern**
+  writes only what differs from the code's texts to
+  `src/data/introCinematic.json` (`src/cinematic/overrides.ts` lays it over
+  `config.ts` / `emails.ts`).
+- **CSS**: `src/cinematic/cinematic.css`, applied to the preview while typing;
+  **CSS speichern** writes the file.
+- **Alte Clips (nicht verwendet)**: the former laptop/MYLL prologue and its
+  narration beats (only `/intro-old` plays it).
+
 ## Start editor (`/start-editor`)
 
 The start screen shows a map of its own, not the game's world:

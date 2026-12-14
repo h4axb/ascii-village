@@ -61,7 +61,16 @@ import { DOOR } from './door';
 import { LETTERBOX_BAR_VH } from '../introPartB';
 import './cinematic.css';
 
-export type IntroCinematicHandle = { skip: () => void };
+export type IntroCinematicHandle = {
+  skip: () => void;
+  // driven from outside (the intro player, the editor's preview)
+  // (optional in the type: the game holds this ref as IntroA's handle too)
+  seek?: (t: number, play?: boolean) => void;
+  setPlaying?: (play: boolean) => void;
+  setSpeed?: (v: number) => void;
+  stopAt?: (t: number | null) => void;
+  time?: () => number;
+};
 
 // ---- the surviving phrases, parsed from the last email -----------------------------
 interface Letter {
@@ -278,8 +287,18 @@ const PAN_DT = 1000 / 120;
 
 export default forwardRef<
   IntroCinematicHandle,
-  { onComplete: () => void; devTimeline?: boolean; startAt?: number }
->(function IntroCinematic({ onComplete, devTimeline = false, startAt = 0 }, ref) {
+  {
+    onComplete: () => void;
+    devTimeline?: boolean;
+    startAt?: number;
+    // the intro player (IntroPlayer.tsx): stay at the end instead of handing
+    // over to the game, no chime unless asked, and report the clock each frame
+    external?: boolean;
+    muted?: boolean;
+    autoplay?: boolean;
+    onTick?: (t: number, playing: boolean) => void;
+  }
+>(function IntroCinematic({ onComplete, devTimeline = false, startAt = 0, external = false, muted = false, autoplay = true, onTick }, ref) {
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -315,7 +334,9 @@ export default forwardRef<
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
-  const clock = useRef({ t: startAt, playing: false, speed: 1, stopAt: null as number | null, holdEnd: false, done: false, dirty: true });
+  const clock = useRef({ t: startAt, playing: false, speed: 1, stopAt: null as number | null, holdEnd: external, done: false, dirty: true });
+  const onTickRef = useRef(onTick);
+  onTickRef.current = onTick;
   const measured = useRef<Measured | null>(null);
   const [playing, setPlaying] = useState(false);
   const [shot, setShot] = useState(SHOT_LIST[0].id);
@@ -693,7 +714,7 @@ export default forwardRef<
         const before = c.t;
         c.t += dt * c.speed;
         // a chime for each notification crossed while playing (never while scrubbing)
-        if (CHIMES.some((at) => before < at && c.t >= at)) chime();
+        if (!muted && CHIMES.some((at) => before < at && c.t >= at)) chime();
         if (c.stopAt !== null && c.t >= c.stopAt) {
           c.t = c.stopAt;
           c.stopAt = null;
@@ -716,6 +737,7 @@ export default forwardRef<
       if (c.dirty) {
         c.dirty = false;
         apply(c.t);
+        onTickRef.current?.(c.t, c.playing);
         if (timeRef.current) timeRef.current.textContent = `${(c.t / 1000).toFixed(2)}s`;
         if (scrubRef.current) scrubRef.current.value = String(Math.round(c.t));
         const cur = [...SHOT_LIST].reverse().find((s) => c.t >= s.at)?.id ?? SHOT_LIST[0].id;
@@ -734,6 +756,10 @@ export default forwardRef<
     const start = () => {
       if (started || clock.current.done) return;
       started = true;
+      if (!autoplay) {
+        clock.current.dirty = true;
+        return;
+      }
       clock.current.playing = true;
       setPlaying(true);
     };
@@ -762,7 +788,23 @@ export default forwardRef<
     c.playing = false;
     onCompleteRef.current();
   }
-  useImperativeHandle(ref, () => ({ skip }));
+  useImperativeHandle(ref, () => ({
+    skip,
+    seek: (t: number, play?: boolean) => seek(t, play ?? clock.current.playing),
+    setPlaying: (play: boolean) => {
+      const c = clock.current;
+      if (play && c.t >= T.end) c.t = 0;
+      seek(c.t, play);
+    },
+    setSpeed: (v: number) => {
+      clock.current.speed = v;
+      setSpeed(v);
+    },
+    stopAt: (t: number | null) => {
+      clock.current.stopAt = t;
+    },
+    time: () => clock.current.t,
+  }));
 
   // ---- dev timeline ----
   const seek = (t: number, play = clock.current.playing) => {

@@ -11,6 +11,8 @@
 // The desktop on the laptop's screen is in its own SCREEN px.
 // ---------------------------------------------------------------------------
 
+import { INTRO_TEXT } from './overrides';
+
 export const STAGE_W = 1672;
 export const STAGE_H = 643;
 
@@ -33,7 +35,7 @@ export interface Frame {
 }
 
 // the cinematic opens on black (the title), then fades in on the first shot
-export const TITLE = { enabled: true, text: 'Six months earlier', at: [0, 1000] as const, fade: 260 };
+export const TITLE = { enabled: true, text: INTRO_TEXT.title ?? 'Six months earlier', at: [0, 1000] as const, fade: 260 };
 export const LEAD = 1000;
 // the first rejection, the whole interaction: notification, the inbox opens
 // on the new mail, the mail opens; then the montage (M) starts
@@ -63,13 +65,15 @@ const CLOCK: [string, string][] = [
   ['02:47', 'Tue 2 Sep'], // deep night: only the screen's light
 ];
 const FADES = [0, 140, 140, 140, 120, 120, 100, 100];
+// the hand-written clock per still (the editor shows these as the defaults)
+export const CLOCK_DEFAULT = CLOCK;
 export const FRAMES: Frame[] = QUADS.map((quad, i) => ({
-  src: `/intro/cinematic/${String(i + 1).padStart(2, '0')}-shot.webp`,
+  src: `/intro/cinematic/${String(i + 1).padStart(2, '0')}-shot.webp${INTRO_TEXT.imageVersion ? `?v=${INTRO_TEXT.imageVersion}` : ''}`,
   at: i ? M + CUT[i] : LEAD,
   fade: FADES[i],
   quad,
-  time: CLOCK[i][0],
-  date: CLOCK[i][1],
+  time: INTRO_TEXT.clock?.[i]?.time ?? CLOCK[i][0],
+  date: INTRO_TEXT.clock?.[i]?.date ?? CLOCK[i][1],
 }));
 
 // The desktop (HTML over the stills) is laid out once, in a screen of its

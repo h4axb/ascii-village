@@ -9,6 +9,7 @@
 //   [words]  a keyword that survives and falls apart into letters (only the
 //            final mail has these)
 import { FRAMES, FIRST } from './config';
+import { INTRO_TEXT } from './overrides';
 
 export type Variant = 'standard' | 'portal' | 'stacked';
 
@@ -112,6 +113,12 @@ export const EMAILS: Email[] = [
   },
 ];
 
+// the hand-written mails, before the editor's texts (overrides.ts) are laid over them
+export const EMAILS_DEFAULT: Email[] = EMAILS.map((e) => ({ ...e, body: [...e.body], sign: [...e.sign] }));
+(INTRO_TEXT.emails ?? []).forEach((o, i) => {
+  if (o && EMAILS[i]) Object.assign(EMAILS[i], Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)));
+});
+
 // An opened mail on the laptop screen: which email, its style, its place (in %
 // of the screen), when it opens and closes, and how it enters.
 export interface WindowShot {
@@ -186,7 +193,10 @@ export interface Toast {
   from: string;
   text: string;
 }
-export const TOASTS: Toast[] = [{ at: FIRST.toast, hide: FIRST.inbox, from: 'Northstar Games', text: 'Your Application — Junior Game Designer' }];
+export const TOAST_DEFAULT = { from: 'Northstar Games', text: 'Your Application — Junior Game Designer' };
+export const TOASTS: Toast[] = [
+  { at: FIRST.toast, hide: FIRST.inbox, from: INTRO_TEXT.toast?.from ?? TOAST_DEFAULT.from, text: INTRO_TEXT.toast?.text ?? TOAST_DEFAULT.text },
+];
 // the chime: the notification's sound
 export const CHIMES: number[] = TOASTS.map((t) => t.at);
 

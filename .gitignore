@@ -23,3 +23,6 @@ project settings
 .dev-d1.sqlite
 dist-review
 package-lock.json
+
+# the world editor's local save history (vite.config.ts saveTracked)
+editor-history/

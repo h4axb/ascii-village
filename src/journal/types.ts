@@ -315,6 +315,7 @@ export const PAGES: { id: string; path: string; title: string; description: stri
   { id: 'timeline', path: 'timeline', title: 'Timeline', description: 'Every entry and milestone in the order it happened.', section: false },
   { id: 'log', path: 'log', title: 'Project Log', description: 'All documentation, activities and developments.', section: false },
   { id: 'coaching', path: 'log/coaching', title: 'Coaching Questions', description: 'Every coaching question from the Project Log, answered right here. An answer is stored with its question in the entry.', section: false, parent: 'log' },
+  { id: 'files', path: 'log/files', title: 'Files', description: 'Every file in the journal in one place, by the month it was added. A click on where it is used opens that entry at its task.', section: false, parent: 'log' },
   { id: 'decisions', path: 'decisions', title: 'Decision Log', description: 'Design and project decisions, with their context and reasons.', section: true },
   { id: 'methodology', path: 'methodology', title: 'Methods & Methodology', description: 'How the project is researched, tested and evaluated.', section: true },
   { id: 'personal', path: 'personal', title: 'Personal Development', description: 'What I learned and how my way of working changed.', section: true },

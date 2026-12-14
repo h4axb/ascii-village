@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-425 commits, 59 merged pull requests, 22 days.
+426 commits, 59 merged pull requests, 22 days.
 
 ## 2026-12-14
 
 | Time | Commit | Change |
 |---|---|---|
+| 22:58 | `fe30848` | Journal: Files sub page under Project Log (every file by month, grid/list, type filter, search, a link to where each is used) |
 | 21:34 | `9b19d4a` | Start screen: no flash of the finished title on load; the page opens from black |
 | 21:30 | `165068f` | Water: waves at the grey stones - foam round a stone as soon as a slanted wave touches it, spray, a trail behind, drips as it falls back |
 | 21:16 | `597d29a` | **PR #62** merged (h4axb/main): Merge pull request #61 from h4axb/claude/loving-maxwell-qzacpq |

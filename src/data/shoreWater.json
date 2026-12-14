@@ -40,5 +40,17 @@
   "fFill": 0.4,
   "markLife": 3,
   "wet": 0.17,
-  "dry": 5
+  "dry": 5,
+  "rSplash": 1.2,
+  "rWrap": 0.8,
+  "rSpray": 1,
+  "rSprayDist": 1.8,
+  "rDrain": 0.7,
+  "rWake": 0.6,
+  "rVar": 0.5,
+  "rRing": 1.4,
+  "rLap": 0.35,
+  "rLee": 0.6,
+  "rWet": 0.25,
+  "rDecay": 1
 }

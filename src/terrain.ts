@@ -45,10 +45,10 @@ import { MAT_DIRT, MAT_MEADOW, MAT_STONE, MAT_SAND, MAT_GRASS, groundMat, ground
 function fract(n: number): number {
   return n - Math.floor(n);
 }
-function hash2(x: number, y: number): number {
+export function hash2(x: number, y: number): number {
   return fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
 }
-function vnoise(x: number, y: number, seed: number): number {
+export function vnoise(x: number, y: number, seed: number): number {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   const xf = x - xi;
@@ -680,7 +680,6 @@ export function resetTerrainStructs(): void {
   GLYPH_MASK = null;
   BUSHES = null;
   FIELD = null;
-  RING = null; // the shore foam's cells (an island may have moved)
 }
 
 // A theme change (the world editor's Theme tab): new colours, same shapes
@@ -943,6 +942,7 @@ export function forEachCaustic(
   x1: number,
   y1: number,
   cb: (x: number, y: number, tier: number, glyph: string) => void,
+  extraThreshold = 0, // raises the threshold: fewer glints (shoreWater.ts cDensity)
 ) {
   const f = terrainField();
   const { cellX, cellY, driftX, driftY, threshold, band, cuts } = OCEAN_CFG;
@@ -958,7 +958,7 @@ export function forEachCaustic(
       const nx = x * cellX;
       const v = vnoise(nx + dx, ny + dy, 11) * 0.65 + vnoise(nx * 1.7 + dx * 1.445, ny * 1.7 + dy * 1.445, 23) * 0.55;
       const field = vnoise(nx * 0.22 + dx * 0.15, ny * 0.22 + dy * 0.15, 501);
-      const th = threshold + TERRAIN_LOOK.causticSparsity + (field - 0.5) * 0.08; // sparser than before: texture, not a carpet
+      const th = threshold + TERRAIN_LOOK.causticSparsity + extraThreshold + (field - 0.5) * 0.08; // sparser than before: texture, not a carpet
       if (v <= th) continue;
       const u = (v - th) / band;
       let tier = cuts.length;
@@ -977,71 +977,4 @@ export function forEachCaustic(
   }
 }
 
-// The coastal ring the foam can ever touch, precomputed so a frame only walks
-// these cells instead of the whole map.
-let RING: Int32Array | null = null;
-function ring(): Int32Array {
-  if (RING) return RING;
-  const f = terrainField();
-  const idx: number[] = [];
-  for (let i = 0; i < f.ndv.length; i++) if (f.ndv[i] > 1.03 && f.ndv[i] < 1.14) idx.push(i);
-  return (RING = Int32Array.from(idx));
-}
-
-export const SHORE_PHASES = 36;
-const PUSH = 0.022; // how far up the sand a wave climbs (nd)
-const PULL = 0.016; // how far it recedes
-const easeOut = (u: number) => 1 - (1 - u) * (1 - u);
-const easeIn = (u: number) => u * u;
-function reachAt(p: number): number {
-  if (p < 0.22) return easeOut(p / 0.22);
-  if (p < 0.32) return 1;
-  return 1 - easeIn((p - 0.32) / 0.68);
-}
-
-// Foam for loop position `phase` (0..SHORE_PHASES-1): a bright crest on the
-// moving waterline, a fading wash behind it, and a darker wet sheen left on
-// the sand while the wave pulls back. `alpha` is the glyph opacity; `wet` > 0
-// asks for a darkening wash instead of a glyph.
-export function forEachFoam(
-  phase: number,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  cb: (x: number, y: number, glyph: string, alpha: number, wet: number) => void,
-) {
-  const f = terrainField();
-  const r = ring();
-  const p = phase / SHORE_PHASES;
-  const reach = reachAt(p);
-  const receding = p >= 0.32;
-  const wl = WATERLINE_ND + PULL - reach * (PUSH + PULL);
-  for (let n = 0; n < r.length; n++) {
-    const i = r[n];
-    const y = (i / GROUND_W) | 0;
-    if (y < y0 || y >= y1) continue;
-    const x = i - y * GROUND_W;
-    if (x < x0 || x >= x1) continue;
-    const fx = x / TILE_CH;
-    const fy = y / TILE_LN;
-    const finger = (vnoise(fx * 0.3 + p * 1.2, fy * 0.3, 55) - 0.5) * 0.014;
-    const d = f.ndv[i] - (wl + finger) + (hash2(x, y) - 0.5) * 0.004;
-    // the bubbles stay on water cells; up the sand the wave only leaves its
-    // darker wet sheen (no glyphs on the shore)
-    if (d >= 0 && f.kind[i] === KIND_WATER) {
-      if (d < 0.007) {
-        // the crest: a soft line of small bubbles, not bold letters
-        const h = hash2(x * 1.3, y * 2.6);
-        if (h > 0.3) cb(x, y, h > 0.6 ? '∘' : '·', 0.42, 0);
-      } else if (d < 0.032) {
-        const u = (d - 0.007) / 0.025;
-        const h = hash2(x * 0.9, y * 1.8 + 3);
-        if (h > 0.25 + u * 0.7) cb(x, y, h > 0.75 ? '∘' : '·', 0.45 * (1 - u) + 0.08, 0);
-      }
-    } else if (receding && f.kind[i] === KIND_SAND && f.ndv[i] >= WATERLINE_ND - PUSH) {
-      // sand the wave covered at its peak and is now leaving
-      cb(x, y, '', 0, 0.1 * (1 - (p - 0.32) / 0.68));
-    }
-  }
-}
+// The shore (swash, foam, wet sand, swell crests) lives in shoreWater.ts.

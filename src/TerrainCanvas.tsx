@@ -11,7 +11,8 @@
 //      viewport, at the resolution the screen actually shows them (field
 //      scale x zoom x devicePixelRatio), and dropped again once far away.
 //   3. MOTION: one overlay canvas covering just the visible area, redrawn
-//      every OCEAN_CFG.driftMs with the caustics and shore foam in view.
+//      ~30× a second with the caustics, swell crests and shore water in view
+//      (shoreWater.ts).
 import { useEffect, useRef } from 'react';
 import { GROUND_W, GROUND_H, grassKeepOut, OCEAN_CFG } from './world';
 import {
@@ -19,11 +20,10 @@ import {
   GLYPHS,
   KIND_WATER,
   forEachCaustic,
-  forEachFoam,
   onTerrainRegion,
   CAUSTIC_ALPHA,
-  SHORE_PHASES,
 } from './terrain';
+import { SHORE_WATER, stepShore, drawShore } from './shoreWater';
 import { themeColor } from './theme';
 
 const TW = 64; // tile width, chars
@@ -50,7 +50,8 @@ const freeCanvas = (el: HTMLCanvasElement) => {
   el.width = 0;
   el.height = 0;
 };
-const FOAM_TICKS = 2; // foam advances one phase every 2 caustic ticks
+const MOTION_FPS = 30; // the water overlay redraws at most this often
+const MAX_SHORE_CELLS = 40_000; // zoomed further out: no shore water, slower redraw
 const MAX_CAUSTIC_CELLS = 90_000; // zoomed far out the shimmer is invisible anyway
 
 const cssCache = new Map<number, string>();
@@ -87,7 +88,8 @@ export default function TerrainCanvas(props: Props) {
     raf: 0,
     keep: null as Uint8Array | null,
     font: 'monospace',
-    tick: 0,
+    waterT: 0, // water seconds (shoreWater.ts SHORE_WATER.tempo)
+    farView: false,
   });
   st.current.props = props;
 
@@ -295,7 +297,7 @@ export default function TerrainCanvas(props: Props) {
 
   // 3. motion overlay
   useEffect(() => {
-    const draw = () => {
+    const draw = (dt: number) => {
       const s = st.current;
       const c = ovRef.current;
       const ctx = c?.getContext('2d');
@@ -332,34 +334,41 @@ export default function TerrainCanvas(props: Props) {
       ctx.font = `${lineH}px ${s.font}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      if ((x1 - x0) * (y1 - y0) <= MAX_CAUSTIC_CELLS) {
+      const cells = (x1 - x0) * (y1 - y0);
+      const t = s.waterT;
+      if (cells <= MAX_CAUSTIC_CELLS) {
         ctx.fillStyle = themeColor('water.sparkle');
-        forEachCaustic(s.tick, x0, y0, x1, y1, (x, y, tier, g) => {
-          ctx.globalAlpha = CAUSTIC_ALPHA[tier];
+        // the caustic drift in OCEAN_CFG ticks, now continuous
+        const tick = ((t * 1000) / OCEAN_CFG.driftMs) * SHORE_WATER.cSpeed;
+        forEachCaustic(tick, x0, y0, x1, y1, (x, y, tier, g) => {
+          ctx.globalAlpha = Math.min(1, CAUSTIC_ALPHA[tier] * SHORE_WATER.cBright);
           ctx.fillText(g, (x + 0.5) * charW, (y + 0.5) * lineH);
-        });
+        }, SHORE_WATER.cDensity);
       }
-      const phase = Math.floor(s.tick / FOAM_TICKS) % SHORE_PHASES;
-      forEachFoam(phase, x0, y0, x1, y1, (x, y, g, a, wet) => {
-        if (wet > 0) {
-          ctx.globalAlpha = Math.min(1, wet * 4);
-          ctx.fillStyle = themeColor('sand.wetGrain');
-          ctx.fillText(y % 2 ? ',' : '.', (x + 0.5) * charW, (y + 0.5) * lineH);
-        } else {
-          ctx.globalAlpha = a;
-          ctx.fillStyle = themeColor('water.foam');
-          ctx.fillText(g, (x + 0.5) * charW, (y + 0.5) * lineH);
-        }
-      });
+      // zoomed far out the shore is a few pixels wide: skip it, and redraw
+      // only at the caustics' old pace
+      s.farView = cells > MAX_SHORE_CELLS;
+      if (!s.farView) {
+        stepShore(t, dt, x0, y0, x1, y1);
+        drawShore(ctx, t, x0, y0, x1, y1, charW, lineH);
+      }
       ctx.globalAlpha = 1;
     };
-    draw();
+    st.current.waterT = (performance.now() / 1000) * SHORE_WATER.tempo;
+    draw(0);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const iv = window.setInterval(() => {
-      st.current.tick++;
-      draw();
-    }, OCEAN_CFG.driftMs);
-    return () => window.clearInterval(iv);
+    let raf = 0;
+    let last = performance.now();
+    const loop = (now: number) => {
+      raf = requestAnimationFrame(loop);
+      if (now - last < (st.current.farView ? OCEAN_CFG.driftMs : 1000 / MOTION_FPS) - 2) return;
+      const dt = Math.min(0.1, (now - last) / 1000) * SHORE_WATER.tempo;
+      last = now;
+      st.current.waterT += dt;
+      draw(dt);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
   }, []);
 
   return (

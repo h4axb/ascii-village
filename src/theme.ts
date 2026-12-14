@@ -130,6 +130,7 @@ export const SWATCH_GROUPS: { title: string; swatches: [string, string][] }[] = 
       ['water.glyph', 'glyphs'],
       ['water.sparkle', 'sparkles'],
       ['water.foam', 'foam'],
+      ['water.sheen', 'water film on the sand'],
       ['water.mapBackdrop', 'map edge'],
     ],
   },

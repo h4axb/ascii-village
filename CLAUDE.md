@@ -47,3 +47,12 @@ Reihenfolge landet oder überschrieben wird:
   (`git fetch origin && git branch -r --no-merged origin/main`)
 - Vor jedem Push `origin/main` in den Branch mergen; nie auf `main`
   force-pushen.
+
+## memory.md: alle Änderungen kurz festhalten
+
+`memory.md` (im Repo-Root) listet jede Änderung kurz: Datum, Uhrzeit (UTC),
+Kurz-SHA, Commit-Titel; gemergte PRs markiert. Sie wird aus git erzeugt, nie
+von Hand geschrieben:
+- **Nach jedem Commit, vor dem Push** `node scripts/update-memory.mjs`
+  ausführen und `memory.md` als eigenen Commit mit dem Titel
+  `Memory: …` committen (diese Commits lässt die Liste selbst aus), dann pushen.

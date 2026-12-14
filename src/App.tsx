@@ -204,6 +204,7 @@ import { LINK, IS_LINK1, IMAGE_CRAFT } from './link';
 import { PaintWorkshop } from './craft/PaintWorkshop';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
 import { NEW_DESIGN } from './design';
+import { PixelTitle, MENU_ENTER } from './PixelTitle';
 import { assetLook } from './artDirection';
 import { MitchyTalk, hasBirthDate, forgetBirthDate } from './MitchyTalk';
 import { QUEST_ENABLED, GATHER_TARGET, EXPLORE_TILES, SEED_CHOICES, type SeedKind, type HintTarget, LINES as QL, FINAL_SURVEY_URL, CONSENT, QUESTLINE_1, DISCOVERIES, objectiveById, type StepId, type DiscoveryId } from './quest/quests';
@@ -1281,14 +1282,15 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
     // title image and the buttons where the editor's Start screen tab put
     // them (phones: one column, the title on top)
     <div
-      className={'landing' + (uiOnly ? ' landing-in-frame' : '')}
-      // the new design's title and buttons as the start editor set them
-      style={NEW_DESIGN ? (startDesign2Vars(START_SCREEN.design2) as React.CSSProperties) : undefined}
+      className={'landing' + (uiOnly ? ' landing-in-frame' : NEW_DESIGN ? ' landing-enter' : '')}
+      // the new design's title and buttons as the start editor set them; the
+      // menu fades in after the title starts emerging (PixelTitle.tsx)
+      style={NEW_DESIGN ? ({ ...startDesign2Vars(START_SCREEN.design2), ...MENU_ENTER } as React.CSSProperties) : undefined}
     >
       {!uiOnly && <LandingWorld portrait={portrait} map={map} live={preview} />}
       {/* the new design: the title in 16x8 Pxl Sans, one line, no subtitle
           (UMSETZUNGSPLAN 1b); /alt keeps the title image and the subtitle */}
-      {NEW_DESIGN && !portrait && <h1 className="landing-pixeltitle">ASCIIA BAY</h1>}
+      {NEW_DESIGN && !portrait && <PixelTitle animate={!uiOnly} />}
       {!NEW_DESIGN && !portrait && (
         <img
           className="landing-logo"
@@ -1334,7 +1336,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
               }
         }
       >
-        {portrait && NEW_DESIGN && <h1 className="landing-pixeltitle portrait">ASCIIA BAY</h1>}
+        {portrait && NEW_DESIGN && <PixelTitle portrait animate={!uiOnly} />}
         {portrait && !NEW_DESIGN && <img className="landing-logo portrait" src={titleSrc} alt="ASCII Bay" draggable={false} />}
         {portrait && !NEW_DESIGN && <div className="subtitle">{sub.text}</div>}
         {/* the in-game dialogue choices' look (src/ui .ds-option): one

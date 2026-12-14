@@ -1,0 +1,22 @@
+{
+  "origin": "bottom",
+  "seeds": 6,
+  "noise": 1.9,
+  "noiseScale": 0.22,
+  "stagger": 0,
+  "jitter": 260,
+  "delay": 600,
+  "dur": 2000,
+  "emerge": 520,
+  "settle": 350,
+  "wetShare": 0.45,
+  "glyph": 1,
+  "flicker": 140,
+  "boil": 0.5,
+  "boilStep": 225,
+  "boilLoop": true,
+  "mDelay": 1800,
+  "mFade": 2000,
+  "mStagger": 80,
+  "mRise": 6
+}

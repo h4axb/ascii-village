@@ -6,12 +6,15 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-423 commits, 57 merged pull requests, 22 days.
+424 commits, 59 merged pull requests, 22 days.
 
 ## 2026-12-14
 
 | Time | Commit | Change |
 |---|---|---|
+| 21:30 | `165068f` | Water: waves at the grey stones - foam round a stone as soon as a slanted wave touches it, spray, a trail behind, drips as it falls back |
+| 21:16 | `597d29a` | **PR #62** merged (h4axb/main): Merge pull request #61 from h4axb/claude/loving-maxwell-qzacpq |
+| 17:43 | `ff2a656` | **PR #61** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 17:39 | `c74b65a` | Start screen: the title emerges pixel by pixel like the intro's door, then keeps boiling on a loop; the menu fades in after it |
 | 17:36 | `81bfeba` | **PR #60** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 17:31 | `36c7e34` | memory.md: every change briefly, generated from git (scripts/update-memory.mjs); CLAUDE.md rule to refresh it with every push |

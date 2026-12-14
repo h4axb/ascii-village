@@ -4282,6 +4282,80 @@ pre {
 .wed-panel.collapsed {
   width: auto;
 }
+/* the editor as a window (EditorPanel.tsx useFloatingWindow) */
+.wed-panel.wed-window {
+  position: fixed;
+  right: auto;
+  max-height: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  z-index: 100000;
+  padding-top: 0;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  border-radius: 8px;
+}
+.wed-panel.wed-window.collapsed {
+  height: auto !important;
+}
+.wed-panel.wed-window.max {
+  left: 8px;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: auto;
+  height: auto;
+}
+.wed-window .wed-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -8px;
+  padding: 0 8px 14px;
+}
+.wed-window .wed-head {
+  flex: none;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  background: rgba(16, 20, 24, 0.98);
+  border-bottom: 1px solid rgba(154, 220, 196, 0.2);
+  cursor: move;
+  user-select: none;
+}
+.wed-grip {
+  color: #5d6d6a;
+  letter-spacing: -2px;
+  margin-right: 2px;
+}
+.wed-resize {
+  width: 16px;
+  height: 16px;
+  z-index: 4;
+}
+.wed-resize.se,
+.wed-resize.sw {
+  position: absolute;
+  bottom: 0;
+}
+.wed-resize.se {
+  right: 0;
+  cursor: nwse-resize;
+  border-right: 2px solid #6d7d79;
+  border-bottom: 2px solid #6d7d79;
+  border-radius: 0 0 6px 0;
+}
+.wed-resize.sw {
+  left: 0;
+  cursor: nesw-resize;
+  border-left: 2px solid #6d7d79;
+  border-bottom: 2px solid #6d7d79;
+  border-radius: 0 0 0 6px;
+}
+body.wed-dragging,
+body.wed-dragging * {
+  user-select: none !important;
+}
 .wed-panel button {
   font: inherit;
   color: #e4e6f0;
@@ -4489,6 +4563,20 @@ pre {
 }
 .wed-theme-slider {
   grid-template-columns: 112px 1fr 40px;
+}
+.wed-water-slider {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 44px;
+}
+.wed-water-group {
+  border-top: 1px solid rgba(154, 220, 196, 0.15);
+  padding: 4px 0;
+}
+.wed-water-group summary,
+.wed-hist-group summary {
+  cursor: pointer;
+  color: #e4e6f0;
+  font-weight: 700;
+  padding: 2px 0;
 }
 .wed-theme-slider input[type='range'] {
   padding: 0;
@@ -5256,4 +5344,230 @@ html.ds-v2 .ent.flowerplus span {
   position: absolute;
   height: 0.3em;
   background: var(--fence-shadow, #1c2a12);
+}
+
+/* the world editor's Verlauf tab (src/editor/HistoryTab.tsx) */
+.wed-hist-areas {
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 6px 0;
+}
+.wed-hist-group {
+  border-top: 1px solid rgba(154, 220, 196, 0.15);
+  padding: 4px 0;
+}
+.wed-hist-entry {
+  margin: 4px 0;
+  padding: 6px;
+  border: 1px solid #2c323c;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.wed-hist-entry .wed-row {
+  gap: 6px;
+  align-items: center;
+}
+.wed-hist-time {
+  color: #ffd84a;
+  font-variant-numeric: tabular-nums;
+}
+.wed-hist-area {
+  color: #9adcc4;
+}
+.wed-hist-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin: 3px 0 5px;
+}
+
+/* the world editor's Intro tab (src/editor/IntroTab.tsx) */
+.wed-intro-head {
+  margin: 4px 0 6px;
+  color: #8a9a96;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+.wed-cin-preview {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid #2c323c;
+}
+.wed-cin-preview iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.wed-cin-tl {
+  position: relative;
+  display: flex;
+  height: 26px;
+  margin: 8px 0 4px;
+  border: 1px solid #2c323c;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #11161a;
+}
+.wed-panel button.wed-cin-seg {
+  flex-basis: 0;
+  min-width: 0;
+  padding: 0 2px;
+  border: 0;
+  border-right: 1px solid #0b0e10;
+  border-radius: 0;
+  background: transparent;
+  color: #7f908c;
+  font-size: 9.5px;
+  overflow: hidden;
+}
+.wed-cin-seg span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+}
+.wed-panel button.wed-cin-seg.now {
+  color: #cfe0da;
+  background: rgba(255, 255, 255, 0.05);
+}
+.wed-panel button.wed-cin-seg.on {
+  color: #d6f5e9;
+  background: rgba(111, 211, 176, 0.25);
+  box-shadow: inset 0 0 0 1px #6fd3b0;
+}
+.wed-cin-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffd84a;
+  pointer-events: none;
+}
+.wed-cin-range {
+  color: #8a9a96;
+  margin: 2px 0;
+}
+.wed-panel input.wed-cin-slider {
+  width: 100%;
+  padding: 0;
+  accent-color: #ffd84a;
+}
+.wed-cin-ctrl {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 8px;
+  align-items: center;
+}
+.wed-cin-time {
+  color: #ffd84a;
+  font-variant-numeric: tabular-nums;
+}
+.wed-cin-seqs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 3px;
+  margin-bottom: 8px;
+}
+.wed-panel .wed-cin-seqs button {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  text-align: left;
+}
+.wed-cin-seqs i {
+  font-style: normal;
+  color: #7f908c;
+}
+.wed-intro-sec {
+  margin-top: 8px;
+  border-top: 1px solid rgba(154, 220, 196, 0.18);
+  padding-top: 6px;
+}
+.wed-intro-sec > summary {
+  cursor: pointer;
+  color: #e4e6f0;
+  font-weight: 700;
+  padding: 2px 0 4px;
+}
+.wed-intro-old > summary {
+  color: #8a9a96;
+}
+.wed-cin-imgs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+}
+.wed-cin-imgs figure {
+  margin: 0;
+}
+.wed-cin-imgs img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1672 / 643;
+  object-fit: cover;
+  border-radius: 3px;
+  border: 1px solid #2c323c;
+}
+.wed-cin-imgs figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 2px;
+  color: #8a9a96;
+}
+.wed-cin-field {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0;
+}
+.wed-cin-field input,
+.wed-cin-field textarea {
+  width: 100%;
+}
+.wed-cin-pair {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.wed-cin-pair > * {
+  flex: 1;
+}
+.wed-cin-pair > .wed-dim {
+  flex: none;
+  width: 14px;
+}
+.wed-cin-sub {
+  margin: 4px 0;
+  padding: 2px 6px;
+  border: 1px solid #2c323c;
+  border-radius: 4px;
+}
+.wed-cin-sub > summary {
+  cursor: pointer;
+  padding: 3px 0;
+}
+.wed-panel textarea {
+  font: inherit;
+  color: #e4e6f0;
+  background: #14171c;
+  border: 1px solid #3d4350;
+  border-radius: 3px;
+  padding: 4px;
+  resize: vertical;
+}
+.wed-panel textarea.wed-cin-css {
+  width: 100%;
+  min-height: 220px;
+  font: 11px/1.45 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre;
+  tab-size: 2;
 }

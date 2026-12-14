@@ -3,15 +3,17 @@
 // through the hook in ./useWorldEditor.ts. See docs/Editor.md for the
 // workflow and the keys.
 // ---------------------------------------------------------------------------
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import { ColoredSprite } from '../ColoredSprite';
 import { MARKER_REGISTRY } from '../sceneMarkers';
 import { SEAT_KEYS, allShipSeats, saveShipSeats, setShipSeat, type SeatKey } from '../shipSeats';
 import { REFS, buildFromMatch, matchRefs } from '../craft/refCraft';
 import { DevImageTab } from '../DevImageTab';
-import { DevIntroTab } from '../DevIntroTab';
+import { IntroTab } from './IntroTab';
 import { ThemeTab } from './ThemeTab';
 import { ModelsTab } from './ModelsTab';
+import { WaterTab } from './WaterTab';
+import { HistoryTab } from './HistoryTab';
 import { GroundTab } from './GroundTab';
 import { START_EDITOR } from '../mapSource';
 import { groundDoc, showGround, type GroundDoc } from '../ground';
@@ -25,22 +27,25 @@ import { PLACEABLE_KINDS, locksOf, isEditable, ISLAND_NAMES } from './useWorldEd
 import type { WorldEditor, EditorTab } from './useWorldEditor';
 import { SIGN_TILT_MAX, type SignSettings } from '../wayfinder';
 
-const TABS: { id: EditorTab | 'image' | 'theme' | 'models'; label: string }[] = [
+type PanelTab = EditorTab | 'image' | 'theme' | 'models' | 'water' | 'history';
+const TABS: { id: PanelTab; label: string }[] = [
   { id: 'objects', label: 'Objects' },
   { id: 'assets', label: 'Assets' },
   { id: 'markers', label: 'Markers' },
   { id: 'colliders', label: 'Colliders' },
   { id: 'intro', label: 'Intro' },
+  { id: 'water', label: 'Wasser' },
   { id: 'ground', label: 'Ground' },
   { id: 'theme', label: 'Theme' },
   { id: 'models', label: 'Models' },
   { id: 'start', label: 'Start screen' },
   { id: 'islands', label: 'Islands' },
+  { id: 'history', label: 'Verlauf' },
 ];
 // /start-editor edits the start screen's own map: its layout, objects and
 // ground. The game's editor (E) has everything else; the start screen is no
 // longer part of the game's world.
-const START_TABS = new Set<string>(['start', 'objects', 'assets', 'ground']);
+const START_TABS = new Set<string>(['start', 'objects', 'assets', 'ground', 'history']);
 const TABS_HERE = TABS.filter((t) => (START_EDITOR ? START_TABS.has(t.id) : t.id !== 'start'));
 
 // thumbnails: shrink a sprite to fit a 64x44 box (6.6 x 11 px per cell at
@@ -1094,17 +1099,19 @@ export function EditorPanel({
   onFocus(id: string): void;
   onStartPreview?(): void; // /start-editor: show the start screen full-window
 }) {
-  const [tab, setTab] = useState<EditorTab | 'image' | 'theme' | 'models'>(ed.tab);
+  const [tab, setTab] = useState<PanelTab>(ed.tab);
   const [collapsed, setCollapsed] = useState(false);
+  const win = useFloatingWindow('wed-window');
   if (!ed.open) return null;
   const selEnt = ed.selected && !ed.selected.startsWith('marker:') ? (ed.structEnts.find((e) => e.id === ed.selected) ?? null) : null;
-  const pick = (t: EditorTab | 'image' | 'theme' | 'models') => {
+  const pick = (t: PanelTab) => {
     setTab(t);
-    if (t !== 'image' && t !== 'theme' && t !== 'models') ed.setTab(t);
+    if (t !== 'image' && t !== 'theme' && t !== 'models' && t !== 'water' && t !== 'history') ed.setTab(t);
   };
   return (
-    <div className={'wed-panel' + (collapsed ? ' collapsed' : '')}>
-      <div className="wed-head">
+    <div className={'wed-panel wed-window' + (collapsed ? ' collapsed' : '') + (win.max ? ' max' : '')} style={win.style}>
+      <div className="wed-head" onPointerDown={win.startMove} title="drag to move the window">
+        <span className="wed-grip">⋮⋮</span>
         <b>{START_EDITOR ? 'START SCREEN EDITOR' : 'WORLD EDITOR'}</b>
         {ed.dirty && <span className="wed-dirty" title="unsaved changes" />}
         <span className="wed-grow" />
@@ -1125,14 +1132,18 @@ export function EditorPanel({
         <button onClick={ed.discard} disabled={!ed.dirty} title="throw away unsaved changes">
           discard
         </button>
-        <button onClick={() => setCollapsed((c) => !c)} title="collapse">
-          {collapsed ? '▸' : '▾'}
+        <button onClick={() => setCollapsed((c) => !c)} title={collapsed ? 'expand' : 'minimise'}>
+          {collapsed ? '▸' : '–'}
+        </button>
+        <button onClick={win.toggleMax} title={win.max ? 'restore the window' : 'maximise the window'}>
+          {win.max ? '❐' : '□'}
         </button>
         <button onClick={() => ed.setOpen(false)} title="close (E)">
           ✕
         </button>
       </div>
-      {ed.status && <div className={'wed-status ' + ed.status.kind}>{ed.status.text}</div>}
+      <div className="wed-scroll">
+        {ed.status && <div className={'wed-status ' + ed.status.kind}>{ed.status.text}</div>}
       {ed.recovered > 0 && (
         <div className="wed-status info">
           Brought in {ed.recovered} unsaved change{ed.recovered === 1 ? '' : 's'} from the old editor. Save to keep them, or
@@ -1159,10 +1170,12 @@ export function EditorPanel({
             {tab === 'assets' && <AssetsTab ed={ed} />}
             {tab === 'markers' && <MarkersTab ed={ed} onFocus={onFocus} />}
             {tab === 'colliders' && <CollidersTab ed={ed} sel={selEnt} />}
-            {tab === 'intro' && <DevIntroTab tool={introTool} />}
+            {tab === 'intro' && <IntroTab tool={introTool} />}
             {tab === 'ground' && <GroundTab />}
             {tab === 'theme' && <ThemeTab />}
             {tab === 'models' && <ModelsTab />}
+            {tab === 'water' && <WaterTab />}
+            {tab === 'history' && <HistoryTab dirty={ed.dirty} />}
             {tab === 'start' && <StartTab ed={ed} onFocus={onFocus} onPreview={onStartPreview} />}
             {tab === 'islands' && <IslandsTab ed={ed} />}
           </div>
@@ -1172,8 +1185,85 @@ export function EditorPanel({
           </div>
         </>
       )}
+      </div>
+      {!collapsed && !win.max && (
+        <>
+          <div className="wed-resize se" onPointerDown={(e) => win.startResize(e, 1)} title="drag to resize" />
+          <div className="wed-resize sw" onPointerDown={(e) => win.startResize(e, -1)} title="drag to resize" />
+        </>
+      )}
     </div>
   );
+}
+
+// The editor as a window: dragged by its title bar, resized from its lower
+// corners, maximised; where it is and how big is remembered (localStorage).
+interface WinBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+function useFloatingWindow(key: string) {
+  const fallback = (): WinBox => ({ x: Math.max(10, window.innerWidth - 470), y: 10, w: 460, h: Math.min(900, window.innerHeight - 20) });
+  const [box, setBox] = useState<WinBox>(() => {
+    try {
+      const b = JSON.parse(localStorage.getItem(key) ?? 'null') as WinBox | null;
+      if (b && [b.x, b.y, b.w, b.h].every((v) => typeof v === 'number')) return fit(b);
+    } catch {
+      /* private mode: the default place */
+    }
+    return fallback();
+  });
+  const [max, setMax] = useState(false);
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(box));
+    } catch {
+      /* not kept */
+    }
+  }, [box, key]);
+  useEffect(() => {
+    const onResize = () => setBox((b) => fit(b));
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  const drag = (e: RPointerEvent, apply: (dx: number, dy: number, b0: WinBox) => WinBox) => {
+    if (e.button !== 0) return;
+    const b0 = box;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const move = (ev: PointerEvent) => setBox(fit(apply(ev.clientX - x0, ev.clientY - y0, b0)));
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      document.body.classList.remove('wed-dragging');
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    document.body.classList.add('wed-dragging');
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  return {
+    max,
+    toggleMax: () => setMax((m) => !m),
+    style: max ? undefined : ({ left: box.x, top: box.y, width: box.w, height: box.h } as CSSProperties),
+    startMove: (e: RPointerEvent) => {
+      if (max || (e.target as HTMLElement).closest('button,input,select,label')) return;
+      drag(e, (dx, dy, b) => ({ ...b, x: b.x + dx, y: b.y + dy }));
+    },
+    startResize: (e: RPointerEvent, side: 1 | -1) =>
+      drag(e, (dx, dy, b) => (side > 0 ? { ...b, w: b.w + dx, h: b.h + dy } : { ...b, x: b.x + dx, w: b.w - dx, h: b.h + dy })),
+  };
+}
+// keep the title bar on screen, whatever the window's size
+function fit(b: WinBox): WinBox {
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const w = Math.min(Math.max(300, b.w), W);
+  const h = Math.min(Math.max(160, b.h), H);
+  return { w, h, x: Math.min(Math.max(-w + 120, b.x), W - 120), y: Math.min(Math.max(0, b.y), H - 40) };
 }
 
 // ---- Ship seats: where the player and Mitchy land and stand on each ship ----

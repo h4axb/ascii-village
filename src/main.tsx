@@ -27,6 +27,11 @@ const JOURNAL = import.meta.env.VITE_APP_MODE !== 'review' && /^\/journal(\/|$)/
 const CraftLab = import.meta.env.VITE_APP_MODE === 'review' ? () => null : lazy(() => import('./craftlab/CraftLab'));
 const CRAFT_LAB = import.meta.env.VITE_APP_MODE !== 'review' && /^\/craft-lab\/?$/.test(window.location.pathname);
 
+// /intro-player: the intro cinematic alone, like a video (the world editor's
+// Intro tab opens it; ?embed=1 is its preview). On demand, never in the review build
+const IntroPlayer = import.meta.env.VITE_APP_MODE === 'review' ? () => null : lazy(() => import('./cinematic/IntroPlayer'));
+const INTRO_PLAYER = import.meta.env.VITE_APP_MODE !== 'review' && /^\/intro-player\/?$/.test(window.location.pathname);
+
 const rootEl = document.getElementById('root')!;
 
 function mount(font: FontLoad) {
@@ -34,7 +39,11 @@ function mount(font: FontLoad) {
   document.documentElement.dataset.font = font;
   rootEl.replaceChildren();
   createRoot(rootEl).render(
-    CRAFT_LAB ? (
+    INTRO_PLAYER ? (
+      <Suspense fallback={null}>
+        <IntroPlayer />
+      </Suspense>
+    ) : CRAFT_LAB ? (
       <Suspense fallback={null}>
         <CraftLab />
       </Suspense>

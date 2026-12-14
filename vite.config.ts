@@ -1,7 +1,7 @@
 import { defineConfig, type Connect, type Plugin } from 'vite';
 import { execSync } from 'node:child_process';
 import react from '@vitejs/plugin-react';
-import { readFile, writeFile, readdir, mkdir, stat, unlink } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir, stat, unlink, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { docHash } from './src/editor/docHash';
 import { handleFeedback, type FeedbackEnv } from './functions/api/feedback';
@@ -11,6 +11,120 @@ import { gateLlm, handleAdmin, handleSession, type SessionEnv } from './function
 import { handleEvents } from './functions/api/events';
 import { handleStudy } from './functions/api/study';
 import { onRequestPost } from './functions/api/chat/completions';
+
+
+// ---- the editor's save history (dev only) ------------------------------------
+// Every save from the world editor (any tab, the start editor too) goes
+// through saveTracked: before the files are written, their old content is
+// copied into editor-history/<id>/before/, the new one into .../after/, with
+// a meta.json (when, which area, which files). The editor's History lists
+// these and can put any of them back. editor-history/ is git-ignored: it is
+// the developer's own undo across sessions, not shared content.
+const HISTORY_DIR = path.resolve(__dirname, 'editor-history');
+const HISTORY_KEEP = 400; // entries; the oldest are dropped beyond this
+type TrackedWrite = { rel: string; data: string | Buffer | null }; // null: delete the file
+interface HistoryMeta {
+  id: string;
+  at: string;
+  area: string;
+  label?: string;
+  files: string[];
+  missingBefore: string[]; // files that didn't exist before this save
+  missingAfter: string[]; // files this save deleted
+}
+const AREAS: [RegExp, string][] = [
+  [/^src\/data\/world\.json$/, 'Welt (Objekte, Inseln, Kollisionen)'],
+  [/^src\/data\/sceneMarkers\.json$/, 'Marker'],
+  [/^src\/data\/assets\.meta\.json$/, 'Assets'],
+  [/^src\/data\/(startmap|startground)\.json$|^public\/start-title\.png$/, 'Startbildschirm'],
+  [/^src\/data\/startmaps\//, 'Startbildschirm-Layouts'],
+  [/^src\/data\/theme\.json$/, 'Theme'],
+  [/^src\/data\/ground\.json$/, 'Ground'],
+  [/^src\/data\/(seats|shipSeats)\.json$/, 'Sitzplätze'],
+  [/^src\/data\/craftModels\.json$/, 'Models'],
+  [/^src\/data\/introNarrationOverrides\.json$/, 'Intro · alte Clips'],
+  [/^src\/data\/introCinematic\.json$|^src\/cinematic\/cinematic\.css$|^public\/intro\//, 'Intro'],
+  [/^src\/data\/shoreWater\.json$/, 'Wasser'],
+];
+const areaOf = (rels: string[]) => [...new Set(rels.map((r) => AREAS.find(([re]) => re.test(r))?.[1] ?? 'Sonstiges'))].join(' + ');
+const relSafe = (rel: string) => !rel.includes('..') && !path.isAbsolute(rel) && /^(src|public)\//.test(rel);
+let historySeq = 0;
+async function saveTracked(writes: TrackedWrite[], label?: string): Promise<HistoryMeta> {
+  const d = new Date();
+  const pad = (n: number, l = 2) => String(n).padStart(l, '0');
+  const id = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${pad(d.getMilliseconds(), 3)}-${historySeq++ % 100}`;
+  const dir = path.join(HISTORY_DIR, id);
+  const meta: HistoryMeta = { id, at: d.toISOString(), area: areaOf(writes.map((w) => w.rel)), label, files: [], missingBefore: [], missingAfter: [] };
+  for (const w of writes) {
+    if (!relSafe(w.rel)) throw new Error(`not an editor file: ${w.rel}`);
+    const abs = path.resolve(__dirname, w.rel);
+    const before = await readFile(abs).catch(() => null);
+    if (before) {
+      await mkdir(path.dirname(path.join(dir, 'before', w.rel)), { recursive: true });
+      await writeFile(path.join(dir, 'before', w.rel), before);
+    } else meta.missingBefore.push(w.rel);
+    if (w.data === null) {
+      await unlink(abs).catch(() => {});
+      meta.missingAfter.push(w.rel);
+    } else {
+      await mkdir(path.dirname(abs), { recursive: true });
+      await writeFile(abs, w.data);
+      await mkdir(path.dirname(path.join(dir, 'after', w.rel)), { recursive: true });
+      await writeFile(path.join(dir, 'after', w.rel), w.data);
+    }
+    meta.files.push(w.rel);
+  }
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, 'meta.json'), JSON.stringify(meta, null, 2));
+  const all = (await readdir(HISTORY_DIR)).sort();
+  for (const old of all.slice(0, Math.max(0, all.length - HISTORY_KEEP))) await rm(path.join(HISTORY_DIR, old), { recursive: true, force: true });
+  return meta;
+}
+// GET /__dev/history: the entries, newest first. POST {restore: id, which:
+// 'after' | 'before'}: writes that entry's files back as they were after (or
+// before) that save — itself a new, undoable entry.
+function editorHistoryPlugin(): Plugin {
+  return {
+    name: 'editor-history',
+    configureServer(server) {
+      server.middlewares.use('/__dev/history', (req, res) => {
+        const reply = (status: number, data: unknown) => {
+          res.statusCode = status;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(data));
+        };
+        (async () => {
+          await mkdir(HISTORY_DIR, { recursive: true });
+          if (req.method === 'GET') {
+            const ids = (await readdir(HISTORY_DIR)).sort().reverse();
+            const list = await Promise.all(
+              ids.map((id) =>
+                readFile(path.join(HISTORY_DIR, id, 'meta.json'), 'utf-8').then(
+                  (t) => JSON.parse(t) as HistoryMeta,
+                  () => null,
+                ),
+              ),
+            );
+            return reply(200, list.filter(Boolean));
+          }
+          if (req.method !== 'POST') return reply(405, { error: 'GET or POST' });
+          let body = '';
+          for await (const chunk of req) body += chunk;
+          const p = JSON.parse(body) as { restore?: string; which?: 'after' | 'before' };
+          if (typeof p.restore !== 'string' || !/^[\w-]+$/.test(p.restore)) return reply(400, { error: 'bad id' });
+          const which = p.which === 'before' ? 'before' : 'after';
+          const meta = JSON.parse(await readFile(path.join(HISTORY_DIR, p.restore, 'meta.json'), 'utf-8')) as HistoryMeta;
+          const gone = which === 'before' ? meta.missingBefore : meta.missingAfter;
+          const writes: TrackedWrite[] = [];
+          for (const rel of meta.files) writes.push({ rel, data: gone.includes(rel) ? null : await readFile(path.join(HISTORY_DIR, p.restore, which, rel)) });
+          const when = new Date(meta.at).toLocaleString('de-DE');
+          const m = await saveTracked(writes, `wiederhergestellt: Stand ${which === 'before' ? 'vor' : 'nach'} dem Speichern vom ${when}`);
+          reply(200, { restored: m.files, id: m.id });
+        })().catch((err) => reply(500, { error: String(err) }));
+      });
+    },
+  };
+}
 
 // Dev-only save endpoint for the in-game world editor (src/editor/, press E).
 // The editor never writes on its own: Ctrl+S / Save POSTs everything it edits
@@ -86,12 +200,14 @@ function worldEditorSavePlugin(): Plugin {
               }
               if (conflicts.length) return reply(409, { error: 'changed on disk', files: conflicts });
               const hashes: Partial<Record<EditorFile, string>> = {};
+              const writes: TrackedWrite[] = [];
               for (const f of files) {
                 const doc = parsed.docs?.[f];
                 if (doc === undefined) continue;
-                await writeFile(abs(f), JSON.stringify(doc, null, 2) + '\n', 'utf-8');
+                writes.push({ rel: EDITOR_FILES[f], data: JSON.stringify(doc, null, 2) + '\n' });
                 hashes[f] = docHash(doc);
               }
+              if (writes.length) await saveTracked(writes);
               reply(200, { saved: Object.keys(hashes).map((f) => EDITOR_FILES[f as EditorFile]), hashes });
             } catch (err) {
               reply(400, { error: String(err) });
@@ -133,7 +249,7 @@ function startTitleUploadPlugin(): Plugin {
             const body = Buffer.concat(chunks);
             if (size > MAX) return reply(413, { error: 'the image is over 12 MB' });
             if (body.length < 8 || !body.subarray(0, 8).equals(PNG)) return reply(400, { error: 'not a PNG file' });
-            await writeFile(filePath, body);
+            await saveTracked([{ rel: 'public/start-title.png', data: body }]);
             reply(200, { saved: 'public/start-title.png', bytes: body.length });
           })().catch((err) => reply(500, { error: String(err) }));
         });
@@ -171,7 +287,7 @@ function introNarrationSavePlugin(): Plugin {
               if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
                 throw new Error('expected Partial<Record<IntroStageId, NarrationBeat[]>>');
               }
-              await writeFile(filePath, JSON.stringify(parsed, null, 2) + '\n', 'utf-8');
+              await saveTracked([{ rel: 'src/data/introNarrationOverrides.json', data: JSON.stringify(parsed, null, 2) + '\n' }]);
               res.statusCode = 204;
               res.end();
             } catch (err) {
@@ -180,6 +296,73 @@ function introNarrationSavePlugin(): Plugin {
             }
           })();
         });
+      });
+    },
+  };
+}
+
+
+// Dev-only: the world editor's Intro tab (src/editor/IntroTab.tsx). Its texts
+// go to src/data/introCinematic.json (cinematic/overrides.ts), its stylesheet
+// to src/cinematic/cinematic.css, a replaced still to
+// public/intro/cinematic/0N-shot.webp (bumping imageVersion in the texts'
+// file, so browsers fetch the new picture). All through saveTracked.
+function introCinematicEditPlugin(): Plugin {
+  const textRel = 'src/data/introCinematic.json';
+  const textAbs = path.resolve(__dirname, textRel);
+  const readBody = async (req: Connect.IncomingMessage, max: number) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of req as AsyncIterable<Buffer>) {
+      size += chunk.length;
+      if (size > max) throw new Error('too large');
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks);
+  };
+  return {
+    name: 'intro-cinematic-edit',
+    handleHotUpdate(ctx) {
+      if (ctx.file === textAbs) return [];
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = new URL(req.originalUrl ?? req.url ?? '/', 'http://x');
+        const route = url.pathname;
+        if (req.method !== 'POST' || !['/__dev/save-intro-text', '/__dev/save-intro-css', '/__dev/intro-image'].includes(route)) return next();
+        const reply = (status: number, data: unknown) => {
+          res.statusCode = status;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(data));
+        };
+        (async () => {
+          if (route === '/__dev/save-intro-text') {
+            const v = JSON.parse((await readBody(req, 1 << 20)).toString('utf-8')) as Record<string, unknown>;
+            if (!v || typeof v !== 'object' || Array.isArray(v)) return reply(400, { error: 'expected an object' });
+            // keep the stills' version: it belongs to the pictures, not the texts
+            const cur = JSON.parse(await readFile(textAbs, 'utf-8').catch(() => '{}')) as { imageVersion?: number };
+            if (cur.imageVersion) v.imageVersion = cur.imageVersion;
+            await saveTracked([{ rel: textRel, data: JSON.stringify(v, null, 2) + '\n' }]);
+            return reply(200, { saved: textRel });
+          }
+          if (route === '/__dev/save-intro-css') {
+            const css = (await readBody(req, 1 << 20)).toString('utf-8');
+            if (!css.trim()) return reply(400, { error: 'empty stylesheet' });
+            await saveTracked([{ rel: 'src/cinematic/cinematic.css', data: css }]);
+            return reply(200, { saved: 'src/cinematic/cinematic.css' });
+          }
+          const name = url.searchParams.get('name') ?? '';
+          if (!/^0[1-8]-shot\.webp$/.test(name)) return reply(400, { error: 'bad name' });
+          const body = await readBody(req, 15 << 20);
+          if (body.subarray(0, 4).toString('latin1') !== 'RIFF' || body.subarray(8, 12).toString('latin1') !== 'WEBP') return reply(400, { error: 'not a WebP file' });
+          const cur = JSON.parse(await readFile(textAbs, 'utf-8').catch(() => '{}')) as Record<string, unknown>;
+          const imageVersion = Date.now();
+          await saveTracked([
+            { rel: `public/intro/cinematic/${name}`, data: body },
+            { rel: textRel, data: JSON.stringify({ ...cur, imageVersion }, null, 2) + '\n' },
+          ]);
+          reply(200, { saved: `public/intro/cinematic/${name}`, imageVersion });
+        })().catch((err) => reply(500, { error: String(err) }));
       });
     },
   };
@@ -207,7 +390,7 @@ function jsonSavePlugin(name: string, route: string, file: string, valid: (v: un
             try {
               const parsed = JSON.parse(body);
               if (!valid(parsed)) throw new Error(`not a valid ${file}`);
-              await writeFile(filePath, JSON.stringify(parsed, null, 2) + '\n', 'utf-8');
+              await saveTracked([{ rel: file, data: JSON.stringify(parsed, null, 2) + '\n' }]);
               res.statusCode = 204;
               res.end();
             } catch (err) {
@@ -288,12 +471,12 @@ function startLayoutsPlugin(): Plugin {
           if (!safe(p.name)) return reply(400, { error: 'name: a–z, 0–9, - and _ only' });
           const file = path.join(dir, `${p.name}.json`);
           if (p.remove) {
-            await unlink(file).catch(() => {});
+            await saveTracked([{ rel: `src/data/startmaps/${p.name}.json`, data: null }]);
             return reply(200, { removed: p.name });
           }
           if (!p.doc || p.doc.version !== 2 || !Array.isArray(p.doc.added) || !p.ground || typeof p.ground.cells !== 'string')
             return reply(400, { error: 'not a start screen layout' });
-          await writeFile(file, JSON.stringify({ doc: p.doc, ground: p.ground }, null, 2) + '\n', 'utf-8');
+          await saveTracked([{ rel: `src/data/startmaps/${p.name}.json`, data: JSON.stringify({ doc: p.doc, ground: p.ground }, null, 2) + '\n' }]);
           reply(200, { saved: `src/data/startmaps/${p.name}.json` });
         })().catch((err) => reply(500, { error: String(err) }));
       });
@@ -314,6 +497,12 @@ const craftModelsSavePlugin = () =>
   jsonSavePlugin('craft-models-save', '/__dev/save-craft-models', 'src/data/craftModels.json', (v) => {
     const d = v as { text?: { model?: unknown }; image?: { model?: unknown; quality?: unknown }; prices?: unknown };
     return !!d && typeof d.text?.model === 'string' && typeof d.image?.model === 'string' && ['low', 'medium', 'high'].includes(String(d.image?.quality)) && typeof d.prices === 'object';
+  });
+// the shore water's numbers (the world editor's Wasser tab, src/shoreWater.ts)
+const shoreWaterSavePlugin = () =>
+  jsonSavePlugin('shore-water-save', '/__dev/save-shore-water', 'src/data/shoreWater.json', (v) => {
+    const d = v as Record<string, unknown>;
+    return !!d && typeof d === 'object' && Object.values(d).every((x) => typeof x === 'number' && Number.isFinite(x));
   });
 // the start screen's own ground (/start-editor, src/mapSource.ts)
 const startGroundSavePlugin = () =>
@@ -441,7 +630,7 @@ function buildStamp(): string {
 
 export default defineConfig({
   define: { __STUDY_BUILD__: JSON.stringify(buildStamp()) },
-  plugins: [react(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), themeSavePlugin(), craftModelsSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), startLayoutsPlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
+  plugins: [react(), editorHistoryPlugin(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), introCinematicEditPlugin(), themeSavePlugin(), shoreWaterSavePlugin(), craftModelsSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), startLayoutsPlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
   server: {
     // Pinned so a dev server never silently drifts onto a different port
     // (Vite's default is to auto-increment on conflict) — localStorage is

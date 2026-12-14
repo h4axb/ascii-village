@@ -116,7 +116,8 @@ explicitly.
 | Result card | slides in: `bp-result-in` 0.8 s ease-out, 8 px up + fade |
 | Blueprint drawing | grows from the paper's top, never jumps; progress bar `width 0.1s linear` |
 | Scroll bars | appear only while scrolling, gone 900 ms after (`src/ui/autoHideScroll.ts`) |
-| Start screen buttons | still; each one tilted (+2°, −0.8°, +1.5°, −1.2°) |
+| Start screen buttons | each one tilted (+2°, −0.8°, +1.5°, −1.2°); fade in after the title starts (see §5) |
+| Start screen title | emerges pixel by pixel, then boils on a loop (see §5) |
 
 ---
 
@@ -208,6 +209,12 @@ scrolling.
 - Behind it: a live view of the island's east coast with the animated sea.
 - Title "ASCIIA BAY" in `16x8 Pxl Sans`, white, top left (3.8vw / 6.4vh,
   12.2vw).
+- **Entrance** (`src/PixelTitle.tsx`, numbers in `src/data/startTitle.json`):
+  after 0.6 s the title emerges pixel by pixel in 2 s like the intro's door
+  (a front from its foot; each pixel first flickering water, then white),
+  then stands still but keeps a gentle "boil" on a loop. The menu fades in
+  from 2.4 s over 2 s, staggered and rising 6 px; it can be used all along.
+  The start editor's frame and `prefers-reduced-motion` show it still.
 - Buttons in a column (4.5vw / 38vh, width `clamp(240px, 21.4vw, 380px)`): the
   first (Start / Continue) is 1.12× taller; each button tilted a little; the
   picked one yellow with a white arrow, the others pale.

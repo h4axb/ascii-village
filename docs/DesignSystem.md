@@ -303,6 +303,27 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 
 ---
 
+## 8b. Loading screen and the start transition
+
+- **Loading screen:** cream ground `#EDE8D7` with the four signs ~ v + \* in a
+  2×2 in the bottom-right corner (88–140 px). One after the other, each once the
+  one before has landed: ~ flows in from the left, v grows from its foot, +
+  opens with a quarter turn, \* appears and turns once; then all four close
+  from their outside to their centre, and it starts again (5.95 s a round).
+  Colours: ~ `#3a8fd0`, v `#55a85a`, + `#e8679a`, \* `#e9a91c`. Shapes:
+  Fredoka Bold outlines (`src/data/gardenLoader.json`); timeline:
+  `src/gardenLoader.ts` (no animation library).
+- **Where:** from the first moment the page loads (`src/boot.ts`, before the
+  game's code), until the font is in (`main.tsx`), fading in from black only
+  after 0.8 s; and between the start screen and the game.
+- **Start → game** (`src/StartIris.tsx`, new design): Start / Continue / New
+  Game open a soft cream circle from the middle of the screen (0.7 s), the
+  loading screen plays while the game mounts underneath, then the circle
+  closes back to the middle onto the game (0.65 s). `/alt` keeps its fade to
+  black.
+
+---
+
 ## 9. The old design (`/alt`)
 
 `html.ds-v1` keeps the previous look (dark translucent olive glass, the title

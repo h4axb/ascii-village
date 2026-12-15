@@ -1,3 +1,4 @@
+import { StartIris } from './StartIris';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMitchyLook } from './useMitchyLook';
@@ -848,8 +849,13 @@ export default function App() {
       }
     }
     setLeaving(true);
+    // the new design: a soft cream circle opens from the middle onto the
+    // loading screen (StartIris.tsx), which starts the game once it covers all
+    if (NEW_DESIGN) return setIris(true);
     window.setTimeout(() => setStarted(true), LANDING_FADE_MS);
   };
+  const [iris, setIris] = useState(false);
+  const irisEl = iris && <StartIris onCovered={() => setStarted(true)} />;
   if (invite !== 'ok' && invite !== 'checking' && invite !== 'consent') return <InviteBlocked state={invite} />;
   if (consent === 'declined')
     return (
@@ -860,11 +866,19 @@ export default function App() {
       </div>
     );
   if (consent === 'ask') return <Consent onAgree={() => void leave(true)} onDecline={() => setConsent('declined')} />;
-  if (started) return <Game />;
+  // one tree for both, so the circle (and its loading screen) stays mounted
+  // while the game takes over underneath it
   return (
     <>
-      {startMap && <Landing map={startMap} onStart={() => void leave()} />}
-      <div className="landing-fade" style={{ opacity: leaving ? 1 : 0, transition: `opacity ${LANDING_FADE_MS}ms ease` }} />
+      {started ? (
+        <Game />
+      ) : (
+        <>
+          {startMap && <Landing map={startMap} onStart={() => void leave()} />}
+          {!NEW_DESIGN && <div className="landing-fade" style={{ opacity: leaving ? 1 : 0, transition: `opacity ${LANDING_FADE_MS}ms ease` }} />}
+        </>
+      )}
+      {irisEl}
     </>
   );
 }

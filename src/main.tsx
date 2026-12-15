@@ -1,10 +1,13 @@
+// the loading screen first: it shows while the game's code (its own chunk,
+// loaded below) downloads
+import './boot';
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App';
 import { fontMetricsOk, loadGameFont, measureChEm, type FontLoad } from './font';
 import './styles.css';
 import './design-v2.css';
 import { installAutoHideScroll } from './ui/autoHideScroll';
+import { mountGardenLoader } from './gardenLoader';
 
 installAutoHideScroll();
 
@@ -33,6 +36,10 @@ const IntroPlayer = import.meta.env.VITE_APP_MODE === 'review' ? () => null : la
 const INTRO_PLAYER = import.meta.env.VITE_APP_MODE !== 'review' && /^\/intro-player\/?$/.test(window.location.pathname);
 
 const rootEl = document.getElementById('root')!;
+
+// the game, loaded as its own chunk so the loading screen (boot.ts) is up first
+let App: typeof import('./App').default = () => <></>;
+const loadApp = () => import('./App').then((m) => void (App = m.default));
 
 function mount(font: FontLoad) {
   // the result, for tests and tools (scripts/bake-fence.mjs waits for it)
@@ -82,8 +89,17 @@ async function start() {
   if (STUDY) return mount(await loadGameFont());
   if (DASHBOARD) return mount(await loadGameFont());
   if (JOURNAL) return mount('ok');
-  rootEl.innerHTML = '<div class="font-gate loading"><p>loading…</p></div>';
-  const r = await loadGameFont();
+  // the loading screen (gardenLoader.ts): cream with the four signs in the
+  // corner, shown only if loading takes a while (styles.css .font-gate.loading)
+  // boot.ts already shows it while the code downloads; else (a retry) here
+  let boot = window.__bootLoader;
+  if (!boot || !boot.el.isConnected) {
+    rootEl.innerHTML = '<div class="font-gate loading"><span class="gate-loader"></span></div>';
+    boot = { el: rootEl.firstElementChild as HTMLElement, stop: mountGardenLoader(rootEl.querySelector<HTMLElement>('.gate-loader')!) };
+  }
+  const [r] = await Promise.all([loadGameFont(), loadApp()]);
+  boot.stop();
+  window.__bootLoader = undefined;
   if (r === 'ok') return mount(r);
   const gate = document.createElement('div');
   gate.className = 'font-gate';

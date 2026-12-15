@@ -4729,7 +4729,20 @@ body.wed-dragging * {
   background: #9adcc4;
 }
 
-/* Start: the landing fades to black before the game (and the intro) take over */
+/* Start (new design): a soft cream circle opens from the middle onto the
+   loading screen, then closes back to the middle onto the game (StartIris.tsx;
+   it sets --r, the radius, and --soft, the width of the soft edge). Above
+   everything, the intro's buttons too. */
+.start-iris {
+  position: fixed;
+  inset: 0;
+  z-index: 200005;
+  --r: 0px;
+  --soft: 120px;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--r) - var(--soft)), transparent var(--r));
+  mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--r) - var(--soft)), transparent var(--r));
+}
+/* Start (/alt): the landing fades to black before the game (and the intro) take over */
 .landing-fade {
   position: fixed;
   inset: 0;
@@ -5141,14 +5154,8 @@ body.wed-dragging * {
   gap: 14px;
   color: var(--ui-body);
 }
-/* while loading: plain black; the word "loading…" only if it takes a while */
-.font-gate.loading p {
-  opacity: 0;
-  animation: gate-show 0.3s ease 0.8s forwards;
-}
-@keyframes gate-show {
-  to { opacity: 1; }
-}
+/* the loading screen itself: src/boot.css */
+
 .font-gate div {
   display: flex;
   gap: 10px;

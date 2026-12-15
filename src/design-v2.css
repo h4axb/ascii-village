@@ -298,6 +298,18 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
   .qn-tab.nudge { animation-duration: 2.2s; }
 }
 
+/* --- interaction outline (App.tsx iaOutlineDefs / iaBadge) --------------------------------
+   The object under the mouse, or in reach, gets a light-yellow outline round its own shape (an
+   SVG filter: the shape grown, its corners softened). In reach it also
+   gets its F badge: the yellow key in a ring of the outline's colour, on its top-right. */
+.ia-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.ia-badge { position: absolute; z-index: 500; width: 1.27em; height: 1.27em; margin: -0.635em 0 0 -0.635em; border-radius: 50%; background: var(--n-pale);
+  box-shadow: 0.05em 0.1em 0 rgba(138, 106, 36, .28); display: grid; place-items: center; pointer-events: none; animation: ia-pop .17s cubic-bezier(.34, 1.56, .64, 1) both; }
+.ia-key { width: 1.73em; height: 1.73em; border-radius: 50%; background: var(--n-yellow); box-shadow: 0.1em 0.13em 0 var(--n-edge); display: grid; place-items: center;
+  font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 0.56em; line-height: 1; color: var(--n-edge); }
+@keyframes ia-pop { from { transform: scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ia-badge { animation-duration: .01s; } }
+
 /* --- "F plant seed": a cream pill, the key a small yellow button ------------------------- */
 html.ds-v2 .fpop { background: var(--n-cream) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; padding: 6px 18px 6px 8px !important; }
 html.ds-v2 .fpop-name { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }

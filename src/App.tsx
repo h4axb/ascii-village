@@ -344,6 +344,11 @@ function bareOverlay(o: Overlay[]): Overlay[] {
   return b;
 }
 
+// the interaction outline (new design): its width in world px, the kinds that don't get it
+const IA_PAD = 2.6;
+const IA_SKIP_KINDS = new Set(['shop', 'house', 'cat', 'player', 'pet', 'hotspot', 'bridge', 'gate']);
+const iaFilterId = (k: number) => `ia-out-${Math.round(k * 1000)}`;
+
 const ITEM_TYPES: ItemType[] = ['flower', 'stone', 'date', 'coconut', 'cactus', 'fern', 'iceflower', 'seed', 'bloom', 'strawberry', 'pumpkin'];
 
 // The translated modifiers, in words. The model's own narrative already sits
@@ -5416,6 +5421,9 @@ function Game() {
   // memoizing) and used by the hover tooltip, the confirm modal's question
   // text, and the confirm modal's Yes handler.
   const interactCtx: InteractCtx = { ents, crops, wt, fxFor, doors, openGates, sittingOn: sitting?.id ?? null };
+  // the new design's interaction outline (design-v2.css .ia-out, IaOutlineDefs): the object under
+  // the mouse gets a light-yellow outline round its shape; the one in reach also its F badge
+  const [hoverEnt, setHoverEnt] = useState<string | null>(null);
 
   // The tile gap between the player's box and an object's drawn box (its
   // blank sprite margins left out)
@@ -6368,6 +6376,70 @@ function Game() {
   }
 
   const nothingEnt = nothingId ? ents.find((e) => e.id === nothingId) : null;
+
+  // ---- the interaction outline (new design) ----
+  // which objects get it: the ones you can use, not the big buildings, Mitchy or the player
+  function iaKind(e: Ent): boolean {
+    return !!e.interactable && !IA_SKIP_KINDS.has(e.kind);
+  }
+  // the object in reach (its F badge), and the outlined ones: that one and the one under the mouse
+  const iaNear =
+    NEW_DESIGN && promptTarget?.ref.kind === 'entity' && !sitting && !cineLock && !nothingEnt
+      ? (ents.find((e) => promptTarget.ref.kind === 'entity' && e.id === promptTarget.ref.id && iaKind(e)) ?? null)
+      : null;
+  const iaHover = NEW_DESIGN && hoverEnt && !modal && !cineLock ? ents.find((e) => e.id === hoverEnt && iaKind(e) && canInteract(e)) : undefined;
+  const iaOutlined = new Set<string>([iaNear?.id, iaHover?.id].filter((x): x is string => !!x));
+  // the outline's filter, one per scale in use: the shape grown by IA_PAD world px (blocky, as
+  // drawn), its corners softened (a small blur and a hard threshold), a faint ochre edge 1 / 2 under it
+  function iaOutlineDefs() {
+    const scales = [...new Set(ents.filter((e) => iaOutlined.has(e.id)).map((e) => e.scale ?? 1))];
+    if (!scales.length) return null;
+    return (
+      <svg className="ia-defs" width="0" height="0" aria-hidden>
+        <defs>
+          {scales.map((k) => (
+            <filter key={k} id={iaFilterId(k)} x="-40%" y="-40%" width="180%" height="180%" colorInterpolationFilters="sRGB">
+              <feMorphology in="SourceAlpha" operator="dilate" radius={IA_PAD / k} result="d" />
+              <feGaussianBlur in="d" stdDeviation={(IA_PAD * 0.3) / k} result="b" />
+              <feComponentTransfer in="b" result="m">
+                <feFuncA type="linear" slope="20" intercept="-9.5" />
+              </feComponentTransfer>
+              <feFlood floodColor="#f8e8b8" result="c" />
+              <feComposite in="c" in2="m" operator="in" result="pale" />
+              <feOffset in="m" dx={0.7 / k} dy={1.4 / k} result="mo" />
+              <feFlood floodColor="rgba(138,106,36,0.28)" result="sc" />
+              <feComposite in="sc" in2="mo" operator="in" result="shade" />
+              <feMerge>
+                <feMergeNode in="shade" />
+                <feMergeNode in="pale" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          ))}
+        </defs>
+      </svg>
+    );
+  }
+  // the F badge: the yellow key in a ring of the outline's colour, on the object's top-right
+  // (centred a sixth in from the corner of what is drawn: a flower's empty top-right cell)
+  function iaBadge(e: Ent) {
+    const k = e.scale ?? 1;
+    const rows = e.sprite.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
+    let x0 = 0, x1 = Math.max(...e.sprite.map((l) => l.length)), y0 = 0, y1 = e.sprite.length;
+    if (rows.length && !e.rotation) {
+      x0 = Math.min(...rows.map(([l]) => l.length - l.trimStart().length));
+      x1 = Math.max(...rows.map(([l]) => l.trimEnd().length));
+      y0 = rows[0][1];
+      y1 = rows[rows.length - 1][1] + 1;
+    }
+    const cx = e.x * TILE_CH + k * (x1 - (x1 - x0) / 6);
+    const cy = e.y * TILE_LN + k * (y0 + (y1 - y0) / 6);
+    return (
+      <div className="ia-badge" style={{ left: `${cx}ch`, top: `${cy}em` }} aria-hidden>
+        <span className="ia-key">F</span>
+      </div>
+    );
+  }
   // where an object's F label hangs (ch, em): its top-right corner, or, for
   // kinds in LABEL_BESIDE, beside the drawn shape partway down (a palm: at the
   // top of its trunk, under the crown), right of what's drawn there
@@ -7104,6 +7176,7 @@ function Game() {
                   />
                 ))}
 
+              {NEW_DESIGN && iaOutlineDefs()}
               {ents.map((e) => {
                 if (e.kind === 'pond' || e.kind === 'placed') return null; // drawn below, own component
                 // A scaled sprite (the palm) keeps its full character grid and
@@ -7148,10 +7221,12 @@ function Game() {
                       // top of it would just fight the sway. A fruit tree's
                       // falling fruit too: they drop straight, like the dates
                       (shaking === e.id && !anim && !(shakeFrame !== null && e.overlay?.some((o) => o.g !== undefined)) ? ' shaking' : '') +
-                      (e.fallFrom ? ' falling' : '')
+                      (e.fallFrom ? ' falling' : '') +
+                      (iaOutlined.has(e.id) ? ' ia-out' : '')
                     }
                     style={{
                       ...place,
+                      ...(iaOutlined.has(e.id) ? { filter: `url(#${iaFilterId(k)})` } : {}),
                       ...(e.fallFrom
                         ? ({ '--fall-from': `${-e.fallFrom}em` } as React.CSSProperties)
                         : {}),
@@ -7229,7 +7304,10 @@ function Game() {
                           : () => setModal({ t: 'interact', ref: { kind: 'entity', id: e.id }, sel: 1 })
                         : undefined
                     }
+                    onMouseEnter={NEW_DESIGN && iaKind(e) ? () => setHoverEnt(e.id) : undefined}
+                    onMouseLeave={NEW_DESIGN && iaKind(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
                   />
+                  {iaNear?.id === e.id && iaBadge(e)}
                   </Fragment>
                 );
               })}
@@ -7673,6 +7751,7 @@ function Game() {
                 !boatPrompt &&
                 !pondPrompt &&
                 !(nothingEnt && promptTarget.ref.kind === 'entity' && promptTarget.ref.id === nothingEnt.id) &&
+                !iaNear &&
                 (() => {
                   const ref = promptTarget.ref;
                   const copy = describeInteraction(ref, interactCtx);

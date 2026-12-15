@@ -360,6 +360,19 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   Controls showing or folded in: the quest bookmark blinks softly until it is
   picked, then the same beat plays.
 
+## 8d. Interaction outline (`App.tsx` `iaOutlineDefs` / `iaBadge`, `design-v2.css` `.ia-*`)
+
+- Objects you can use (not the shop, house, Mitchy, bridge or gate) get a
+  light-yellow outline (`--n-pale` #F8E8B8) round their own drawn shape: under
+  the mouse, or in reach. An SVG filter grows the shape by 2.6 world px (about
+  ¼ of a flower cell), softens its corners, and lays a faint ochre edge 1 / 2
+  under it; blocky things stay blocky, round things round.
+- In reach it also gets the F badge instead of the old "F name" label: the
+  yellow key (`--n-yellow`, hard edge `--n-edge`) in a ring of the outline's
+  colour, centred a sixth in from the top-right corner of what is drawn (a
+  flower: its empty top-right cell). It pops in (0.17 s).
+- Crops, the garden door, the pond and the boat keep their labels.
+
 ## 9. The old design (`/alt`)
 
 `html.ds-v1` keeps the previous look (dark translucent olive glass, the title

@@ -119,7 +119,9 @@ A restore is itself a new entry, and the page reloads afterwards.
 
 The shore water's numbers (`src/shoreWater.ts`), live while the sea moves
 behind the window: the wave field, the swash on the beach, the foam, the
-crests outside, wet sand, the glints. Presets: Sommerbrise (the default),
+crests outside, wet sand, the glints, and the grey stones in the water
+(foam round them as soon as a wave touches one, spray, a trail behind, drips
+as the water falls back). Presets: Sommerbrise (the default),
 Friedlich, Wie früher. **Wasser speichern** writes `src/data/shoreWater.json`.
 
 ## Intro tab

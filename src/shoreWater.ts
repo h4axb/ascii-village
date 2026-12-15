@@ -17,7 +17,7 @@
 // Units: nd = the islandNd() field (WATERLINE_ND is the waterline, + = sea),
 // s = seconds of water time (real seconds × tempo), periods = wave periods.
 import { GROUND_W, GROUND_H } from './world';
-import { terrainField, onTerrainRegion, WATERLINE_ND, KIND_SAND, KIND_WATER, vnoise, hash2, type TerrainField } from './terrain';
+import { terrainField, onTerrainRegion, WATERLINE_ND, KIND_SAND, KIND_WATER, KIND_ROCK, vnoise, hash2, type TerrainField } from './terrain';
 import { themeColor } from './theme';
 import shoreWaterSaved from './data/shoreWater.json';
 
@@ -66,6 +66,20 @@ export const SHORE_WATER_DEFAULTS = {
   markLife: 3, // s a stranded swash-mark dot stays
   wet: 0.17, // wet sand darkening
   dry: 5, // s to dry
+  // the grey stones in the water: a wave touching one throws spray, foam runs
+  // round it, a trail drifts on behind, the water drips off as it falls back
+  rSplash: 1.2, // foam running round the stone
+  rWrap: 0.8, // s until that foam is round the back
+  rSpray: 1, // spray on impact
+  rSprayDist: 1.8, // cells the spray flies
+  rDrain: 0.7, // drips as the water falls back
+  rWake: 0.6, // foam trail behind the stone
+  rVar: 0.5, // each wave hits differently hard
+  rRing: 1.4, // width of the foam ring (cells)
+  rLap: 0.35, // quiet lapping between waves
+  rLee: 0.6, // calmer crests behind the stone
+  rWet: 0.25, // the stone darkens where it gets wet
+  rDecay: 1, // s for the foam to fade
 };
 export type ShoreWaterParams = typeof SHORE_WATER_DEFAULTS;
 // live: the editor's sliders change this object in place
@@ -99,6 +113,22 @@ interface Coast {
   cx: number; // island centre (cells; y in x units)
   cy: number;
   turns: number; // whole wave periods of delay once around the island
+  stones: Stone[];
+}
+// a stone in the water: its cells, where it sits, the water right round it
+interface Stone {
+  cells: number[];
+  cx: number; // centre, cells (y in rows)
+  cy: number;
+  rim: number[]; // water cells touching it (d < 1.3)
+  near: number[]; // water cells within 4.5 cells of it
+  lee: number[]; // water cells in its shadow, toward the shore
+  face: number; // the rim cell most toward the sea
+  events: { t0: number; amp: number; ang: number }[];
+  lastN: number;
+  last: number;
+  prevCov: boolean | null;
+  wet: number;
 }
 let COAST: Coast | null = null;
 let dirty = false;
@@ -140,7 +170,125 @@ function buildCoast(f: TerrainField): Coast {
   // around a circle of the mean coast radius, rounded so there is no seam
   const r = ring.length ? rs / ring.length : 100;
   const turns = Math.max(1, Math.round(((P.slant / 36) * (2 * Math.PI * r)) / ASPECT_Y));
-  return { field: f, ring, slot, gx, gy, cx, cy, turns };
+  const stones = buildStones(f, nd);
+  // the water round the stones joins the ring (its foam, its wave state)
+  const extra = new Set<number>();
+  for (const st of stones) for (const i of st.near) if (slot[i] < 0) extra.add(i);
+  if (extra.size) {
+    const all = Int32Array.from([...ring, ...extra]);
+    const gx2 = new Float32Array(all.length),
+      gy2 = new Float32Array(all.length);
+    gx2.set(gx);
+    gy2.set(gy);
+    for (let k = ring.length; k < all.length; k++) {
+      const i = all[k];
+      slot[i] = k;
+      const x = i % GROUND_W,
+        y = (i / GROUND_W) | 0;
+      gx2[k] = (nd(x + 1, y) - nd(x - 1, y)) / 2;
+      gy2[k] = (nd(x, y + 1) - nd(x, y - 1)) / 2;
+    }
+    return { field: f, ring: all, slot, gx: gx2, gy: gy2, cx, cy, turns, stones };
+  }
+  return { field: f, ring, slot, gx, gy, cx, cy, turns, stones };
+}
+
+// per water cell near a stone: distance to it (cell widths), outward
+// direction, its angle round the stone; the shadow behind it
+const RD = new Float32Array(N).fill(-1);
+const ROX = new Float32Array(N);
+const ROY = new Float32Array(N);
+const RANG = new Float32Array(N);
+const RSIDE = new Float32Array(N);
+const RSTONE = new Int32Array(N).fill(-1);
+const LEE = new Float32Array(N);
+const LEEA = new Float32Array(N);
+const PREVPH = new Float32Array(N).fill(NaN);
+function buildStones(f: TerrainField, nd: (x: number, y: number) => number): Stone[] {
+  RD.fill(-1);
+  RSTONE.fill(-1);
+  LEE.fill(0);
+  PREVPH.fill(NaN);
+  const seen = new Uint8Array(N);
+  const stones: Stone[] = [];
+  for (let i0 = 0; i0 < N; i0++) {
+    if (f.kind[i0] !== KIND_ROCK || seen[i0]) continue;
+    const cells: number[] = [];
+    const stack = [i0];
+    seen[i0] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      cells.push(i);
+      const x = i % GROUND_W,
+        y = (i / GROUND_W) | 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx,
+            ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= GROUND_W || ny >= GROUND_H) continue;
+          const j = ny * GROUND_W + nx;
+          if (!seen[j] && f.kind[j] === KIND_ROCK) {
+            seen[j] = 1;
+            stack.push(j);
+          }
+        }
+    }
+    if (cells.length > 400) continue; // not a stone but a rocky shore
+    const xs = cells.map((i) => i % GROUND_W),
+      ys = cells.map((i) => (i / GROUND_W) | 0);
+    const cx = xs.reduce((a, b) => a + b + 0.5, 0) / cells.length,
+      cy = ys.reduce((a, b) => a + b + 0.5, 0) / cells.length;
+    const rad = Math.max(1, Math.sqrt(cells.length / Math.PI) * 1.2);
+    const st: Stone = { cells, cx, cy, rim: [], near: [], lee: [], face: -1, events: [], lastN: NaN, last: -1e9, prevCov: null, wet: 0 };
+    const si = stones.length;
+    const R = Math.ceil(8 * rad + 6);
+    const bx0 = Math.max(0, Math.min(...xs) - R),
+      bx1 = Math.min(GROUND_W - 1, Math.max(...xs) + R);
+    const by0 = Math.max(0, Math.min(...ys) - R),
+      by1 = Math.min(GROUND_H - 1, Math.max(...ys) + R);
+    for (let y = by0; y <= by1; y++)
+      for (let x = bx0; x <= bx1; x++) {
+        const i = y * GROUND_W + x;
+        if (f.kind[i] !== KIND_WATER) continue;
+        let best = 1e9;
+        for (let k = 0; k < cells.length; k++) {
+          const dd = Math.hypot(x - xs[k], (y - ys[k]) * ASPECT_Y);
+          if (dd < best) best = dd;
+        }
+        const ox = x + 0.5 - cx,
+          oy = (y + 0.5 - cy) * ASPECT_Y,
+          ol = Math.hypot(ox, oy) || 1;
+        const gxx = (nd(x + 1, y) - nd(x - 1, y)) / 2,
+          gyy = ((nd(x, y + 1) - nd(x, y - 1)) / 2) * ASPECT_Y,
+          gl = Math.hypot(gxx, gyy) || 1;
+        if (best <= 4.5 && (RD[i] < 0 || best - 0.5 < RD[i])) {
+          RD[i] = Math.max(0, best - 0.5);
+          ROX[i] = ox / ol;
+          ROY[i] = oy / ol;
+          RANG[i] = Math.atan2(oy, ox);
+          RSIDE[i] = (ox / ol) * (gxx / gl) + (oy / ol) * (gyy / gl);
+          RSTONE[i] = si;
+          st.near.push(i);
+          if (best - 0.5 < 1.3) st.rim.push(i);
+        }
+        // behind the stone (landward), the crests pass in its shadow
+        const along = -(ox * gxx + oy * gyy) / gl,
+          lat = Math.abs((ox * gyy - oy * gxx) / gl);
+        if (along > 0) {
+          const sh = Math.exp(-Math.pow(lat / (rad * 1.1), 2)) * Math.exp(-along / (7 * rad));
+          if (sh > 0.05 && sh > LEE[i]) {
+            LEE[i] = sh;
+            LEEA[i] = along;
+            st.lee.push(i);
+          }
+        }
+      }
+    let face = -1;
+    for (const i of st.rim) if (face < 0 || RSIDE[i] > RSIDE[face]) face = i;
+    st.face = face;
+    stones.push(st);
+  }
+  return stones;
 }
 function coast(): Coast {
   const f = terrainField();
@@ -199,6 +347,17 @@ const VEL = new Float32Array(N); // its speed (nd/s)
 const DL = new Float32Array(N); // delay (periods), cached
 const SEEN = new Float32Array(N).fill(-1e9); // water time this cell was last stepped
 const LIVE = new Uint8Array(N); // stepped this frame
+// spray drops thrown off the stones
+interface Drop {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  age: number;
+  life: number;
+  big: boolean;
+}
+let drops: Drop[] = [];
 interface Part {
   x: number;
   y: number;
@@ -216,6 +375,7 @@ const rnd = () => {
 };
 function resetState() {
   parts = [];
+  drops = [];
   F.fill(0);
   WET.fill(0);
   SEEN.fill(-1e9);
@@ -352,6 +512,7 @@ export function stepShore(t: number, dt: number, x0: number, y0: number, x1: num
     add(ix, iy + 1, (1 - tx) * ty);
     add(ix + 1, iy + 1, tx * ty);
   }
+  stepStones(C, t, dt, x0, y0, x1, y1);
   const kIn = 1 - Math.exp(-dt / Math.max(0.03, P.fIn * 0.5));
   const kOut = 1 - Math.exp(-dt / (P.fOut * 0.5));
   for (let k = 0; k < C.ring.length; k++) {
@@ -368,6 +529,110 @@ export function stepShore(t: number, dt: number, x0: number, y0: number, x1: num
     const tg = Math.min(1.6, TGT[i]);
     F[i] += (tg - F[i]) * (tg > F[i] ? kIn : kOut);
   }
+}
+
+// The stones. What happens when a wave meets one, in order:
+//  1. impact: the crest, coming in at a slant along the coast, touches the
+//     stone somewhere (or, near the shore, the running-up swash reaches it):
+//     foam shows all round it at once, and spray flies out from that side
+//  2. wrap: the stronger foam runs round both sides from where it touched
+//  3. wake: where they meet behind it, a short trail drifts on to the shore
+//  4. drain: when the water falls back it runs off the stone: drips on every
+//     side and a thin ring that fades
+// Each wave is a little different (its set height and a random share).
+function stepStones(C: Coast, t: number, dt: number, x0: number, y0: number, x1: number, y1: number) {
+  const f = C.field;
+  const inView = (st: Stone) => st.cx >= x0 - 6 && st.cx < x1 + 6 && st.cy >= y0 - 6 && st.cy < y1 + 6;
+  const drainAt = P.period * 0.42;
+  for (const st of C.stones) {
+    if (!inView(st) || st.face < 0) continue;
+    let amp = 0,
+      ang = RANG[st.face],
+      contact = -1;
+    for (const i of st.rim) {
+      if (!LIVE[i]) continue;
+      const ph = crestPhase(t, DL[i] === DL[i] ? DL[i] : 0, f.ndv[i] - WL);
+      const n = Math.floor(ph);
+      const prev = PREVPH[i];
+      if (prev === prev && n > Math.floor(prev) && contact < 0 && n !== st.lastN) {
+        contact = i;
+        amp = waveAmp(n);
+        st.lastN = n;
+        ang = RANG[i];
+      }
+      PREVPH[i] = ph;
+    }
+    const fc = st.face;
+    const cov = f.ndv[fc] - (WL - POS[fc]) >= 0;
+    if (contact < 0 && st.prevCov === false && cov && VEL[fc] > 0) {
+      amp = 0.6 + 0.6 * clamp(VEL[fc] / 0.02, 0, 1);
+      contact = fc;
+    }
+    st.prevCov = cov;
+    if (amp > 0 && t - st.last > P.period * 0.35) {
+      st.last = t;
+      amp *= P.height * (1 + P.rVar * (rnd() - 0.5) * 1.6);
+      st.events.push({ t0: t, amp, ang });
+      // the burst: drops from round the contact point
+      if (P.rSpray > 0) {
+        const side = st.rim.filter((i) => Math.abs(Math.atan2(Math.sin(RANG[i] - ang), Math.cos(RANG[i] - ang))) < 1.2);
+        const n = Math.round(P.rSpray * amp * 14);
+        for (let k = 0; k < n && side.length && drops.length < 500; k++) {
+          const i = side[Math.floor(rnd() * side.length)];
+          const a = Math.atan2(ROY[i], ROX[i]) + (rnd() - 0.5) * 1.4;
+          const sp = (P.rSprayDist / 0.45) * (0.45 + 0.75 * rnd());
+          drops.push({ x: (i % GROUND_W) + 0.5, y: ((i / GROUND_W) | 0) + 0.5, vx: Math.cos(a) * sp, vy: (Math.sin(a) * sp) / ASPECT_Y, age: -rnd() * 0.25, life: 0.45 + 0.5 * rnd(), big: rnd() < 0.45 });
+        }
+      }
+    }
+    st.events = st.events.filter((e) => t - e.t0 < P.period * 1.3);
+    const hit = st.events.some((e) => t - e.t0 < 0.4);
+    st.wet = Math.max(st.wet - dt / (P.rDecay * 4), Math.min(1, st.wet + (hit ? dt * 4 : 0)));
+    // the foam round it
+    for (const i of st.near) {
+      if (!LIVE[i]) continue;
+      const d = RD[i];
+      const ring = Math.exp(-Math.pow(d / P.rRing, 2));
+      if (ring < 0.02) continue;
+      const h2 = hash2((i % GROUND_W) * 3, ((i / GROUND_W) | 0) * 5);
+      TGT[i] += 1.3 * P.rLap * Math.exp(-Math.pow(d / 0.9, 2)) * (0.6 + 0.4 * Math.sin((t / P.period) * Math.PI * 4 + h2 * 6.28));
+      for (const e of st.events) {
+        const k = t - e.t0;
+        if (k > 0) TGT[i] += P.rSplash * e.amp * ring * 0.55 * (k < 0.12 ? k / 0.12 : Math.exp(-k / (P.rDecay * 1.4)));
+        const round = Math.abs(Math.atan2(Math.sin(RANG[i] - e.ang), Math.cos(RANG[i] - e.ang))) / Math.PI;
+        const kk = k - round * P.rWrap;
+        if (kk > 0) TGT[i] += P.rSplash * e.amp * ring * (kk < 0.15 ? kk / 0.15 : Math.exp(-(kk - 0.15) / P.rDecay)) * (0.7 + 0.3 * h2) * 1.6;
+        const kd = k - drainAt;
+        if (kd > 0 && kd < 1.6) {
+          TGT[i] += P.rDrain * e.amp * Math.exp(-Math.pow(d / 0.8, 2)) * Math.sin((Math.PI * kd) / 1.6) * 0.9;
+          if (d < 1 && rnd() < P.rDrain * e.amp * dt * 1.6 && drops.length < 500) {
+            const a = Math.atan2(ROY[i], ROX[i]) + (rnd() - 0.5) * 0.6;
+            drops.push({ x: (i % GROUND_W) + 0.5, y: ((i / GROUND_W) | 0) + 0.5, vx: Math.cos(a) * 0.7, vy: (Math.sin(a) * 0.7) / ASPECT_Y, age: 0, life: 0.5 + 0.4 * rnd(), big: false });
+          }
+        }
+      }
+    }
+    // the trail behind it
+    if (P.rWake > 0)
+      for (const i of st.lee) {
+        if (!LIVE[i]) continue;
+        const h3 = hash2((i % GROUND_W) * 7, ((i / GROUND_W) | 0) * 2);
+        for (const e of st.events) {
+          const kw = t - e.t0 - P.rWrap - LEEA[i] * 0.35;
+          if (kw > 0 && kw < 2.2) TGT[i] += P.rWake * e.amp * LEE[i] * Math.sin((Math.PI * kw) / 2.2) * (0.6 + 0.4 * h3);
+        }
+      }
+  }
+  drops = drops.filter((p) => {
+    p.age += dt;
+    if (p.age < 0) return true;
+    const k = Math.exp((-dt * 3) / Math.max(0.2, p.life));
+    p.vx *= k;
+    p.vy *= k;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    return p.age < p.life;
+  });
 }
 
 // Draw the crests, wet sand, water film and foam in [x0,x1)×[y0,y1). The
@@ -407,7 +672,7 @@ export function drawShore(
         if (on <= 0.08) continue;
         const keep = clamp((vnoise(x / 12 + t * 0.03, y / 5, 77) - P.sBreak * 0.7) / 0.15, 0, 1);
         const fade = clamp(depth / (P.breakZone * 0.5), 0, 1) * clamp((P.sFar - depth) / 0.08, 0, 1);
-        const a = P.sVis * P.height * on * keep * fade * shoalK;
+        const a = P.sVis * P.height * on * keep * fade * shoalK * (1 - P.rLee * LEE[i]);
         if (a <= 0.01) continue;
         ctx.globalAlpha = Math.min(0.9, a);
         ctx.fillRect(x * charW, y * lineH, pw, ph);
@@ -449,8 +714,24 @@ export function drawShore(
       ctx.fillText(fo > 0.55 + hash2(x * 7.1, y * 2.3) * 0.3 ? '∘' : '·', px + charW / 2, py + lineH / 2);
     }
   }
+  // the stones, darker where the sea splashed them; the spray over them
+  if (P.rWet > 0) {
+    ctx.fillStyle = WET_STONE;
+    for (const st of C.stones) {
+      if (st.wet <= 0.01 || st.cx < x0 - 6 || st.cx >= x1 + 6 || st.cy < y0 - 6 || st.cy >= y1 + 6) continue;
+      ctx.globalAlpha = P.rWet * st.wet;
+      for (const i of st.cells) ctx.fillRect((i % GROUND_W) * charW, ((i / GROUND_W) | 0) * lineH, pw, ph);
+    }
+  }
+  ctx.fillStyle = foam;
+  for (const p of drops) {
+    if (p.age < 0) continue;
+    ctx.globalAlpha = P.fOpacity * clamp(p.age / 0.06, 0, 1) * (1 - p.age / p.life);
+    ctx.fillText(p.big && p.age < p.life * 0.45 ? '∘' : '·', p.x * charW, p.y * lineH);
+  }
   ctx.globalAlpha = 1;
 }
+const WET_STONE = '#3d5560'; // the wet stone's darkening (over the theme's rock colours)
 
 // for checks in the browser console / tests
 export const shoreDebug = {
@@ -460,5 +741,7 @@ export const shoreDebug = {
   },
   foam: (x: number, y: number) => F[y * GROUND_W + x],
   parts: () => parts.length,
+  stones: () => COAST?.stones ?? [],
+  foamAt: (i: number) => F[i],
   box: () => lastBox,
 };

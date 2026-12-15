@@ -13,6 +13,7 @@ import { EntryPanel } from './EntryPanel';
 import { Icon, IconBtn } from './ui';
 import { TimerProvider } from './timer';
 import { CoachingPage } from './coaching';
+import { FilesPage } from './files';
 
 const BASE = '/journal';
 const pageOfPath = (p: string) => {
@@ -151,6 +152,8 @@ export default function JournalApp() {
           <Timeline store={store} openEntry={openEntry} />
         ) : page === 'coaching' ? (
           <CoachingPage store={store} openEntry={openEntry} />
+        ) : page === 'files' ? (
+          <FilesPage store={store} openEntry={openEntry} go={go} />
         ) : (
           <LogList key={page} store={store} page={page} selected={entryId} selectedTask={taskId} openEntry={openEntry} newEntry={(s) => setAdding({ section: s })} />
         )}

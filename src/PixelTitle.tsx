@@ -323,13 +323,24 @@ export function PixelTitle({ portrait = false, animate = true }: { portrait?: bo
       layout();
       if (finished) paint(1e9);
     };
-    document.fonts.load(`20px ${FONT}`).then(() => {
-      if (gone) return;
-      layout();
-      el.classList.add('drawn'); // the text itself goes transparent: the canvas shows it
-      raf = requestAnimationFrame(frame);
-      if (CFG.boil > 0) boil();
-    });
+    // the text is transparent from the first frame (class "drawn"), so it
+    // never flashes before the pixels take over; if the font never comes,
+    // it shows as plain text after all
+    const showText = () => !gone && el.classList.remove('drawn');
+    const fallback = window.setTimeout(showText, 4000);
+    document.fonts.load(`20px ${FONT}`).then(
+      () => {
+        window.clearTimeout(fallback);
+        if (gone) return;
+        layout();
+        raf = requestAnimationFrame(frame);
+        if (CFG.boil > 0) boil();
+      },
+      () => {
+        window.clearTimeout(fallback);
+        showText();
+      },
+    );
     window.addEventListener('resize', onResize);
     return () => {
       gone = true;
@@ -340,7 +351,7 @@ export function PixelTitle({ portrait = false, animate = true }: { portrait?: bo
   }, [reduced]);
 
   return (
-    <h1 ref={h1} className={'landing-pixeltitle' + (portrait ? ' portrait' : '')}>
+    <h1 ref={h1} className={'landing-pixeltitle' + (portrait ? ' portrait' : '') + (reduced ? '' : ' drawn')}>
       {TEXT}
       {!reduced && (
         <>

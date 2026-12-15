@@ -59,6 +59,23 @@ const GROUPS: [string, [Key, string, number, number, number][]][] = [
     ],
   ],
   [
+    'Steine im Wasser',
+    [
+      ['rSplash', 'Schaum, der um den Stein läuft', 0, 2, 0.05],
+      ['rWrap', 'Zeit, bis der Schaum hinten ist (s)', 0.2, 3, 0.05],
+      ['rSpray', 'Spritzer beim Aufprall', 0, 2, 0.05],
+      ['rSprayDist', 'Wie weit die Spritzer fliegen (Zellen)', 0.5, 4, 0.1],
+      ['rDrain', 'Abtropfen, wenn die Welle zurückläuft', 0, 1.5, 0.05],
+      ['rWake', 'Schaumspur hinter dem Stein', 0, 1.5, 0.05],
+      ['rVar', 'Jede Welle anders stark', 0, 1, 0.05],
+      ['rRing', 'Breite des Schaumrings (Zellen)', 0.5, 3, 0.1],
+      ['rLap', 'Leises Schwappen dazwischen', 0, 1, 0.05],
+      ['rLee', 'Ruhige Zone hinter dem Stein', 0, 1, 0.05],
+      ['rWet', 'Stein wird nass', 0, 0.6, 0.02],
+      ['rDecay', 'Schaum klingt ab in (s)', 0.3, 3, 0.1],
+    ],
+  ],
+  [
     'Kämme draußen',
     [
       ['crest', 'Breite der Kämme', 0.02, 0.3, 0.01],
@@ -93,12 +110,14 @@ const PRESETS: Record<string, Partial<ShoreWaterParams>> = {
     crest: 0.1, sVis: 0.14, shoal: 1, sBreak: 0.5, sFar: 0.32, breakZone: 0.05, runup: 0.03, backwash: 0.018, uprush: 0.32, swashLen: 1.15, soft: 0.006,
     setLen: 5, setAmp: 0.3, rand: 0.18, alongVar: 0.4, tScale: 14, tAmp: 0.01, sheen: 0.18, shimmer: 0.5, fAmount: 1, fLife: 5, fIn: 0.35, fOut: 1.6,
     carry: 0.9, sway: 0.5, edge: 0.8, fOpacity: 0.9, fFill: 0.35, markLife: 3.5, wet: 0.14, dry: 6,
+    rSplash: 1.2, rWrap: 0.8, rSpray: 1, rSprayDist: 1.8, rDrain: 0.7, rWake: 0.6, rVar: 0.5, rRing: 1.4, rLap: 0.35, rLee: 0.6, rWet: 0.25, rDecay: 1,
   },
   'Wie früher': {
     tempo: 1, height: 1, cSpeed: 1, cDensity: 0, cBright: 1, period: 6.5, slant: 0.1, dVar: 0.05, lambda: 0.26, slowdown: 0.5, jitter: 0,
     crest: 0.1, sVis: 0, shoal: 0, sBreak: 0.5, sFar: 0.3, breakZone: 0.03, runup: 0.022, backwash: 0.016, uprush: 0.3, swashLen: 1, soft: 0.002,
     setLen: 5, setAmp: 0, rand: 0, alongVar: 0, tScale: 13, tAmp: 0.007, sheen: 0, shimmer: 0, fAmount: 0.3, fLife: 3, fIn: 0.1, fOut: 0.4,
     carry: 0.8, sway: 0.1, edge: 1, fOpacity: 0.45, fFill: 0, markLife: 1, wet: 0.1, dry: 4.5,
+    rSplash: 0.3, rWrap: 0.8, rSpray: 0, rSprayDist: 1.8, rDrain: 0, rWake: 0, rVar: 0.5, rRing: 1.4, rLap: 0.15, rLee: 0, rWet: 0, rDecay: 1,
   },
 };
 let saved: ShoreWaterParams = { ...SHORE_WATER_DEFAULTS, ...(savedOnDisk as Partial<ShoreWaterParams>) };

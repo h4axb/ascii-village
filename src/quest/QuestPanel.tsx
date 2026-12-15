@@ -436,6 +436,7 @@ function QuestPanelV2({
 
   return (
     <div className={'qn' + (open ? '' : ' col') + (phase !== 'idle' ? ' beat-' + phase : '')}>
+      <div className="qn-slide">
       <div className="qn-paper">
         <div className="qn-page qn-p2" />
         <div className="qn-page qn-p1" />
@@ -495,6 +496,7 @@ function QuestPanelV2({
       >
         <TabArt kind="controls" />
       </button>
+      </div>
       {onHint && (
         <button
           className={'qn-hint' + (hintEdge ? ' edge' : '') + (hintHidden ? ' hidden' : '')}

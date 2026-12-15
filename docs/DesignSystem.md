@@ -335,7 +335,8 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 - **Card** 314 wide, cream, right corners 24, flush with the screen edge; a
   2 px `#e2d2ae` bottom edge. Orange head 62 tall (title 14 / 600, uppercase,
   24 from the left), a `1px dashed #d2b481` tear line 8 px under it. The
-  step: icon + task 24 / 500, then the subtext 14 / 21 `--n-ink2`.
+  step: icon + task (500, 24 px on a 1440 screen: `clamp(17px, 1.67vw, 24px)`),
+  then the subtext 14 / 21 `--n-ink2`.
 - **Pages** under it: `#ece2c9` (−0.7°) and `#e0d1b0` (+0.9°), 5 and 11 px
   below the card, never past its right edge or above the head.
 - **Hint**: the yellow button (34) in an orange ring (48) on the head's
@@ -344,10 +345,12 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   of the shape in the dark tone of its colour. Quest blue `#9fd3e6` / picked
   `#7cc3dd`, edge `#3f7f9f`; Controls pink `#f7c3cf` / picked `#f2a7bb`, edge
   `#b45e78`. Default: under the card, 48 px out, edge right and bottom (2 / 3).
-  Picked: on the paper, 66 px out, edge only on the right (2 / 0). Hover: the
-  hovered one slides out, the picked one back (0.24 s).
-- **Fold**: clicking the picked bookmark slides the paper off to the left
-  (0.24 s, height unchanged); the bookmarks stay at the screen edge and the
+  Picked: on the paper, 66 px out, edge only on the right (2 / 0). Hover on the
+  other one: it slides out too (0.24 s) but stays under the paper until clicked.
+  Hover colours are set on the panel's buttons (the global `button:hover` is dark).
+- **Fold**: clicking the picked bookmark slides the paper and the bookmarks
+  to the left as one (0.24 s, height unchanged) until the bookmarks stick out
+  of the screen edge as default ones; the hint's ring fades and the
   hint pops up above them once they are there (0.17 s). A bookmark opens it again.
 - **Step done** (quest showing): a line strikes icon + task (0.3 s), a breath
   (0.18 s), then the sheet below the tear line is torn off down to the right

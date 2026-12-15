@@ -214,10 +214,12 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 
 /* --- quest panel, new design: the tear-off notepad (quest/QuestPanel.tsx QuestPanelV2) ----- */
 .qn, .qn * { font-family: 'Fredoka', sans-serif; box-sizing: border-box; text-shadow: none; -webkit-text-stroke: 0; }
-.qn { position: relative; width: 400px; margin: 40px 0 0 -20px; pointer-events: none; --tx: 0px; --ease: cubic-bezier(.65, 0, .35, 1); }
+.qn { position: relative; width: 400px; margin: 40px 0 0 -20px; pointer-events: none; --ease: cubic-bezier(.65, 0, .35, 1); }
+/* paper and bookmarks slide as one: folded in, the paper is off screen and the bookmarks stick out of the edge */
+.qn-slide { position: relative; width: 400px; transition: transform .24s var(--ease); }
+.qn.col .qn-slide { transform: translateX(-314px); }
 /* the paper: card, the two pages under it, the effects, the hint's ring - folds off to the left together */
-.qn-paper { position: relative; width: 314px; z-index: 3; transition: transform .24s var(--ease); }
-.qn.col .qn-paper { transform: translateX(-330px); }
+.qn-paper { position: relative; width: 314px; z-index: 3; }
 .qn-page { position: absolute; left: -10px; top: 40px; border-radius: 0 24px 24px 0; border-bottom: 1.5px solid rgba(138, 106, 36, .22); transform-origin: 0 100%; }
 .qn-p1 { width: 316px; bottom: -5px; background: #ece2c9; z-index: 1; transform: rotate(-.7deg); }
 .qn-p2 { width: 320px; bottom: -11px; background: #e0d1b0; z-index: 0; transform: rotate(.9deg); }
@@ -226,8 +228,8 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn-title { display: block; font-weight: 600; font-size: 14px; line-height: 17px; letter-spacing: .3px; color: #fff; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qn-tear { margin-top: 8px; border-top: 1px dashed #d2b481; }
 .qn-body { padding: 22px 24px 0; }
-.qn-task { font-weight: 500; font-size: 24px; line-height: 28px; color: var(--n-ink); text-wrap: balance; }
-.qn-icon { font-size: 20px; margin-right: 10px; }
+.qn-task { font-weight: 500; font-size: clamp(17px, 1.67vw, 24px); line-height: 1.17; color: var(--n-ink); text-wrap: balance; }
+.qn-icon { font-size: .84em; margin-right: .4em; }
 /* the strike: a line through icon and title, drawn left to right (across both lines if it wraps) */
 .qn-tt { background: linear-gradient(var(--n-ink), var(--n-ink)) no-repeat 0 56% / 0% 3px; -webkit-box-decoration-break: slice; }
 .qn-tt.struck { animation: qn-strike .3s var(--ease) forwards; }
@@ -242,37 +244,37 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn .qp-key { font: 600 12px 'Fredoka', sans-serif; color: var(--n-edge); background: #fffdf8; border: 1.5px solid #dcc99f; border-bottom-width: 3px; border-radius: 6px; min-width: 22px; height: 22px; display: inline-grid; place-items: center; padding: 0 4px; }
 .qn .qp-mouse { color: var(--n-edge); }
 /* the hint: an orange ring on the head's corner, the yellow button in it */
-.qn-ring { position: absolute; left: 282px; top: -18px; width: 48px; height: 48px; border-radius: 50%; background: var(--n-tag); z-index: 4; }
+.qn-ring { position: absolute; left: 282px; top: -18px; width: 48px; height: 48px; border-radius: 50%; background: var(--n-tag); z-index: 4; transition: opacity .12s; }
+.qn.col .qn-ring { opacity: 0; }
 .qn-hint { position: absolute; left: 289px; top: -13px; width: 34px; height: 34px; border-radius: 50%; background: var(--n-yellow); color: var(--n-edge); box-shadow: 2px 3px 0 var(--n-edge); border: 0; padding: 0; display: grid; place-items: center; z-index: 6; cursor: pointer; pointer-events: auto;
   transition: transform .17s cubic-bezier(.34, 1.56, .64, 1); }
+.qn-hint:hover, .qn-hint:disabled { background: var(--n-yellow); color: var(--n-edge); }
+.qn-hint:hover:not(:disabled) { background: #ffe38a; }
 .qn-hint:disabled { cursor: default; }
 .qn-hint:disabled svg { opacity: .5; }
 .qn-hint.hidden { transform: scale(0); transition: transform .07s ease-in; }
 /* folded in: above the bookmarks at the screen edge */
 .qn-hint.edge { left: 10px; top: 38px; }
 /* the bookmarks: the picked one lies on the paper (z 5), the other under it (z 2) */
-.qn-tab { position: absolute; left: 272px; width: 94px; height: 45px; border: 0; padding: 0; background: none; cursor: pointer; pointer-events: auto; z-index: 2;
-  transform: translateX(var(--tx)); transition: transform .24s var(--ease); }
+.qn-tab, .qn-tab:hover { position: absolute; left: 272px; width: 94px; height: 45px; border: 0; padding: 0; background: none; cursor: pointer; pointer-events: auto; z-index: 2;
+  transform: translateX(0); transition: transform .24s var(--ease); }
 .qn-tab svg { display: block; overflow: visible; }
 .qn-tab-q { top: 87px; --f: #9fd3e6; --fon: #7cc3dd; --e: #3f7f9f; }
 .qn-tab-c { top: 141px; --f: #f7c3cf; --fon: #f2a7bb; --e: #b45e78; }
 .qn-tab-edge { fill: var(--e); transform: translate(2px, 3px); transition: transform .24s var(--ease); }
 .qn-tab-face { fill: var(--f); transition: fill .2s; }
 .qn-tab-icon { fill: var(--e); }
-/* picked (or hovered): slides out 18 px, over the paper, no edge at the bottom */
-.qn-tab.on, .qn-tab:hover { transform: translateX(calc(var(--tx) + 18px)); z-index: 5; }
-.qn-tab.on .qn-tab-edge, .qn-tab:hover .qn-tab-edge { transform: translate(2px, 0); }
-.qn-tab.on .qn-tab-face, .qn-tab:hover .qn-tab-face { fill: var(--fon); }
-/* while the other one is hovered, the picked one steps back */
-.qn:has(.qn-tab:hover) .qn-tab.on:not(:hover) { transform: translateX(var(--tx)); z-index: 2; }
-.qn:has(.qn-tab:hover) .qn-tab.on:not(:hover) .qn-tab-edge { transform: translate(2px, 3px); }
-.qn:has(.qn-tab:hover) .qn-tab.on:not(:hover) .qn-tab-face { fill: var(--f); }
-/* folded in: both bookmarks at the screen edge, as default ones */
-.qn.col { --tx: -314px; }
-.qn.col .qn-tab.on { transform: translateX(var(--tx)); z-index: 2; }
+/* picked: slides out 18 px, over the paper, no edge at the bottom */
+.qn-tab.on { transform: translateX(18px); z-index: 5; }
+.qn-tab.on .qn-tab-edge { transform: translate(2px, 0); }
+.qn-tab.on .qn-tab-face { fill: var(--fon); }
+/* hovered (not picked): slides out too, but stays under the paper until it is clicked */
+.qn-tab:not(.on):hover { transform: translateX(18px); }
+/* folded in: both bookmarks as default ones at the screen edge; hover nudges one out */
+.qn.col .qn-tab.on { transform: translateX(0); z-index: 2; }
 .qn.col .qn-tab.on .qn-tab-edge { transform: translate(2px, 3px); }
 .qn.col .qn-tab.on .qn-tab-face { fill: var(--f); }
-.qn.col .qn-tab:hover { transform: translateX(calc(var(--tx) + 8px)); }
+.qn.col .qn-tab:hover { transform: translateX(8px); }
 /* a soft blink: a finished step waits on the quest bookmark (or a hint points at one) */
 @keyframes qn-nudge { 0%, 100% { filter: none; } 50% { filter: brightness(1.1) drop-shadow(0 0 5px rgba(255, 255, 255, .85)); } }
 .qn-tab.nudge { animation: qn-nudge 1.1s ease-in-out infinite; }

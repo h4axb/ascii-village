@@ -346,6 +346,8 @@ function bareOverlay(o: Overlay[]): Overlay[] {
 
 // the interaction outline (new design): its width in world px, the kinds that don't get it
 const IA_PAD = 2.6;
+// its hard edge (world px): the light comes from the top left, so it sits right and below
+const IA_EDGE = [1.1, 1.8];
 const IA_SKIP_KINDS = new Set(['shop', 'house', 'cat', 'player', 'pet', 'hotspot', 'bridge', 'gate']);
 const iaFilterId = (k: number) => `ia-out-${Math.round(k * 1000)}`;
 
@@ -6390,7 +6392,8 @@ function Game() {
   const iaHover = NEW_DESIGN && hoverEnt && !modal && !cineLock ? ents.find((e) => e.id === hoverEnt && iaKind(e) && canInteract(e)) : undefined;
   const iaOutlined = new Set<string>([iaNear?.id, iaHover?.id].filter((x): x is string => !!x));
   // the outline's filter, one per scale in use: the shape grown by IA_PAD world px (blocky, as
-  // drawn), its corners softened (a small blur and a hard threshold), a faint ochre edge 1 / 2 under it
+  // drawn), its corners softened (a small blur and a hard threshold), a hard edge in its darker tone
+  // right and below (the light comes from the top left)
   function iaOutlineDefs() {
     const scales = [...new Set(ents.filter((e) => iaOutlined.has(e.id)).map((e) => e.scale ?? 1))];
     if (!scales.length) return null;
@@ -6406,8 +6409,8 @@ function Game() {
               </feComponentTransfer>
               <feFlood floodColor="#f8e8b8" result="c" />
               <feComposite in="c" in2="m" operator="in" result="pale" />
-              <feOffset in="m" dx={0.7 / k} dy={1.4 / k} result="mo" />
-              <feFlood floodColor="rgba(138,106,36,0.28)" result="sc" />
+              <feOffset in="m" dx={IA_EDGE[0] / k} dy={IA_EDGE[1] / k} result="mo" />
+              <feFlood floodColor="#d6bd85" result="sc" />
               <feComposite in="sc" in2="mo" operator="in" result="shade" />
               <feMerge>
                 <feMergeNode in="shade" />

@@ -346,7 +346,7 @@ function bareOverlay(o: Overlay[]): Overlay[] {
 
 // the interaction outline (new design): its width in world px, the kinds that don't get it
 const IA_PAD = 2.6;
-// its hard edge (world px): the light comes from the top left, so it sits right and below
+// the object's hard shadow on the outline (world px): the light comes from the top left
 const IA_EDGE = [1.1, 1.8];
 const IA_SKIP_KINDS = new Set(['shop', 'house', 'cat', 'player', 'pet', 'hotspot', 'bridge', 'gate']);
 const iaFilterId = (k: number) => `ia-out-${Math.round(k * 1000)}`;
@@ -6392,8 +6392,8 @@ function Game() {
   const iaHover = NEW_DESIGN && hoverEnt && !modal && !cineLock ? ents.find((e) => e.id === hoverEnt && iaKind(e) && canInteract(e)) : undefined;
   const iaOutlined = new Set<string>([iaNear?.id, iaHover?.id].filter((x): x is string => !!x));
   // the outline's filter, one per scale in use: the shape grown by IA_PAD world px (blocky, as
-  // drawn), its corners softened (a small blur and a hard threshold), a hard edge in its darker tone
-  // right and below (the light comes from the top left)
+  // drawn), its corners softened (a small blur and a hard threshold), flat; on it the object's own
+  // hard shadow, right and below (the light comes from the top left)
   function iaOutlineDefs() {
     const scales = [...new Set(ents.filter((e) => iaOutlined.has(e.id)).map((e) => e.scale ?? 1))];
     if (!scales.length) return null;
@@ -6403,18 +6403,18 @@ function Game() {
           {scales.map((k) => (
             <filter key={k} id={iaFilterId(k)} x="-40%" y="-40%" width="180%" height="180%" colorInterpolationFilters="sRGB">
               <feMorphology in="SourceAlpha" operator="dilate" radius={IA_PAD / k} result="d" />
-              <feGaussianBlur in="d" stdDeviation={(IA_PAD * 0.3) / k} result="b" />
+              <feGaussianBlur in="d" stdDeviation={(IA_PAD * 0.12) / k} result="b" />
               <feComponentTransfer in="b" result="m">
                 <feFuncA type="linear" slope="20" intercept="-9.5" />
               </feComponentTransfer>
               <feFlood floodColor="#f8e8b8" result="c" />
               <feComposite in="c" in2="m" operator="in" result="pale" />
-              <feOffset in="m" dx={IA_EDGE[0] / k} dy={IA_EDGE[1] / k} result="mo" />
-              <feFlood floodColor="#d6bd85" result="sc" />
-              <feComposite in="sc" in2="mo" operator="in" result="shade" />
+              <feOffset in="SourceAlpha" dx={IA_EDGE[0] / k} dy={IA_EDGE[1] / k} result="so" />
+              <feFlood floodColor="#d6bd85" result="oc" />
+              <feComposite in="oc" in2="so" operator="in" result="cast" />
               <feMerge>
-                <feMergeNode in="shade" />
                 <feMergeNode in="pale" />
+                <feMergeNode in="cast" />
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>

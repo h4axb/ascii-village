@@ -365,11 +365,12 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 - Objects you can use (not the shop, house, Mitchy, bridge or gate) get a
   light-yellow outline (`--n-pale` #F8E8B8) round their own drawn shape: under
   the mouse, or in reach. An SVG filter grows the shape by 2.6 world px (about
-  ¼ of a flower cell), softens its corners, and lays a faint ochre edge 1 / 2
-  under it; blocky things stay blocky, round things round.
+  ¼ of a flower cell) and softens its corners; the outline itself is flat.
+  Blocky things stay blocky, round things round. On it the object casts a hard
+  shadow (#D6BD85, 1.1 / 1.8 world px right and below: light from the top left).
 - In reach it also gets the F badge instead of the old "F name" label: the
-  yellow key (`--n-yellow`, hard edge `--n-edge`) in a ring of the outline's
-  colour, centred a sixth in from the top-right corner of what is drawn (a
+  yellow key (`--n-yellow`, hard edge `--n-edge`) in a flat ring of the
+  outline's colour, centred a sixth in from the top-right corner of what is drawn (a
   flower: its empty top-right cell). It pops in (0.17 s).
 - Crops, the garden door, the pond and the boat keep their labels.
 

@@ -6,7 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-426 commits, 59 merged pull requests, 22 days.
+427 commits, 59 merged pull requests, 23 days.
+
+## 2026-12-15
+
+| Time | Commit | Change |
+|---|---|---|
+| 00:01 | `66a80db` | Loading screen: the Garten loader (~ v + * on cream) from the first moment the page loads; Start/Continue/New Game open a soft circle from the middle onto it and close back onto the game |
 
 ## 2026-12-14
 

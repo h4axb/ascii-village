@@ -18,6 +18,10 @@
    sage rather than a competing colour, which is what makes it read as ONE
    system rather than a pile of differently-styled controls. */
 :root {
+  /* the ground of every loading / in-between screen (never black; the intro
+     film keeps its own): the loading screen's beige (gardenLoader.json bg) */
+  --screen-bg: #ede8d7;
+  --screen-ink: #3b3326;
   --ui-bg: #262b1c;
   --ui-bg-raise: #2f3521;
   --ui-border: #6a5636;
@@ -107,7 +111,7 @@ body,
 }
 
 body {
-  background: #0a0a0a;
+  background: var(--screen-bg);
   color: #ddd;
   /* The game font: Asciia Mono (Cascadia Code) with Sarasa Mono as its
      fallback, both bundled (src/font.ts). Every glyph a sprite can hold is
@@ -4729,25 +4733,34 @@ body.wed-dragging * {
   background: #9adcc4;
 }
 
-/* Start (new design): a soft cream circle opens from the middle onto the
-   loading screen, then closes back to the middle onto the game (StartIris.tsx;
-   it sets --r, the radius, and --soft, the width of the soft edge). Above
-   everything, the intro's buttons too. */
+/* Start (new design): the iris (StartIris.tsx). Beige with a round hole at
+   (--x, --y) of radius --r: the hole closes onto beige, the game is switched
+   under it, the hole opens from the player. A crisp edge (0.75 px is only
+   smoothing). Reduced motion: no hole, the cover fades. */
 .start-iris {
   position: fixed;
   inset: 0;
   z-index: 200005;
+  background: var(--screen-bg);
+  --x: 50vw;
+  --y: 50vh;
   --r: 0px;
-  --soft: 120px;
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--r) - var(--soft)), transparent var(--r));
-  mask-image: radial-gradient(circle at 50% 50%, #000 calc(var(--r) - var(--soft)), transparent var(--r));
+  -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 0.75px));
+  mask-image: radial-gradient(circle at var(--x) var(--y), transparent var(--r), #000 calc(var(--r) + 0.75px));
 }
-/* Start (/alt): the landing fades to black before the game (and the intro) take over */
+.start-iris.is-reduced {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.start-iris-loader {
+  transition: opacity 0.3s ease;
+}
+/* Start (/alt): the landing fades to beige before the game (and the intro) take over */
 .landing-fade {
   position: fixed;
   inset: 0;
   z-index: 10001;
-  background: #000;
+  background: var(--screen-bg);
   pointer-events: none;
 }
 
@@ -5152,7 +5165,8 @@ body.wed-dragging * {
   align-items: center;
   justify-content: center;
   gap: 14px;
-  color: var(--ui-body);
+  /* the error state (font didn't load): on the beige page */
+  color: var(--screen-ink);
 }
 /* the loading screen itself: src/boot.css */
 

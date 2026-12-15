@@ -95,9 +95,12 @@ async function start() {
   let boot = window.__bootLoader;
   if (!boot || !boot.el.isConnected) {
     rootEl.innerHTML = '<div class="font-gate loading"><span class="gate-loader"></span></div>';
-    boot = { el: rootEl.firstElementChild as HTMLElement, stop: mountGardenLoader(rootEl.querySelector<HTMLElement>('.gate-loader')!) };
+    // (a retry: the screen is already up, so no full round is owed)
+    boot = { el: rootEl.firstElementChild as HTMLElement, stop: mountGardenLoader(rootEl.querySelector<HTMLElement>('.gate-loader')!), done: () => Promise.resolve() };
   }
   const [r] = await Promise.all([loadGameFont(), loadApp()]);
+  // once its signs showed, the loading screen plays one full round first
+  await boot.done();
   boot.stop();
   window.__bootLoader = undefined;
   if (r === 'ok') return mount(r);

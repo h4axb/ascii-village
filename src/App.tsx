@@ -849,8 +849,8 @@ export default function App() {
       }
     }
     setLeaving(true);
-    // the new design: a soft cream circle opens from the middle onto the
-    // loading screen (StartIris.tsx), which starts the game once it covers all
+    // the new design: the iris (StartIris.tsx) closes onto beige, starts the
+    // game once the screen is covered and opens again from the player
     if (NEW_DESIGN) return setIris(true);
     window.setTimeout(() => setStarted(true), LANDING_FADE_MS);
   };

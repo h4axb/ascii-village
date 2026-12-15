@@ -40,7 +40,7 @@ html.ds-v2 .landing-fadein {
   position: absolute;
   inset: 0;
   z-index: 50;
-  background: #0a0a0a;
+  background: var(--screen-bg); /* the start screen opens from the loading screen's beige */
   pointer-events: none;
   animation: landing-fadein 400ms ease-out 60ms forwards;
 }

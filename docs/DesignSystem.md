@@ -183,7 +183,7 @@ Prices and "Sell for" use the gold coin (`design/icons/coin.svg`).
 ### Bookmarks
 
 Tabs on the side of a card are butter-yellow bookmarks with a notched end
-(crafting history: 50 × 77; quest tabs: 48 × 74), tucked 14 px under the
+(crafting history: 50 × 77), tucked 14 px under the
 card's edge, the hard edge drawn into the shape. On phones the crafting
 bookmark stands on top of the card instead, notch up.
 
@@ -228,7 +228,7 @@ scrolling.
 | Element | Look |
 |---|---|
 | Clock (top left) | yellow pill, sun icon in ochre, time 18 px coin brown, hard edge |
-| Quest card (left) | cream card, right corners rounded 24; the title an orange tag; tabs as yellow bookmarks |
+| Quest card (left) | a tear-off notepad, see §8c |
 | Avatar (bottom left) | as in the game; its menu buttons yellow with ochre icons, labels on cream pills |
 | Coins (bottom left) | the money pill |
 | Prompt "F plant seed" | cream pill, the key a small yellow button with a hard edge |
@@ -329,6 +329,33 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   3. Into play: the circle opens from the player (700 ms). Into the intro film
      (New Game): no opening, the film starts at once on its own first frame.
   Reduced motion: 200 ms fades instead of the circle. `/alt` fades to beige.
+
+## 8c. Quest panel: the tear-off notepad (`quest/QuestPanel.tsx` `QuestPanelV2`)
+
+- **Card** 314 wide, cream, right corners 24, flush with the screen edge; a
+  2 px `#e2d2ae` bottom edge. Orange head 62 tall (title 14 / 600, uppercase,
+  24 from the left), a `1px dashed #d2b481` tear line 8 px under it. The
+  step: icon + task 24 / 500, then the subtext 14 / 21 `--n-ink2`.
+- **Pages** under it: `#ece2c9` (−0.7°) and `#e0d1b0` (+0.9°), 5 and 11 px
+  below the card, never past its right edge or above the head.
+- **Hint**: the yellow button (34) in an orange ring (48) on the head's
+  top-right corner.
+- **Bookmarks**: post-its 90 × 42 with a notched end, the edge a second copy
+  of the shape in the dark tone of its colour. Quest blue `#9fd3e6` / picked
+  `#7cc3dd`, edge `#3f7f9f`; Controls pink `#f7c3cf` / picked `#f2a7bb`, edge
+  `#b45e78`. Default: under the card, 48 px out, edge right and bottom (2 / 3).
+  Picked: on the paper, 66 px out, edge only on the right (2 / 0). Hover: the
+  hovered one slides out, the picked one back (0.24 s).
+- **Fold**: clicking the picked bookmark slides the paper off to the left
+  (0.24 s, height unchanged); the bookmarks stay at the screen edge and the
+  hint pops up above them once they are there (0.17 s). A bookmark opens it again.
+- **Step done** (quest showing): a line strikes icon + task (0.3 s), a breath
+  (0.18 s), then the sheet below the tear line is torn off down to the right
+  in an arc with the picked bookmark stuck on it; under it the darker page,
+  then a fresh page with a new bookmark (from 0.38 s, 0.14 s), then the next
+  step fades in (0.2 s). About 0.72 s from the rip to the new step.
+  Controls showing or folded in: the quest bookmark blinks softly until it is
+  picked, then the same beat plays.
 
 ## 9. The old design (`/alt`)
 

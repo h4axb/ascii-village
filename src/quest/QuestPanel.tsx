@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Objective } from './quests';
 import { PixelIcon } from '../ui/PixelIcon';
+import { NEW_DESIGN } from '../design';
 
 // A finished step's beat (see QuestPanel): crossed out, then slid out, then
 // the next step slides in. Played only while the quest view is showing.
@@ -122,7 +123,7 @@ function BulbIcon() {
     </svg>
   );
 }
-export function QuestPanel({
+function QuestPanelV1({
   objective,
   task,
   sub,
@@ -253,6 +254,258 @@ export function QuestPanel({
           <WasdIcon />
         </button>
       </div>
+    </div>
+  );
+}
+
+type QuestPanelProps = Parameters<typeof QuestPanelV1>[0];
+
+// The new design (html.ds-v2) gets the tear-off notepad (QuestPanelV2), /alt the old card.
+export function QuestPanel(props: QuestPanelProps) {
+  return NEW_DESIGN ? <QuestPanelV2 {...props} /> : <QuestPanelV1 {...props} />;
+}
+
+// ---- the new design: a tear-off notepad ------------------------------------------------------
+// An orange head, a dashed tear line under it, the step below; two paper pages peek out under
+// the card. The bookmarks are post-its at its right edge: the picked one lies on the paper
+// (no bottom edge), the other one under it. Clicking the picked one folds the paper off to the
+// left: the bookmarks stay at the screen edge, the hint pops up above them.
+// A finished step: its title and icon are struck through, then the sheet (with the picked
+// bookmark stuck on it) is torn off at the dashed line, down to the right in an arc; under it
+// the darker page, then a fresh page with a new bookmark, then the next step fades in.
+const V2_STRIKE_MS = 300; // the line through icon + title
+const V2_HOLD_MS = 180; // a breath before the rip
+const V2_FRESH_AT = 380; // after the rip starts: the fresh page lays on
+const V2_FRESH_MS = 140;
+const V2_IN_MS = 200; // the next step fades in
+const V2_FOLD_MS = 240; // folding the paper in or out
+// the post-it: 90 x 42, a notch at the end; out of the card 48 px, picked 66 px
+const TAB_PATH = 'M3 0H87.4Q90 0 89 2.4L80.7 19.5Q80 21 80.7 22.5L89 39.6Q90 42 87.4 42H3Q0 42 0 39V3Q0 0 3 0Z';
+const KEYBOARD_PATH =
+  'M4.4 3h15.2a3.4 3.4 0 0 1 3.4 3.4v9.2a3.4 3.4 0 0 1 -3.4 3.4h-15.2a3.4 3.4 0 0 1 -3.4 -3.4v-9.2a3.4 3.4 0 0 1 3.4 -3.4z' +
+  [4.9, 8.2, 11.5, 14.8, 18.1].map((x) => `M${x} 6.4h0.8a0.6 0.6 0 0 1 0.6 0.6v0.8a0.6 0.6 0 0 1 -0.6 0.6h-0.8a0.6 0.6 0 0 1 -0.6 -0.6v-0.8a0.6 0.6 0 0 1 0.6 -0.6z`).join('') +
+  [6.55, 9.85, 13.15, 16.45].map((x) => `M${x} 9.7h0.8a0.6 0.6 0 0 1 0.6 0.6v0.8a0.6 0.6 0 0 1 -0.6 0.6h-0.8a0.6 0.6 0 0 1 -0.6 -0.6v-0.8a0.6 0.6 0 0 1 0.6 -0.6z`).join('') +
+  'M8.5 13.3h7a1 1 0 0 1 1 1v0a1 1 0 0 1 -1 1h-7a1 1 0 0 1 -1 -1v-0a1 1 0 0 1 1 -1z';
+function TabArt({ kind }: { kind: 'quest' | 'controls' }) {
+  // the icon always at the same place in the post-it (centre x 61), in the part that shows
+  return (
+    <svg width="94" height="45" viewBox="0 0 94 45" aria-hidden>
+      <path className="qn-tab-edge" d={TAB_PATH} />
+      <path className="qn-tab-face" d={TAB_PATH} />
+      {kind === 'quest' ? (
+        <svg x="50" y="10" width="22" height="22" viewBox="0 0 22 22" className="qn-tab-icon">
+          {[5.5, 11, 16.5].map((y) => (
+            <g key={y}>
+              <circle cx="4.6" cy={y} r="1.9" />
+              <rect x="8.6" y={y - 1.6} width="10.4" height="3.2" rx="1.6" />
+            </g>
+          ))}
+        </svg>
+      ) : (
+        <svg x="49" y="10" width="24" height="22" viewBox="0 0 24 22" className="qn-tab-icon">
+          <path fillRule="evenodd" d={KEYBOARD_PATH} />
+        </svg>
+      )}
+    </svg>
+  );
+}
+// the sheet's torn top edge
+const TEETH = (() => {
+  const pts = ['0% 100%', '0% 2px'];
+  for (let x = 0; x <= 314; x += 6) pts.push(`${x}px ${(x / 6) % 2 ? 0 : 3}px`);
+  pts.push('100% 0', '100% 100%');
+  return `polygon(${pts.join(',')})`;
+})();
+
+function QuestPanelV2({
+  objective,
+  task,
+  sub,
+  progress,
+  open,
+  view,
+  controls,
+  onToggle,
+  onControls,
+  onHint,
+  hintBusy,
+  blinkControls,
+  blinkQuest,
+  seen,
+  onSeen,
+}: QuestPanelProps) {
+  const [phase, setPhase] = useState<'idle' | 'strike' | 'rip' | 'fresh' | 'in'>('idle');
+  const timers = useRef<number[]>([]);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const fxRef = useRef<HTMLDivElement>(null);
+  const questTabRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+  const showing = open && view === 'quest';
+  const pending = !!seen && seen.id !== objective.id;
+
+  // the finished step's beat
+  useEffect(() => {
+    if (!showing || !pending || phase !== 'idle') return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
+    const ripAt = reduce ? 0 : V2_STRIKE_MS + V2_HOLD_MS;
+    const freshAt = ripAt + (reduce ? 120 : V2_FRESH_AT);
+    const inAt = freshAt + (reduce ? 120 : V2_FRESH_MS);
+    setPhase('strike');
+    at(ripAt, () => {
+      const card = cardRef.current;
+      const fx = fxRef.current;
+      if (!card || !fx) return;
+      const h = Math.max(0, card.offsetHeight - 71) + 'px';
+      const layer = (cls: string) => {
+        const d = document.createElement('div');
+        d.className = cls;
+        d.style.height = h;
+        return d;
+      };
+      const under = layer('qn-under');
+      const fresh = layer('qn-fresh');
+      const sheet = layer('qn-rip');
+      const paper = document.createElement('div');
+      paper.className = 'qn-rip-paper';
+      paper.style.clipPath = TEETH;
+      const copy = card.cloneNode(true) as HTMLElement;
+      copy.className = 'qn-card qn-rip-copy';
+      copy.removeAttribute('aria-hidden');
+      paper.appendChild(copy);
+      sheet.appendChild(paper);
+      // the picked bookmark is stuck on the sheet and goes with it
+      const tab = questTabRef.current?.cloneNode(true) as HTMLElement | undefined;
+      if (tab) {
+        tab.className = 'qn-tab qn-tab-q on qn-rip-tab';
+        tab.removeAttribute('aria-label');
+        sheet.appendChild(tab);
+      }
+      fx.replaceChildren(under, fresh, sheet);
+      setPhase('rip');
+      if (reduce) sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+      else
+        sheet.animate(
+          [
+            { transform: 'translate(0,0) rotate(0deg)', opacity: 1, offset: 0 },
+            { transform: 'translate(6px,6px) rotate(5deg)', opacity: 1, offset: 0.16 },
+            { transform: 'translate(16px,22px) rotate(13deg)', opacity: 1, offset: 0.48 },
+            { transform: 'translate(18px,26px) rotate(14deg)', opacity: 1, offset: 0.7 },
+            { transform: 'translate(22px,34px) rotate(16deg)', opacity: 0, offset: 1 },
+          ],
+          { duration: 540, easing: 'cubic-bezier(.3,0,.25,1)', fill: 'forwards' },
+        );
+    });
+    at(freshAt, () => {
+      setPhase('fresh');
+      fxRef.current
+        ?.querySelector('.qn-fresh')
+        ?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? 120 : V2_FRESH_MS, easing: 'ease-out', fill: 'forwards' });
+    });
+    at(inAt, () => {
+      fxRef.current?.replaceChildren();
+      setPhase('in');
+      onSeen?.(objective.id);
+    });
+    at(inAt + V2_IN_MS, () => setPhase('idle'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showing, pending, phase]);
+
+  // the hint: hides at once when the paper folds in or out, pops up at its new place once there
+  const [hintEdge, setHintEdge] = useState(!open);
+  const [hintHidden, setHintHidden] = useState(false);
+  const firstFold = useRef(true);
+  useEffect(() => {
+    if (firstFold.current) {
+      firstFold.current = false;
+      return;
+    }
+    setHintHidden(true);
+    const t = window.setTimeout(() => {
+      setHintEdge(!open);
+      setHintHidden(false);
+    }, V2_FOLD_MS);
+    return () => window.clearTimeout(t);
+  }, [open]);
+
+  const finished = (phase === 'strike' || phase === 'rip' || phase === 'fresh') && seen ? seen : null;
+  const shown = finished ?? objective;
+  const controlsView = view === 'controls';
+  // the quest bookmark blinks softly while a finished step waits to be seen (or as a hint)
+  const nudgeQuest = blinkQuest || (pending && !showing);
+
+  return (
+    <div className={'qn' + (open ? '' : ' col') + (phase !== 'idle' ? ' beat-' + phase : '')}>
+      <div className="qn-paper">
+        <div className="qn-page qn-p2" />
+        <div className="qn-page qn-p1" />
+        <div className="qn-card" ref={cardRef} aria-hidden={!open}>
+          <div className="qn-head">
+            <span className="qn-title">{controlsView ? 'Controls' : shown.title}</span>
+          </div>
+          <div className="qn-tear" />
+          {controlsView ? (
+            <ul className="qn-controls">
+              {controls.map(([label, keys]) => (
+                <li key={label}>
+                  <KeyCaps keys={keys} />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="qn-body">
+              <div className="qn-task">
+                <span className={'qn-tt' + (finished ? ' struck' : '')}>
+                  {shown.icon && <span className="qn-icon">{shown.icon}</span>}
+                  {finished ? shown.task : (task ?? objective.task)}
+                </span>
+              </div>
+              {progress && !finished && (
+                <div className="qn-progress">
+                  <span>
+                    {Math.min(progress.n, progress.of)} / {progress.of}
+                  </span>
+                  <span className="qn-bar">
+                    <span style={{ width: `${(Math.min(progress.n, progress.of) / progress.of) * 100}%` }} />
+                  </span>
+                </div>
+              )}
+              <p className="qn-sub">{finished ? shown.sub : (sub ?? objective.sub)}</p>
+            </div>
+          )}
+        </div>
+        <div className="qn-fx" ref={fxRef} />
+        <div className="qn-ring" />
+      </div>
+      <button
+        ref={questTabRef}
+        className={'qn-tab qn-tab-q' + (open && !controlsView ? ' on' : '') + (nudgeQuest ? ' nudge' : '')}
+        onClick={onToggle}
+        aria-label={open && !controlsView ? 'hide the quest' : 'show the quest'}
+        title="Quest"
+      >
+        <TabArt kind="quest" />
+      </button>
+      <button
+        className={'qn-tab qn-tab-c' + (open && controlsView ? ' on' : '') + (blinkControls ? ' nudge' : '')}
+        onClick={onControls}
+        aria-label={open && controlsView ? 'hide the controls' : 'controls'}
+        title="Controls"
+      >
+        <TabArt kind="controls" />
+      </button>
+      {onHint && (
+        <button
+          className={'qn-hint' + (hintEdge ? ' edge' : '') + (hintHidden ? ' hidden' : '')}
+          onClick={onHint}
+          disabled={hintBusy}
+          aria-label="hint"
+          title="Hint"
+        >
+          <BulbIcon />
+        </button>
+      )}
     </div>
   );
 }

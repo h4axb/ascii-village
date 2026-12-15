@@ -6689,7 +6689,9 @@ function Game() {
               }}
               onControls={() => {
                 if (questView === 'controls' && questOpen) {
-                  setQuestView('quest');
+                  // the new design: the picked bookmark folds the paper in (as the quest one does)
+                  if (NEW_DESIGN) setQuestOpen(false);
+                  else setQuestView('quest');
                   setBlinkQuest(false);
                 } else {
                   setQuestView('controls');

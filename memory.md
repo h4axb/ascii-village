@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-430 commits, 61 merged pull requests, 23 days.
+431 commits, 61 merged pull requests, 23 days.
 
 ## 2026-12-15
 
 | Time | Commit | Change |
 |---|---|---|
+| 14:54 | `65545f4` | Quest panel: task text in the preview's proportion, no dark hover on its buttons, a hovered bookmark stays under the paper, paper and bookmarks fold as one |
 | 14:35 | `54b98a4` | Quest panel: the tear-off notepad in the new design (post-it bookmarks, fold to the screen edge, a finished step torn off with its bookmark) |
 | 13:02 | `3571c76` | Start → game: the loading signs play one full round from the first beige frame, then the game mounts and the iris opens (the intro film now starts on its title card) |
 | 12:09 | `80c7884` | **PR #64** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |

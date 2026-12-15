@@ -251,6 +251,10 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn-hint:hover, .qn-hint:disabled { background: var(--n-yellow); color: var(--n-edge); }
 .qn-hint:hover:not(:disabled) { background: #ffe38a; }
 .qn-hint:disabled { cursor: default; }
+/* no browser focus frame; tabbing to them shows a soft orange ring instead */
+.qn-hint:focus, .qn-tab:focus { outline: none; }
+.qn-hint:focus-visible { outline: 2px solid var(--n-tag); outline-offset: 2px; }
+.qn-tab:focus-visible svg { filter: drop-shadow(0 0 2px var(--n-tag)) drop-shadow(0 0 1px var(--n-tag)); }
 .qn-hint:disabled svg { opacity: .5; }
 .qn-hint.hidden { transform: scale(0); transition: transform .07s ease-in; }
 /* folded in: above the bookmarks at the screen edge */
@@ -304,12 +308,14 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
    right and below, the light coming from the top left). In reach it also
    gets its F badge: the yellow key in a ring of the outline's colour, on its top-right. */
 .ia-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.ia-badge { position: absolute; z-index: 500; width: 1.27em; height: 1.27em; margin: -0.635em 0 0 -0.635em; border-radius: 50%; background: var(--n-pale);
+.ia-ring { position: absolute; width: 1.27em; height: 1.27em; margin: -0.635em 0 0 -0.635em; border-radius: 50%; background: var(--n-pale);
+  pointer-events: none; animation: ia-pop .17s cubic-bezier(.34, 1.56, .64, 1) both; }
+.ia-badge { position: absolute; z-index: 500; width: 1.27em; height: 1.27em; margin: -0.635em 0 0 -0.635em;
   display: grid; place-items: center; pointer-events: none; animation: ia-pop .17s cubic-bezier(.34, 1.56, .64, 1) both; }
 .ia-key { width: 1.73em; height: 1.73em; border-radius: 50%; background: var(--n-yellow); box-shadow: 0.1em 0.13em 0 var(--n-edge); display: grid; place-items: center;
   font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 0.56em; line-height: 1; color: var(--n-edge); }
 @keyframes ia-pop { from { transform: scale(.4); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ia-badge { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .ia-badge, .ia-ring { animation-duration: .01s; } }
 
 /* --- "F plant seed": a cream pill, the key a small yellow button ------------------------- */
 html.ds-v2 .fpop { background: var(--n-cream) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; padding: 6px 18px 6px 8px !important; }

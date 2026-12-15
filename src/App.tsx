@@ -6425,7 +6425,7 @@ function Game() {
   }
   // the F badge: the yellow key in a ring of the outline's colour, on the object's top-right
   // (centred a sixth in from the corner of what is drawn: a flower's empty top-right cell)
-  function iaBadge(e: Ent) {
+  function iaBadge(e: Ent, z: React.CSSProperties['zIndex']) {
     const k = e.scale ?? 1;
     const rows = e.sprite.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
     let x0 = 0, x1 = Math.max(...e.sprite.map((l) => l.length)), y0 = 0, y1 = e.sprite.length;
@@ -6437,11 +6437,16 @@ function Game() {
     }
     const cx = e.x * TILE_CH + k * (x1 - (x1 - x0) / 6);
     const cy = e.y * TILE_LN + k * (y0 + (y1 - y0) / 6);
-    return (
-      <div className="ia-badge" style={{ left: `${cx}ch`, top: `${cy}em` }} aria-hidden>
-        <span className="ia-key">F</span>
-      </div>
-    );
+    const at = { left: `${cx}ch`, top: `${cy}em` };
+    // the ring lies under the object (its depth, drawn before it), the key on top
+    return {
+      ring: <div className="ia-ring" style={{ ...at, zIndex: z }} aria-hidden />,
+      key: (
+        <div className="ia-badge" style={at} aria-hidden>
+          <span className="ia-key">F</span>
+        </div>
+      ),
+    };
   }
   // where an object's F label hangs (ch, em): its top-right corner, or, for
   // kinds in LABEL_BESIDE, beside the drawn shape partway down (a palm: at the
@@ -7211,6 +7216,7 @@ function Game() {
                   <Fragment key={e.id}>
                   {/* the new design: the tuft's pixel shadow in the grass (GrassShadow.tsx) */}
                   {NEW_DESIGN && e.kind === 'grasshalm' && <GrassShadow e={e} />}
+                  {iaNear?.id === e.id && iaBadge(e, place.zIndex).ring}
                   <EntSprite
                     key={e.id}
                     kind={e.kind}
@@ -7310,7 +7316,7 @@ function Game() {
                     onMouseEnter={NEW_DESIGN && iaKind(e) ? () => setHoverEnt(e.id) : undefined}
                     onMouseLeave={NEW_DESIGN && iaKind(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
                   />
-                  {iaNear?.id === e.id && iaBadge(e)}
+                  {iaNear?.id === e.id && iaBadge(e, place.zIndex).key}
                   </Fragment>
                 );
               })}

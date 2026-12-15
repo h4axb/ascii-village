@@ -317,6 +317,10 @@ const TEETH = (() => {
   return `polygon(${pts.join(',')})`;
 })();
 
+// a click on the panel's buttons doesn't take the keyboard's focus: the game's keys keep working,
+// and the browser draws no focus frame round the bookmark once you walk on
+const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+
 function QuestPanelV2({
   objective,
   task,
@@ -483,6 +487,7 @@ function QuestPanelV2({
         ref={questTabRef}
         className={'qn-tab qn-tab-q' + (open && !controlsView ? ' on' : '') + (nudgeQuest ? ' nudge' : '')}
         onClick={onToggle}
+        onMouseDown={keepFocus}
         aria-label={open && !controlsView ? 'hide the quest' : 'show the quest'}
         title="Quest"
       >
@@ -491,6 +496,7 @@ function QuestPanelV2({
       <button
         className={'qn-tab qn-tab-c' + (open && controlsView ? ' on' : '') + (blinkControls ? ' nudge' : '')}
         onClick={onControls}
+        onMouseDown={keepFocus}
         aria-label={open && controlsView ? 'hide the controls' : 'controls'}
         title="Controls"
       >
@@ -501,6 +507,7 @@ function QuestPanelV2({
         <button
           className={'qn-hint' + (hintEdge ? ' edge' : '') + (hintHidden ? ' hidden' : '')}
           onClick={onHint}
+          onMouseDown={keepFocus}
           disabled={hintBusy}
           aria-label="hint"
           title="Hint"

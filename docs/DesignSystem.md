@@ -314,15 +314,21 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   Fredoka Bold outlines (`src/data/gardenLoader.json`); timeline:
   `src/gardenLoader.ts` (no animation library).
 - **Where:** from the first moment the page loads (`src/boot.ts`, before the
-  game's code), until the font is in (`main.tsx`), fading in from black only
-  after 0.8 s; and between the start screen and the game.
-- **Start → game** (`src/StartIris.tsx`, new design): Start / Continue / New
-  Game open a soft cream circle from the middle of the screen (0.7 s), the
-  loading screen plays while the game mounts underneath, then the circle
-  closes back to the middle onto the game (0.65 s). `/alt` keeps its fade to
-  black.
-
----
+  game's code) until the game is there (`main.tsx`): beige from the first
+  frame, the signs only after 1 s; once they showed, they play one full round.
+- **Never black:** loading and in-between screens are `--screen-bg` #EDE8D7
+  (`styles.css`): the page, the start screen's opening, the /alt fade, the
+  user test's "saving" screen. Only the intro film keeps its own black.
+- **Start → game** (`src/StartIris.tsx`, new design): a classic iris, crisp
+  edge, ease-in-out `cubic-bezier(0.65, 0, 0.35, 1)`, no blur or bounce.
+  1. Start / Continue / New Game: the circle closes from the edges to the
+     middle of the screen (600 ms); the start screen plays on under it.
+  2. All beige: only then the game mounts under it, and it stays covered until
+     the game is ready (no added waiting). If that takes longer than one round
+     of the signs (5.95 s), the signs appear and play one full round.
+  3. Into play: the circle opens from the player (700 ms). Into the intro film
+     (New Game): no opening, the film starts at once on its own first frame.
+  Reduced motion: 200 ms fades instead of the circle. `/alt` fades to beige.
 
 ## 9. The old design (`/alt`)
 

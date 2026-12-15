@@ -1,19 +1,20 @@
 /* the loading screen (src/boot.ts, gardenLoader.ts): loaded first, before the
    game's own styles */
-/* while loading: plain black; if it takes a while, the loading screen fades
-   in: the cream ground with the four signs in the corner (gardenLoader.ts) */
+/* while loading: the beige ground from the first frame (never black); if it
+   takes a while, the four signs fade in in the corner (gardenLoader.ts) and
+   play at least one full round (main.tsx) */
+html,
+body {
+  background: #ede8d7;
+}
 .font-gate.loading {
   position: fixed;
   inset: 0;
-  background: #0a0a0a;
-  animation: gate-cream 0.4s ease 0.8s forwards;
+  background: #ede8d7;
 }
 .font-gate.loading .gate-loader {
   opacity: 0;
   animation: gate-show-loader 0.3s ease 1s forwards;
-}
-@keyframes gate-cream {
-  to { background: #ede8d7; }
 }
 @keyframes gate-show-loader {
   to { opacity: 1; }

@@ -2397,15 +2397,15 @@
 }
 
 /* USERTEST_TRANSITION: the black screen between the two conditions */
-/* the black "saving your progress" screen before the transition screen */
+/* the beige "saving your progress" screen before the transition screen */
 .save-screen {
   position: fixed;
   inset: 0;
   z-index: 1450;
-  background: #000;
+  background: var(--screen-bg);
   display: grid;
   place-items: center;
-  color: var(--ds-text-soft);
+  color: var(--screen-ink);
   font-size: 14px;
   letter-spacing: 1px;
 }

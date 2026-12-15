@@ -16,7 +16,7 @@ export const LOADER_BG = data.bg;
 export const LOADER_ROUND_S = 5.95;
 
 // cubic-bezier easing, solved for x by Newton steps (as CSS does)
-function bezier(x1: number, y1: number, x2: number, y2: number) {
+export function bezier(x1: number, y1: number, x2: number, y2: number) {
   const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx;
   const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
   const sx = (t: number) => ((ax * t + bx) * t + cx) * t;
@@ -45,8 +45,9 @@ const prog = (t: number, at: number, dur: number) => Math.min(1, Math.max(0, (t 
 let count = 0;
 
 /** Puts the loader into `host` (it fills the host; the host sets the size) and
- *  starts it. Returns a function that stops and removes it. */
-export function mountGardenLoader(host: HTMLElement): () => void {
+ *  starts it. `onRound` is called each time a full round has played (by the
+ *  loader's own clock). Returns a function that stops and removes it. */
+export function mountGardenLoader(host: HTMLElement, opts: { onRound?: (n: number) => void } = {}): () => void {
   const id = `gl${++count}-`;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
@@ -95,7 +96,10 @@ export function mountGardenLoader(host: HTMLElement): () => void {
   let last = performance.now();
   let raf = 0;
   const frame = (now: number) => {
+    const before = Math.floor(clock / LOADER_ROUND_S);
     clock += Math.min(0.05, Math.max(0, (now - last) / 1000));
+    const rounds = Math.floor(clock / LOADER_ROUND_S);
+    if (rounds > before) opts.onRound?.(rounds);
     last = now;
     (reduced ? drawStill : draw)(clock % LOADER_ROUND_S);
     raf = requestAnimationFrame(frame);

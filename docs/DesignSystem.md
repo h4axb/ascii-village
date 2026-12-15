@@ -323,9 +323,9 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   edge, ease-in-out `cubic-bezier(0.65, 0, 0.35, 1)`, no blur or bounce.
   1. Start / Continue / New Game: the circle closes from the edges to the
      middle of the screen (600 ms); the start screen plays on under it.
-  2. All beige: only then the game mounts under it, and it stays covered until
-     the game is ready (no added waiting). If that takes longer than one round
-     of the signs (5.95 s), the signs appear and play one full round.
+  2. All beige: the signs play one full round (5.95 s) from the first beige
+     frame; then the game mounts under it, and the screen opens once it is
+     ready.
   3. Into play: the circle opens from the player (700 ms). Into the intro film
      (New Game): no opening, the film starts at once on its own first frame.
   Reduced motion: 200 ms fades instead of the circle. `/alt` fades to beige.

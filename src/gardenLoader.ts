@@ -95,18 +95,20 @@ export function mountGardenLoader(host: HTMLElement, opts: { onRound?: (n: numbe
   let clock = 0;
   let last = performance.now();
   let raf = 0;
+  let stopped = false;
   const frame = (now: number) => {
     const before = Math.floor(clock / LOADER_ROUND_S);
     clock += Math.min(0.05, Math.max(0, (now - last) / 1000));
-    const rounds = Math.floor(clock / LOADER_ROUND_S);
-    if (rounds > before) opts.onRound?.(rounds);
     last = now;
     (reduced ? drawStill : draw)(clock % LOADER_ROUND_S);
-    raf = requestAnimationFrame(frame);
+    const rounds = Math.floor(clock / LOADER_ROUND_S);
+    if (rounds > before) opts.onRound?.(rounds); // may stop it
+    if (!stopped) raf = requestAnimationFrame(frame);
   };
   draw(0);
   raf = requestAnimationFrame(frame);
   return () => {
+    stopped = true;
     cancelAnimationFrame(raf);
     svg.remove();
   };

@@ -2,17 +2,16 @@
 // closing and reopening a storybook.
 //   closing  a crisp circle closes from the edges to the middle of the screen
 //            (CLOSE_MS); the start screen keeps playing under it
-//   covered  the screen is all beige (--screen-bg): the game mounts under it
-//            (onCovered) and the screen stays covered until it is ready. Ready
-//            quickly: only beige. Not ready within one round of the loading
-//            signs (5.95 s): the signs appear (gardenLoader.ts) and play one
-//            full round before it opens.
+//   covered  the screen is all beige (--screen-bg): from that frame the loading
+//            signs (gardenLoader.ts) play one full round (5.95 s); then the
+//            game mounts under the beige (onCovered) and the screen stays
+//            covered until it is ready
 //   opening  the circle opens from the player (OPEN_MS). When the game starts
 //            with the intro film instead (New Game), there is no opening: the
 //            film starts at once, on its own first frame.
 // Reduced motion: short fades instead of the circle.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { bezier, LOADER_ROUND_S, mountGardenLoader } from './gardenLoader';
+import { bezier, mountGardenLoader } from './gardenLoader';
 
 const CLOSE_MS = 600;
 const OPEN_MS = 700;
@@ -29,6 +28,8 @@ const middle = (): Pt => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 
 // what the game shows once it has mounted: the intro (film, old intro, or the
 // wake-up cover) or the player in the world
 function gameView(): { film: true } | { film: false; player: Pt } | null {
+  // (the start screen has its own player in its live world: not the game yet)
+  if (document.querySelector('.landing')) return null;
   if (document.querySelector('.cin-root, [data-introa-cursor], .cinematic-blackout')) return { film: true };
   const rig = document.querySelector('.player-rig');
   if (!rig) return null;
@@ -77,15 +78,9 @@ export function StartIris({ onCovered }: { onCovered: () => void }) {
       else setHole((closing ? 1 - e : e) * fullRadius(center.current));
       if (k < 1) raf = requestAnimationFrame(step);
       else if (closing) {
+        // all beige: the loading signs start right away (the covered phase)
         setHole(0);
-        // switch only once the all-beige frame is on screen: mounting the game
-        // keeps the page busy, and whatever was painted last stays up meanwhile
-        raf = requestAnimationFrame(() =>
-          (raf = requestAnimationFrame(() => {
-            setPhase('covered');
-            covered.current();
-          })),
-        );
+        setPhase('covered');
       } else setPhase('gone');
     };
     raf = requestAnimationFrame(step);
@@ -93,21 +88,18 @@ export function StartIris({ onCovered }: { onCovered: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, reduced]);
 
-  // covered: wait until the game is ready (its mount has finished: 3 smooth
-  // frames in a row, and the player or the intro is there). No waiting beyond
-  // that, unless the loading signs came up: then they finish their round first.
+  // covered: the loading signs play one full round from the first beige frame
+  // (smoothly: nothing else runs yet). Then the game mounts under the beige,
+  // and the screen opens as soon as it is ready (its mount has finished: 3
+  // smooth frames in a row, and the player is there; the intro film at once).
   useEffect(() => {
-    if (phase !== 'covered') return;
+    if (phase !== 'covered' || !loaderRef.current) return;
     let raf = 0;
-    let last = performance.now();
+    let last = 0;
     let smooth = 0;
     let view: ReturnType<typeof gameView> = null;
-    let shown = false;
-    let roundDone = false;
-    let stopSigns: (() => void) | null = null;
-    const t0 = performance.now();
+    setSigns(true);
     const open = () => {
-      stopSigns?.();
       if (!view || view.film) return setPhase('gone'); // the film starts on its own first frame
       center.current = view.player;
       setPhase('opening');
@@ -115,22 +107,25 @@ export function StartIris({ onCovered }: { onCovered: () => void }) {
     const tick = (now: number) => {
       smooth = now - last < 50 ? smooth + 1 : 0;
       last = now;
-      // the intro film takes over as soon as it is there (its clock is running);
-      // play waits until the page runs smoothly, so the opening is fluid
-      if (!view) {
-        const v = gameView();
-        if (v && (v.film || smooth >= 3)) view = v;
+      const v = gameView();
+      if (v && (v.film || smooth >= 3)) {
+        view = v;
+        return open();
       }
-      // taking longer than one round of the signs: show them, one full round
-      if (!view && !shown && now - t0 > LOADER_ROUND_S * 1000 && loaderRef.current) {
-        shown = true;
-        setSigns(true);
-        stopSigns = mountGardenLoader(loaderRef.current, { onRound: () => (roundDone = true) });
-      }
-      if (view && (!shown || roundDone)) return open();
       raf = requestAnimationFrame(tick);
     };
-    raf = requestAnimationFrame(tick);
+    let stopSigns: (() => void) | null = null;
+    stopSigns = mountGardenLoader(loaderRef.current, {
+      onRound: () => {
+        // the round ends on an empty frame: the signs go, the game comes
+        stopSigns?.();
+        stopSigns = null;
+        setSigns(false);
+        covered.current();
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      },
+    });
     return () => {
       cancelAnimationFrame(raf);
       stopSigns?.();

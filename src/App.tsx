@@ -440,11 +440,20 @@ function iaEntBox(e: Ent): IaBox {
   const k = e.scale ?? 1;
   const rows = e.sprite.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
   let x0 = 0, x1 = Math.max(...e.sprite.map((l) => l.length)), y0 = 0, y1 = e.sprite.length;
-  if (rows.length && !e.rotation) {
-    x0 = Math.min(...rows.map(([l]) => l.length - l.trimStart().length));
-    x1 = Math.max(...rows.map(([l]) => l.trimEnd().length));
-    y0 = rows[0][1];
-    y1 = rows[rows.length - 1][1] + 1;
+  if (!e.rotation) {
+    // the glyphs, and the big overlay glyphs (a coconut is only a ● over blank cells): what is drawn
+    const xs: number[] = [], ys: number[] = [];
+    if (rows.length) {
+      xs.push(Math.min(...rows.map(([l]) => l.length - l.trimStart().length)), Math.max(...rows.map(([l]) => l.trimEnd().length)));
+      ys.push(rows[0][1], rows[rows.length - 1][1] + 1);
+    }
+    for (const o of e.overlay ?? []) {
+      // a glyph of size s (em) round (x, y): its ink about 0.66 of it, a cell 0.6 em wide
+      const rx = (o.s * 0.33) / 0.6, ry = o.s * 0.33;
+      xs.push(o.x - rx, o.x + rx);
+      ys.push(o.y - ry, o.y + ry);
+    }
+    if (xs.length) [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   }
   return { x: e.x * TILE_CH + k * x0, y: e.y * TILE_LN + k * y0, w: k * (x1 - x0), h: k * (y1 - y0) };
 }

@@ -323,9 +323,10 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   edge, ease-in-out `cubic-bezier(0.65, 0, 0.35, 1)`, no blur or bounce.
   1. Start / Continue / New Game: the circle closes from the edges to the
      middle of the screen (600 ms); the start screen plays on under it.
-  2. All beige: the signs play one full round (5.95 s) from the first beige
-     frame; then the game mounts under it, and the screen opens once it is
-     ready.
+  2. All beige: the signs start on the first beige frame, the game starts
+     mounting under it at once, and the signs loop until it is ready; then
+     they fade out (0.2 s). No minimum time. The boot screen does the same
+     while the code loads.
   3. Into play: the circle opens from the player (700 ms). Into the intro film
      (New Game): no opening, the film starts at once on its own first frame.
   Reduced motion: 200 ms fades instead of the circle. `/alt` fades to beige.
@@ -337,6 +338,8 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   24 from the left), a `1px dashed #d2b481` tear line 8 px under it. The
   step: icon + task (500, 24 px on a 1440 screen: `clamp(17px, 1.67vw, 24px)`),
   then the subtext 14 / 21 `--n-ink2`.
+  The card grows with its step (up to 560 px or the screen's room) so the text always keeps
+  the same 32 px gap to the picked bookmark; the subtext and the head title wrap / clip inside it.
 - **Pages** under it: `#ece2c9` (−0.7°) and `#e0d1b0` (+0.9°), 5 and 11 px
   below the card, never past its right edge or above the head.
 - **Hint**: the yellow button (34) in an orange ring (48) on the head's
@@ -360,19 +363,28 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   Controls showing or folded in: the quest bookmark blinks softly until it is
   picked, then the same beat plays.
 
-## 8d. Interaction outline (`App.tsx` `iaOutlineDefs` / `iaBadge`, `design-v2.css` `.ia-*`)
+## 8d. Interaction outline (`App.tsx` `iaDefs` / `iaBadgeEl`, look in `src/data/interactLook.json`)
 
-- Objects you can use (not the shop, house, Mitchy, bridge or gate) get a
-  light-yellow outline (`--n-pale` #F8E8B8) round their own drawn shape: under
-  the mouse, or in reach. An SVG filter grows the shape by 2.6 world px (about
-  ¼ of a flower cell) and softens its corners; the outline itself is flat.
-  Blocky things stay blocky, round things round. On it the object casts a hard
-  shadow (#D6BD85, 1.1 / 1.8 world px right and below: light from the top left).
-- In reach it also gets the F badge instead of the old "F name" label: the
-  yellow key (`--n-yellow`, hard edge `--n-edge`) in a flat ring of the
-  outline's colour, centred a sixth in from the top-right corner of what is drawn (a
-  flower: its empty top-right cell). It pops in (0.17 s).
-- Crops, the garden door, the pond and the boat keep their labels.
+- What can be used gets a flat outline in `--n-pale` round its own drawn shape, when it is in reach
+  (and also when the mouse is over an object). An SVG filter grows the shape (blocky stays blocky,
+  round stays round, corners softened). On the outline the object casts a hard shadow right and
+  below, because the light comes from the top left.
+- Assets (stable ids):
+  - `flowerplus`, `coconut`, `bench`, `cat` (Mitchy), `pond`;
+  - `gate-closed` / `gate-open`: open, each wing on its own;
+  - `crop-<art>`: one per growth look;
+  - `boat`;
+  - `house-door`: a ring round the house's blue door cells only;
+  - `shop-door`: a ring round a door box set in the editor.
+- In reach it also gets the F badge instead of the "F name" label: the yellow key in a ring of the
+  outline colour. All of it lies under the object and its shadow, at the object's depth, joined to
+  the outline. Its spot is a fraction of the drawn box: by default just past the top-right corner,
+  with per-asset overrides.
+- Every value (F size and font, outline colour and thickness, object / outline / F shadow, F
+  position, per-asset outline and shadow) is edited live in the world editor's **Interact** tab.
+  Its gallery draws every asset with the game's own renderer; drag an F to place it. **save**
+  writes `src/data/interactLook.json`, which the game reads (no code change needed); **copy JSON**
+  exports it.
 
 ## 9. The old design (`/alt`)
 

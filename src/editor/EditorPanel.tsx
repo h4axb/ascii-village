@@ -3,6 +3,7 @@
 // through the hook in ./useWorldEditor.ts. See docs/Editor.md for the
 // workflow and the keys.
 // ---------------------------------------------------------------------------
+import { InteractTab } from './InteractTab';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import { ColoredSprite } from '../ColoredSprite';
 import { MARKER_REGISTRY } from '../sceneMarkers';
@@ -27,7 +28,7 @@ import { PLACEABLE_KINDS, locksOf, isEditable, ISLAND_NAMES } from './useWorldEd
 import type { WorldEditor, EditorTab } from './useWorldEditor';
 import { SIGN_TILT_MAX, type SignSettings } from '../wayfinder';
 
-type PanelTab = EditorTab | 'image' | 'theme' | 'models' | 'water' | 'history';
+type PanelTab = EditorTab | 'image' | 'theme' | 'models' | 'water' | 'history' | 'interact';
 const TABS: { id: PanelTab; label: string }[] = [
   { id: 'objects', label: 'Objects' },
   { id: 'assets', label: 'Assets' },
@@ -37,6 +38,7 @@ const TABS: { id: PanelTab; label: string }[] = [
   { id: 'water', label: 'Wasser' },
   { id: 'ground', label: 'Ground' },
   { id: 'theme', label: 'Theme' },
+  { id: 'interact', label: 'Interact' },
   { id: 'models', label: 'Models' },
   { id: 'start', label: 'Start screen' },
   { id: 'islands', label: 'Islands' },
@@ -1093,11 +1095,13 @@ export function EditorPanel({
   introTool,
   onFocus,
   onStartPreview,
+  iaGallery,
 }: {
   ed: WorldEditor;
   introTool: IntroNarrationTool;
   onFocus(id: string): void;
   onStartPreview?(): void; // /start-editor: show the start screen full-window
+  iaGallery?: (sel: string | null, onSel: (id: string) => void) => React.ReactNode; // the Interact tab's gallery (App.tsx)
 }) {
   const [tab, setTab] = useState<PanelTab>(ed.tab);
   const [collapsed, setCollapsed] = useState(false);
@@ -1106,7 +1110,7 @@ export function EditorPanel({
   const selEnt = ed.selected && !ed.selected.startsWith('marker:') ? (ed.structEnts.find((e) => e.id === ed.selected) ?? null) : null;
   const pick = (t: PanelTab) => {
     setTab(t);
-    if (t !== 'image' && t !== 'theme' && t !== 'models' && t !== 'water' && t !== 'history') ed.setTab(t);
+    if (t !== 'image' && t !== 'theme' && t !== 'models' && t !== 'water' && t !== 'history' && t !== 'interact') ed.setTab(t);
   };
   return (
     <div className={'wed-panel wed-window' + (collapsed ? ' collapsed' : '') + (win.max ? ' max' : '')} style={win.style}>
@@ -1173,6 +1177,7 @@ export function EditorPanel({
             {tab === 'intro' && <IntroTab tool={introTool} />}
             {tab === 'ground' && <GroundTab />}
             {tab === 'theme' && <ThemeTab />}
+            {tab === 'interact' && <InteractTab gallery={iaGallery} />}
             {tab === 'models' && <ModelsTab />}
             {tab === 'water' && <WaterTab />}
             {tab === 'history' && <HistoryTab dirty={ed.dirty} />}

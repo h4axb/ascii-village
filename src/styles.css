@@ -4753,7 +4753,7 @@ body.wed-dragging * {
   mask-image: none;
 }
 .start-iris-loader {
-  transition: opacity 0.3s ease;
+  transition: opacity 0.2s ease;
 }
 /* Start (/alt): the landing fades to beige before the game (and the intro) take over */
 .landing-fade {

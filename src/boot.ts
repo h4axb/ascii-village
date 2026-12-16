@@ -12,13 +12,10 @@ const NOT_GAME = /^\/(feedback|2\/feedback|journal|craft-lab|intro-player)(\/|$)
 
 declare global {
   interface Window {
-    // the loading screen; `done` resolves once it may give way: at once if its
-    // signs never showed (they fade in after 1 s, boot.css), else when their
-    // first full round has played
+    // the loading screen; `done` fades its signs out and resolves when they are gone
     __bootLoader?: { el: HTMLElement; stop: () => void; done: () => Promise<void> };
   }
 }
-const SIGNS_AFTER_MS = 1000; // boot.css: .gate-loader fades in after 1 s
 
 const root = document.getElementById('root');
 if (root && !NOT_GAME.test(window.location.pathname) && !root.firstChild) {
@@ -28,9 +25,11 @@ if (root && !NOT_GAME.test(window.location.pathname) && !root.firstChild) {
   host.className = 'gate-loader';
   gate.append(host);
   root.append(gate);
-  const t0 = performance.now();
-  let round: () => void = () => {};
-  const roundDone = new Promise<void>((res) => (round = res));
-  const stop = mountGardenLoader(host, { onRound: () => round() });
-  window.__bootLoader = { el: gate, stop, done: () => (performance.now() - t0 < SIGNS_AFTER_MS ? Promise.resolve() : roundDone) };
+  const stop = mountGardenLoader(host);
+  const done = () =>
+    new Promise<void>((res) => {
+      host.classList.add('out');
+      window.setTimeout(res, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+    });
+  window.__bootLoader = { el: gate, stop, done };
 }

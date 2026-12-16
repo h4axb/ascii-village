@@ -13,6 +13,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { bezier, mountGardenLoader } from './gardenLoader';
 
+const SIGNS_FADE_MS = 200; // the signs fade out before the screen opens
+
 const CLOSE_MS = 600;
 const OPEN_MS = 700;
 const FADE_MS = 200; // reduced motion
@@ -88,47 +90,46 @@ export function StartIris({ onCovered }: { onCovered: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, reduced]);
 
-  // covered: the loading signs play one full round from the first beige frame
-  // (smoothly: nothing else runs yet). Then the game mounts under the beige,
-  // and the screen opens as soon as it is ready (its mount has finished: 3
-  // smooth frames in a row, and the player is there; the intro film at once).
+  // covered: the loading signs start on the first beige frame and the game starts mounting under
+  // the beige right after (one painted frame later); the signs keep looping until the game is ready
+  // (its mount has finished: 3 smooth frames in a row, and the player is there; the intro film at
+  // once), then fade out and the screen opens. No minimum time, no waiting on a round.
   useEffect(() => {
     if (phase !== 'covered' || !loaderRef.current) return;
     let raf = 0;
     let last = 0;
     let smooth = 0;
-    let view: ReturnType<typeof gameView> = null;
+    let done = 0;
     setSigns(true);
-    const open = () => {
-      if (!view || view.film) return setPhase('gone'); // the film starts on its own first frame
-      center.current = view.player;
-      setPhase('opening');
+    const stopSigns = mountGardenLoader(loaderRef.current);
+    const open = (view: ReturnType<typeof gameView>) => {
+      setSigns(false); // fades out (.start-iris-loader transition)
+      done = window.setTimeout(() => {
+        stopSigns();
+        if (!view || view.film) return setPhase('gone'); // the film starts on its own first frame
+        center.current = view.player;
+        setPhase('opening');
+      }, reduced ? 0 : SIGNS_FADE_MS);
     };
     const tick = (now: number) => {
       smooth = now - last < 50 ? smooth + 1 : 0;
       last = now;
       const v = gameView();
-      if (v && (v.film || smooth >= 3)) {
-        view = v;
-        return open();
-      }
+      if (v && (v.film || smooth >= 3)) return open(v);
       raf = requestAnimationFrame(tick);
     };
-    let stopSigns: (() => void) | null = null;
-    stopSigns = mountGardenLoader(loaderRef.current, {
-      onRound: () => {
-        // the round ends on an empty frame: the signs go, the game comes
-        stopSigns?.();
-        stopSigns = null;
-        setSigns(false);
+    // let the signs paint first, then mount the game
+    raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => {
         covered.current();
         last = performance.now();
         raf = requestAnimationFrame(tick);
-      },
+      });
     });
     return () => {
       cancelAnimationFrame(raf);
-      stopSigns?.();
+      window.clearTimeout(done);
+      stopSigns();
     };
   }, [phase]);
 

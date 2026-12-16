@@ -99,7 +99,7 @@ async function start() {
     boot = { el: rootEl.firstElementChild as HTMLElement, stop: mountGardenLoader(rootEl.querySelector<HTMLElement>('.gate-loader')!), done: () => Promise.resolve() };
   }
   const [r] = await Promise.all([loadGameFont(), loadApp()]);
-  // once its signs showed, the loading screen plays one full round first
+  // the signs loop until here, then fade out
   await boot.done();
   boot.stop();
   window.__bootLoader = undefined;

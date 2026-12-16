@@ -310,12 +310,12 @@ function TabArt({ kind }: { kind: 'quest' | 'controls' }) {
   );
 }
 // the sheet's torn top edge
-const TEETH = (() => {
+const teeth = (w: number) => {
   const pts = ['0% 100%', '0% 2px'];
-  for (let x = 0; x <= 314; x += 6) pts.push(`${x}px ${(x / 6) % 2 ? 0 : 3}px`);
+  for (let x = 0; x <= w; x += 6) pts.push(`${x}px ${(x / 6) % 2 ? 0 : 3}px`);
   pts.push('100% 0', '100% 100%');
   return `polygon(${pts.join(',')})`;
-})();
+};
 
 // a click on the panel's buttons doesn't take the keyboard's focus: the game's keys keep working,
 // and the browser draws no focus frame round the bookmark once you walk on
@@ -341,6 +341,16 @@ function QuestPanelV2({
   const [phase, setPhase] = useState<'idle' | 'strike' | 'rip' | 'fresh' | 'in'>('idle');
   const timers = useRef<number[]>([]);
   const cardRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  // the card's width (it grows with its step): everything on its right edge follows it (--cw)
+  useEffect(() => {
+    const card = cardRef.current;
+    const root = rootRef.current;
+    if (!card || !root) return;
+    const ro = new ResizeObserver(() => root.style.setProperty('--cw', card.offsetWidth + 'px'));
+    ro.observe(card);
+    return () => ro.disconnect();
+  }, []);
   const fxRef = useRef<HTMLDivElement>(null);
   const questTabRef = useRef<HTMLButtonElement>(null);
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
@@ -372,7 +382,7 @@ function QuestPanelV2({
       const sheet = layer('qn-rip');
       const paper = document.createElement('div');
       paper.className = 'qn-rip-paper';
-      paper.style.clipPath = TEETH;
+      paper.style.clipPath = teeth(card.offsetWidth);
       const copy = card.cloneNode(true) as HTMLElement;
       copy.className = 'qn-card qn-rip-copy';
       copy.removeAttribute('aria-hidden');
@@ -439,7 +449,7 @@ function QuestPanelV2({
   const nudgeQuest = blinkQuest || (pending && !showing);
 
   return (
-    <div className={'qn' + (open ? '' : ' col') + (phase !== 'idle' ? ' beat-' + phase : '')}>
+    <div ref={rootRef} className={'qn' + (open ? '' : ' col') + (phase !== 'idle' ? ' beat-' + phase : '')}>
       <div className="qn-slide">
       <div className="qn-paper">
         <div className="qn-page qn-p2" />

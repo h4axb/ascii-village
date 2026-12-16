@@ -1,8 +1,8 @@
 /* the loading screen (src/boot.ts, gardenLoader.ts): loaded first, before the
    game's own styles */
-/* while loading: the beige ground from the first frame (never black); if it
-   takes a while, the four signs fade in in the corner (gardenLoader.ts) and
-   play at least one full round (main.tsx) */
+/* while loading: the beige ground from the first frame (never black), the
+   four signs in the corner from the start (gardenLoader.ts), looping until the
+   game is ready (main.tsx) */
 html,
 body {
   background: #ede8d7;
@@ -14,7 +14,13 @@ body {
 }
 .font-gate.loading .gate-loader {
   opacity: 0;
-  animation: gate-show-loader 0.3s ease 1s forwards;
+  animation: gate-show-loader 0.2s ease forwards;
+}
+/* loaded: the signs fade out, then the screen goes (boot.ts done) */
+.font-gate.loading .gate-loader.out {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
 @keyframes gate-show-loader {
   to { opacity: 1; }

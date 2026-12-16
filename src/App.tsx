@@ -205,6 +205,7 @@ import { LINK, IS_LINK1, IMAGE_CRAFT } from './link';
 import { PaintWorkshop } from './craft/PaintWorkshop';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
 import { NEW_DESIGN } from './design';
+import { iaItem, iaLook, iaRevision, onIaLook, setIaItem } from './interactLook';
 import { PixelTitle, MENU_ENTER } from './PixelTitle';
 import { assetLook } from './artDirection';
 import { MitchyTalk, hasBirthDate, forgetBirthDate } from './MitchyTalk';
@@ -344,12 +345,156 @@ function bareOverlay(o: Overlay[]): Overlay[] {
   return b;
 }
 
-// the interaction outline (new design): its width in world px, the kinds that don't get it
-const IA_PAD = 2.6;
-// the object's hard shadow on the outline (world px): the light comes from the top left
-const IA_EDGE = [1.1, 1.8];
-const IA_SKIP_KINDS = new Set(['shop', 'house', 'cat', 'player', 'pet', 'hotspot', 'bridge', 'gate']);
-const iaFilterId = (k: number) => `ia-out-${Math.round(k * 1000)}`;
+// ---- the interaction outline (new design; look in interactLook.ts, edited in the Interact tab) ----
+// the kinds that never get it
+const IA_SKIP_KINDS = new Set(['house', 'player', 'pet', 'bridge', 'grasshalm']);
+// the assets whose outline is a ring round a door drawn on a building (not the building's shape)
+const IA_DOORS = new Set(['house-door', 'shop-door']);
+type IaFilt = { id: string; asset: string; k: number; ring: boolean };
+type IaBox = { x: number; y: number; w: number; h: number }; // ch, em
+// a filter for this asset at this scale (one per pair), collected and drawn by iaDefs
+function iaFilterUrl(col: IaFilt[], asset: string, k: number, ring = false) {
+  const id = `ia-${asset}-${Math.round(k * 1000)}${ring ? '-r' : ''}`;
+  if (!col.some((f) => f.id === id)) col.push({ id, asset, k, ring });
+  return `url(#${id})`;
+}
+function iaDarker(hex: string, f: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const c = (sh: number) => Math.round(((n >> sh) & 255) * f);
+  return `rgb(${c(16)},${c(8)},${c(0)})`;
+}
+// The filters: the shape grown by the outline (blocky as drawn, corners softened by a small blur
+// and a hard threshold) in the outline colour; on it the object's own hard shadow, right and below
+// (the light comes from the top left); the outline's own edge if set. A ring (a door on a
+// building) leaves the shape itself out: the building shows through it.
+function iaDefs(col: IaFilt[]) {
+  if (!col.length) return null;
+  const g = iaLook().global;
+  return (
+    <svg className="ia-defs" width="0" height="0" aria-hidden>
+      <defs>
+        {col.map((f) => {
+          const it = iaItem(f.asset);
+          const o = it.outline / f.k;
+          const sh = it.objShadow / f.k;
+          const os = g.outlineShadow / f.k;
+          return (
+            <filter key={f.id} id={f.id} x="-50%" y="-50%" width="200%" height="200%" colorInterpolationFilters="sRGB">
+              <feMorphology in="SourceAlpha" operator="dilate" radius={o} result="d" />
+              <feGaussianBlur in="d" stdDeviation={o * 0.12} result="b" />
+              <feComponentTransfer in="b" result="m">
+                <feFuncA type="linear" slope="20" intercept="-9.5" />
+              </feComponentTransfer>
+              <feFlood floodColor={g.color} />
+              <feComposite in2="m" operator="in" result="pale" />
+              <feOffset in="m" dx={os * 0.6} dy={os} result="mo" />
+              <feFlood floodColor="rgba(138,106,36,0.28)" />
+              <feComposite in2="mo" operator="in" result="oshade" />
+              <feOffset in="SourceAlpha" dx={sh * 0.6} dy={sh} result="so" />
+              <feFlood floodColor={iaDarker(g.color, 0.86)} />
+              <feComposite in2="so" operator="in" result="c0" />
+              <feComposite in="c0" in2="m" operator="in" result="cast" />
+              {f.ring && <feComposite in="pale" in2="SourceAlpha" operator="out" result="paleR" />}
+              {f.ring && <feComposite in="cast" in2="SourceAlpha" operator="out" result="castR" />}
+              <feMerge>
+                {os > 0 && <feMergeNode in="oshade" />}
+                <feMergeNode in={f.ring ? 'paleR' : 'pale'} />
+                <feMergeNode in={f.ring ? 'castR' : 'cast'} />
+                {!f.ring && <feMergeNode in="SourceGraphic" />}
+              </feMerge>
+            </filter>
+          );
+        })}
+      </defs>
+    </svg>
+  );
+}
+// The F badge: the yellow key in a ring of the outline's colour, at the asset's spot in its drawn
+// box. It lies at the object's depth, drawn before it: the object and its shadow sit on it.
+// `px`: stage px per world px (the editor's gallery draws smaller)
+function iaBadgeEl(key: string, box: IaBox, asset: string, z: React.CSSProperties['zIndex'], px = 1, drag?: (ev: React.PointerEvent) => void) {
+  const g = iaLook().global;
+  const it = iaItem(asset);
+  const d = g.fSize * px;
+  const kd = d * 0.76;
+  const fs = g.fShadow * px;
+  const os = g.outlineShadow * px;
+  return (
+    <div
+      key={key}
+      className={'ia-badge' + (drag ? ' drag' : '')}
+      style={{
+        left: `${box.x + it.fPos[0] * box.w}ch`,
+        top: `${box.y + it.fPos[1] * box.h}em`,
+        zIndex: z,
+        width: d,
+        height: d,
+        margin: -d / 2,
+        background: g.color,
+        boxShadow: os ? `${os * 0.6}px ${os}px 0 rgba(138,106,36,0.28)` : 'none',
+      }}
+      onPointerDown={drag}
+      aria-hidden
+    >
+      <span className="ia-key" style={{ width: kd, height: kd, fontSize: g.fFont * px, boxShadow: g.fShadowOn && fs ? `${fs * 0.6}px ${fs}px 0 var(--n-edge)` : 'none' }}>
+        F
+      </span>
+    </div>
+  );
+}
+// what an object draws (its sprite's non-blank cells), in ch / em from where it is placed
+function iaEntBox(e: Ent): IaBox {
+  const k = e.scale ?? 1;
+  const rows = e.sprite.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
+  let x0 = 0, x1 = Math.max(...e.sprite.map((l) => l.length)), y0 = 0, y1 = e.sprite.length;
+  if (rows.length && !e.rotation) {
+    x0 = Math.min(...rows.map(([l]) => l.length - l.trimStart().length));
+    x1 = Math.max(...rows.map(([l]) => l.trimEnd().length));
+    y0 = rows[0][1];
+    y1 = rows[rows.length - 1][1] + 1;
+  }
+  return { x: e.x * TILE_CH + k * x0, y: e.y * TILE_LN + k * y0, w: k * (x1 - x0), h: k * (y1 - y0) };
+}
+// the house's front door: its blue cells in the picture's lower half ([col, row, w, h] cells)
+let houseDoorRects: [number, number, number, number][] | null = null;
+function houseDoor() {
+  if (houseDoorRects) return houseDoorRects;
+  const pal = S.HOUSE_PALETTE as Record<string, string>;
+  const out: [number, number, number, number][] = [];
+  S.HOUSE.forEach((l, r) => {
+    if (r < S.HOUSE.length / 2) return;
+    for (let c = 0; c < l.length; c++) {
+      const h = l[c] !== ' ' ? pal[S.HOUSE_COLORS[r]?.[c] ?? ''] : undefined;
+      if (!h) continue;
+      const n = parseInt(h.slice(1), 16);
+      const R = n >> 16, G = (n >> 8) & 255, B = n & 255;
+      if (B > R + 25 && B >= G - 10) out.push([c, r, 1, 1]);
+    }
+  });
+  return (houseDoorRects = out);
+}
+// a door's ring: its cells laid out like the building (same placement and scale), filtered to a ring
+function iaDoorEl(key: string, host: Ent, rects: [number, number, number, number][], asset: string, z: number, col: IaFilt[], kEff?: number) {
+  const cw = Math.max(...host.sprite.map((l) => l.length));
+  return (
+    <div
+      key={key}
+      className="ia-door"
+      style={{ ...entPlacement(host), width: `${cw}ch`, height: `${host.sprite.length}em`, transformOrigin: '50% 100%', zIndex: z, filter: iaFilterUrl(col, asset, kEff ?? host.scale ?? 1, true) }}
+      aria-hidden
+    >
+      {rects.map(([c, r, w, h]) => (
+        <i key={`${c}-${r}`} style={{ left: `${c}ch`, top: `${r}em`, width: `${w + 0.02}ch`, height: `${h + 0.02}em` }} />
+      ))}
+    </div>
+  );
+}
+function iaRectsBox(host: Ent, rects: [number, number, number, number][]): IaBox {
+  const k = host.scale ?? 1;
+  const x0 = Math.min(...rects.map((r) => r[0])), y0 = Math.min(...rects.map((r) => r[1]));
+  const x1 = Math.max(...rects.map((r) => r[0] + r[2])), y1 = Math.max(...rects.map((r) => r[1] + r[3]));
+  return { x: host.x * TILE_CH + k * x0, y: host.y * TILE_LN + k * y0, w: k * (x1 - x0), h: k * (y1 - y0) };
+}
 
 const ITEM_TYPES: ItemType[] = ['flower', 'stone', 'date', 'coconut', 'cactus', 'fern', 'iceflower', 'seed', 'bloom', 'strawberry', 'pumpkin'];
 
@@ -5426,6 +5571,7 @@ function Game() {
   // the new design's interaction outline (design-v2.css .ia-out, IaOutlineDefs): the object under
   // the mouse gets a light-yellow outline round its shape; the one in reach also its F badge
   const [hoverEnt, setHoverEnt] = useState<string | null>(null);
+  useSyncExternalStore(onIaLook, iaRevision); // the Interact tab's live edits
 
   // The tile gap between the player's box and an object's drawn box (its
   // blank sprite margins left out)
@@ -6380,73 +6526,173 @@ function Game() {
   const nothingEnt = nothingId ? ents.find((e) => e.id === nothingId) : null;
 
   // ---- the interaction outline (new design) ----
-  // which objects get it: the ones you can use, not the big buildings, Mitchy or the player
-  function iaKind(e: Ent): boolean {
-    return !!e.interactable && !IA_SKIP_KINDS.has(e.kind);
+  // what is in reach (its outline and F) and what is under the mouse (its outline); the filters
+  // used this render are collected in iaCol and drawn once at the end of the world (iaDefs)
+  const iaCol: IaFilt[] = [];
+  function iaAsset(e: Ent): string | null {
+    if (e.kind === 'gate') return openGates.has(e.id) ? 'gate-open' : 'gate-closed';
+    if (isPond(e)) return 'pond';
+    if (!e.interactable || IA_SKIP_KINDS.has(e.kind)) return null;
+    if (e.id === 'house-door') return 'house-door';
+    if (e.kind === 'shop') return 'shop-door';
+    if (e.kind === 'hotspot') return null;
+    return e.kind;
   }
-  // the object in reach (its F badge), and the outlined ones: that one and the one under the mouse
-  const iaNear =
-    NEW_DESIGN && promptTarget?.ref.kind === 'entity' && !sitting && !cineLock && !nothingEnt
-      ? (ents.find((e) => promptTarget.ref.kind === 'entity' && e.id === promptTarget.ref.id && iaKind(e)) ?? null)
-      : null;
-  const iaHover = NEW_DESIGN && hoverEnt && !modal && !cineLock ? ents.find((e) => e.id === hoverEnt && iaKind(e) && canInteract(e)) : undefined;
-  const iaOutlined = new Set<string>([iaNear?.id, iaHover?.id].filter((x): x is string => !!x));
-  // the outline's filter, one per scale in use: the shape grown by IA_PAD world px (blocky, as
-  // drawn), its corners softened (a small blur and a hard threshold), flat; on it the object's own
-  // hard shadow, right and below (the light comes from the top left)
-  function iaOutlineDefs() {
-    const scales = [...new Set(ents.filter((e) => iaOutlined.has(e.id)).map((e) => e.scale ?? 1))];
-    if (!scales.length) return null;
-    return (
-      <svg className="ia-defs" width="0" height="0" aria-hidden>
-        <defs>
-          {scales.map((k) => (
-            <filter key={k} id={iaFilterId(k)} x="-40%" y="-40%" width="180%" height="180%" colorInterpolationFilters="sRGB">
-              <feMorphology in="SourceAlpha" operator="dilate" radius={IA_PAD / k} result="d" />
-              <feGaussianBlur in="d" stdDeviation={(IA_PAD * 0.12) / k} result="b" />
-              <feComponentTransfer in="b" result="m">
-                <feFuncA type="linear" slope="20" intercept="-9.5" />
-              </feComponentTransfer>
-              <feFlood floodColor="#f8e8b8" result="c" />
-              <feComposite in="c" in2="m" operator="in" result="pale" />
-              <feOffset in="SourceAlpha" dx={IA_EDGE[0] / k} dy={IA_EDGE[1] / k} result="so" />
-              <feFlood floodColor="#d6bd85" result="oc" />
-              <feComposite in="oc" in2="so" operator="in" result="cast" />
-              <feMerge>
-                <feMergeNode in="pale" />
-                <feMergeNode in="cast" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          ))}
-        </defs>
-      </svg>
-    );
-  }
-  // the F badge: the yellow key in a ring of the outline's colour, on the object's top-right
-  // (centred a sixth in from the corner of what is drawn: a flower's empty top-right cell)
-  function iaBadge(e: Ent, z: React.CSSProperties['zIndex']) {
-    const k = e.scale ?? 1;
-    const rows = e.sprite.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
-    let x0 = 0, x1 = Math.max(...e.sprite.map((l) => l.length)), y0 = 0, y1 = e.sprite.length;
-    if (rows.length && !e.rotation) {
-      x0 = Math.min(...rows.map(([l]) => l.length - l.trimStart().length));
-      x1 = Math.max(...rows.map(([l]) => l.trimEnd().length));
-      y0 = rows[0][1];
-      y1 = rows[rows.length - 1][1] + 1;
+  const iaOn = NEW_DESIGN && !cineLock && !nothingEnt && !modal;
+  const iaRef = promptTarget?.ref;
+  const iaNearEnt =
+    iaOn && !sitting && iaRef
+      ? iaRef.kind === 'entity'
+        ? ents.find((e) => e.id === iaRef.id)
+        : iaRef.kind === 'door'
+          ? ents.find((e) => e.kind === 'gate')
+          : undefined
+      : undefined;
+  const iaNearPond = iaOn && pondPrompt ? pondPrompt.e.id : null;
+  // (a glyph pond is drawn with the other objects; the old pond kind by PondLayer)
+  const iaNearId = iaNearEnt && iaAsset(iaNearEnt) ? iaNearEnt.id : iaNearPond && pondPrompt?.e.kind !== 'pond' ? iaNearPond : null;
+  const iaNearSlot = iaOn && iaRef?.kind === 'crop' ? iaRef.slot : null;
+  const iaNearBoat = iaOn && boatPrompt?.kind === 'board' ? (quest?.boat?.id ?? null) : null;
+  const iaHoverId = iaOn && hoverEnt && ents.some((e) => e.id === hoverEnt && iaAsset(e) && canInteract(e)) ? hoverEnt : null;
+  const iaOutlined = new Set<string>([iaNearId, iaHoverId].filter((x): x is string => !!x));
+  // a door drawn on a building: its ring (and, in reach, its F) over the building
+  function iaDoorOf(e: Ent, asset: string): { host: Ent; rects: [number, number, number, number][] } | null {
+    if (asset === 'house-door') {
+      const host = e.kind === 'house' ? e : ents.find((x) => x.kind === 'house');
+      return host ? { host, rects: houseDoor() } : null;
     }
-    const cx = e.x * TILE_CH + k * (x1 - (x1 - x0) / 6);
-    const cy = e.y * TILE_LN + k * (y0 + (y1 - y0) / 6);
-    const at = { left: `${cx}ch`, top: `${cy}em` };
-    // the ring lies under the object (its depth, drawn before it), the key on top
-    return {
-      ring: <div className="ia-ring" style={{ ...at, zIndex: z }} aria-hidden />,
-      key: (
-        <div className="ia-badge" style={at} aria-hidden>
-          <span className="ia-key">F</span>
-        </div>
-      ),
+    const r = iaItem(asset).region;
+    return r ? { host: e, rects: [r] } : null;
+  }
+  // the editor's gallery (Interact tab): one of each asset, drawn by the game's own sprites with its
+  // outline and F always on; drag an F to place it for that asset
+  function iaGallery(sel: string | null, onSel: (id: string) => void) {
+    const col: IaFilt[] = [];
+    const cells: ReactNode[] = [];
+    const MAXW = 150, MAXH = 96;
+    const drag = (id: string) => (ev: React.PointerEvent) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const boxEl = (ev.currentTarget.parentElement as HTMLElement).querySelector('.ia-box') as HTMLElement | null;
+      if (!boxEl) return;
+      onSel(id);
+      const r = boxEl.getBoundingClientRect();
+      const move = (m: PointerEvent) =>
+        setIaItem(id, { fPos: [Math.round(((m.clientX - r.left) / r.width) * 1000) / 1000, Math.round(((m.clientY - r.top) / r.height) * 1000) / 1000] });
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
     };
+    // a cell: the stage's font size fits the sample in; px = stage px per world px
+    const cell = (id: string, wCh: number, hEm: number, body: (px: number, kEff: (k: number) => number) => { node: ReactNode; box: IaBox }) => {
+      const f = Math.min(14, MAXW / (wCh * CH_EM), MAXH / hEm);
+      const px = f / 14;
+      const { node, box } = body(px, (k) => k / px);
+      cells.push(
+        <div key={id} className={'ia-cell' + (sel === id ? ' on' : '')} onClick={() => onSel(id)} title={id}>
+          <div className="ia-stage" style={{ fontSize: f, width: `${wCh}ch`, height: `${hEm}em` }}>
+            {node}
+            <div className="ia-box" style={{ left: `${box.x}ch`, top: `${box.y}em`, width: `${box.w}ch`, height: `${box.h}em` }} />
+            {iaBadgeEl('f', box, id, 0, px, drag(id))}
+          </div>
+          <span>{id}</span>
+        </div>,
+      );
+    };
+    const at0 = (e: Ent): Ent => ({ ...e, x: 0, y: 0 });
+    const entCell = (id: string, src: Ent | undefined) => {
+      if (!src) return;
+      const e = at0(src);
+      const k = e.scale ?? 1;
+      const cw = Math.max(...e.sprite.map((l) => l.length));
+      const door = IA_DOORS.has(id) ? iaDoorOf(e, id) : null;
+      cell(id, cw * k, e.sprite.length * k, (px, kEff) => ({
+        node: (
+          <>
+            <EntSprite
+              kind={e.kind}
+              className={'ent ' + e.kind}
+              style={{ ...entPlacement(e), zIndex: 1, ...(door ? {} : { filter: iaFilterUrl(col, id, kEff(k)) }) }}
+              sprite={e.sprite}
+              colors={e.colors}
+              palette={themedPalette(e.palette)}
+              bg={e.bg}
+              overlay={e.overlay}
+              solidCells={!!e.bg || ['house', 'cat', 'shop', 'gate', 'bench'].includes(e.kind)}
+              perCell={e.kind === 'flowerplus' || e.kind === 'house'}
+              charW={dims.charW}
+              lineH={dims.lineH}
+              res={dims.scale * k * (window.devicePixelRatio || 1)}
+            />
+            {door && iaDoorEl('door', door.host, door.rects, id, 2, col, kEff(k))}
+          </>
+        ),
+        box: door ? iaRectsBox(door.host, door.rects) : iaEntBox(e),
+      }));
+    };
+    const first = (pred: (e: Ent) => boolean) => ents.find(pred) ?? structEnts.find(pred);
+    entCell('flowerplus', first((e) => e.kind === 'flowerplus'));
+    entCell('coconut', first((e) => e.kind === 'coconut'));
+    entCell('bench', first((e) => e.kind === 'bench'));
+    entCell('cat', first((e) => e.kind === 'cat'));
+    const gate = structEnts.find((e) => e.kind === 'gate');
+    entCell('gate-closed', gate);
+    entCell('gate-open', gate && openGateLook(gate));
+    const house = first((e) => e.kind === 'house');
+    if (house) entCell('house-door', house);
+    entCell('shop-door', first((e) => e.kind === 'shop'));
+    const pond = first((e) => isPond(e));
+    if (pond && pond.kind !== 'pond') entCell('pond', pond);
+    else if (pond) {
+      const e = at0(pond);
+      const k = e.scale ?? 1;
+      const cw = Math.max(...e.sprite.map((l) => l.length));
+      cell('pond', cw * k, e.sprite.length * k, (px, kEff) => ({
+        node: <PondLayer ent={e} charW={dims.charW} lineH={dims.lineH} res={dims.scale * (window.devicePixelRatio || 1)} iaStyle={{ zIndex: 1, filter: iaFilterUrl(col, 'pond', kEff(k)) }} />,
+        box: iaEntBox(e),
+      }));
+    }
+    for (const [name, look] of Object.entries(CROP_ART)) {
+      if (!look.palette) continue;
+      const id = `crop-${name}`;
+      const cols = Math.max(...look.sprite.map((l) => l.length));
+      const rows = look.sprite.length;
+      const k = ((look === CROP_ART.sprout ? 1 : 1.75) * TILE_CH) / cols;
+      cell(id, cols * k, rows * k, (px, kEff) => ({
+        node: (
+          <SolidSpriteCanvas
+            className="crop-art"
+            style={{ left: 0, top: 0, zIndex: 1, scale: `${k}`, transformOrigin: '0 0', filter: iaFilterUrl(col, id, kEff(k)) }}
+            sprite={look.sprite}
+            colors={look.colors ?? []}
+            palette={look.palette}
+            charW={dims.charW}
+            lineH={dims.lineH}
+            res={dims.scale * k * (window.devicePixelRatio || 1)}
+            outline={null}
+          />
+        ),
+        box: { x: 0, y: 0, w: cols * k, h: rows * k },
+      }));
+    }
+    const boat = quest?.boat ? placedItems.find((p) => p.id === quest.boat!.id) : undefined;
+    if (boat) {
+      const k = boat.scale ?? 1;
+      const cw = Math.max(...boat.sprite.map((l) => l.length));
+      cell('boat', cw * k, boat.sprite.length * k, (px, kEff) => ({
+        node: <PlacedItemView x={0} y={0} sprite={boat.sprite} scale={boat.scale} rotation={0} palette={boat.palette} colors={boat.colors} bg={boat.bg} color={boat.color} iaStyle={{ filter: iaFilterUrl(col, 'boat', kEff(k)) }} />,
+        box: { x: 0, y: 0, w: cw * k, h: boat.sprite.length * k },
+      }));
+    }
+    return (
+      <div className="ia-gal">
+        {cells}
+        {iaDefs(col)}
+      </div>
+    );
   }
   // where an object's F label hangs (ch, em): its top-right corner, or, for
   // kinds in LABEL_BESIDE, beside the drawn shape partway down (a palm: at the
@@ -6945,6 +7191,7 @@ function Game() {
               introTool={introNarrationTool}
               onFocus={focusEditorTarget}
               onStartPreview={START_EDITOR ? () => setStartPreview(true) : undefined}
+              iaGallery={NEW_DESIGN ? iaGallery : undefined}
             />
             {START_EDITOR && startPreview && (
               <div className="start-preview">
@@ -7090,11 +7337,16 @@ function Game() {
                   const rows = look.sprite.length;
                   const wide = (look === CROP_ART.sprout ? 1 : 1.75) * (gardenScale / GARDEN_BASE_SCALE);
                   const k = (wide * TILE_CH) / cols;
+                  // in reach: its outline and F (an asset per growth look: crop-<art>)
+                  const iaA = iaNearSlot === i ? `crop-${Object.keys(CROP_ART).find((n) => CROP_ART[n as keyof typeof CROP_ART] === look) ?? c.stage}` : null;
                   return (
+                    <Fragment key={`slot-${i}`}>
+                    {iaA &&
+                      iaBadgeEl('ia-f', { x: (s.x + 0.5) * TILE_CH - (cols * k) / 2, y: (s.y + 1) * TILE_LN - rows * k, w: cols * k, h: rows * k }, iaA, s.y + 1)}
                     <SolidSpriteCanvas
-                      key={`slot-${i}`}
                       className="crop-art"
                       style={{
+                        ...(iaA ? { filter: iaFilterUrl(iaCol, iaA, k) } : {}),
                         left: `${(s.x + 0.5) * TILE_CH - cols / 2}ch`,
                         top: `${(s.y + 1) * TILE_LN - rows}em`,
                         zIndex: s.y + 1,
@@ -7110,6 +7362,7 @@ function Game() {
                       outline={null}
                       onClick={() => setModal({ t: 'crop', slot: i, sel: 0 })}
                     />
+                    </Fragment>
                   );
                 }
                 const spr = look ? look.sprite : EMPTY_SLOT;
@@ -7174,17 +7427,19 @@ function Game() {
               {ents
                 .filter((e) => e.kind === 'pond')
                 .map((e) => (
+                  <Fragment key={e.id}>
+                  {iaNearPond === e.id && iaBadgeEl('ia-f', iaEntBox(e), 'pond', footprint(e).row)}
                   <PondLayer
-                    key={e.id}
                     ent={e}
+                    iaStyle={iaNearPond === e.id ? { filter: iaFilterUrl(iaCol, 'pond', e.scale ?? 1) } : undefined}
                     onClick={!cinematic ? fillAtPond : undefined}
                     charW={dims.charW}
                     lineH={dims.lineH}
                     res={dims.scale * zoom * (window.devicePixelRatio || 1)}
                   />
+                  </Fragment>
                 ))}
 
-              {NEW_DESIGN && iaOutlineDefs()}
               {ents.map((e) => {
                 if (e.kind === 'pond' || e.kind === 'placed') return null; // drawn below, own component
                 // A scaled sprite (the palm) keeps its full character grid and
@@ -7216,7 +7471,11 @@ function Game() {
                   <Fragment key={e.id}>
                   {/* the new design: the tuft's pixel shadow in the grass (GrassShadow.tsx) */}
                   {NEW_DESIGN && e.kind === 'grasshalm' && <GrassShadow e={e} />}
-                  {iaNear?.id === e.id && iaBadge(e, place.zIndex).ring}
+                  {(() => {
+                    // in reach: its F, under it (a door on a building: see below)
+                    const a = iaNearId === e.id ? iaAsset(e) : null;
+                    return a && !IA_DOORS.has(a) ? iaBadgeEl('ia-f', iaEntBox(e), a, place.zIndex) : null;
+                  })()}
                   <EntSprite
                     key={e.id}
                     kind={e.kind}
@@ -7235,7 +7494,7 @@ function Game() {
                     }
                     style={{
                       ...place,
-                      ...(iaOutlined.has(e.id) ? { filter: `url(#${iaFilterId(k)})` } : {}),
+                      ...(iaOutlined.has(e.id) && !IA_DOORS.has(iaAsset(e) ?? '') ? { filter: iaFilterUrl(iaCol, iaAsset(e)!, k) } : {}),
                       ...(e.fallFrom
                         ? ({ '--fall-from': `${-e.fallFrom}em` } as React.CSSProperties)
                         : {}),
@@ -7313,17 +7572,32 @@ function Game() {
                           : () => setModal({ t: 'interact', ref: { kind: 'entity', id: e.id }, sel: 1 })
                         : undefined
                     }
-                    onMouseEnter={NEW_DESIGN && iaKind(e) ? () => setHoverEnt(e.id) : undefined}
-                    onMouseLeave={NEW_DESIGN && iaKind(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
+                    onMouseEnter={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt(e.id) : undefined}
+                    onMouseLeave={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
                   />
-                  {iaNear?.id === e.id && iaBadge(e, place.zIndex).key}
+                  {(() => {
+                    // a door on a building (the house's, the shop's): a ring round the door only, over the building
+                    const a = iaOutlined.has(e.id) ? iaAsset(e) : null;
+                    const door = a && IA_DOORS.has(a) ? iaDoorOf(e, a) : null;
+                    if (!door || !a) return null;
+                    const z = Number(entPlacement(door.host).zIndex ?? 0) + 1;
+                    return (
+                      <>
+                        {iaNearId === e.id && iaBadgeEl('ia-f', iaRectsBox(door.host, door.rects), a, z)}
+                        {iaDoorEl('ia-door', door.host, door.rects, a, z, iaCol)}
+                      </>
+                    );
+                  })()}
                   </Fragment>
                 );
               })}
 
               {placedItems.filter((p) => p.id !== sailingBoatId).map((p) => (
+                <Fragment key={p.id}>
+                {iaNearBoat === p.id &&
+                  iaBadgeEl('ia-f', { x: p.x * TILE_CH, y: p.y * TILE_LN, w: (p.scale ?? 1) * Math.max(...p.sprite.map((l) => l.length)), h: (p.scale ?? 1) * p.sprite.length }, 'boat', Math.floor(p.y))}
                 <PlacedItemView
-                  key={p.id}
+                  iaStyle={iaNearBoat === p.id ? { filter: iaFilterUrl(iaCol, 'boat', p.scale ?? 1) } : undefined}
                   x={p.x}
                   y={p.y}
                   sprite={p.sprite}
@@ -7342,6 +7616,7 @@ function Game() {
                     setPickupMenuId(p.id);
                   }}
                 />
+                </Fragment>
               ))}
 
               {placing && (
@@ -7354,6 +7629,8 @@ function Game() {
                   ghost={placingValid ? 'valid' : 'invalid'}
                 />
               )}
+
+              {iaDefs(iaCol)}
 
               {/* The world editor's layers (dev only): the tile grid, what's
                   being placed, the selection, colliders, ids and scene
@@ -7760,7 +8037,8 @@ function Game() {
                 !boatPrompt &&
                 !pondPrompt &&
                 !(nothingEnt && promptTarget.ref.kind === 'entity' && promptTarget.ref.id === nothingEnt.id) &&
-                !iaNear &&
+                !iaNearId &&
+                iaNearSlot == null &&
                 (() => {
                   const ref = promptTarget.ref;
                   const copy = describeInteraction(ref, interactCtx);
@@ -7834,7 +8112,7 @@ function Game() {
               )}
 
               {/* at the pond (see pondPrompt) */}
-              {pondPrompt && (
+              {pondPrompt && !iaNearPond && (
                 <div className="fpop" style={{ left: `${pondPrompt.at.right}ch`, top: `${pondPrompt.at.top}em` }}>
                   <kbd className="fpop-key">F</kbd>
                   <span className="fpop-name">fill water</span>
@@ -7850,8 +8128,12 @@ function Game() {
               {/* the boat's keys (see boatPrompt) */}
               {boatPrompt && (
                 <div className={'fpop' + (boatPrompt.at.side !== 'right' ? ' ' + boatPrompt.at.side : '')} style={{ left: `${boatPrompt.at.right}ch`, top: `${boatPrompt.at.top}em` }}>
-                  <kbd className="fpop-key">F</kbd>
-                  <span className="fpop-name">{boatPrompt.kind === 'board' ? 'enter ship' : 'disembark ship'}</span>
+                  {!iaNearBoat && (
+                    <>
+                      <kbd className="fpop-key">F</kbd>
+                      <span className="fpop-name">{boatPrompt.kind === 'board' ? 'enter ship' : 'disembark ship'}</span>
+                    </>
+                  )}
                   {boatPrompt.kind === 'board' && (
                     <>
                       <kbd className="fpop-key">B</kbd>
@@ -9361,7 +9643,9 @@ function PlacedItemView({
   chargeFrac,
   shadow,
   onClick,
+  iaStyle,
 }: {
+  iaStyle?: React.CSSProperties; // the interaction outline's filter (App iaFilterUrl)
   x: number;
   y: number;
   sprite: string[];
@@ -9418,6 +9702,7 @@ function PlacedItemView({
           zIndex: y + hT,
           ...(k !== 1 ? { scale: `${k}` } : {}),
           ...({ '--place-rot': `${rotation * 90}deg` } as React.CSSProperties),
+          ...iaStyle,
         }}
         sprite={sprite}
         colors={ghost ? undefined : colors}
@@ -9539,7 +9824,9 @@ function PondLayer({
   lineH,
   res,
   onClick,
+  iaStyle,
 }: {
+  iaStyle?: React.CSSProperties; // the interaction outline's filter (App iaFilterUrl)
   ent: Ent;
   charW: number;
   lineH: number;
@@ -9608,6 +9895,7 @@ function PondLayer({
         height: `${rows}em`,
         zIndex: footprint(ent).row,
         ...(k !== 1 ? { scale: `${k}` } : {}),
+        ...iaStyle,
       }}
     />
   );

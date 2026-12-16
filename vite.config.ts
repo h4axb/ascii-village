@@ -488,6 +488,12 @@ const themeSavePlugin = () =>
     const d = v as { active?: unknown; presets?: unknown };
     return !!d && typeof d.active === 'string' && typeof d.presets === 'object';
   });
+// the interaction outline's look (the world editor's Interact tab, src/interactLook.ts)
+const interactSavePlugin = () =>
+  jsonSavePlugin('interact-save', '/__dev/save-interact', 'src/data/interactLook.json', (v) => {
+    const d = v as { global?: unknown; items?: unknown };
+    return !!d && typeof d.global === 'object' && typeof d.items === 'object';
+  });
 const shipSeatsSavePlugin = () =>
   jsonSavePlugin('ship-seats-save', '/__dev/save-ship-seats', 'src/data/shipSeats.json', (v) => !!v && typeof v === 'object' && !Array.isArray(v));
 const seatsSavePlugin = () =>
@@ -630,7 +636,7 @@ function buildStamp(): string {
 
 export default defineConfig({
   define: { __STUDY_BUILD__: JSON.stringify(buildStamp()) },
-  plugins: [react(), editorHistoryPlugin(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), introCinematicEditPlugin(), themeSavePlugin(), shoreWaterSavePlugin(), craftModelsSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), startLayoutsPlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
+  plugins: [react(), editorHistoryPlugin(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), introCinematicEditPlugin(), themeSavePlugin(), interactSavePlugin(), shoreWaterSavePlugin(), craftModelsSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), startLayoutsPlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
   server: {
     // Pinned so a dev server never silently drifts onto a different port
     // (Vite's default is to auto-increment on conflict) — localStorage is

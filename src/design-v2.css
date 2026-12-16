@@ -214,20 +214,23 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 
 /* --- quest panel, new design: the tear-off notepad (quest/QuestPanel.tsx QuestPanelV2) ----- */
 .qn, .qn * { font-family: 'Fredoka', sans-serif; box-sizing: border-box; text-shadow: none; -webkit-text-stroke: 0; }
-.qn { position: relative; width: 400px; margin: 40px 0 0 -20px; pointer-events: none; --ease: cubic-bezier(.65, 0, .35, 1); }
+.qn { --cw: 314px; position: relative; width: calc(var(--cw) + 86px); margin: 40px 0 0 -20px; pointer-events: none; --ease: cubic-bezier(.65, 0, .35, 1); }
 /* paper and bookmarks slide as one: folded in, the paper is off screen and the bookmarks stick out of the edge */
-.qn-slide { position: relative; width: 400px; transition: transform .24s var(--ease); }
-.qn.col .qn-slide { transform: translateX(-314px); }
+.qn-slide { position: relative; width: calc(var(--cw) + 86px); transition: transform .24s var(--ease); }
+.qn.col .qn-slide { transform: translateX(calc(-1 * var(--cw))); }
 /* the paper: card, the two pages under it, the effects, the hint's ring - folds off to the left together */
-.qn-paper { position: relative; width: 314px; z-index: 3; }
+.qn-paper { position: relative; width: max-content; z-index: 3; }
 .qn-page { position: absolute; left: -10px; top: 40px; border-radius: 0 24px 24px 0; border-bottom: 1.5px solid rgba(138, 106, 36, .22); transform-origin: 0 100%; }
-.qn-p1 { width: 316px; bottom: -5px; background: #ece2c9; z-index: 1; transform: rotate(-.7deg); }
-.qn-p2 { width: 320px; bottom: -11px; background: #e0d1b0; z-index: 0; transform: rotate(.9deg); }
-.qn-card { position: relative; z-index: 2; width: 314px; min-height: 204px; padding-bottom: 24px; background: var(--n-cream); border-bottom: 2px solid #e2d2ae; border-radius: 0 24px 24px 0; color: var(--n-ink); pointer-events: auto; overflow: hidden; }
-.qn-head { height: 62px; background: var(--n-tag); border-radius: 0 24px 0 0; padding: 22px 60px 0 24px; }
+.qn-p1 { width: calc(var(--cw) + 2px); bottom: -5px; background: #ece2c9; z-index: 1; transform: rotate(-.7deg); }
+.qn-p2 { width: calc(var(--cw) + 6px); bottom: -11px; background: #e0d1b0; z-index: 0; transform: rotate(.9deg); }
+/* the card grows with its step (title, task, keys) up to the screen's room; the bookmark always keeps
+   the same gap (padding-right: the 24 px the picked one covers + 32 px); the subtext and the head
+   title wrap / clip inside it instead of widening it (contain: inline-size) */
+.qn-card { position: relative; z-index: 2; width: max-content; min-width: 314px; max-width: min(560px, calc(100vw - 90px)); min-height: 204px; padding-bottom: 24px; background: var(--n-cream); border-bottom: 2px solid #e2d2ae; border-radius: 0 24px 24px 0; color: var(--n-ink); pointer-events: auto; overflow: hidden; }
+.qn-head { contain: inline-size; height: 62px; background: var(--n-tag); border-radius: 0 24px 0 0; padding: 22px 60px 0 24px; }
 .qn-title { display: block; font-weight: 600; font-size: 14px; line-height: 17px; letter-spacing: .3px; color: #fff; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qn-tear { margin-top: 8px; border-top: 1px dashed #d2b481; }
-.qn-body { padding: 22px 24px 0; }
+.qn-body { padding: 22px 56px 0 24px; }
 .qn-task { font-weight: 500; font-size: clamp(17px, 1.67vw, 24px); line-height: 1.17; color: var(--n-ink); text-wrap: balance; }
 .qn-icon { font-size: .84em; margin-right: .4em; }
 /* the strike: a line through icon and title, drawn left to right (across both lines if it wraps) */
@@ -237,16 +240,16 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; color: var(--n-ink2); }
 .qn-bar { flex: 1; height: 6px; border-radius: 3px; background: #ece2c9; overflow: hidden; }
 .qn-bar > span { display: block; height: 100%; background: var(--n-tag); transition: width .3s ease; }
-.qn-sub { margin: 10px 0 0; font-size: 14px; line-height: 21px; color: var(--n-ink2); max-width: 266px; }
-.qn-controls { list-style: none; margin: 0; padding: 16px 24px 0; display: grid; gap: 6px; font-size: 14px; line-height: 21px; color: var(--n-ink2); }
+.qn-sub { margin: 10px 0 0; font-size: 14px; line-height: 21px; color: var(--n-ink2); contain: inline-size; }
+.qn-controls { list-style: none; margin: 0; padding: 16px 56px 0 24px; display: grid; gap: 6px; font-size: 14px; line-height: 21px; color: var(--n-ink2); }
 .qn-controls li { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; }
 .qn .qp-keys { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
 .qn .qp-key { font: 600 12px 'Fredoka', sans-serif; color: var(--n-edge); background: #fffdf8; border: 1.5px solid #dcc99f; border-bottom-width: 3px; border-radius: 6px; min-width: 22px; height: 22px; display: inline-grid; place-items: center; padding: 0 4px; }
 .qn .qp-mouse { color: var(--n-edge); }
 /* the hint: an orange ring on the head's corner, the yellow button in it */
-.qn-ring { position: absolute; left: 282px; top: -18px; width: 48px; height: 48px; border-radius: 50%; background: var(--n-tag); z-index: 4; transition: opacity .12s; }
+.qn-ring { position: absolute; left: calc(var(--cw) - 32px); top: -18px; width: 48px; height: 48px; border-radius: 50%; background: var(--n-tag); z-index: 4; transition: opacity .12s; }
 .qn.col .qn-ring { opacity: 0; }
-.qn-hint { position: absolute; left: 289px; top: -13px; width: 34px; height: 34px; border-radius: 50%; background: var(--n-yellow); color: var(--n-edge); box-shadow: 2px 3px 0 var(--n-edge); border: 0; padding: 0; display: grid; place-items: center; z-index: 6; cursor: pointer; pointer-events: auto;
+.qn-hint { position: absolute; left: calc(var(--cw) - 25px); top: -13px; width: 34px; height: 34px; border-radius: 50%; background: var(--n-yellow); color: var(--n-edge); box-shadow: 2px 3px 0 var(--n-edge); border: 0; padding: 0; display: grid; place-items: center; z-index: 6; cursor: pointer; pointer-events: auto;
   transition: transform .17s cubic-bezier(.34, 1.56, .64, 1); }
 .qn-hint:hover, .qn-hint:disabled { background: var(--n-yellow); color: var(--n-edge); }
 .qn-hint:hover:not(:disabled) { background: #ffe38a; }
@@ -260,7 +263,7 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 /* folded in: above the bookmarks at the screen edge */
 .qn-hint.edge { left: 10px; top: 38px; }
 /* the bookmarks: the picked one lies on the paper (z 5), the other under it (z 2) */
-.qn-tab, .qn-tab:hover { position: absolute; left: 272px; width: 94px; height: 45px; border: 0; padding: 0; background: none; cursor: pointer; pointer-events: auto; z-index: 2;
+.qn-tab, .qn-tab:hover { position: absolute; left: calc(var(--cw) - 42px); width: 94px; height: 45px; border: 0; padding: 0; background: none; cursor: pointer; pointer-events: auto; z-index: 2;
   transform: translateX(0); transition: transform .24s var(--ease); }
 .qn-tab svg { display: block; overflow: visible; }
 .qn-tab-q { top: 87px; --f: #9fd3e6; --fon: #7cc3dd; --e: #3f7f9f; }
@@ -283,14 +286,14 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 @keyframes qn-nudge { 0%, 100% { filter: none; } 50% { filter: brightness(1.1) drop-shadow(0 0 5px rgba(255, 255, 255, .85)); } }
 .qn-tab.nudge { animation: qn-nudge 1.1s ease-in-out infinite; }
 /* the finished step's beat: the sheet below the dashed line is torn off with the bookmark on it */
-.qn-fx > div { position: absolute; left: 0; top: 71px; width: 314px; border-radius: 0 0 24px 0; pointer-events: none; }
+.qn-fx > div { position: absolute; left: 0; top: 71px; width: var(--cw); border-radius: 0 0 24px 0; pointer-events: none; }
 .qn-under { background: #e0d1b0; z-index: 3; }
 .qn-fresh { background: var(--n-cream); z-index: 3; opacity: 0; }
 .qn-fx > .qn-rip { z-index: 5; border-radius: 0; transform-origin: 0 0; }
 .qn-rip-paper { position: absolute; inset: 0; overflow: hidden; border-radius: 0 0 24px 0; border-bottom: 2px solid #e2d2ae; background: var(--n-cream); }
 .qn-rip-copy { position: absolute; left: 0; top: -71px; border-bottom: 0; }
 .qn-rip-copy .qn-tt { animation: none; background-size: 100% 3px; }
-.qn .qn-rip-tab { top: 16px; left: 290px; transform: none; transition: none; z-index: 1; animation: none; }
+.qn .qn-rip-tab { top: 16px; left: calc(var(--cw) - 24px); transform: none; transition: none; z-index: 1; animation: none; }
 .qn.beat-rip .qn-paper > .qn-card .qn-body, .qn.beat-fresh .qn-paper > .qn-card .qn-body { visibility: hidden; }
 .qn.beat-rip > .qn-tab-q.on { visibility: hidden; }
 .qn.beat-fresh > .qn-tab-q.on { animation: qn-tab-in .16s ease-out; }
@@ -306,16 +309,25 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
    The object under the mouse, or in reach, gets a light-yellow outline round its own shape (an
    SVG filter: the shape grown, its corners softened, flat; the object casts a hard shadow on it
    right and below, the light coming from the top left). In reach it also
-   gets its F badge: the yellow key in a ring of the outline's colour, on its top-right. */
+   gets its F badge: the yellow key in a ring of the outline's colour, on its top-right, under the
+   object (the object and its shadow lie on it). */
 .ia-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
-.ia-ring { position: absolute; width: 1.27em; height: 1.27em; margin: -0.635em 0 0 -0.635em; border-radius: 50%; background: var(--n-pale);
-  pointer-events: none; animation: ia-pop .17s cubic-bezier(.34, 1.56, .64, 1) both; }
-.ia-badge { position: absolute; z-index: 500; width: 1.27em; height: 1.27em; margin: -0.635em 0 0 -0.635em;
-  display: grid; place-items: center; pointer-events: none; animation: ia-pop .17s cubic-bezier(.34, 1.56, .64, 1) both; }
-.ia-key { width: 1.73em; height: 1.73em; border-radius: 50%; background: var(--n-yellow); box-shadow: 0.1em 0.13em 0 var(--n-edge); display: grid; place-items: center;
-  font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 0.56em; line-height: 1; color: var(--n-edge); }
+/* sizes, colours and shadows inline (interactLook.ts) */
+.ia-badge { position: absolute; border-radius: 50%; display: grid; place-items: center; pointer-events: none; animation: ia-pop .17s cubic-bezier(.34, 1.56, .64, 1) both; }
+.ia-key { border-radius: 50%; background: var(--n-yellow); display: grid; place-items: center; font-family: 'Fredoka', sans-serif; font-weight: 600; line-height: 1; color: var(--n-edge); }
+/* a door on a building: its cells, filtered to a ring round them */
+.ia-door { position: absolute; pointer-events: none; }
+.ia-door i { position: absolute; background: #000; }
+/* the editor's Interact gallery */
+.ia-gal { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.ia-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 16px 6px; border-radius: 8px; background: #8eab6c; cursor: pointer; font-size: 11px; color: #fff; }
+.ia-cell.on { box-shadow: 0 0 0 2px var(--n-tag); }
+.ia-stage { position: relative; font-family: var(--game-font); line-height: 1; overflow: visible; }
+.ia-stage .ent, .ia-stage canvas, .ia-stage pre { position: absolute; pointer-events: none; }
+.ia-box { position: absolute; pointer-events: none; }
+.ia-badge.drag { pointer-events: auto; cursor: grab; } /* under the sample like in the game; the sample lets the pointer through */
 @keyframes ia-pop { from { transform: scale(.4); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ia-badge, .ia-ring { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .ia-badge { animation-duration: .01s; } }
 
 /* --- "F plant seed": a cream pill, the key a small yellow button ------------------------- */
 html.ds-v2 .fpop { background: var(--n-cream) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; padding: 6px 18px 6px 8px !important; }

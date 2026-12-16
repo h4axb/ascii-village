@@ -7,7 +7,7 @@ import { fontMetricsOk, loadGameFont, measureChEm, type FontLoad } from './font'
 import './styles.css';
 import './design-v2.css';
 import { installAutoHideScroll } from './ui/autoHideScroll';
-import { mountGardenLoader } from './gardenLoader';
+import { LOADER_VIDEO } from './boot';
 
 installAutoHideScroll();
 
@@ -84,6 +84,19 @@ function mount(font: FontLoad) {
 // Mount only once the bundled font has loaded, so every measurement, canvas
 // and glyph atlas uses it. If it fails: say so and offer a retry, or play
 // with the emergency fallback (styles.css "Game Fallback …").
+// the game's first screen is on: the start screen (or the game) is there and two frames are drawn
+function shown() {
+  return new Promise<void>((res) => {
+    const t0 = performance.now();
+    const check = () => {
+      if (document.querySelector('.landing, .player-rig, .cin-root') || performance.now() - t0 > 8000)
+        requestAnimationFrame(() => requestAnimationFrame(() => res()));
+      else requestAnimationFrame(check);
+    };
+    check();
+  });
+}
+
 async function start() {
   // (the crafted sprites on /feedback are drawn in the game font)
   if (STUDY) return mount(await loadGameFont());
@@ -94,16 +107,21 @@ async function start() {
   // boot.ts already shows it while the code downloads; else (a retry) here
   let boot = window.__bootLoader;
   if (!boot || !boot.el.isConnected) {
-    rootEl.innerHTML = '<div class="font-gate loading"><span class="gate-loader"></span></div>';
-    // (a retry: the screen is already up, so no full round is owed)
-    boot = { el: rootEl.firstElementChild as HTMLElement, stop: mountGardenLoader(rootEl.querySelector<HTMLElement>('.gate-loader')!), done: () => Promise.resolve() };
+    // (a retry: the screen comes back over the error message)
+    rootEl.innerHTML = `<div class="font-gate loading"><span class="gate-loader">${LOADER_VIDEO}</span></div>`;
+    boot = { el: rootEl.firstElementChild as HTMLElement, stop: () => {}, done: () => Promise.resolve() };
   }
   const [r] = await Promise.all([loadGameFont(), loadApp()]);
-  // the signs loop until here, then fade out
-  await boot.done();
-  boot.stop();
   window.__bootLoader = undefined;
-  if (r === 'ok') return mount(r);
+  if (r === 'ok') {
+    // the game mounts under the loading screen; once its first screen is drawn, the loading screen
+    // fades out over it (the signs keep looping until then)
+    mount(r);
+    await shown();
+    await boot.done();
+    return;
+  }
+  boot.stop();
   const gate = document.createElement('div');
   gate.className = 'font-gate';
   const p = document.createElement('p');

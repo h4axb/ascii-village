@@ -328,7 +328,10 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
      then they fade out (0.2 s). No minimum time. Here the signs are a looping
      video (`public/loader.webm` / `.mp4`, one round recorded from
      gardenLoader.ts), so they keep moving while the mount keeps the page busy.
-     The boot screen loops the SVG signs while the code loads.
+     The signs show at once (no fade-in) and fade out while the circle
+     already opens: never a beige-only moment. The boot screen (reload) plays
+     the same video while the code loads, lies over the game while its first
+     screen mounts, then fades out over it (0.4 s).
   3. Into play: the circle opens from the player (700 ms). Into the intro film
      (New Game): no opening, the film starts at once on its own first frame.
   Reduced motion: 200 ms fades instead of the circle. `/alt` fades to beige.

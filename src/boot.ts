@@ -6,30 +6,36 @@
 // font and removes it when the game mounts. Not on the pages that are not the
 // game (the dashboards, the journal, the tools).
 import './boot.css';
-import { mountGardenLoader } from './gardenLoader';
 
 const NOT_GAME = /^\/(feedback|2\/feedback|journal|craft-lab|intro-player)(\/|$)/;
 
 declare global {
   interface Window {
-    // the loading screen; `done` fades its signs out and resolves when they are gone
+    // the loading screen; `done` fades it out (signs and all, over the game that mounted under it)
+    // and resolves when it is gone
     __bootLoader?: { el: HTMLElement; stop: () => void; done: () => Promise<void> };
   }
 }
 
+// the signs: the looping video (public/loader.webm, one round recorded from gardenLoader.ts). A video
+// keeps playing while the page's script is busy (the game's code loading and mounting), where the
+// script-driven signs froze after their first stroke.
+export const LOADER_VIDEO = '<video muted autoplay loop playsinline preload="auto" aria-hidden="true"><source src="/loader.webm" type="video/webm"><source src="/loader.mp4" type="video/mp4"></video>';
+
 const root = document.getElementById('root');
 if (root && !NOT_GAME.test(window.location.pathname) && !root.firstChild) {
+  // on <body>, over the game: the game mounts under it, then it fades (done)
   const gate = document.createElement('div');
-  gate.className = 'font-gate loading';
-  const host = document.createElement('span');
-  host.className = 'gate-loader';
-  gate.append(host);
-  root.append(gate);
-  const stop = mountGardenLoader(host);
+  gate.className = 'font-gate loading boot-gate';
+  gate.innerHTML = `<span class="gate-loader">${LOADER_VIDEO}</span>`;
+  document.body.append(gate);
   const done = () =>
     new Promise<void>((res) => {
-      host.classList.add('out');
-      window.setTimeout(res, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200);
+      gate.classList.add('out');
+      window.setTimeout(() => {
+        gate.remove();
+        res();
+      }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400);
     });
-  window.__bootLoader = { el: gate, stop, done };
+  window.__bootLoader = { el: gate, stop: () => gate.remove(), done };
 }

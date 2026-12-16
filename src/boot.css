@@ -1,8 +1,8 @@
 /* the loading screen (src/boot.ts, gardenLoader.ts): loaded first, before the
    game's own styles */
 /* while loading: the beige ground from the first frame (never black), the
-   four signs in the corner from the start (gardenLoader.ts), looping until the
-   game is ready (main.tsx) */
+   four signs in the corner from the start (a looping video of gardenLoader.ts),
+   until the game has drawn its first screen under it (main.tsx) */
 html,
 body {
   background: #ede8d7;
@@ -16,11 +16,20 @@ body {
   opacity: 0;
   animation: gate-show-loader 0.2s ease forwards;
 }
-/* loaded: the signs fade out, then the screen goes (boot.ts done) */
-.font-gate.loading .gate-loader.out {
-  animation: none;
+/* the boot screen lies over the game, which mounts under it; then the whole screen fades out
+   (signs and all, boot.ts done): no beige-only moment in between */
+.font-gate.boot-gate {
+  z-index: 100000;
+  transition: opacity 0.4s ease;
+}
+.font-gate.boot-gate.out {
   opacity: 0;
-  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.gate-loader video {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 @keyframes gate-show-loader {
   to { opacity: 1; }

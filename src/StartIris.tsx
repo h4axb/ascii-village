@@ -110,14 +110,16 @@ export function StartIris({ onCovered }: { onCovered: () => void }) {
       } else void video.play().catch(() => {});
     }
     setSigns(true);
+    // the signs fade out while the circle already opens: no beige-only moment in between
     const open = (view: ReturnType<typeof gameView>) => {
       setSigns(false); // fades out (.start-iris-loader transition)
-      done = window.setTimeout(() => {
-        video?.pause();
-        if (!view || view.film) return setPhase('gone'); // the film starts on its own first frame
+      if (view && !view.film) {
         center.current = view.player;
         setPhase('opening');
-      }, reduced ? 0 : SIGNS_FADE_MS);
+        return;
+      }
+      // the film starts on its own first frame, once the signs have gone
+      done = window.setTimeout(() => setPhase('gone'), reduced ? 0 : SIGNS_FADE_MS);
     };
     const tick = (now: number) => {
       smooth = now - last < 50 ? smooth + 1 : 0;
@@ -143,7 +145,8 @@ export function StartIris({ onCovered }: { onCovered: () => void }) {
   if (phase === 'gone') return null;
   return (
     <div ref={boxRef} className={'start-iris' + (reduced ? ' is-reduced' : '')} aria-hidden="true">
-      <span className="start-iris-loader" style={{ opacity: signs ? 1 : 0 }}>
+      {/* shown at once (a fade-in would stall while the game mounts), faded out */}
+      <span className="start-iris-loader" style={{ opacity: signs ? 1 : 0, transition: signs ? 'none' : undefined }}>
         <video ref={videoRef} muted loop playsInline preload="auto" aria-hidden="true">
           <source src="/loader.webm" type="video/webm" />
           <source src="/loader.mp4" type="video/mp4" />

@@ -323,8 +323,8 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .ia-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 16px 6px; border-radius: 8px; background: #8eab6c; cursor: pointer; font-size: 11px; color: #fff; }
 .ia-cell.on { box-shadow: 0 0 0 2px var(--n-tag); }
 .ia-stage { position: relative; font-family: var(--game-font); line-height: 1; overflow: visible; }
+.ia-clip { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
 .ia-stage .ent, .ia-stage canvas, .ia-stage pre { position: absolute; pointer-events: none; }
-.ia-box { position: absolute; pointer-events: none; }
 .ia-badge.drag { pointer-events: auto; cursor: grab; } /* under the sample like in the game; the sample lets the pointer through */
 @keyframes ia-pop { from { transform: scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ia-badge { animation-duration: .01s; } }

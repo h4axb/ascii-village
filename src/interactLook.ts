@@ -5,18 +5,15 @@
 import data from './data/interactLook.json';
 
 export type IaGlobal = {
-  fSize: number; // the F ring's diameter (the yellow key is 0.76 of it)
-  fFont: number; // the letter
+  fY: number; // the F badge's centre above the object's drawn top edge
+  fRing: number; // how far the ring reaches past the yellow key
+  fScale: number; // the key and its ring together (key 13.6, letter 7.8 at 1)
   color: string; // the outline and the ring
   outline: number; // how far the outline grows round the shape
   objShadow: number; // the object's hard shadow on the outline, down (right: 0.6 of it)
-  outlineShadow: number; // the outline's own edge, down (0: flat)
-  fShadow: number; // the yellow key's hard edge, down
-  fShadowOn: boolean;
-  fPos: [number, number]; // the badge's centre, as a fraction of the object's drawn box
 };
 export type IaItem = {
-  fPos?: [number, number];
+  fOff?: [number, number]; // the F badge nudged from its spot (world px)
   outline?: number;
   objShadow?: number;
   region?: [number, number, number, number]; // a door's box in its building's sprite cells (x, y, w, h)
@@ -64,5 +61,5 @@ export function resetIaItem(id: string) {
 export function iaItem(id: string) {
   const g = look.global;
   const it = look.items[id] ?? {};
-  return { fPos: it.fPos ?? g.fPos, outline: it.outline ?? g.outline, objShadow: it.objShadow ?? g.objShadow, region: it.region };
+  return { fOff: it.fOff ?? ([0, 0] as [number, number]), outline: it.outline ?? g.outline, objShadow: it.objShadow ?? g.objShadow, region: it.region };
 }

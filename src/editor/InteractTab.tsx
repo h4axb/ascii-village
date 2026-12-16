@@ -2,7 +2,7 @@
 // The world editor's Interact tab: the interaction outline and F badge
 // (src/interactLook.ts). Global values on top; below, the gallery (drawn by
 // App.tsx with the game's own renderer: every interactable asset with its
-// outline, shadow and F). Drag an F to place it for that asset; pick an asset
+// outline, shadow and F). Drag an F to nudge it for that asset; pick an asset
 // for its outline / shadow overrides. "save" writes
 // src/data/interactLook.json (dev server), which the game reads.
 // ---------------------------------------------------------------------------
@@ -10,12 +10,11 @@ import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { iaDirty, iaForSave, iaItem, iaLook, iaMarkSaved, iaRevert, iaRevision, onIaLook, resetIaItem, setIaGlobal, setIaItem, type IaGlobal } from '../interactLook';
 
 const SLIDERS: { key: keyof IaGlobal; label: string; min: number; max: number; step: number }[] = [
-  { key: 'fSize', label: 'F size', min: 8, max: 40, step: 0.2 },
-  { key: 'fFont', label: 'F font size', min: 4, max: 20, step: 0.2 },
+  { key: 'fY', label: 'F height above', min: 0, max: 40, step: 0.5 },
+  { key: 'fRing', label: 'F ring', min: 0, max: 8, step: 0.1 },
+  { key: 'fScale', label: 'F size', min: 0.4, max: 2.5, step: 0.05 },
   { key: 'outline', label: 'outline thickness', min: 0.5, max: 8, step: 0.1 },
   { key: 'objShadow', label: 'object shadow', min: 0, max: 6, step: 0.1 },
-  { key: 'outlineShadow', label: 'outline shadow', min: 0, max: 6, step: 0.1 },
-  { key: 'fShadow', label: 'F shadow', min: 0, max: 4, step: 0.1 },
 ];
 
 export function InteractTab({ gallery }: { gallery?: (sel: string | null, onSel: (id: string) => void) => ReactNode }) {
@@ -59,11 +58,8 @@ export function InteractTab({ gallery }: { gallery?: (sel: string | null, onSel:
           <span>outline colour</span>
           <input type="color" value={g.color} onChange={(ev) => setIaGlobal({ color: ev.target.value })} />
         </label>
-        <label className="wed-row">
-          <input type="checkbox" checked={g.fShadowOn} onChange={(ev) => setIaGlobal({ fShadowOn: ev.target.checked })} /> F shadow on
-        </label>
       </details>
-      <div className="wed-dim">Drag an F to place it; click an asset for its own values.</div>
+      <div className="wed-dim">Drag an F to nudge it for that asset; click an asset for its own values.</div>
       {gallery?.(sel, setSel)}
       {sel && it && (
         <div className="wed-ia-item">
@@ -79,8 +75,7 @@ export function InteractTab({ gallery }: { gallery?: (sel: string | null, onSel:
               }, k),
             )}
           <div className="wed-row">
-            F at {it.fPos.map((n) => n.toFixed(2)).join(', ')}
-            {own.fPos == null && <span className="wed-dim"> (global)</span>}
+            F offset {it.fOff.map((n) => n.toFixed(1)).join(', ')}
             <button onClick={() => resetIaItem(sel)} disabled={!Object.keys(own).filter((k) => k !== 'region').length}>
               reset
             </button>

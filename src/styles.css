@@ -4755,6 +4755,12 @@ body.wed-dragging * {
 .start-iris-loader {
   transition: opacity 0.2s ease;
 }
+/* the signs as a looping video (StartIris.tsx): it keeps playing while the game mounts */
+.start-iris-loader video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 /* Start (/alt): the landing fades to beige before the game (and the intro) take over */
 .landing-fade {
   position: fixed;

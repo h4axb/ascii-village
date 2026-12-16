@@ -323,10 +323,12 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   edge, ease-in-out `cubic-bezier(0.65, 0, 0.35, 1)`, no blur or bounce.
   1. Start / Continue / New Game: the circle closes from the edges to the
      middle of the screen (600 ms); the start screen plays on under it.
-  2. All beige: the signs start on the first beige frame, the game starts
-     mounting under it at once, and the signs loop until it is ready; then
-     they fade out (0.2 s). No minimum time. The boot screen does the same
-     while the code loads.
+  2. All beige: the signs start on the first fully covered frame, the game
+     starts mounting under it at once, and the signs loop until it is ready;
+     then they fade out (0.2 s). No minimum time. Here the signs are a looping
+     video (`public/loader.webm` / `.mp4`, one round recorded from
+     gardenLoader.ts), so they keep moving while the mount keeps the page busy.
+     The boot screen loops the SVG signs while the code loads.
   3. Into play: the circle opens from the player (700 ms). Into the intro film
      (New Game): no opening, the film starts at once on its own first frame.
   Reduced motion: 200 ms fades instead of the circle. `/alt` fades to beige.
@@ -370,19 +372,19 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   round stays round, corners softened). On the outline the object casts a hard shadow right and
   below, because the light comes from the top left.
 - Assets (stable ids):
-  - `flowerplus`, `coconut`, `bench`, `cat` (Mitchy), `pond`;
+  - `flowerplus`, `coconut`, `palm-coconut` (placed assets by their slug), `bench`, `cat` (Mitchy), `pond`;
   - `gate-closed` / `gate-open`: open, each wing on its own;
   - `crop-<art>`: one per growth look;
   - `boat`;
-  - `house-door`: a ring round the house's blue door cells only;
-  - `shop-door`: a ring round a door box set in the editor.
-- In reach it also gets the F badge instead of the "F name" label: the yellow key in a ring of the
-  outline colour. All of it lies under the object and its shadow, at the object's depth, joined to
-  the outline. Its spot is a fraction of the drawn box: by default just past the top-right corner,
-  with per-asset overrides.
-- Every value (F size and font, outline colour and thickness, object / outline / F shadow, F
-  position, per-asset outline and shadow) is edited live in the world editor's **Interact** tab.
-  Its gallery draws every asset with the game's own renderer; drag an F to place it. **save**
+  - `house-door`, `shop-door`: a rectangle round the whole door (its box set in the editor).
+- In reach it also gets the F badge instead of the "F name" label: the yellow key (no shadow)
+  centred in a ring of the outline colour, centred over the object at one height above its drawn
+  top (`fY`), nudged per asset (`fOff`). It keeps the object's depth: where they meet, the object
+  and its shadow lie on it.
+- Doors (`house-door`, `shop-door`) are one rectangle round the whole door (`region`, sprite cells).
+- Every value (F height, F ring, F size, outline colour and thickness, object shadow; per asset
+  the F offset, outline and shadow, a door's box) is edited live in the world editor's **Interact** tab.
+  Its gallery draws every asset with the game's own renderer; drag an F to nudge it. **save**
   writes `src/data/interactLook.json`, which the game reads (no code change needed); **copy JSON**
   exports it.
 

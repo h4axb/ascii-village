@@ -1,29 +1,19 @@
 {
   "global": {
-    "fSize": 17.8,
-    "fFont": 7.8,
+    "fY": 14,
+    "fRing": 2.1,
+    "fScale": 1,
     "color": "#f8e8b8",
     "outline": 2.6,
-    "objShadow": 1.8,
-    "outlineShadow": 0,
-    "fShadow": 1.4,
-    "fShadowOn": true,
-    "fPos": [
-      1.08,
-      -0.08
-    ]
+    "objShadow": 1.8
   },
   "items": {
-    "flowerplus": {
-      "fPos": [
-        1.0,
-        0.0
-      ]
-    },
-    "pond": {
-      "fPos": [
-        0.8,
-        0.2
+    "house-door": {
+      "region": [
+        44,
+        26,
+        18,
+        15
       ]
     },
     "shop-door": {

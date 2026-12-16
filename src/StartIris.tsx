@@ -11,7 +11,7 @@
 //            film starts at once, on its own first frame.
 // Reduced motion: short fades instead of the circle.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { bezier, mountGardenLoader } from './gardenLoader';
+import { bezier } from './gardenLoader';
 
 const SIGNS_FADE_MS = 200; // the signs fade out before the screen opens
 
@@ -43,7 +43,7 @@ export function StartIris({ onCovered }: { onCovered: () => void }) {
   const [phase, setPhase] = useState<Phase>('closing');
   const [signs, setSigns] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
-  const loaderRef = useRef<HTMLSpanElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const covered = useRef(onCovered);
   covered.current = onCovered;
   const center = useRef<Pt>(middle());
@@ -90,22 +90,30 @@ export function StartIris({ onCovered }: { onCovered: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, reduced]);
 
-  // covered: the loading signs start on the first beige frame and the game starts mounting under
-  // the beige right after (one painted frame later); the signs keep looping until the game is ready
-  // (its mount has finished: 3 smooth frames in a row, and the player is there; the intro film at
-  // once), then fade out and the screen opens. No minimum time, no waiting on a round.
+  // covered: the loading signs play from the first fully covered frame and the game starts mounting
+  // under the beige right after (one painted frame later). The signs are a looping video
+  // (public/loader.webm, recorded from gardenLoader.ts): it keeps playing while the game's mount
+  // keeps the page busy, which froze the script-driven signs. Once the game is ready (its mount
+  // has finished: 3 smooth frames in a row, and the player is there; the intro film at once) they
+  // fade out and the screen opens. No minimum time, no waiting on a round.
   useEffect(() => {
-    if (phase !== 'covered' || !loaderRef.current) return;
+    if (phase !== 'covered') return;
     let raf = 0;
     let last = 0;
     let smooth = 0;
     let done = 0;
+    const video = videoRef.current;
+    if (video) {
+      if (reduced) {
+        video.currentTime = 4.85; // the four signs, still
+        video.pause();
+      } else void video.play().catch(() => {});
+    }
     setSigns(true);
-    const stopSigns = mountGardenLoader(loaderRef.current);
     const open = (view: ReturnType<typeof gameView>) => {
       setSigns(false); // fades out (.start-iris-loader transition)
       done = window.setTimeout(() => {
-        stopSigns();
+        video?.pause();
         if (!view || view.film) return setPhase('gone'); // the film starts on its own first frame
         center.current = view.player;
         setPhase('opening');
@@ -129,14 +137,18 @@ export function StartIris({ onCovered }: { onCovered: () => void }) {
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(done);
-      stopSigns();
     };
   }, [phase]);
 
   if (phase === 'gone') return null;
   return (
     <div ref={boxRef} className={'start-iris' + (reduced ? ' is-reduced' : '')} aria-hidden="true">
-      <span ref={loaderRef} className="start-iris-loader" style={{ opacity: signs ? 1 : 0 }} />
+      <span className="start-iris-loader" style={{ opacity: signs ? 1 : 0 }}>
+        <video ref={videoRef} muted loop playsInline preload="auto" aria-hidden="true">
+          <source src="/loader.webm" type="video/webm" />
+          <source src="/loader.mp4" type="video/mp4" />
+        </video>
+      </span>
     </div>
   );
 }

@@ -365,7 +365,7 @@ function iaDarker(hex: string, f: number) {
 }
 // The filters: the shape grown by the outline (blocky as drawn, corners softened by a small blur
 // and a hard threshold) in the outline colour; on it the object's own hard shadow, right and below
-// (the light comes from the top left); the outline's own edge if set. A ring (a door on a
+// (the light comes from the top left). A ring (a door on a
 // building) leaves the shape itself out: the building shows through it.
 function iaDefs(col: IaFilt[]) {
   if (!col.length) return null;
@@ -377,7 +377,6 @@ function iaDefs(col: IaFilt[]) {
           const it = iaItem(f.asset);
           const o = it.outline / f.k;
           const sh = it.objShadow / f.k;
-          const os = g.outlineShadow / f.k;
           return (
             <filter key={f.id} id={f.id} x="-50%" y="-50%" width="200%" height="200%" colorInterpolationFilters="sRGB">
               <feMorphology in="SourceAlpha" operator="dilate" radius={o} result="d" />
@@ -387,9 +386,6 @@ function iaDefs(col: IaFilt[]) {
               </feComponentTransfer>
               <feFlood floodColor={g.color} />
               <feComposite in2="m" operator="in" result="pale" />
-              <feOffset in="m" dx={os * 0.6} dy={os} result="mo" />
-              <feFlood floodColor="rgba(138,106,36,0.28)" />
-              <feComposite in2="mo" operator="in" result="oshade" />
               <feOffset in="SourceAlpha" dx={sh * 0.6} dy={sh} result="so" />
               <feFlood floodColor={iaDarker(g.color, 0.86)} />
               <feComposite in2="so" operator="in" result="c0" />
@@ -397,7 +393,6 @@ function iaDefs(col: IaFilt[]) {
               {f.ring && <feComposite in="pale" in2="SourceAlpha" operator="out" result="paleR" />}
               {f.ring && <feComposite in="cast" in2="SourceAlpha" operator="out" result="castR" />}
               <feMerge>
-                {os > 0 && <feMergeNode in="oshade" />}
                 <feMergeNode in={f.ring ? 'paleR' : 'pale'} />
                 <feMergeNode in={f.ring ? 'castR' : 'cast'} />
                 {!f.ring && <feMergeNode in="SourceGraphic" />}
@@ -409,34 +404,32 @@ function iaDefs(col: IaFilt[]) {
     </svg>
   );
 }
-// The F badge: the yellow key in a ring of the outline's colour, at the asset's spot in its drawn
-// box. It lies at the object's depth, drawn before it: the object and its shadow sit on it.
+// The F badge: the yellow key centred in a ring of the outline's colour, centred over the object at
+// one height above its drawn top (interactLook.ts fY), nudged per asset (fOff). It keeps the
+// object's depth: where they meet, the object and its shadow lie on it.
 // `px`: stage px per world px (the editor's gallery draws smaller)
 function iaBadgeEl(key: string, box: IaBox, asset: string, z: React.CSSProperties['zIndex'], px = 1, drag?: (ev: React.PointerEvent) => void) {
   const g = iaLook().global;
-  const it = iaItem(asset);
-  const d = g.fSize * px;
-  const kd = d * 0.76;
-  const fs = g.fShadow * px;
-  const os = g.outlineShadow * px;
+  const [dx, dy] = iaItem(asset).fOff;
+  const kd = 13.6 * g.fScale * px;
+  const d = kd + 2 * g.fRing * g.fScale * px;
   return (
     <div
       key={key}
       className={'ia-badge' + (drag ? ' drag' : '')}
       style={{
-        left: `${box.x + it.fPos[0] * box.w}ch`,
-        top: `${box.y + it.fPos[1] * box.h}em`,
+        left: `calc(${box.x + box.w / 2}ch + ${dx * px}px)`,
+        top: `calc(${box.y}em - ${(g.fY - dy) * px}px)`,
         zIndex: z,
         width: d,
         height: d,
         margin: -d / 2,
         background: g.color,
-        boxShadow: os ? `${os * 0.6}px ${os}px 0 rgba(138,106,36,0.28)` : 'none',
       }}
       onPointerDown={drag}
       aria-hidden
     >
-      <span className="ia-key" style={{ width: kd, height: kd, fontSize: g.fFont * px, boxShadow: g.fShadowOn && fs ? `${fs * 0.6}px ${fs}px 0 var(--n-edge)` : 'none' }}>
+      <span className="ia-key" style={{ width: kd, height: kd, fontSize: 7.8 * g.fScale * px }}>
         F
       </span>
     </div>
@@ -454,24 +447,6 @@ function iaEntBox(e: Ent): IaBox {
     y1 = rows[rows.length - 1][1] + 1;
   }
   return { x: e.x * TILE_CH + k * x0, y: e.y * TILE_LN + k * y0, w: k * (x1 - x0), h: k * (y1 - y0) };
-}
-// the house's front door: its blue cells in the picture's lower half ([col, row, w, h] cells)
-let houseDoorRects: [number, number, number, number][] | null = null;
-function houseDoor() {
-  if (houseDoorRects) return houseDoorRects;
-  const pal = S.HOUSE_PALETTE as Record<string, string>;
-  const out: [number, number, number, number][] = [];
-  S.HOUSE.forEach((l, r) => {
-    if (r < S.HOUSE.length / 2) return;
-    for (let c = 0; c < l.length; c++) {
-      const h = l[c] !== ' ' ? pal[S.HOUSE_COLORS[r]?.[c] ?? ''] : undefined;
-      if (!h) continue;
-      const n = parseInt(h.slice(1), 16);
-      const R = n >> 16, G = (n >> 8) & 255, B = n & 255;
-      if (B > R + 25 && B >= G - 10) out.push([c, r, 1, 1]);
-    }
-  });
-  return (houseDoorRects = out);
 }
 // a door's ring: its cells laid out like the building (same placement and scale), filtered to a ring
 function iaDoorEl(key: string, host: Ent, rects: [number, number, number, number][], asset: string, z: number, col: IaFilt[], kEff?: number) {
@@ -494,6 +469,34 @@ function iaRectsBox(host: Ent, rects: [number, number, number, number][]): IaBox
   const x0 = Math.min(...rects.map((r) => r[0])), y0 = Math.min(...rects.map((r) => r[1]));
   const x1 = Math.max(...rects.map((r) => r[0] + r[2])), y1 = Math.max(...rects.map((r) => r[1] + r[3]));
   return { x: host.x * TILE_CH + k * x0, y: host.y * TILE_LN + k * y0, w: k * (x1 - x0), h: k * (y1 - y0) };
+}
+
+// A shaken fruit tree's fruit, lying where their fall left them: collectables (App dropFruit; the
+// editor's gallery shows one)
+function fruitEnts(tree: Ent): Ent[] {
+  const scale = tree.scale ?? 1;
+  const landed = fruitFall(tree.overlay ?? [], Infinity, tree.sprite.length);
+  const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))];
+  const fruit: Ent[] = groups.map((g) => {
+    const parts = landed.filter((o) => o.g === g);
+    const body = parts.reduce((a, b) => (b.s > a.s ? b : a));
+    // a box round the fruit, in the tree's sprite cells (a cell is 0.6 em wide)
+    const W = Math.ceil((body.s * 0.66) / 0.6) + 2;
+    const H = Math.ceil(body.s * 0.66) + 2;
+    const bx = body.x - W / 2;
+    const by = body.y - H / 2;
+    return {
+      id: `coconut-${Date.now()}-${g}`,
+      kind: 'coconut' as const,
+      x: tree.x + (bx * scale) / TILE_CH,
+      y: tree.y + (by * scale) / TILE_LN,
+      sprite: Array.from({ length: H }, () => ' '.repeat(W)),
+      interactable: true,
+      scale,
+      overlay: parts.map(({ g: _g, z: _z, cl: _cl, ...o }) => ({ ...o, x: o.x - bx, y: o.y - by })),
+    };
+  });
+  return fruit;
 }
 
 const ITEM_TYPES: ItemType[] = ['flower', 'stone', 'date', 'coconut', 'cactus', 'fern', 'iceflower', 'seed', 'bloom', 'strawberry', 'pumpkin'];
@@ -5260,29 +5263,7 @@ function Game() {
   // Infinity), drawn with the fruit's own glyphs, picked up one by one like
   // the dates. The tree itself shows bare until it regrows (shaken set).
   function dropFruit(tree: Ent) {
-    const scale = tree.scale ?? 1;
-    const landed = fruitFall(tree.overlay ?? [], Infinity, tree.sprite.length);
-    const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))];
-    const fruit: Ent[] = groups.map((g) => {
-      const parts = landed.filter((o) => o.g === g);
-      const body = parts.reduce((a, b) => (b.s > a.s ? b : a));
-      // a box round the fruit, in the tree's sprite cells (a cell is 0.6 em wide)
-      const W = Math.ceil((body.s * 0.66) / 0.6) + 2;
-      const H = Math.ceil(body.s * 0.66) + 2;
-      const bx = body.x - W / 2;
-      const by = body.y - H / 2;
-      return {
-        id: `coconut-${Date.now()}-${g}`,
-        kind: 'coconut' as const,
-        x: tree.x + (bx * scale) / TILE_CH,
-        y: tree.y + (by * scale) / TILE_LN,
-        sprite: Array.from({ length: H }, () => ' '.repeat(W)),
-        interactable: true,
-        scale,
-        overlay: parts.map(({ g: _g, z: _z, cl: _cl, ...o }) => ({ ...o, x: o.x - bx, y: o.y - by })),
-      };
-    });
-    setDynamicEnts((es) => [...es, ...fruit]);
+    setDynamicEnts((es) => [...es, ...fruitEnts(tree)]);
   }
 
   function shakeTree(tree: Ent) {
@@ -6536,7 +6517,8 @@ function Game() {
     if (e.id === 'house-door') return 'house-door';
     if (e.kind === 'shop') return 'shop-door';
     if (e.kind === 'hotspot') return null;
-    return e.kind;
+    // a placed asset (the coconut palm…): by its slug
+    return e.kind === 'decor' && e.asset ? e.asset : e.kind;
   }
   const iaOn = NEW_DESIGN && !cineLock && !nothingEnt && !modal;
   const iaRef = promptTarget?.ref;
@@ -6557,12 +6539,10 @@ function Game() {
   const iaOutlined = new Set<string>([iaNearId, iaHoverId].filter((x): x is string => !!x));
   // a door drawn on a building: its ring (and, in reach, its F) over the building
   function iaDoorOf(e: Ent, asset: string): { host: Ent; rects: [number, number, number, number][] } | null {
-    if (asset === 'house-door') {
-      const host = e.kind === 'house' ? e : ents.find((x) => x.kind === 'house');
-      return host ? { host, rects: houseDoor() } : null;
-    }
+    // (its box, interactLook.ts region: a rectangle round the whole door)
+    const host = asset === 'house-door' && e.kind !== 'house' ? ents.find((x) => x.kind === 'house') : e;
     const r = iaItem(asset).region;
-    return r ? { host: e, rects: [r] } : null;
+    return host && r ? { host, rects: [r] } : null;
   }
   // the editor's gallery (Interact tab): one of each asset, drawn by the game's own sprites with its
   // outline and F always on; drag an F to place it for that asset
@@ -6570,15 +6550,15 @@ function Game() {
     const col: IaFilt[] = [];
     const cells: ReactNode[] = [];
     const MAXW = 150, MAXH = 96;
-    const drag = (id: string) => (ev: React.PointerEvent) => {
+    // dragging an F nudges it for that asset (fOff, world px)
+    const drag = (id: string, px: number) => (ev: React.PointerEvent) => {
       ev.preventDefault();
       ev.stopPropagation();
-      const boxEl = (ev.currentTarget.parentElement as HTMLElement).querySelector('.ia-box') as HTMLElement | null;
-      if (!boxEl) return;
       onSel(id);
-      const r = boxEl.getBoundingClientRect();
+      const [ox, oy] = iaItem(id).fOff;
+      const sx = ev.clientX, sy = ev.clientY;
       const move = (m: PointerEvent) =>
-        setIaItem(id, { fPos: [Math.round(((m.clientX - r.left) / r.width) * 1000) / 1000, Math.round(((m.clientY - r.top) / r.height) * 1000) / 1000] });
+        setIaItem(id, { fOff: [Math.round((ox + (m.clientX - sx) / px) * 10) / 10, Math.round((oy + (m.clientY - sy) / px) * 10) / 10] });
       const up = () => {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', up);
@@ -6587,16 +6567,17 @@ function Game() {
       window.addEventListener('pointerup', up);
     };
     // a cell: the stage's font size fits the sample in; px = stage px per world px
-    const cell = (id: string, wCh: number, hEm: number, body: (px: number, kEff: (k: number) => number) => { node: ReactNode; box: IaBox }) => {
-      const f = Math.min(14, MAXW / (wCh * CH_EM), MAXH / hEm);
+    const cell = (id: string, wCh: number, hEm: number, body: (px: number, kEff: (k: number) => number) => { node: ReactNode; box: IaBox }, fz = 0) => {
+      // (room above for the F)
+      const g = iaLook().global;
+      const f = Math.min(14, MAXW / (wCh * CH_EM), (MAXH - g.fY - 12) / hEm);
       const px = f / 14;
       const { node, box } = body(px, (k) => k / px);
       cells.push(
         <div key={id} className={'ia-cell' + (sel === id ? ' on' : '')} onClick={() => onSel(id)} title={id}>
-          <div className="ia-stage" style={{ fontSize: f, width: `${wCh}ch`, height: `${hEm}em` }}>
+          <div className="ia-stage" style={{ fontSize: f, width: `${wCh}ch`, height: `${hEm}em`, marginTop: (g.fY + 12) * px }}>
             {node}
-            <div className="ia-box" style={{ left: `${box.x}ch`, top: `${box.y}em`, width: `${box.w}ch`, height: `${box.h}em` }} />
-            {iaBadgeEl('f', box, id, 0, px, drag(id))}
+            {iaBadgeEl('f', box, id, fz, px, drag(id, px))}
           </div>
           <span>{id}</span>
         </div>,
@@ -6609,33 +6590,42 @@ function Game() {
       const k = e.scale ?? 1;
       const cw = Math.max(...e.sprite.map((l) => l.length));
       const door = IA_DOORS.has(id) ? iaDoorOf(e, id) : null;
-      cell(id, cw * k, e.sprite.length * k, (px, kEff) => ({
+      const box = door ? iaRectsBox(door.host, door.rects) : iaEntBox(e);
+      // a door: a cut-out round it, so it shows at a readable size (not the whole building)
+      const m = 8 * k;
+      const view: IaBox = door ? { x: box.x - m, y: box.y - m, w: box.w + 2 * m, h: box.h + 2 * m } : { x: 0, y: 0, w: cw * k, h: e.sprite.length * k };
+      cell(id, view.w, view.h, (px, kEff) => ({
         node: (
-          <>
-            <EntSprite
-              kind={e.kind}
-              className={'ent ' + e.kind}
-              style={{ ...entPlacement(e), zIndex: 1, ...(door ? {} : { filter: iaFilterUrl(col, id, kEff(k)) }) }}
-              sprite={e.sprite}
-              colors={e.colors}
-              palette={themedPalette(e.palette)}
-              bg={e.bg}
-              overlay={e.overlay}
-              solidCells={!!e.bg || ['house', 'cat', 'shop', 'gate', 'bench'].includes(e.kind)}
-              perCell={e.kind === 'flowerplus' || e.kind === 'house'}
-              charW={dims.charW}
-              lineH={dims.lineH}
-              res={dims.scale * k * (window.devicePixelRatio || 1)}
-            />
-            {door && iaDoorEl('door', door.host, door.rects, id, 2, col, kEff(k))}
-          </>
+          <div className="ia-clip" style={{ width: `${view.w}ch`, height: `${view.h}em`, overflow: door ? 'hidden' : 'visible' }}>
+            <div style={{ position: 'absolute', left: `${-view.x}ch`, top: `${-view.y}em` }}>
+              <EntSprite
+                kind={e.kind}
+                className={'ent ' + e.kind}
+                style={{ ...entPlacement(e), zIndex: 1, ...(door ? {} : { filter: iaFilterUrl(col, id, kEff(k)) }) }}
+                sprite={e.sprite}
+                colors={e.colors}
+                palette={themedPalette(e.palette)}
+                bg={e.bg}
+                overlay={e.overlay}
+                solidCells={!!e.bg || ['house', 'cat', 'shop', 'gate', 'bench'].includes(e.kind)}
+                perCell={e.kind === 'flowerplus' || e.kind === 'house'}
+                charW={dims.charW}
+                lineH={dims.lineH}
+                res={dims.scale * k * (window.devicePixelRatio || 1)}
+              />
+              {door && iaDoorEl('door', door.host, door.rects, id, 2, col, kEff(k))}
+            </div>
+          </div>
         ),
-        box: door ? iaRectsBox(door.host, door.rects) : iaEntBox(e),
-      }));
+        box: { x: box.x - view.x, y: box.y - view.y, w: box.w, h: box.h },
+      }), door ? 2 : 0); // a door's F lies over the building, as in the game
     };
     const first = (pred: (e: Ent) => boolean) => ents.find(pred) ?? structEnts.find(pred);
     entCell('flowerplus', first((e) => e.kind === 'flowerplus'));
-    entCell('coconut', first((e) => e.kind === 'coconut'));
+    // the coconut palm, and one of its coconuts as it lies once shaken down
+    const palm = first((e) => e.asset === 'palm-coconut');
+    if (palm) entCell('palm-coconut', palm);
+    entCell('coconut', first((e) => e.kind === 'coconut') ?? (palm ? fruitEnts(palm)[0] : undefined));
     entCell('bench', first((e) => e.kind === 'bench'));
     entCell('cat', first((e) => e.kind === 'cat'));
     const gate = structEnts.find((e) => e.kind === 'gate');

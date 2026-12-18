@@ -43,6 +43,7 @@ export interface ShadowShape {
   minWidth?: number; // ground squares
   lift?: number; // how far up the shape starts, above the foot (ground squares)
   shift?: number; // how far the shape is moved right, away from the light in the upper left (ground squares)
+  ragged?: number; // each row's ends moved in by up to this many shadow pixels (fixed per object): an uneven edge, not a stepped block
 }
 
 // The shapes, by kind (and asset). Small on purpose: a contact shadow that
@@ -58,8 +59,9 @@ export const SHADOW_SHAPES: Record<string, ShadowShape> = {
   // high up behind the walls (hidden by them) and is moved right, so it shows
   // as a strip down the right wall, tapering at the top under the eaves, and
   // as a band in front of the base that is stepped in at its ends (penumbra).
-  // The house's foot is its stone base, not only the steps (hence 0.1).
-  house: { rows: [4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2], pad: 0.25, foot: 0.1, minFoot: 2, lift: 6.25, shift: 2.5 },
+  // The house's foot is its stone base, not only the steps (hence 0.1); its
+  // shadow is narrower, with an uneven edge, so it reads as cast, not drawn.
+  house: { rows: [5, 4, 3, 2, 1, 1, 0, 0, 0, 0, 1, 3], pad: 0, foot: 0.1, minFoot: 2, lift: 5.4, shift: 1.25, ragged: 2 },
   shop: { rows: [4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2], pad: 0.25, foot: 0.04, minFoot: 2, lift: 6.25, shift: 2.5 },
   // a palm: a small oval round the base of the trunk only (its fronds droop
   // low beside it and must not count as foot)
@@ -143,7 +145,16 @@ export function shadowRects(
     s.rows.forEach((inset, r) => {
       // a narrow shape (under two ground squares) keeps its full width
       const d = x1 - x0 >= 2 ? inset * SHADOW.px : 0;
-      out.push({ left: x0 + d, width: x1 - x0 - 2 * d, top: top + r * SHADOW.px });
+      // an uneven edge: each row's ends in by a few pixels, fixed per object
+      const jag = (k: number) => {
+        if (!s.ragged) return 0;
+        let h = (Math.round(e.x * 16) * 374761393 + Math.round(e.y * 16) * 668265263 + r * 2246822519 + k * 3266489917) >>> 0;
+        h = Math.imul(h ^ (h >>> 15), 2654435761) >>> 0;
+        return Math.floor(((h >>> 8) / 16777216) * (s.ragged + 1)) * SHADOW.px;
+      };
+      const l = x0 + d + jag(1);
+      const w = x1 - d - jag(2) - l;
+      if (w > 0) out.push({ left: l, width: w, top: top + r * SHADOW.px });
     });
   }
   return out;

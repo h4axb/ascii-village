@@ -3,7 +3,7 @@
 // (docs/ArtStyleGuide.md §0a "Grounding"): grows filled grass blades in
 // front of the asset's foot, so it stands IN the grass instead of on it.
 //
-//   node scripts/grass-transition.mjs <asset.json> [out.json] [--height <ground squares>] [--spread <ground squares>] [--density <0..1>] [--seed <n>] [--pxw <cells>] [--pxh <rows>] [--scale <s>] [--skip <a-b,...>]
+//   node scripts/grass-transition.mjs <asset.json> [out.json] [--height <ground squares>] [--spread <ground squares>] [--density <0..1>] [--seed <n>] [--pxw <cells>] [--pxh <rows>] [--scale <s>] [--skip <a-b,...>] [--tones grass|meadow] [--clump <0..1>]
 //
 // - The foot: every cell column that has a drawn cell in the asset's bottom
 //   rows (legs, a base, posts). Blades stand densest in front of it and
@@ -38,6 +38,10 @@ const pxh = Math.max(1, +opt('pxh', 1)); // height step in rows
 // columns kept free of blades (a doorway, a stair): "a-b,c-d" in cells
 const skip = String(opt('skip', '')).split(',').filter(Boolean).map((r) => r.split('-').map(Number));
 const skipped = (x) => skip.some(([a, b]) => x >= a && x <= (b ?? a));
+const toneName = opt('tones', 'grass');
+// 0 = even blades; up to 1 = clumps: tall tufts, low stretches and gaps,
+// different on each side (a smooth noise along the foot)
+const clump = Math.max(0, Math.min(1, +opt('clump', 0)));
 const scaleOpt = opt('scale', undefined); // for an asset without its own `scale` (the house: 0.36 in src/assets.ts)
 const [inp, out = inp] = args;
 if (!inp) {
@@ -45,7 +49,13 @@ if (!inp) {
   process.exit(1);
 }
 
-const GRASS = { root: '#5f8a48', body: '#739c50', tip: '#8fb662' };
+// the default tones: the island's grass; --tones meadow for an asset that
+// stands in the lighter meadow (the house): one step round the meadow's own
+const TONES = {
+  grass: { root: '#5f8a48', body: '#739c50', tip: '#8fb662' },
+  meadow: { root: '#86a05a', body: '#97b265', tip: '#b2c982' },
+};
+const GRASS = TONES[toneName] ?? TONES.grass;
 
 const a = JSON.parse(fs.readFileSync(inp, 'utf8'));
 const H = a.sprite.length;
@@ -126,11 +136,19 @@ for (let x0 = 0, u = 0; x0 < W; x0 += pxw, u++) {
   const t = d / Math.max(1, spread); // 0 at the foot, 1 at the edge
   // in front of the foot itself no gaps (a leg must not show through as a
   // thin brown stripe between blades); beside it gaps grow outward
-  if (d > 0 && rnd(u, 1) > density * (1 - t * 0.8)) continue;
+  // clumps: a smooth noise along the foot, about a ground square per wave
+  const wave = (() => {
+    const p = x0 / (cellsPerSq * 1.3);
+    const i0 = Math.floor(p), f = p - i0, sm = f * f * (3 - 2 * f);
+    return rnd(i0, 7) * (1 - sm) + rnd(i0 + 1, 7) * sm; // 0..1
+  })();
+  const cl = 1 - clump + clump * (0.15 + wave * 1.1); // height factor
+  if (clump && wave < 0.28 && rnd(u, 9) < clump * (0.85 - wave * 2)) continue; // a bare stretch
+  if (d > 0 && rnd(u, 1) > density * (1 - t * 0.8) * (clump ? 0.6 + wave * 0.6 : 1)) continue;
   // tall in front of the foot, short outside; neighbours alternate so the
   // top edge is spiky, not a flat band
   const h = Math.round(maxU * (0.95 - t * 0.7) + (u % 2 ? 0.5 : -0.5) * maxU * 0.3 + (rnd(u, 2) - 0.5) * maxU * 0.4);
-  const hU = Math.max(d === 0 ? Math.ceil(maxU * 0.6) : 1, Math.min(maxU, h));
+  const hU = Math.max(d === 0 && !clump ? Math.ceil(maxU * 0.6) : 1, Math.min(maxU, Math.round(h * cl)));
   const base = near[xb].base;
   for (let k = 0; k < hU * pxh; k++) {
     const y = base - k;

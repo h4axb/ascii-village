@@ -7,7 +7,7 @@
     },
     "garden-bed": {
       "x": 24,
-      "y": 21,
+      "y": 20,
       "scale": 0.35
     },
     "shop": {
@@ -116,8 +116,8 @@
     {
       "id": "bush-simple-3",
       "asset": "bush-simple",
-      "x": 43.25,
-      "y": 31.5,
+      "x": 42.51,
+      "y": 33.88,
       "scale": 0.3
     },
     {
@@ -235,8 +235,8 @@
     {
       "id": "grasshalm-4",
       "asset": "grass-new-meadow-a",
-      "x": 43,
-      "y": 30.375,
+      "x": 42.88,
+      "y": 26.26,
       "scale": 0.425
     },
     {
@@ -410,22 +410,22 @@
     {
       "id": "bench-1",
       "asset": "bench",
-      "x": 31.75,
+      "x": 32.25,
       "y": 50.26,
       "scale": 0.13
     },
     {
       "id": "bush-simple-5",
       "asset": "bush-simple",
-      "x": 28.88,
-      "y": 53.63,
+      "x": 27.38,
+      "y": 51.01,
       "scale": 0.3
     },
     {
       "id": "bush-simple-6",
       "asset": "bush-simple",
-      "x": 35.13,
-      "y": 48.75,
+      "x": 36.51,
+      "y": 50.88,
       "scale": 0.3
     },
     {

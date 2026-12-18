@@ -34,7 +34,9 @@ const TOOLS: { tool: ElevTool; label: string; hint: string; swatch?: string }[] 
   { tool: 'l3', label: 'L3', hint: 'the top plateau (the house)', swatch: LEVEL_TINT[4] },
   { tool: 'stairs', label: 'Stairs', hint: 'paint across an edge: earth steps instead of the rock face', swatch: LEVEL_TINT.stairs },
   { tool: 'slope', label: 'Slope', hint: 'paint across an edge: the levels run gently into each other', swatch: LEVEL_TINT.slope },
-  { tool: 'clear-conn', label: 'No passage', hint: 'take stairs or a slope away: the rock face comes back' },
+  { tool: 'cliff', label: 'Cliff', hint: 'paint a rock wall anywhere on land: it blocks the way; a column of it is one face, lit at its top', swatch: LEVEL_TINT.cliff },
+  { tool: 'clear-conn', label: 'Clear marks', hint: 'take stairs, slopes and painted cliffs away (a stairs’ rock face comes back)' },
+  { tool: 'erase', label: 'Erase level', hint: 'take the level away: the island is drawn as it was made there again' },
 ];
 
 let rev = 0;
@@ -102,9 +104,9 @@ export function ElevationTab() {
   return (
     <div className="wed-theme wed-ground wed-elev">
       <div className="wed-hint">
-        Drag on the map to paint a level onto the island. Rock faces, ledges and side edges follow by themselves: below every
-        drop to the south a face as tall as the levels are apart. Paint Stairs or Slope across an edge to let the player
-        walk up there.
+        Drag on the map to paint a level onto any island’s land. Rock faces, ledges and side edges follow by themselves:
+        below every drop to the south a face as tall as the levels are apart. Paint Stairs or Slope across an edge to let
+        the player walk up there; paint Cliff for a rock wall of your own wherever you want one.
       </div>
       <div className="wed-ground-tools">
         {TOOLS.map((t) => (

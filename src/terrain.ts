@@ -464,6 +464,8 @@ function sample(fx: number, fy: number, jit: number) {
   // ragged, cell-scale shoreline: a little noise on where sand starts
   const edge = SAND_START_ND + (vnoise(fx * 1.3, fy * 1.3, 83) - 0.5) * 0.016;
   const onLand = n < edge;
+  // the terraces painted onto the other islands (elevation.ts)
+  if (elevationOn() && sampleTerrace(onLand ? 'g' : n < WATERLINE_ND ? 's' : '.', fx, fy, n)) return;
   stopsAt(onLand ? LAND_STOPS : SEA_STOPS, n);
 
   if (n < 0.99) {
@@ -652,6 +654,7 @@ function sampleTerrace(mc: string, fx: number, fy: number, n: number): boolean {
     mixRgb(P.grassDark, bandRow ? 0.2 : 0.05);
     out.elev = 3;
   }
+  const pass = C === CONN_STAIRS || C === CONN_SLOPE;
   // the plateau's lit rim on top of a face
   if (elevFace(elevNb(i, 0, 1)) === 0 && sub > 0.62) mixRgb(LIGHT, 0.3);
   const up = elevNb(i, 0, -1);
@@ -663,15 +666,16 @@ function sampleTerrace(mc: string, fx: number, fy: number, n: number): boolean {
     out.b *= 0.8;
   }
   // a ledge where the upper level lies to the south: a dark line, a light lip
-  if (!C && ku < 0 && elevLevel(up) && elevHeight(up) < h - 0.5) {
+  if (!pass && ku < 0 && elevLevel(up) && elevHeight(up) < h - 0.5) {
     if (sub < 0.24) mixRgb(P.rockDark, 0.9);
     else if (sub < 0.42) mixRgb(LIGHT, 0.3);
   }
   // the sides: a dark edge where the level beside is lower
-  if (!C)
+  if (!pass)
     for (const dx of [-1, 1]) {
       const j = elevNb(i, dx, 0);
-      if (elevLevel(j) && elevFace(j) < 0 && !elevConn(j) && elevHeight(j) < h - 0.5) mixRgb(P.rockDark, 0.55);
+      const cj = elevConn(j);
+      if (elevLevel(j) && elevFace(j) < 0 && cj !== CONN_STAIRS && cj !== CONN_SLOPE && elevHeight(j) < h - 0.5) mixRgb(P.rockDark, 0.55);
     }
   return true;
 }

@@ -131,7 +131,7 @@ import {
   type TestSession,
 } from './quest/session';
 import { groundBare, showGround, type GroundDoc } from './ground';
-import { elevationOn, elevStepBlocked, elevTileBlocked, showElevation } from './elevation';
+import { elevationOn, elevStepBlocked, elevTileBlocked, elevTileControlled, showElevation } from './elevation';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
 import { Sheet, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
@@ -2517,14 +2517,15 @@ function Game() {
     }
     // the island's cliff faces: the terraces' rock faces where the main island
     // has levels (elevation.ts), else the baked map's (world.ts): walls for the feet
+    for (let tx = pbox.x0; tx <= pbox.x1; tx++)
+      if (elevTileControlled(tx, feetY) ? elevTileBlocked(tx, feetY) : isCliffTile(tx, feetY)) return true;
     if (elevationOn()) {
-      for (let tx = pbox.x0; tx <= pbox.x1; tx++) if (elevTileBlocked(tx, feetY)) return true;
       // up or down a level only by stairs or a slope (the step from where the
       // move starts, see stepFrom; at the middle of the feet)
       const from = stepFromRef.current;
       const mid = Math.floor(PLAYER_T.wT / 2);
       if (from && !ridingRef.current && elevStepBlocked(from.x + mid, from.y + PLAYER_T.hT - 1, nx + mid, feetY)) return true;
-    } else for (let tx = pbox.x0; tx <= pbox.x1; tx++) if (isCliffTile(tx, feetY)) return true;
+    }
     // painted map tiles (the editor's Colliders tab): walls for the feet, like
     // the buildings
     // (not for a boat: on the water it only keeps to open water, below)

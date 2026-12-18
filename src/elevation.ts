@@ -6,7 +6,7 @@
 //   src/data/elevation.json
 //     cells    one byte per ground cell (run-length encoded, base64, like
 //              ground.json's land): level (0 none · 1 beach · 2 L1 · 3 L2 ·
-//              4 L3) + connection << 3 (1 stairs · 2 slope)
+//              4 L3) + mark << 3 (1 stairs · 2 slope · 3 a painted cliff)
 //
 // The cells are stored where the main island was made; world.ts
 // mainIslandShift() moves them along with the island.
@@ -16,13 +16,15 @@
 // are apart (lit top, strata, shaded foot, a shadow on the ground below);
 // where the upper level lies to the south, a ledge line; at the sides a dark
 // edge. Where a connection crosses an edge no face is drawn: stairs or a
-// slope instead. terrain.ts draws all of it and ignores the baked cliff
-// cells ('c') wherever a level is set; without levels nothing changes.
+// slope instead. A cliff can also be painted by hand anywhere on land (mark 3):
+// each column's run of it is one face. Levels and cliffs go on any island's
+// land. terrain.ts draws all of it and ignores the baked cliff cells ('c')
+// wherever a level is set; without levels nothing changes.
 // Walking: face cells block, and a step between two levels is only allowed
 // through stairs or a slope (App.tsx).
 // ---------------------------------------------------------------------------
 import elevationData from './data/elevation.json';
-import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, mainIslandShift } from './world';
+import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, mainIslandShift, islandClass, isWater } from './world';
 import { WORLD_ASPECT } from './font';
 import { START_EDITOR } from './mapSource';
 import { NEW_DESIGN } from './design';
@@ -35,6 +37,9 @@ export const LEV_L3 = 4;
 export const CONN_NONE = 0;
 export const CONN_STAIRS = 1;
 export const CONN_SLOPE = 2;
+export const CONN_CLIFF = 3; // a rock wall painted by hand, wherever it is
+// stairs and slopes let the player change level; a painted cliff is a wall
+const pass = (c: number) => c === CONN_STAIRS || c === CONN_SLOPE;
 // rows of rock face per level (the beach is the bottom; L1 is a low step above it)
 const HEIGHT = [-1, 0, 1.5, 6.5, 11.5];
 export const LEVEL_NAMES = ['—', 'Beach', 'L1', 'L2', 'L3'];
@@ -89,6 +94,16 @@ function decode(b64: string) {
   }
 }
 
+// Is the stored cell (x, y) land on any island (not the sea, not a stone in it)?
+function isLand(x: number, y: number): boolean {
+  const s = mainIslandShift();
+  const wx = x + s.x;
+  const wy = y + s.y;
+  const k = islandClass(wx, wy);
+  if (k !== null) return k !== '.' && k !== 'r';
+  return !isWater(Math.floor(wx / TILE_CH), Math.floor(wy / TILE_LN));
+}
+
 // ---- the derived faces -------------------------------------------------------
 // For each column, below every drop (the higher level to the north): rows of
 // rock as many as the levels are apart, drawn down onto the lower ground. Into
@@ -99,7 +114,7 @@ function derive() {
   faceN.fill(0);
   any = false;
   for (let i = 0; i < N; i++)
-    if (lev[i]) {
+    if (lev[i] || conn[i]) {
       any = true;
       break;
     }
@@ -110,11 +125,14 @@ function derive() {
       const u = i - W;
       if (!lev[u]) continue;
       const hu = HEIGHT[lev[u]];
-      const hl = lev[i] ? HEIGHT[lev[i]] : -2;
+      // below: its level; land without one (an island nobody painted) counts as
+      // L1, the ground everywhere; the sea gets a coastal face
+      const sea = !lev[i] && !isLand(x, y);
+      const hl = lev[i] ? HEIGHT[lev[i]] : sea ? -2 : HEIGHT[LEV_L1];
       if (hu <= hl) continue;
-      if (!lev[i] && lev[u] === LEV_BEACH) continue; // the beach runs into the sea
-      if (conn[u] || (lev[i] && conn[i])) continue;
-      const rows = lev[i] ? Math.round(hu - hl) : Math.max(2, Math.round(hu / 2));
+      if (sea && lev[u] === LEV_BEACH) continue; // the beach runs into the sea
+      if (pass(conn[u]) || (lev[i] && pass(conn[i]))) continue;
+      const rows = sea ? Math.max(2, Math.round(hu / 2)) : Math.round(hu - hl);
       for (let k = 0; k < rows; k++) {
         const yy = y + k;
         if (yy >= GROUND_H) break;
@@ -124,6 +142,18 @@ function derive() {
         face[j] = k;
         faceN[j] = rows;
       }
+    }
+  // painted cliffs: each column's run of them is one face, lit at its top
+  for (let x = 0; x < W; x++)
+    for (let y = 0; y < GROUND_H; y++) {
+      if (conn[y * W + x] !== CONN_CLIFF) continue;
+      let n = 1;
+      while (y + n < GROUND_H && conn[(y + n) * W + x] === CONN_CLIFF) n++;
+      for (let k = 0; k < n; k++) {
+        face[(y + k) * W + x] = Math.min(k, 127);
+        faceN[(y + k) * W + x] = Math.min(n, 255);
+      }
+      y += n - 1;
     }
 }
 
@@ -195,6 +225,17 @@ export function elevTileBlocked(tx: number, ty: number): boolean {
     for (let dx = 0; dx < TILE_CH; dx++) if (elevFace(elevIndex(tx * TILE_CH + dx, ty * TILE_LN + dy)) >= 0) n++;
   return n * 2 >= TILE_CH * TILE_LN;
 }
+// Does the terraces' data decide this tile (a level or a face on it)? Where
+// not, the baked island's own cliffs still count (world.ts isCliffTile).
+export function elevTileControlled(tx: number, ty: number): boolean {
+  if (!elevationOn()) return false;
+  for (let dy = 0; dy < TILE_LN; dy++)
+    for (let dx = 0; dx < TILE_CH; dx++) {
+      const i = elevIndex(tx * TILE_CH + dx, ty * TILE_LN + dy);
+      if (i >= 0 && (lev[i] || face[i] >= 0)) return true;
+    }
+  return false;
+}
 // the tile's ground: its most common height off the faces, and whether
 // stairs or a slope touch it
 function tileGround(tx: number, ty: number): { h: number; conn: boolean } {
@@ -204,7 +245,7 @@ function tileGround(tx: number, ty: number): { h: number; conn: boolean } {
     for (let dx = 0; dx < TILE_CH; dx++) {
       const i = elevIndex(tx * TILE_CH + dx, ty * TILE_LN + dy);
       if (i < 0 || !lev[i]) continue;
-      if (conn[i]) c = true;
+      if (pass(conn[i])) c = true;
       if (face[i] >= 0) continue;
       const h = HEIGHT[lev[i]];
       count.set(h, (count.get(h) ?? 0) + 1);
@@ -230,7 +271,7 @@ export function elevStepBlocked(ax: number, ay: number, bx: number, by: number):
 }
 
 // ---- the brush ----------------------------------------------------------------
-export type ElevTool = 'beach' | 'l1' | 'l2' | 'l3' | 'stairs' | 'slope' | 'clear-conn' | 'erase';
+export type ElevTool = 'beach' | 'l1' | 'l2' | 'l3' | 'stairs' | 'slope' | 'cliff' | 'clear-conn' | 'erase';
 export const elevBrush: { tool: ElevTool; size: number } = { tool: 'l2', size: 3 };
 const LN_PX = 14;
 const CH_PX = LN_PX / WORLD_ASPECT;
@@ -326,16 +367,26 @@ function dab(cx: number, cy: number): [number, number, number, number] | null {
       const i = y * W + x;
       const L = LEVEL_OF[tool];
       if (L !== undefined) {
-        // levels go only on land: a cell that has a level already
-        if (!lev[i] || lev[i] === L) continue;
+        // levels go on land, on any island
+        if (lev[i] === L || (!lev[i] && !isLand(x, y))) continue;
         lev[i] = L;
       } else if (tool === 'stairs' || tool === 'slope') {
         if (!lev[i]) continue;
         const c = tool === 'stairs' ? CONN_STAIRS : CONN_SLOPE;
         if (conn[i] === c) continue;
         conn[i] = c;
+      } else if (tool === 'cliff') {
+        // a rock wall anywhere on land
+        if (conn[i] === CONN_CLIFF || (!lev[i] && !isLand(x, y))) continue;
+        conn[i] = CONN_CLIFF;
       } else if (tool === 'clear-conn') {
+        // stairs, slopes and painted cliffs away
         if (!conn[i]) continue;
+        conn[i] = 0;
+      } else if (tool === 'erase') {
+        // the level away: the island is drawn as it was made here again
+        if (!lev[i] && !conn[i]) continue;
+        lev[i] = 0;
         conn[i] = 0;
       } else {
         continue;
@@ -381,7 +432,7 @@ export function elevationReport(sx: number, sy: number): ElevationReport {
       if (nx < 0 || ny < 0 || nx >= W || ny >= GROUND_H) continue;
       const j = ny * W + nx;
       if (seen[j] || !walk(j)) continue;
-      if (lev[i] !== lev[j] && !(conn[i] || conn[j])) continue;
+      if (lev[i] !== lev[j] && !(pass(conn[i]) || pass(conn[j]))) continue;
       seen[j] = 1;
       q.push(j);
     }

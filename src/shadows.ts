@@ -54,8 +54,13 @@ export const SHADOW_SHAPES: Record<string, ShadowShape> = {
   // the legs and spills out past the right leg. Stepped in at the top
   // (the seat's back edge) and at the bottom (its front edge's penumbra).
   bench: { rows: [2, 1, 0, 0, 0, 1], pad: 0.25, foot: 0.12, minFoot: 2, lift: 2.2, shift: 0.75 },
-  // a shop: a low band along the base, stepped in at the ends
-  shop: { rows: [1, 0, 1], pad: 0.5, foot: 0.04, minFoot: 2, lift: 0.85 },
+  // the buildings: a cast shadow, lit from the upper left. The shape starts
+  // high up behind the walls (hidden by them) and is moved right, so it shows
+  // as a strip down the right wall, tapering at the top under the eaves, and
+  // as a band in front of the base that is stepped in at its ends (penumbra).
+  // The house's foot is its stone base, not only the steps (hence 0.1).
+  house: { rows: [4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2], pad: 0.25, foot: 0.1, minFoot: 2, lift: 6.25, shift: 2.5 },
+  shop: { rows: [4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2], pad: 0.25, foot: 0.04, minFoot: 2, lift: 6.25, shift: 2.5 },
   // a palm: a small oval round the base of the trunk only (its fronds droop
   // low beside it and must not count as foot)
   palm: { rows: [1, 0, 1], pad: 1, foot: 0.03, minFoot: 1, minWidth: 3, lift: 0.85 },

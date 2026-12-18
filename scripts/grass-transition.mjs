@@ -3,7 +3,7 @@
 // (docs/ArtStyleGuide.md §0a "Grounding"): grows filled grass blades in
 // front of the asset's foot, so it stands IN the grass instead of on it.
 //
-//   node scripts/grass-transition.mjs <asset.json> [out.json] [--height <ground squares>] [--spread <ground squares>] [--density <0..1>] [--seed <n>] [--pxw <cells>] [--pxh <rows>]
+//   node scripts/grass-transition.mjs <asset.json> [out.json] [--height <ground squares>] [--spread <ground squares>] [--density <0..1>] [--seed <n>] [--pxw <cells>] [--pxh <rows>] [--scale <s>] [--skip <a-b,...>]
 //
 // - The foot: every cell column that has a drawn cell in the asset's bottom
 //   rows (legs, a base, posts). Blades stand densest in front of it and
@@ -35,6 +35,10 @@ const density = +opt('density', 0.85);
 const seed = +opt('seed', 1);
 const pxw = Math.max(1, +opt('pxw', 1)); // blade width in cells (one art pixel)
 const pxh = Math.max(1, +opt('pxh', 1)); // height step in rows
+// columns kept free of blades (a doorway, a stair): "a-b,c-d" in cells
+const skip = String(opt('skip', '')).split(',').filter(Boolean).map((r) => r.split('-').map(Number));
+const skipped = (x) => skip.some(([a, b]) => x >= a && x <= (b ?? a));
+const scaleOpt = opt('scale', undefined); // for an asset without its own `scale` (the house: 0.36 in src/assets.ts)
 const [inp, out = inp] = args;
 if (!inp) {
   console.error('usage: node scripts/grass-transition.mjs <asset.json> [out.json] [--height 1] [--spread 0.7] [--density 0.85] [--seed 1]');
@@ -46,7 +50,7 @@ const GRASS = { root: '#5f8a48', body: '#739c50', tip: '#8fb662' };
 const a = JSON.parse(fs.readFileSync(inp, 'utf8'));
 const H = a.sprite.length;
 const W = Math.max(...a.sprite.map((r) => [...r].length), ...a.colors.map((r) => r.length));
-const scale = a.scale ?? 1;
+const scale = scaleOpt !== undefined ? +scaleOpt : a.scale ?? 1;
 const grid = (rows, fill) => Array.from({ length: H }, (_, y) => [...(rows?.[y] ?? '')].concat(Array(W).fill(fill)).slice(0, W));
 const sprite = grid(a.sprite, ' ');
 const colors = grid(a.colors, '.');
@@ -118,6 +122,7 @@ for (let x0 = 0, u = 0; x0 < W; x0 += pxw, u++) {
   let d = Infinity, xb = x0;
   for (let x = x0; x < Math.min(W, x0 + pxw); x++) if (dist[x] < d) (d = dist[x]), (xb = x);
   if (d > spread) continue;
+  if (skipped(x0) || skipped(Math.min(W, x0 + pxw) - 1)) continue;
   const t = d / Math.max(1, spread); // 0 at the foot, 1 at the edge
   // in front of the foot itself no gaps (a leg must not show through as a
   // thin brown stripe between blades); beside it gaps grow outward

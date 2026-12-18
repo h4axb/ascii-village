@@ -201,6 +201,9 @@ export const TERRAIN_LOOK = {
   blockJitter: 3,
   // the cliffs' strata: contrast of their bands (1 = as before)
   rockContrast: 0.6,
+  // the terraces (elevation.ts): L1's grass a touch darker, L3's lighter
+  levelShadeL1: 0.08,
+  levelLightL3: 0.1,
   // stepping stones in the paths: pulled toward the dirt around them
   slabBlend: 0.45,
   // the sea's slow light/dark drift (was ±11 %)

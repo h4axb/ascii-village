@@ -131,6 +131,7 @@ import {
   type TestSession,
 } from './quest/session';
 import { groundBare, showGround, type GroundDoc } from './ground';
+import { elevationOn, elevStepBlocked, elevTileBlocked, elevTileControlled, showElevation } from './elevation';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
 import { Sheet, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
@@ -1204,6 +1205,7 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
     }
     if (map.ground && a.ground !== map.ground) {
       showGround(map.ground);
+      showElevation(false);
       a.ground = map.ground;
     }
   }
@@ -1212,6 +1214,7 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
       if (live) return;
       setLiveStructEnts(STRUCT_ENTS);
       showGround(null);
+      showElevation(true);
       resetTerrainStructs();
     },
     [live],
@@ -2447,6 +2450,9 @@ function Game() {
   // excludeId: skip one entity's collision entirely — used by the push-to-move
   // mechanic to ask "is anything ELSE blocking this tile" without the item
   // being pushed counting as its own obstacle.
+  // where the move being tested starts (resolveMove, the path search): the
+  // terraces allow a step between two levels only over stairs or a slope
+  const stepFromRef = useRef<{ x: number; y: number } | null>(null);
   function blocked(nx: number, ny: number, excludeId?: string, landing = false): boolean {
     if (nx < 0 || ny < 0 || nx + PLAYER_T.wT > MAP_W || ny + PLAYER_T.hT > MAP_H) return true;
     // any entity's SOLID box (buildings are solid throughout; the palm only at
@@ -2509,8 +2515,17 @@ function Game() {
         }
       }
     }
-    // the island's cliff faces (world.ts, the baked map): walls for the feet
-    for (let tx = pbox.x0; tx <= pbox.x1; tx++) if (isCliffTile(tx, feetY)) return true;
+    // the island's cliff faces: the terraces' rock faces where the main island
+    // has levels (elevation.ts), else the baked map's (world.ts): walls for the feet
+    for (let tx = pbox.x0; tx <= pbox.x1; tx++)
+      if (elevTileControlled(tx, feetY) ? elevTileBlocked(tx, feetY) : isCliffTile(tx, feetY)) return true;
+    if (elevationOn()) {
+      // up or down a level only by stairs or a slope (the step from where the
+      // move starts, see stepFrom; at the middle of the feet)
+      const from = stepFromRef.current;
+      const mid = Math.floor(PLAYER_T.wT / 2);
+      if (from && !ridingRef.current && elevStepBlocked(from.x + mid, from.y + PLAYER_T.hT - 1, nx + mid, feetY)) return true;
+    }
     // painted map tiles (the editor's Colliders tab): walls for the feet, like
     // the buildings
     // (not for a boat: on the water it only keeps to open water, below)
@@ -2605,6 +2620,14 @@ function Game() {
   //   cardinal blocked → glide sideways toward the NEARER edge of the object
   //     (the side the player is closer to), so you roll off it and keep moving
   function resolveMove(p: { x: number; y: number }, dx: number, dy: number) {
+    stepFromRef.current = { x: p.x, y: p.y };
+    try {
+      return resolveMoveFrom(p, dx, dy);
+    } finally {
+      stepFromRef.current = null;
+    }
+  }
+  function resolveMoveFrom(p: { x: number; y: number }, dx: number, dy: number) {
     if (!blocked(p.x + dx, p.y + dy)) return { x: p.x + dx, y: p.y + dy, glide: false };
     if (dx && dy) {
       if (!blocked(p.x + dx, p.y)) return { x: p.x + dx, y: p.y, glide: true };
@@ -3827,7 +3850,10 @@ function Game() {
       for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
         const n = { x: q.x + dx, y: q.y + dy };
         if (prev.has(key(n)) || Math.abs(n.x - from.x) > 20 || Math.abs(n.y - from.y) > 20) continue;
-        if (blocked(n.x, n.y, ignore) && !(n.x === to.x && n.y === to.y)) continue;
+        stepFromRef.current = q;
+        const stop = blocked(n.x, n.y, ignore);
+        stepFromRef.current = null;
+        if (stop && !(n.x === to.x && n.y === to.y)) continue;
         prev.set(key(n), q);
         queue.push(n);
       }

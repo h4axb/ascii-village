@@ -39,6 +39,22 @@ import { TERRAIN_GLYPHS, TERRAIN_LOOK, type TerrainGlyphs } from './artDirection
 import { WORLD_ASPECT } from './font';
 import { onThemeChange, themeRgb, groundShadow } from './theme';
 import { MAT_DIRT, MAT_MEADOW, MAT_STONE, MAT_SAND, MAT_GRASS, groundMat, groundWgt, groundPaintsSand, onGroundEdit, onLandEdit, slabAt } from './ground';
+import {
+  CONN_SLOPE,
+  CONN_STAIRS,
+  LEV_BEACH,
+  LEV_L1,
+  LEV_L3,
+  elevConn,
+  elevFace,
+  elevFaceN,
+  elevHeight,
+  elevIndex,
+  elevLevel,
+  elevNb,
+  elevationOn,
+  onElevationEdit,
+} from './elevation';
 
 // ---- tiny math helpers ----------------------------------------------------
 
@@ -423,7 +439,8 @@ export const KIND_STONEGROUND = 7;
 export const KIND_SLAB = 8; // a stepping stone
 
 // wet: a stone lying in the water (boats pass over it)
-const out = { r: 0, g: 0, b: 0, kind: 0, ndv: 0, lit: 0, patch: 0, edge: 1, wet: false };
+// elev: 0 · 1 a rock face of the terraces · 2 stairs · 3 a slope (elevation.ts)
+const out = { r: 0, g: 0, b: 0, kind: 0, ndv: 0, lit: 0, patch: 0, edge: 1, wet: false, elev: 0, faceK: 0 };
 
 // `jit` nudges the coast distance per cell (a few thousandths of an nd), so
 // every colour boundary breaks into a ragged, dithered mosaic edge.
@@ -433,6 +450,7 @@ function sample(fx: number, fy: number, jit: number) {
   out.wet = false;
   out.lit = 0;
   out.patch = 0;
+  out.elev = 0;
   const n = ndv + jit;
   // a baked island (the main and the shop island) is drawn from its map (world.ts):
   // grass, sand, cliff faces and stones exactly where the picture has them
@@ -446,6 +464,8 @@ function sample(fx: number, fy: number, jit: number) {
   // ragged, cell-scale shoreline: a little noise on where sand starts
   const edge = SAND_START_ND + (vnoise(fx * 1.3, fy * 1.3, 83) - 0.5) * 0.016;
   const onLand = n < edge;
+  // the terraces painted onto the other islands (elevation.ts)
+  if (elevationOn() && sampleTerrace(onLand ? 'g' : n < WATERLINE_ND ? 's' : '.', fx, fy, n)) return;
   stopsAt(onLand ? LAND_STOPS : SEA_STOPS, n);
 
   if (n < 0.99) {
@@ -505,6 +525,7 @@ function sample(fx: number, fy: number, jit: number) {
 // water (shallows lighter) and the grass (its patches); the class decides
 // what the cell IS, so the picture's coast, beaches and cliffs stay put.
 function sampleMain(mc: string, fx: number, fy: number, n: number) {
+  if (elevationOn() && mc !== 'r' && sampleTerrace(mc, fx, fy, n)) return;
   if (mc === '.') {
     const nn = Math.max(n, WATERLINE_ND + 0.004);
     stopsAt(SEA_STOPS, nn);
@@ -545,7 +566,12 @@ function sampleMain(mc: string, fx: number, fy: number, n: number) {
     out.wet = mc === 'r';
     return;
   }
-  // grass, with the broad light/dark patches
+  grassMain(fx, fy, n);
+  paintGround(fx, fy);
+}
+
+// grass, with the broad light/dark patches
+function grassMain(fx: number, fy: number, n: number) {
   const nn = Math.min(n, 0.985);
   stopsAt(LAND_STOPS, nn);
   // broad, gentle patches: larger areas, less contrast between neighbours
@@ -558,7 +584,100 @@ function sampleMain(mc: string, fx: number, fy: number, n: number) {
   out.g += (P.grassDark[1] + (P.grassLight[1] - P.grassDark[1]) * tt - out.g) * w;
   out.b += (P.grassDark[2] + (P.grassLight[2] - P.grassDark[2]) * tt - out.b) * w;
   out.kind = KIND_GRASS;
-  paintGround(fx, fy);
+}
+
+// ---- the terraces (elevation.ts) ----------------------------------------------
+// Where the main island has levels, they decide what a cell is, not the baked
+// cliffs: beach sand, or grass a touch darker (L1) or lighter (L3); below
+// every drop a rock face in strata (lit top, shaded foot) with a shadow on the
+// ground under it; a ledge line where the upper level lies to the south; a
+// dark edge at the sides; stairs and slopes where a connection crosses.
+// false: no level here, draw the baked island as before.
+const mixRgb = (c: RGB, t: number) => mixInto(c, t);
+const LIGHT: RGB = [255, 255, 222];
+function sampleTerrace(mc: string, fx: number, fy: number, n: number): boolean {
+  const cx = fx * TILE_CH;
+  const cy = fy * TILE_LN;
+  const i = elevIndex(cx, cy);
+  const L = elevLevel(i);
+  const k = elevFace(i);
+  if (!L && k < 0) return false;
+  const sub = cy - Math.floor(cy); // where in the cell's row, 0 top … 1 bottom
+  if (k >= 0) {
+    // a rock face: the island's rock in horizontal strata
+    const fn = elevFaceN(i);
+    const band = vnoise(fx * 0.6, (Math.floor(cy) - k) * 0.4 + k * 0.85, 505);
+    const grain = vnoise(fx * 3.1, fy * 3.1, 17);
+    let t = 0.3 + 0.45 * band + 0.15 * grain;
+    if (band < 0.32) t -= 0.18; // the dark seams between strata
+    if (k === 0) t = 0.95;
+    else if (k === fn - 1) t *= 0.45;
+    t = 0.6 + (clamp01(t) - 0.6) * TERRAIN_LOOK.rockContrast;
+    out.r = P.rockDark[0] + (P.rock[0] - P.rockDark[0]) * t;
+    out.g = P.rockDark[1] + (P.rock[1] - P.rockDark[1]) * t;
+    out.b = P.rockDark[2] + (P.rock[2] - P.rockDark[2]) * t;
+    // the face's darker sides where it ends
+    if (elevFace(elevNb(i, -1, 0)) < 0 || elevFace(elevNb(i, 1, 0)) < 0) mixRgb(P.rockDark, 0.35);
+    out.kind = KIND_ROCK;
+    out.elev = 1;
+    out.faceK = k;
+    return true;
+  }
+  const h = elevHeight(i);
+  const C = elevConn(i);
+  if (L === LEV_BEACH || mc === 's') {
+    // beach sand (and the island's sandy paths up on the levels)
+    const nn = SAND_START_ND + 0.014 + (vnoise(fx * 0.9, fy * 0.9, 61) - 0.5) * 0.02;
+    stopsAt(SEA_STOPS, Math.min(nn, WATERLINE_ND - 0.01));
+    out.kind = KIND_SAND;
+  } else {
+    grassMain(fx, fy, n);
+    // each level its own shade of the same grass
+    if (L === LEV_L1) mixRgb([0, 0, 0], TERRAIN_LOOK.levelShadeL1);
+    else if (L === LEV_L3) mixRgb(LIGHT, TERRAIN_LOOK.levelLightL3);
+    paintGround(fx, fy);
+  }
+  const iy = Math.floor(cy);
+  const ix = Math.floor(cx);
+  if (C === CONN_STAIRS) {
+    // stairs: earth steps, a dark riser at the foot of each tread
+    out.r = P.dirt[0] + (P.dirtPebble[0] - P.dirt[0]) * 0.25;
+    out.g = P.dirt[1] + (P.dirtPebble[1] - P.dirt[1]) * 0.25;
+    out.b = P.dirt[2] + (P.dirtPebble[2] - P.dirt[2]) * 0.25;
+    if (sub > 0.68) mixRgb(P.dirtRim, 0.85);
+    else if (sub < 0.18) mixRgb(P.dirtPebble, 0.6);
+    out.kind = KIND_DIRT;
+    out.elev = 2;
+  } else if (C === CONN_SLOPE) {
+    // a slope: the levels run into each other in soft contour bands
+    const bandRow = (iy + Math.floor(ix / 6)) % 3 === 0;
+    mixRgb(P.grassDark, bandRow ? 0.2 : 0.05);
+    out.elev = 3;
+  }
+  const pass = C === CONN_STAIRS || C === CONN_SLOPE;
+  // the plateau's lit rim on top of a face
+  if (elevFace(elevNb(i, 0, 1)) === 0 && sub > 0.62) mixRgb(LIGHT, 0.3);
+  const up = elevNb(i, 0, -1);
+  // the shadow a face throws on the ground right below its foot
+  const ku = elevFace(up);
+  if (ku >= 0 && ku === elevFaceN(up) - 1 && sub < 0.55) {
+    out.r *= 0.78;
+    out.g *= 0.78;
+    out.b *= 0.8;
+  }
+  // a ledge where the upper level lies to the south: a dark line, a light lip
+  if (!pass && ku < 0 && elevLevel(up) && elevHeight(up) < h - 0.5) {
+    if (sub < 0.24) mixRgb(P.rockDark, 0.9);
+    else if (sub < 0.42) mixRgb(LIGHT, 0.3);
+  }
+  // the sides: a dark edge where the level beside is lower
+  if (!pass)
+    for (const dx of [-1, 1]) {
+      const j = elevNb(i, dx, 0);
+      const cj = elevConn(j);
+      if (elevLevel(j) && elevFace(j) < 0 && cj !== CONN_STAIRS && cj !== CONN_SLOPE && elevHeight(j) < h - 0.5) mixRgb(P.rockDark, 0.55);
+    }
+  return true;
 }
 
 // ---- painted ground (ground.ts) ----------------------------------------------
@@ -793,6 +912,19 @@ function computeCell(F: TerrainField, x: number, y: number) {
       m = TG.water.opacity * (shallow ? 1.25 : 1) + 0.08 * smooth(0.5, 0.8, bright);
     }
   }
+  // the terraces: strata marks on the rock faces, none on the stairs
+  if (out.elev === 1) {
+    g = 0;
+    tr = -1;
+    if (out.faceK > 0 && hash2(x * 0.913 + 3, y * 1.71) < 0.3) {
+      g = GI(h2 < 0.5 ? '=' : '—');
+      tint(P.rockGlyph);
+      m = 0.35;
+    }
+  } else if (out.elev === 2) {
+    g = 0;
+    tr = -1;
+  }
   // in the shade around an object: no glyphs, only the darker ground
   const aoS = land && out.kind !== KIND_ROCK && groundShadow() > 0 ? aoStep(x, Math.floor((y + 0.5) * CELL_ASPECT)) : 0;
   if (aoS) g = 0;
@@ -914,6 +1046,7 @@ function updateTerrainRegion(x0: number, y0: number, x1: number, y1: number) {
   for (const fn of [...regionListeners]) fn(x0, y0, x1, y1);
 }
 onGroundEdit(updateTerrainRegion);
+onElevationEdit(updateTerrainRegion);
 // The island's painted shape changed (the start map, ground.ts land): the
 // coast moved, so everything derived from it is rebuilt and the whole map
 // redrawn (TerrainCanvas repaints what onTerrainRegion reports).

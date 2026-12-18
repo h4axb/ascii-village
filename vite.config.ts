@@ -40,6 +40,7 @@ const AREAS: [RegExp, string][] = [
   [/^src\/data\/startmaps\//, 'Startbildschirm-Layouts'],
   [/^src\/data\/theme\.json$/, 'Theme'],
   [/^src\/data\/ground\.json$/, 'Ground'],
+  [/^src\/data\/elevation\.json$/, 'Elevation'],
   [/^src\/data\/(seats|shipSeats)\.json$/, 'Sitzplätze'],
   [/^src\/data\/craftModels\.json$/, 'Models'],
   [/^src\/data\/introNarrationOverrides\.json$/, 'Intro · alte Clips'],
@@ -516,6 +517,12 @@ const startGroundSavePlugin = () =>
     const d = v as { cells?: unknown; stones?: unknown };
     return !!d && typeof d.cells === 'string' && Array.isArray(d.stones);
   });
+// the world editor's Elevation tab: the main island's terraces (elevation.ts)
+const elevationSavePlugin = () =>
+  jsonSavePlugin('elevation-save', '/__dev/save-elevation', 'src/data/elevation.json', (v) => {
+    const d = v as { version?: unknown; w?: unknown; h?: unknown; cells?: unknown };
+    return !!d && d.version === 1 && typeof d.w === 'number' && typeof d.h === 'number' && typeof d.cells === 'string';
+  });
 const groundSavePlugin = () =>
   jsonSavePlugin('ground-save', '/__dev/save-ground', 'src/data/ground.json', (v) => {
     const d = v as { cells?: unknown; stones?: unknown };
@@ -636,7 +643,7 @@ function buildStamp(): string {
 
 export default defineConfig({
   define: { __STUDY_BUILD__: JSON.stringify(buildStamp()) },
-  plugins: [react(), editorHistoryPlugin(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), introCinematicEditPlugin(), themeSavePlugin(), interactSavePlugin(), shoreWaterSavePlugin(), craftModelsSavePlugin(), groundSavePlugin(), startGroundSavePlugin(), startLayoutsPlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
+  plugins: [react(), editorHistoryPlugin(), worldEditorSavePlugin(), startTitleUploadPlugin(), introNarrationSavePlugin(), introCinematicEditPlugin(), themeSavePlugin(), interactSavePlugin(), shoreWaterSavePlugin(), craftModelsSavePlugin(), groundSavePlugin(), elevationSavePlugin(), startGroundSavePlugin(), startLayoutsPlugin(), shipSeatsSavePlugin(), seatsSavePlugin(), workerApiDevPlugin()],
   server: {
     // Pinned so a dev server never silently drifts onto a different port
     // (Vite's default is to auto-increment on conflict) — localStorage is

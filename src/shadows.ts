@@ -42,12 +42,18 @@ export interface ShadowShape {
   perRun?: boolean; // one oval per foot run (gaps under 2 glyphs bridged)
   minWidth?: number; // ground squares
   lift?: number; // how far up the shape starts, above the foot (ground squares)
+  shift?: number; // how far the shape is moved right, away from the light in the upper left (ground squares)
 }
 
 // The shapes, by kind (and asset). Small on purpose: a contact shadow that
 // grounds the object, not a cast shadow that competes with it.
 export const SHADOW_SHAPES: Record<string, ShadowShape> = {
-  bench: { rows: [1, 0, 1], pad: 0.5, foot: 0.12, minFoot: 2, lift: 0.85 },
+  // a bench: the seat and backrest shade the ground under them, so the
+  // shape is taller than a contact oval and starts up under the seat; it is
+  // moved right, away from the light in the upper left, so it shows between
+  // the legs and spills out past the right leg. Stepped in at the top
+  // (the seat's back edge) and at the bottom (its front edge's penumbra).
+  bench: { rows: [2, 1, 0, 0, 0, 1], pad: 0.25, foot: 0.12, minFoot: 2, lift: 2.2, shift: 0.75 },
   // a shop: a low band along the base, stepped in at the ends
   shop: { rows: [1, 0, 1], pad: 0.5, foot: 0.04, minFoot: 2, lift: 0.85 },
   // a palm: a small oval round the base of the trunk only (its fronds droop
@@ -68,20 +74,35 @@ export function shadowShapeOf(e: { kind: string; asset?: string; blend?: string;
 const footCache = new WeakMap<string[], Map<string, [number, number][]>>();
 // The foot's glyph columns: runs of the bottom rows' drawn cells (gaps
 // under 2 glyphs bridged), or one run over all of them. Cached per sprite.
-export function footRuns(sprite: string[], s: ShadowShape): [number, number][] {
+// A cell is drawn when it has a glyph or its own fill (`bg`): refined
+// assets (§0a) draw most of their cells, a bench's legs included, as
+// glyph-free fills.
+const drawnAt = (sprite: string[], bg: string[] | undefined, y: number, c: number) => {
+  const ch = sprite[y]?.[c];
+  const b = bg?.[y]?.[c];
+  return (ch !== undefined && ch !== ' ') || (b !== undefined && b !== '.' && b !== ' ');
+};
+// the last row with anything drawn in it
+export function lastDrawnRow(sprite: string[], bg?: string[]): number {
+  let last = sprite.length - 1;
+  while (last >= 0 && !sprite[last].trim() && !(bg?.[last] ?? '').replace(/[. ]/g, '')) last--;
+  return last;
+}
+export function footRuns(sprite: string[], s: ShadowShape, bg?: string[]): [number, number][] {
   const key = `${s.foot}|${s.minFoot}|${s.perRun}`;
   let m = footCache.get(sprite);
   if (!m) footCache.set(sprite, (m = new Map()));
   const hit = m.get(key);
   if (hit) return hit;
-  let last = sprite.length - 1;
-  while (last >= 0 && !sprite[last].trim()) last--;
+  const last = lastDrawnRow(sprite, bg);
   const n = Math.max(s.minFoot ?? 1, Math.round((last + 1) * s.foot));
-  const rows = sprite.slice(Math.max(0, last + 1 - n), last + 1);
-  const w = Math.max(...sprite.map((l) => l.length));
+  const first = Math.max(0, last + 1 - n);
+  const w = Math.max(...sprite.map((l) => l.length), ...(bg ?? []).map((l) => l.length));
   let runs: [number, number][] = [];
   for (let c = 0; c < w; c++) {
-    if (!rows.some((l) => l[c] !== undefined && l[c] !== ' ')) continue;
+    let any = false;
+    for (let y = first; y <= last && !any; y++) any = drawnAt(sprite, bg, y, c);
+    if (!any) continue;
     const prev = runs[runs.length - 1];
     if (prev && c - prev[1] <= 2) prev[1] = c + 1;
     else runs.push([c, c + 1]);
@@ -97,7 +118,7 @@ export function footRuns(sprite: string[], s: ShadowShape): [number, number][] {
 // tiles; tileCh / tileLn the tile's size in characters / lines; groundPerLine
 // the terrain's ground rows per text line.
 export function shadowRects(
-  e: { x: number; y: number; sprite: string[]; scale?: number },
+  e: { x: number; y: number; sprite: string[]; bg?: string[]; scale?: number },
   s: ShadowShape,
   tileCh: number,
   tileLn: number,
@@ -105,13 +126,13 @@ export function shadowRects(
 ): { left: number; width: number; top: number }[] {
   const k = e.scale ?? 1;
   const snap = (v: number) => Math.round(v / SHADOW.px) * SHADOW.px;
-  let last = e.sprite.length - 1;
-  while (last >= 0 && !e.sprite[last].trim()) last--;
+  const last = lastDrawnRow(e.sprite, e.bg);
   const top = snap((e.y * tileLn + (last + 1) * k) * groundPerLine - (s.lift ?? 0.35));
   const out: { left: number; width: number; top: number }[] = [];
-  for (const [c0, c1] of footRuns(e.sprite, s)) {
+  for (const [c0, c1] of footRuns(e.sprite, s, e.bg)) {
     const a = e.x * tileCh + c0 * k, z = e.x * tileCh + c1 * k;
-    let x0 = snap(a - s.pad), x1 = snap(z + s.pad);
+    const sh = s.shift ?? 0;
+    let x0 = snap(a - s.pad + sh), x1 = snap(z + s.pad + sh);
     const min = s.minWidth ?? 1;
     if (x1 - x0 < min) (x0 = snap((a + z) / 2 - min / 2)), (x1 = x0 + min);
     s.rows.forEach((inset, r) => {

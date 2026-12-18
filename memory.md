@@ -6,13 +6,17 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-63 commits, 28 merged pull requests, 8 days.
+64 commits, 31 merged pull requests, 8 days.
 
 ## 2026-12-18
 
 | Time | Commit | Change |
 |---|---|---|
+| 15:20 | `a8d4bd4` | Style guide: one-pass refinement recipe from the pond (§0a) |
+| 15:15 | `33de0a7` | **PR #68** merged (h4axb/claude/pond-refine-1797606705): Claude/pond refine 1797606705 |
+| 15:15 | `43e90b7` | **PR #67** merged (h4axb/claude/loving-maxwell-qzacpq): Merge pull request #66 from h4axb/main |
 | 15:11 | `04a8230` | Pond: island tree, lilies and shore refined |
+| 14:43 | `f05b8f2` | **PR #66** merged (h4axb/main): , |
 | 14:13 | `095dedf` | new island elevation |
 | 14:01 | `30ec7f4` | **PR #65** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 13:57 | `fdf4b1b` | Elevation tab: paint levels on any island, cliffs by hand, erase levels |

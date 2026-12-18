@@ -282,6 +282,11 @@ export function setIslandOffsets(off: IslandOffsets | undefined) {
     ISLANDS[i] = { ...b, cx: b.cx + o.dx, cy: b.cy + o.dy };
   });
 }
+// how far the main island has been moved from where it was made, in ground
+// cells (elevation.ts stores its levels where the island was made)
+export function mainIslandShift(): { x: number; y: number } {
+  return { x: ISLAND_OFF[0].dx * TILE_CH, y: ISLAND_OFF[0].dy * TILE_LN };
+}
 // an island's bounds (tiles, where it stands for these offsets)
 export function islandBounds(i: number, off?: IslandOffsets): IslandDef {
   const b = BASE_ISLANDS[i];

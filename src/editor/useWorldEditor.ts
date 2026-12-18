@@ -51,6 +51,7 @@ import { RAW_ASSETS, FIXED_ASSETS, ASSET_META, assetOf } from '../assets';
 import type { AssetDef, AssetMeta } from '../assets';
 import { resetTerrainStructs } from '../terrain';
 import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit, onLandEdit } from '../ground';
+import { beginElevationStroke, elevationStrokeTo, endElevationStroke } from '../elevation';
 import markerData from '../data/sceneMarkers.json';
 import { ALL_MARKER_IDS } from '../sceneMarkers';
 import type { MarkerPositions } from '../sceneMarkers';
@@ -62,7 +63,7 @@ import { NEW_DESIGN } from '../design';
 // the islands by index (world.ts ISLANDS), for the Islands tab
 export const ISLAND_NAMES = ['Main island', 'Shop island', 'East islet', 'South-east islet', 'South island'];
 
-export type EditorTab = 'objects' | 'assets' | 'markers' | 'colliders' | 'intro' | 'ground' | 'start' | 'islands';
+export type EditorTab = 'objects' | 'assets' | 'markers' | 'colliders' | 'intro' | 'ground' | 'elevation' | 'start' | 'islands';
 
 // The kinds a placed asset can be given in the inspector, with what each
 // one does in the game. (Built-in kinds like 'palm' or 'pond' carry
@@ -393,6 +394,7 @@ type Drag =
   | { type: 'pan'; px0: number; py0: number; pan0: { x: number; y: number } }
   | { type: 'paint'; solid: boolean; done: Set<string> }
   | { type: 'ground' }
+  | { type: 'elevation' }
   // the Start screen tab's frame: moved by its handle, zoomed by its corner;
   // the title + buttons box and the player dragged inside it
   | { type: 'startView'; wx0: number; wy0: number; view0: { x: number; y: number }; moved: boolean }
@@ -1449,6 +1451,12 @@ export function useWorldEditor(opts: {
         dragRef.current = { type: 'ground' };
         return;
       }
+      // Elevation tab: drag paints levels, stairs or slopes (elevation.ts)
+      if (tab === 'elevation') {
+        beginElevationStroke(w.wx, w.wy);
+        dragRef.current = { type: 'elevation' };
+        return;
+      }
       // Colliders tab, boxes: draw, select, move, resize, delete
       if (tab === 'colliders' && colliderMode === 'boxes') {
         const px = w.wx / TILE_CH;
@@ -1581,7 +1589,7 @@ export function useWorldEditor(opts: {
       const tx = Math.floor(w.wx / TILE_CH);
       const ty = Math.floor(w.wy / TILE_LN);
       setCursor((c) =>
-        c && c.x === tx && c.y === ty && armed?.type !== 'asset' && tab !== 'ground' ? c : { x: tx, y: ty, wx: w.wx, wy: w.wy },
+        c && c.x === tx && c.y === ty && armed?.type !== 'asset' && tab !== 'ground' && tab !== 'elevation' ? c : { x: tx, y: ty, wx: w.wx, wy: w.wy },
       );
       const d = dragRef.current;
       if (!d) return;
@@ -1714,6 +1722,8 @@ export function useWorldEditor(opts: {
         d.moved = true;
       } else if (d.type === 'ground') {
         strokeTo(w.wx, w.wy);
+      } else if (d.type === 'elevation') {
+        elevationStrokeTo(w.wx, w.wy);
       } else if (d.type === 'boxDraw' || d.type === 'boxResize' || d.type === 'boxMove') {
         const px = w.wx / TILE_CH;
         const py = w.wy / TILE_LN;
@@ -1748,6 +1758,10 @@ export function useWorldEditor(opts: {
       dragRef.current = null;
       if (d?.type === 'ground') {
         endStroke();
+        return;
+      }
+      if (d?.type === 'elevation') {
+        endElevationStroke();
         return;
       }
       if (d?.type === 'objects' && !d.moved && d.drill) {

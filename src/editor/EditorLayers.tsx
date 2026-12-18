@@ -11,8 +11,10 @@ import * as S from '../sprites';
 import type { Ent } from '../world';
 import { isEditable, ISLAND_NAMES } from './useWorldEditor';
 import { brushRadiusCells } from '../ground';
+import { elevBrushRadiusCells } from '../elevation';
+import { ElevationOverlay, elevationOverlayOn, onOverlayToggle } from './ElevationOverlay';
 import { NEW_DESIGN } from '../design';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { WorldEditor } from './useWorldEditor';
 
 const MARKER_LABELS = new Map(
@@ -189,6 +191,20 @@ export function EditorWorldLayers({ ed, ents, startUi }: { ed: WorldEditor; ents
           );
         })}
 
+      {/* the Elevation tab: the levels on the map, and its brush */}
+      {ed.tab === 'elevation' && <ElevationLayer />}
+      {ed.tab === 'elevation' && ed.pointerAt && (
+        <div
+          className="wed-brush"
+          style={{
+            left: `${ed.pointerAt.wx}ch`,
+            top: `${ed.pointerAt.wy}em`,
+            width: `${elevBrushRadiusCells().rx * 2}ch`,
+            height: `${elevBrushRadiusCells().ry * 2}em`,
+          }}
+        />
+      )}
+
       {/* the Ground tab's brush */}
       {ed.tab === 'ground' && ed.pointerAt && (
         <div
@@ -333,4 +349,9 @@ export function EditorWorldLayers({ ed, ents, startUi }: { ed: WorldEditor; ents
       ))}
     </>
   );
+}
+
+function ElevationLayer() {
+  const on = useSyncExternalStore(onOverlayToggle, elevationOverlayOn);
+  return on ? <ElevationOverlay /> : null;
 }

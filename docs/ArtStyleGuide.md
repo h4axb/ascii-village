@@ -114,6 +114,148 @@ objects/landmarks → 4 decoration → 5 terrain and water.
 - Gameplay, collision and navigation never change for composition.
   Placements live in `src/data/world.json` (only change after asking).
 
+## 0a. Converting an asset to the refined style (one pass)
+
+This section is the recipe for bringing **any** existing or new asset into
+the refined look in one pass. It is distilled from the pond iteration; the
+reference result is **`src/data/assets/pond-island.json`** (its
+`generated.refined` note lists what changed). Where this section is more
+specific than §0, it wins.
+
+### Principles
+
+1. **Preserve first.** Before changing anything, name what already works
+   (composition, proportions, colour atmosphere, outline, how it sits in the
+   meadow) and keep it. Refine; don't redesign. For the pond that was the
+   composition, the palette, the organic shoreline and the meadow transition.
+2. **Shared vegetation palette.** Trees, bushes and palms draw from one
+   colour family (table below). Species differ by **silhouette, foliage
+   structure, proportions and the distribution of tones**, not by unrelated
+   palettes.
+3. **Grounding.** Every asset relates to the ground: a tight **contact
+   shadow** where it touches it, a restrained **cast shadow** that shows its
+   volume and extent, both lit from the **upper left** (shadow falls lower
+   right), both a darker tone of the terrain underneath — never black, grey or
+   an outline. The pond tree is the reference.
+4. **Shape-driven richness.** Richness comes from intentional pixel clusters,
+   overlapping forms, structural shading and characteristic details — not
+   from texture density. When texture is removed, move that detail into
+   structure (folds, planks, puffs, roots); the asset must not get poorer.
+5. **Selective ASCII.** Characters are accents, not a surface treatment:
+   material-specific, in small local clusters, subordinate to silhouette and
+   shading, never a repeating pattern over a recognisable form.
+6. **Breathing room.** Balance a detailed focal feature with quiet flat
+   surfaces around it. Calm areas are part of the mellow, restorative mood.
+
+### Numbers to hit
+
+| Rule | Target |
+|---|---|
+| cells with a glyph | **≤ ~10 %** of drawn cells (pond: 164 of ~1,900 ≈ 7 %, before 1,736); category C: none |
+| fill | **every drawn cell has its own `bg`**; the asset reads with all glyphs off |
+| tones per material | 3–4: highlight (upper left), light, mid, shade (lower right) |
+| darkest tone | a deep tone of the material (wood `#6e4b38`, leaf `#4a7766`, trunk `#8c5f52`), never near-black |
+| glyph tone | one step off its own `bg` (lighter on dark, darker on light) |
+| glyph set | only the material's set (§0 table); max 2 different glyphs per material |
+| grid | rows and columns unchanged when refining (painted colliders in `world.json` are dropped if the row count changes) |
+
+### Shared vegetation palette
+
+| Role | Leaves (palm sage family) | Trunk / wood of plants | Ground under a plant |
+|---|---|---|---|
+| highlight | `#8ab797` | `#d6a688` | — |
+| light | `#6f9f84` | — | contact edge `#a5c063` |
+| mid | `#5a8a75` | `#b8806a` | shadow pool `#8aa55a` |
+| shade | `#4a7766` | `#8c5f52` | — |
+
+The leaf ramp is the coconut palm's foliage (`palm-coconut.json`: `q #8ab797`,
+`r #76a58a`, `n #5e8e7a`, `D #4f7f6e`); the trunk ramp is the palm's trunk
+(`E #8c5f52`). A new plant takes these hexes (or a ±1-step variant) and
+gets its identity from its shape. Leaves must still contrast with the
+lime island grass (`#c9d77a`) — they do, by value.
+
+### Structure: build forms from overlapping clusters
+
+- Break a mass into **clusters** (leaf puffs, planks, blanket folds, stones).
+  Each cluster: light rim upper left, mid body, a **dark crescent lower
+  right**. Draw back-to-front (upper/back clusters first) so each front
+  cluster cuts into the crescent of the one behind it — that draws the
+  internal arcs that make the form read.
+- Silhouette: rounded, bumpy where organic (no straight vertical sides on a
+  crown), a flat scalloped underside in shade. The pond crown: a dome, widest
+  in its lower third, side lobes, tiers of puffs (small lit ones on top, broad
+  ones in the middle, dark ones below).
+- Keep the outline free of stray off-material pixels (no brown "branch"
+  pixels poking through a crown unless they read clearly as branches).
+- **Small elements** (lilies, handles, flowers) get a characteristic
+  silhouette and colour cluster: the lily = pink petals with white tips round
+  a gold heart, on a round pad with a notch, separated from the water by a
+  ring of calm, darker, glyph-free water.
+
+### Grounding: contact, cast shadow, roots
+
+- **Contact**: the base flares into the ground (roots as wedges reaching out
+  diagonally, a bench's feet widening by a pixel), with a pixel or two of
+  grass/blades overlapping the base so it is not "floating".
+- **Cast shadow**: a clean oval of one darker terrain tone under the object,
+  offset slightly down-right, a pixel lighter at its rim; keep it smaller than
+  the object's footprint.
+- **Where it lives**: a standalone world object (bench, palm, shop) keeps the
+  one shared ground-shadow system (§5a, `SHADOW_SHAPES` / terrain `AO`) — do
+  not paint a shadow into its sprite. Only an asset that **carries its own
+  ground** (the pond's island) paints contact and cast shadows into that
+  ground, as terrain tones.
+
+### Edges: blend into the surroundings with pixels, not letters
+
+- An asset with its own ground edge (pond, garden patch) melts into the
+  meadow through **ragged, clustered filled pixels**, dense at the edge and
+  thinning out over 2–3 pixels, plus a few small tufts of blades — not a ring
+  of `'"` glyphs.
+- Use **blend keys** for those pixels: the game pulls a pond's blend palette
+  entries halfway toward the ground's grass (`assets.ts`, pond look), so pick
+  the raw hex by checking the rendered colour in game (pond: `w #88a862`
+  renders ≈ `#a1c67d` next to ground `#a4bd72`–`#a9c376`).
+
+### ASCII pass (last)
+
+- Start from blank; add glyphs only where they explain material or edge:
+  ripples (`~`) on light/dark water seams, a few `·` glints; wood grain (`—` /
+  `=`) along plank seams; fabric (`·` / `+`) along folds; a bark `|` or two;
+  a few leaf `+` on lit puffs; grass tufts at shores and object bases.
+- Replace the dense legacy glyphs (`¤ ¥ § & Ø @ % * ‡ † ¬`) with a material
+  glyph or a blank cell.
+- Check the count against the 10 % target.
+
+### Renderer facts to respect (verified in game)
+
+- `simplifyStructure` (category look `structure`) merges `bg` tones that are
+  close in RGB: a sage/teal tone next to water collapsed into the water's
+  colour in game. Keep materials apart in colour, and always check in game.
+- Canvas renderer (`renderSolid`): a blank cell with a `bg` is still filled;
+  a blank cell without one is transparent. Blend keys draw no backing only in
+  the DOM fallback.
+- Glyph-free calm cells next to animated water stay still; sway only moves
+  glyphs of the `sway` keys.
+
+### Procedure
+
+1. **Analyse** the original next to its references: preview sheet
+   (`.claude/skills/glyph-asset/preview.cjs`, shows flower, player, palm,
+   house) **and** an in-game shot (`/start-editor` → set centre x/y → "preview
+   (full window)", never save). Write down: keep / weak (silhouette,
+   recognisability, volume, material, texture density, ground relation).
+2. **Refine with a script** in the scratchpad that starts from the original
+   JSON: material map → tone ramps → per-cell `bg`; hand-drawn overlays for
+   the key features (crown, lilies, blanket folds); grounding; edges; ASCII
+   pass last.
+3. **Check** glyph count, the preview sheet next to the house, and the
+   in-game shot; iterate. Show before / after (original vs refined vs house,
+   at game scale) and wait for the OK before installing.
+4. **Install**: keep grid size, collider, `sway`/`blend` keys, `kind`,
+   `scale`, `interactable`, seats/overlays; describe the refinement in
+   `generated.refined`; commit only the asset's path.
+
 ## 1. The grid
 
 Everything is drawn on a monospace character grid, and the grid is **not
@@ -321,6 +463,8 @@ A new functional asset gets a shadow by adding its kind (or slug) to
 `SHADOW_SHAPES` with `rows`, `pad`, `foot` (share of the sprite that is its
 foot: low for a palm, whose fronds hang beside the trunk) and `lift`. Do not
 draw a shadow into the sprite itself, and do not add another shadow layer.
+(Only an asset that carries its own ground, like the pond's island, paints
+contact and cast shadows into that ground as terrain tones — §0a.)
 
 ## 6. Palette policy — fixed hex is the default now
 
@@ -395,6 +539,9 @@ design the mask for how the *space* should feel to walk through.
 
 ## 10. Checklist for a new asset
 
+0. **Follow §0a** (refined style, one pass): preserve what works, shared
+   vegetation palette, clusters over texture, ≤ ~10 % glyph cells, grounding,
+   pixel edges, check in game.
 1. **Pick a technique.** Small and fully-specified reference → hand-transcribe.
    Large/dense (hundreds of cells) or you want tunable variants → write a
    generator under `scripts/lib/` and a `scripts/build-*.mjs` baker.

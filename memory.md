@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-64 commits, 31 merged pull requests, 8 days.
+61 commits, 30 merged pull requests, 8 days.
 
 ## 2026-12-18
 
 | Time | Commit | Change |
 |---|---|---|
+| 19:10 | `27e457c` | Bench: refined style (§0a), grass at its feet, a cast shadow |
 | 15:20 | `a8d4bd4` | Style guide: one-pass refinement recipe from the pond (§0a) |
 | 15:15 | `33de0a7` | **PR #68** merged (h4axb/claude/pond-refine-1797606705): Claude/pond refine 1797606705 |
 | 15:15 | `43e90b7` | **PR #67** merged (h4axb/claude/loving-maxwell-qzacpq): Merge pull request #66 from h4axb/main |
@@ -122,8 +123,6 @@ always matches the history: to go back to any state, use its hash
 | 15:43 | `22c3ca2` | /1b: intro skippable (also /intro/1b), a new save starts with one craft token |
 | 15:37 | `0fa44c6` | Game link /1b: the code and files of 17d15e1 (only the old reference picture's removal went into that commit) |
 | 15:37 | `17d15e1` | Game link /1b: crafting with the image model (style guide + reference picture), items with cell fills |
-| 15:12 | `c3ab147` | Craft Lab: Stil-Test re-renders the game look of a new picture (cache per picture, not per size) |
-| 15:05 | `28cae2e` | Craft Lab: Stil-Test looks a named design up on the web before writing the prompt |
 
 ## 2026-12-11
 
@@ -138,7 +137,4 @@ always matches the history: to go back to any state, use its hash
 
 | Time | Commit | Change |
 |---|---|---|
-| 15:18 | `a5d04dd` | **PR #39** merged (h4axb/claude/loving-maxwell-qzacpq): Ground shadow: house, fences and gates get the narrow terrain ring in… |
-| 15:15 | `f82bb2d` | Ground shadow: house, fences and gates get the narrow terrain ring instead of an oval |
-| 14:44 | `739cb49` | CLAUDE.md: push order of unmerged branches, ask each time whether the last commit was merged |
-| 14:19 | `eecb8d8` | **PR #38** merged (h4axb/claude/coconut-pickup) |
+| 15:18 | `a5d04dd` | **PR #39** merged (h4axb/claude/loving-maxwell-qzacpq) |

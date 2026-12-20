@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-65 commits, 31 merged pull requests, 9 days.
+69 commits, 32 merged pull requests, 9 days.
 
 ## 2026-12-20
 
 | Time | Commit | Change |
 |---|---|---|
+| 12:23 | `dbdde85` | **PR #69** merged (h4axb/claude/house-ground-1797622126): Style guide §0a, refined bench, house/shop shadows, house ground |
 | 12:15 | `9086fa5` | Garden slots: rounded squares with square pixel details, grass-only transition |
 | 12:04 | `53779ee` | Garden: brown picket fence open top and bottom, placeable dirt slots |
 
@@ -19,6 +20,10 @@ always matches the history: to go back to any state, use its hash
 
 | Time | Commit | Change |
 |---|---|---|
+| 19:33 | `45b9df0` | House: natural ground round its base (earth, pebbles, meadow-toned grass tufts, a softer shadow) |
+| 19:27 | `fb1d1c9` | House and shop: cast shadows and a grass transition at their foot |
+| 19:10 | `27e457c` | Bench: refined style (§0a), grass at its feet, a cast shadow |
+| 15:20 | `a8d4bd4` | Style guide: one-pass refinement recipe from the pond (§0a) |
 | 15:15 | `33de0a7` | **PR #68** merged (h4axb/claude/pond-refine-1797606705): Claude/pond refine 1797606705 |
 | 15:15 | `43e90b7` | **PR #67** merged (h4axb/claude/loving-maxwell-qzacpq): Merge pull request #66 from h4axb/main |
 | 15:11 | `04a8230` | Pond: island tree, lilies and shore refined |

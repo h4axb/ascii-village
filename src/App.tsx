@@ -80,7 +80,7 @@ import {
   DRY_MS,
   tileDist,
   NO_EFFECT,
-  EMPTY_SLOT,
+  slotsOf,
   PLANTABLE_BASE,
 } from './farm';
 import type { PlantedCrop, Doors, DoorId, SlotEffect, GardenPlot } from './farm';
@@ -102,7 +102,7 @@ import { applyOutfit } from './outfit';
 import type { Outfit } from './outfit';
 import { SunIcon, MoonIcon, CoinIcon, SaveIcon, KeysIcon, SlidersIcon } from './icons';
 import { ColoredSprite, SolidSpriteCanvas, darken, type Overlay } from './ColoredSprite';
-import { GATE_OPEN, GATE_OPEN_SOLID } from './fence';
+import { GATE_OPEN, GATE_OPEN_SOLID, FENCE_BLEND } from './fence';
 import { assetOf } from './assets';
 import { eyesOf } from './playerEyes';
 import { SPEECH_BUBBLE, SPEECH_BUBBLE_COLORS, SPEECH_BUBBLE_PALETTE } from './speechBubble';
@@ -1105,7 +1105,7 @@ function entPlacement(e: Ent): React.CSSProperties {
           // FURTHEST-forward thing in the village (its base is
           // ~9 tiles below the house's) and would paint right
           // over the building it's supposed to be underneath.
-          e.kind === 'cliff'
+          e.kind === 'cliff' || e.kind === 'gardenslot'
           ? 1
           : e.kind === 'grasshalm'
             ? // 2, not 1: ground tufts still lose to every
@@ -2163,8 +2163,11 @@ function Game() {
   // instead of sliding the picture off its own collider.
   const gardenX = gardenEnt?.x ?? GARDEN_HOME.x;
   const gardenY = gardenEnt?.y ?? GARDEN_HOME.y;
-  const gardenScale = gardenEnt?.scale ?? GARDEN_BED_SCALE;
-  const plot: GardenPlot = useMemo(() => gardenAt(gardenX, gardenY, gardenScale), [gardenX, gardenY, gardenScale]);
+  // the fence is drawn at the fence pieces' fixed scale (a saved scale is ignored)
+  const gardenScale = GARDEN_BED_SCALE;
+  // the planting spots: the garden slots placed with the world editor
+  const slots = useMemo(() => slotsOf(structEnts.filter((e) => !removed.has(e.id))), [structEnts, removed]);
+  const plot: GardenPlot = useMemo(() => gardenAt(gardenX, gardenY, gardenScale, slots), [gardenX, gardenY, gardenScale, slots]);
   const plotRef = useRef(plot);
   plotRef.current = plot;
 
@@ -5663,23 +5666,6 @@ function Game() {
       const dist = Math.hypot(s.x + 0.5 - pcx, s.y + 1 - pcy);
       if (!best || gap < best.gap || (gap === best.gap && dist < best.dist)) best = { ref: { kind: 'crop', slot: c.slot }, gap, dist };
     }
-    // the garden gate in reach: open or close it
-    {
-      const { c0, c1 } = plot.door;
-      const gy = plot.rect.y1;
-      // from outside (the top of the player just below the rail: the closed
-      // rail stops the body there, so the feet are a whole body below), or
-      // from inside only right at it: feet on the row next to the rail and
-      // standing in the gateway, and a plant just as near wins (in a small
-      // bed the bottom plants are right by the gate)
-      const inside = feetY < gy;
-      const gx = Math.max(0, c0 - (player.x + PLAYER_T.wT - 1), player.x - c1);
-      const dy = inside ? gy - feetY - 1 : Math.max(0, player.y - gy - 1);
-      const gap = inside ? 0.5 : Math.max(gx, dy);
-      const dist = Math.hypot((c0 + c1 + 1) / 2 - pcx, gy + 1 - pcy);
-      if ((inside ? dy === 0 && gx === 0 : gap <= 1) && (!best || gap < best.gap || (gap === best.gap && dist < best.dist)))
-        best = { ref: { kind: 'door', door: 'gate' }, gap, dist };
-    }
     return best;
   })();
   // The quest's boat in reach: [F] climb in / [B] pack it away; while
@@ -7302,16 +7288,16 @@ function Game() {
                   wherever the layout tool has dragged that corner to. */}
               {gardenEnt &&
                 (() => {
-                const open = doors.gate;
-                const bed = open ? S.GARDEN_BED : S.GARDEN_BED_SHUT;
-                const bedColors = open ? S.GARDEN_BED_COLORS : S.GARDEN_BED_SHUT_COLORS;
+                const bed = S.GARDEN_BED;
+                const bedColors = S.GARDEN_BED_COLORS;
                 const k = gardenScale;
                 const cw = Math.max(...bed.map((l) => l.length));
                 const offX = ((1 - k) * cw) / 2;
                 const offY = (1 - k) * bed.length;
                 return (
                   <EntSprite
-                    kind="gardenbed"
+                    // the fence pieces' own look and backing (fence.ts)
+                    kind="fence"
                     charW={dims.charW}
                     lineH={dims.lineH}
                     res={dims.scale * zoom * k * (window.devicePixelRatio || 1)}
@@ -7328,9 +7314,8 @@ function Game() {
                     sprite={bed}
                     colors={bedColors}
                     palette={S.GARDEN_BED_PALETTE}
-                    // same density-ramp glyphs as the house (†·¤‡¬§Ø…), several
-                    // of which the font renders double-width — pin one per cell
-                    perCell
+                    bg={S.GARDEN_BED_BG}
+                    blend={FENCE_BLEND}
                     // same per-cell occlusion as the house — see .garden-bed's
                     // own CSS comment for why the old rectangular
                     // background: var(--sky-bg) is no longer needed
@@ -7338,20 +7323,6 @@ function Game() {
                   />
                 );
               })()}
-              {/* Invisible hit-area over the gate — the bed above is one baked
-                  sprite with no DOM node of its own for the gate, so hover and
-                  click need their own small overlay. */}
-              <div
-                className="door-hitbox"
-                style={{
-                  left: `${plot.door.c0 * TILE_CH}ch`,
-                  top: `${plot.rect.y1 * TILE_LN}em`,
-                  width: `${(plot.door.c1 - plot.door.c0 + 1) * TILE_CH}ch`,
-                  height: `${TILE_LN}em`,
-                  zIndex: plot.rect.y1 + 1,
-                }}
-                onClick={() => setModal({ t: 'interact', ref: { kind: 'door', door: 'gate' }, sel: 1 })}
-              />
               {plot.slots.map((s, i) => {
                 const c = crops.find((cr) => cr.slot === i);
                 // the pixel-art stages (the sprout, the strawberry plant, the
@@ -7390,7 +7361,9 @@ function Game() {
                     </Fragment>
                   );
                 }
-                const spr = look ? look.sprite : EMPTY_SLOT;
+                // an empty slot: its soil is the placed garden slot itself
+                if (!look) return null;
+                const spr = look.sprite;
                 const thirsty = c && c.stage === 'growing' && cropStatus(c, wt, fxFor(i)).thirsty;
                 return (
                   <pre
@@ -9765,7 +9738,7 @@ function PlacedItemView({
 // editor's solid assets (stones, bushes, the glyph ponds) — hundreds of cells
 // each, so a canvas too. 'grasshalm': the grass tuft, filled like them (still
 // walked through: its collision mask is blank).
-const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
+const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'gardenslot', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
 function EntSprite({
   kind,
   asset,

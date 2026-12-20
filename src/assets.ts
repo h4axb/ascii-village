@@ -20,6 +20,7 @@
 // ---------------------------------------------------------------------------
 import * as S from './sprites';
 import * as F from './fence';
+import { GARDEN_SLOT, GARDEN_SLOT_PALETTE, gardenSlotArt, gardenSlotSeed } from './gardenSlot';
 import type { EntityKind } from './world';
 import type { SignLayers } from './wayfinder';
 import metaData from './data/assets.meta.json';
@@ -161,6 +162,24 @@ const CODE_ASSETS: AssetDef[] = [
   { slug: 'cactus', label: 'Cactus (collectable)', kind: 'cactus', group: 'Items', sprite: S.CACTUS, scale: 1, interactable: true },
   { slug: 'fern', label: 'Fern (collectable)', kind: 'fern', group: 'Items', sprite: S.FERN, scale: 1, interactable: true },
   ...fenceAssets(),
+  // a square of dug soil for one crop (src/gardenSlot.ts): placed tile by
+  // tile, each its own variant for where it lies; every placed slot is a
+  // planting spot (farm.ts slotsOf)
+  {
+    slug: 'garden-slot',
+    label: 'Garden slot (dirt)',
+    kind: 'gardenslot',
+    group: 'Buildings',
+    sprite: GARDEN_SLOT.sprite,
+    colors: GARDEN_SLOT.colors,
+    bg: GARDEN_SLOT.bg,
+    palette: GARDEN_SLOT_PALETTE,
+    solid: GARDEN_SLOT.solid,
+    scale: F.FENCE_SCALE,
+    fixedScale: true,
+    interactable: false,
+    variant: (x: number, y: number) => gardenSlotArt(gardenSlotSeed(x, y)),
+  },
   { slug: 'iceflower', label: 'Ice flower (collectable)', kind: 'iceflower', group: 'Items', sprite: S.ICEFLOWER, scale: 1, interactable: true },
   { slug: 'date', label: 'Dates (collectable)', kind: 'date', group: 'Items', sprite: S.DATE_FRUIT, colors: S.DATE_COLORS, palette: S.DATE_PALETTE, scale: 1, interactable: true },
 ];
@@ -169,7 +188,7 @@ const CODE_ASSETS: AssetDef[] = [
 // but registered so their collider can be painted like any other asset.
 export const FIXED_ASSETS: AssetDef[] = [
   { slug: 'mitchy', label: 'Mitchy', kind: 'cat', group: 'Buildings', sprite: S.MITCHY, colors: S.MITCHY_COLORS, palette: S.MITCHY_PALETTE, scale: 1, interactable: true },
-  { slug: 'garden-bed', label: 'Garden', kind: 'gardenbed', group: 'Buildings', sprite: S.GARDEN_BED, colors: S.GARDEN_BED_COLORS, palette: S.GARDEN_BED_PALETTE, solid: blank(S.GARDEN_BED), scale: 0.5, interactable: false },
+  { slug: 'garden-bed', label: 'Garden', kind: 'gardenbed', group: 'Buildings', sprite: S.GARDEN_BED, colors: S.GARDEN_BED_COLORS, bg: S.GARDEN_BED_BG, palette: S.GARDEN_BED_PALETTE, solid: blank(S.GARDEN_BED), scale: F.FENCE_SCALE, interactable: false },
 ];
 
 interface AssetFile extends AssetMeta {

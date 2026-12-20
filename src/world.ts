@@ -66,6 +66,9 @@ export type EntityKind =
   | 'gate'
   // furniture to sit on (the bench): F sits down on its seat (src/seats.ts)
   | 'bench'
+  // a garden slot (src/gardenSlot.ts): a square of dug soil, level with the
+  // ground, that a crop grows on; never blocks
+  | 'gardenslot'
   | 'placed'; // a player-placed decoration/furniture entity (see placement.ts)
 
 // ---------------------------------------------------------------------------
@@ -776,14 +779,10 @@ export const SHOP_SCALE = 0.36;
 // bed's decorative border lattice) any better than one glyph per ~2.9 source
 // cells.
 //
-// GARDEN_BED_SCALE 0.5, not 1: the garden bed's sprite is now baked at
-// DOUBLE that grid (88x32, ~1.4 source cells per glyph — see gardenBed.json's
-// own "note") and drawn at half size, so the ON-SCREEN footprint is
-// identical (88*0.5=44, 32*0.5=16) while showing roughly 2x the source
-// detail. Cost: ~2,536 spans (checked against gardenBed.json directly) —
-// still a small fraction of the ~30,000 that caused the original lag, so
-// this has real headroom left if more detail is ever wanted again.
-export const GARDEN_BED_SCALE = 0.5;
+// GARDEN_BED_SCALE: the fence pieces' own scale (fence.ts FENCE_SCALE, one
+// tile = 12 glyphs x 6 rows): the garden fence is built from those pieces
+// (sprites.ts GARDEN_BED), so it lands on whole tiles only at this scale.
+export const GARDEN_BED_SCALE = 1 / 3;
 
 // The cliff is drawn at FULL SIZE — one sprite cell per character cell — so
 // 74x19 chars is 74/4 = 18.5 by 19/2 = 9.5 tiles. That footprint is sized
@@ -902,6 +901,7 @@ const STRUCT_ENTS_BASE: Ent[] = [
     y: GARDEN.y0,
     sprite: S.GARDEN_BED,
     colors: S.GARDEN_BED_COLORS,
+    bg: S.GARDEN_BED_BG,
     palette: S.GARDEN_BED_PALETTE,
     scale: GARDEN_BED_SCALE,
     interactable: false,

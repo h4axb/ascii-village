@@ -11,7 +11,8 @@ import waterRightData from './data/waterRight.json';
 import palmData from './data/palm.json';
 import houseData from './data/house.json';
 import shopData from './data/shop.json';
-import gardenBedData from './data/gardenBed.json';
+import * as F from './fence';
+import { GARDEN_SIZE } from './farm';
 import cliffData from './data/cliff.json';
 import pondData from './data/pond-a.json';
 import { onThemeChange, themeColor, themeMix } from './theme';
@@ -736,90 +737,32 @@ export const CLIFF_PALETTE: Record<string, string> = cliffData.palette;
 // brink and no further, while the rock face stays a wall.
 export const CLIFF_SOLID: string[] = cliffData.solid;
 
-// THE GARDEN BED — a fenced plot of bare soil, baked from a glyph-grid
-// reference (garden-fence.svg, 157x115) but DOWNSAMPLED to the 44x16 grid it is
-// actually drawn on rather than traced cell-for-cell and shrunk with CSS. See
-// GARDEN_BED_SCALE in world.ts for why, and gardenBed.json's `generated.note`
-// for how. Replaces the old procedurally drawn `+=|.` fence from farm.ts.
-export const GARDEN_BED: string[] = gardenBedData.sprite;
-export const GARDEN_BED_COLORS: string[] = gardenBedData.colors;
-// Brightened: the baked colours read too dark on the island, especially
-// behind solidCells' own darkened per-cell backing. Scaling the channels
-// (rather than mixing toward white) keeps the wood and soil saturated.
-const GARDEN_BED_LIFT = 1.3;
-const lift = (hex: string, t: number) =>
-  '#' +
-  [1, 3, 5]
-    .map((i) => {
-      const c = parseInt(hex.slice(i, i + 2), 16);
-      return Math.min(255, Math.round(c * t + 6))
-        .toString(16)
-        .padStart(2, '0');
-    })
-    .join('');
-export const GARDEN_BED_PALETTE: Record<string, string> = Object.fromEntries(
-  Object.entries(gardenBedData.palette as Record<string, string>).map(([k, v]) => [k, lift(v, GARDEN_BED_LIFT)]),
-);
-
-// The reference draws the gate OPEN — a hole in the near fence — so the shut
-// state has to be synthesised.
-//
-// The opening is FOUND in the art rather than written down as row/column
-// constants. It used to be six hardcoded indices into the old 314x115 bake, and
-// those silently became meaningless the moment the asset was re-baked at a
-// different resolution: nothing would have failed, the gate would just have
-// stopped closing. Detecting it means the shut state keeps working across
-// re-bakes. A gate reads as a run of BLANK cells in the lower part of the
-// picture with drawn fence on both sides of it — a hole in an otherwise solid
-// near rail — so that is exactly what this looks for, ignoring runs shorter
-// than MIN_GAP so ordinary gaps between pickets aren't mistaken for the gate.
-const MIN_GAP = 3;
-
-function findGate(rows: string[]): { r: number; c0: number; c1: number }[] {
-  const found: { r: number; c0: number; c1: number }[] = [];
-  for (let r = Math.floor(rows.length * 0.7); r < rows.length; r++) {
-    const line = rows[r];
-    const first = line.search(/\S/);
-    const last = line.replace(/\s+$/, '').length - 1;
-    if (first < 0) continue;
-    for (let c = first; c <= last; ) {
-      if (line[c] !== ' ') { c++; continue; }
-      let end = c;
-      while (end <= last && line[end] === ' ') end++;
-      if (end - c >= MIN_GAP) found.push({ r, c0: c, c1: end - 1 });
-      c = end;
-    }
-  }
-  return found;
-}
-
-// Fill the opening by continuing the fence's own run from immediately left of
-// it — copy the cell one opening-width back, which repeats whatever rhythm the
-// near rail already has without inventing pickets. Falls back to the nearest
-// drawn cell to the left when that lands on another blank.
-function shutGate(rows: string[], gate = findGate(rows)): string[] {
-  const out = rows.slice();
-  for (const { r, c0, c1 } of gate) {
-    const line = out[r];
-    const cells = line.padEnd(c1 + 1, ' ').split('');
-    const width = c1 - c0 + 1;
-    for (let c = c0; c <= c1; c++) {
-      let src = c - width;
-      while (src >= 0 && (cells[src] ?? ' ') === ' ') src--;
-      if (src >= 0) cells[c] = cells[src];
-    }
-    out[r] = cells.join('').replace(/\s+$/, '');
-  }
-  return out;
-}
-
-// Detected once off the ART, then applied to the colour grid at the SAME cells —
-// the two grids share a shape, and running the detector separately on the
-// palette keys would find different holes and tint the wrong cells.
-const GATE_GAP = findGate(gardenBedData.sprite);
-
-export const GARDEN_BED_SHUT: string[] = shutGate(GARDEN_BED, GATE_GAP);
-export const GARDEN_BED_SHUT_COLORS: string[] = shutGate(GARDEN_BED_COLORS, GATE_GAP);
+// THE GARDEN BED — the fence round the garden, built from the light
+// picket-fence pieces (fence.ts gardenFence) at their own scale, so it is the
+// same fence as round the house: open at the top and the bottom (two
+// entrances, no gate). The beds inside are separate garden slots
+// (gardenSlot.ts), placed with the world editor.
+const GARDEN_FENCE = F.gardenFence(GARDEN_SIZE.w, GARDEN_SIZE.h, [3, 6]);
+export const GARDEN_BED: string[] = GARDEN_FENCE.sprite;
+export const GARDEN_BED_COLORS: string[] = GARDEN_FENCE.colors;
+export const GARDEN_BED_BG: string[] = GARDEN_FENCE.bg;
+// the pieces' shapes, but the warm brown wood of the first garden design
+// (v01: #e0a576 lit, #c28b62 wood, #9e6f4e shade, #6e4b38 deepest), never
+// near-black; the grass keys stay the fence's own
+export const GARDEN_BED_PALETTE: Record<string, string> = {
+  ...F.fencePalette('light', themeMix),
+  a: '#e0a576', // lit face
+  b: '#c28b62', // wood
+  c: '#9e6f4e', // shaded face
+  d: '#6e4b38', // deepest
+  e: '#eab587', // highlight
+  p: '#d49a6b',
+  q: '#b07b56',
+  r: '#e4ab7d',
+};
+// no gate any more: open and shut are the same picture
+export const GARDEN_BED_SHUT: string[] = GARDEN_BED;
+export const GARDEN_BED_SHUT_COLORS: string[] = GARDEN_BED_COLORS;
 
 // THE SHOP — the original shop drawing as a glyph asset (.claude/skills/
 // glyph-asset): scripts/data/shop-recolor.gen.py (its header holds the

@@ -744,6 +744,62 @@
       "x": 37,
       "y": 66,
       "scale": 0.3003
+    },
+    {
+      "id": "garden-slot-1",
+      "asset": "garden-slot",
+      "x": 25,
+      "y": 22,
+      "scale": 0.3333
+    },
+    {
+      "id": "garden-slot-2",
+      "asset": "garden-slot",
+      "x": 26,
+      "y": 22,
+      "scale": 0.3333
+    },
+    {
+      "id": "garden-slot-3",
+      "asset": "garden-slot",
+      "x": 30,
+      "y": 22,
+      "scale": 0.3333
+    },
+    {
+      "id": "garden-slot-4",
+      "asset": "garden-slot",
+      "x": 31,
+      "y": 22,
+      "scale": 0.3333
+    },
+    {
+      "id": "garden-slot-5",
+      "asset": "garden-slot",
+      "x": 25,
+      "y": 23,
+      "scale": 0.3333
+    },
+    {
+      "id": "garden-slot-6",
+      "asset": "garden-slot",
+      "x": 26,
+      "y": 23,
+      "scale": 0.3333
+    },
+    {
+      "id": "garden-slot-7",
+      "asset": "garden-slot",
+      "x": 30,
+      "y": 23,
+      "scale": 0.3333
+    },
+    {
+      "id": "garden-slot-8",
+      "asset": "garden-slot",
+      "x": 31,
+      "y": 23,
+      "scale": 0.3333
     }
   ],
   "colliders": {

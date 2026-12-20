@@ -147,7 +147,7 @@ const fenceAssets = (): AssetDef[] => {
 };
 
 const CODE_ASSETS: AssetDef[] = [
-  { slug: 'house', label: 'House', kind: 'house', group: 'Buildings', sprite: S.HOUSE, colors: S.HOUSE_COLORS, palette: S.HOUSE_PALETTE, solid: S.HOUSE_SOLID, scale: 0.36, interactable: false },
+  { slug: 'house', label: 'House', kind: 'house', group: 'Buildings', sprite: S.HOUSE, colors: S.HOUSE_COLORS, bg: S.HOUSE_BG, palette: S.HOUSE_PALETTE, solid: S.HOUSE_SOLID, scale: 0.36, interactable: false },
   { slug: 'shop', label: 'Shop', kind: 'shop', group: 'Buildings', sprite: S.SHOP, colors: S.SHOP_COLORS, bg: S.SHOP_BG, palette: S.SHOP_PALETTE, solid: S.SHOP_SOLID, scale: 0.36, interactable: true },
   { slug: 'palm', label: 'Date palm', kind: 'palm', group: 'Nature', sprite: S.PALM, colors: S.PALM_COLORS, palette: S.PALM_PALETTE, solid: S.PALM_SOLID, scale: 0.25, interactable: true },
   { slug: 'grasshalm', label: 'Grass tuft', kind: 'grasshalm', group: 'Nature', sprite: S.GRASS_HALM, colors: S.GRASS_HALM_COLORS, palette: S.GRASS_HALM_PALETTE, solid: blank(S.GRASS_HALM), scale: 0.2, interactable: false },

@@ -701,6 +701,8 @@ export const ARCH_PALETTE: Record<string, string> = {
 export const HOUSE: string[] = houseData.sprite;
 export const HOUSE_COLORS: string[] = houseData.colors;
 export const HOUSE_PALETTE: Record<string, string> = houseData.palette;
+// per-cell fills: the grass blades at its foot (scripts/grass-transition.mjs)
+export const HOUSE_BG: string[] | undefined = (houseData as { bg?: string[] }).bg;
 // Collision mask over that same grid, per house_simplified_regions.json's
 // own wooden_floor_and_stairs region:
 //   rows  0-41  roof, walls, windows, clothesline, chair, railings — solid,

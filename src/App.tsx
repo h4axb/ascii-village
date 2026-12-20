@@ -1282,6 +1282,17 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
               growthWindow={0}
               structKey={applied.current.key}
             />
+            {/* the objects' contact shadows, as in the game (src/shadows.ts):
+                the start screen drew none, so its bench and palms floated */}
+            <div className="fence-shadows" style={{ '--fence-shadow': SHADOW.colour(), opacity: SHADOW.opacity.object } as React.CSSProperties}>
+              {ents.flatMap((e) => {
+                const shape = shadowShapeOf(e);
+                if (!shape) return [];
+                return shadowRects(e, shape, TILE_CH, TILE_LN, GROUND_PER_LINE).map((r, i) => (
+                  <i key={`${e.id}-${i}`} style={{ left: `${r.left}ch`, width: `${r.width}ch`, top: `${r.top / GROUND_PER_LINE}em` }} />
+                ));
+              })}
+            </div>
             {ents.map((e) =>
               e.kind === 'pond' ? (
                 <PondLayer key={e.id} ent={e} charW={dims.charW} lineH={dims.lineH} res={res} />

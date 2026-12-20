@@ -35,6 +35,16 @@ Der `scale` eines Assets ist nur Technik. Entscheidend ist, **wie groß die Obje
 - **Dichte und Rampe je Größe sind festgehalten**: `registers.md`, „Zeichendichte je Größe“; `build.py`, `ANCHORS` / `RAMPS`. Neue Assets übernehmen sie. Gibt eine Spec keine eigenen `glyphs` an, nimmt `build.py` die Rampe des Ankers aus `like` / `between`.
 - **Interaktive Objekte** sind die Ausnahme von Dichte und Rampe, siehe den nächsten Abschnitt.
 
+## Verfeinerter Stil: ein Asset in einem Durchgang umstellen
+Maßgeblich ist `docs/ArtStyleGuide.md` **§0a**. Referenz: `src/data/assets/pond-island.json` (`generated.refined`). Kurzfassung:
+- **Erst bewahren**, was funktioniert (Komposition, Proportionen, Farbstimmung, Umriss, Übergang zur Umgebung), dann gezielt verfeinern.
+- **Gemeinsame Vegetationspalette:** Laub `#8ab797 #6f9f84 #5a8a75 #4a7766` (Palmblatt-Familie), Stamm `#d6a688 #b8806a #8c5f52`. Arten unterscheiden sich durch Silhouette und Aufbau, nicht durch eigene Paletten.
+- **Form aus überlappenden Clustern** (Laubballen, Bretter, Falten): oben links hell, unten rechts dunkle Sichel, von hinten nach vorn gezeichnet.
+- **Zeichen sparsam:** höchstens ~10 % der Zellen; nur Material-Glyphen, in kleinen Gruppen an Kanten; alte dichte Glyphen (`¤ § & Ø @ ‡ † ¬`) ersetzen oder weglassen. Jede Zelle hat ihr eigenes `bg`.
+- **Erdung:** Kontaktschatten und Schlagschatten (Licht oben links). Freistehende Objekte nutzen `src/shadows.ts`, nur Assets mit eigenem Boden (Teichinsel) malen ihn als Geländeton.
+- **Ränder:** ausgefranste, gefüllte Pixel in Blend-Farben statt Halm-Zeichen.
+- **Prüfen im Spiel** (Start-Editor-Vorschau, nicht speichern); Raster, Kollider, `sway`/`blend`, `kind`, `scale`, `interactable` bleiben.
+
 ## Visuelle Kategorien A/B/C (Art Direction)
 Leitsatz: **Textur zeigt Material, Farbe zeigt Wichtigkeit, Form zeigt Identität, grafische Akzente zeigen Interaktion.** Ziel ist ein grafisches Cozy-Spiel mit *gezielten* ASCII-Details. Die gemeinsamen Tokens stehen in `src/artDirection.ts`, die Regeln in `docs/ArtStyleGuide.md` §0. Jedes neue Asset bekommt zuerst eine Kategorie:
 

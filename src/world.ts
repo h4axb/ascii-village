@@ -933,6 +933,7 @@ const STRUCT_ENTS_BASE: Ent[] = [
     interactable: false,
     palette: S.HOUSE_PALETTE,
     colors: S.HOUSE_COLORS,
+    ...(S.HOUSE_BG ? { bg: S.HOUSE_BG } : {}),
     scale: HOUSE_SCALE,
     solidMask: S.HOUSE_SOLID,
   },

@@ -13,7 +13,6 @@ import {
   GROUND_H,
   isWater,
   isOpenWater,
-  isCliffTile,
   STRUCT_ENTS,
   setLiveStructEnts,
   buildStructEnts,
@@ -131,7 +130,8 @@ import {
   type TestSession,
 } from './quest/session';
 import { groundBare, showGround, type GroundDoc } from './ground';
-import { elevationOn, elevStepBlocked, elevTileBlocked, elevTileControlled, showElevation } from './elevation';
+import { elevationOn, elevStepBlocked, showElevation } from './elevation';
+import { pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
 import { Sheet, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
@@ -139,6 +139,7 @@ import { getMarkerPosition } from './sceneMarkers';
 import { useWorldEditor } from './editor';
 import { EditorPanel } from './editor/EditorPanel';
 import { EditorWorldLayers } from './editor/EditorLayers';
+import { CollisionOverlay } from './editor/CollisionOverlay';
 import DialogueBox from './DialogueBox';
 import type { DialogueLine } from './DialogueBox';
 import NameEntryPanel from './NameEntryPanel';
@@ -2166,6 +2167,9 @@ function Game() {
   const colliderBoxes = useMemo(() => placedBoxes(editor.doc, structEnts), [editor.doc, structEnts]);
   const colliderBoxesRef = useRef(colliderBoxes);
   colliderBoxesRef.current = colliderBoxes;
+  // collision on/off per asset type and per object (the editor; src/collision.ts)
+  const collisionDocRef = useRef(editor.doc.collision);
+  collisionDocRef.current = editor.doc.collision;
   const gardenEnt = structEnts.find((e) => e.id === 'garden-bed');
 
   // The garden travels as ONE thing. Its fence art, its collider, its gate and
@@ -2469,70 +2473,40 @@ function Game() {
   const stepFromRef = useRef<{ x: number; y: number } | null>(null);
   function blocked(nx: number, ny: number, excludeId?: string, landing = false): boolean {
     if (nx < 0 || ny < 0 || nx + PLAYER_T.wT > MAP_W || ny + PLAYER_T.hT > MAP_H) return true;
-    // any entity's SOLID box (buildings are solid throughout; the palm only at
-    // its trunk and hanging dates, so you can walk through its crown — see
-    // collisionBox/entityBlocksTile and Ent.solidMask in world.ts)
+    // the player's whole tile box (the map edge, water, Mitchy, hand-drawn walls)
     const pbox = { x0: nx, y0: ny, x1: nx + PLAYER_T.wT - 1, y1: ny + PLAYER_T.hT - 1 };
-    // The player's FEET only — the bottom-most row of their footprint. Used
-    // for the house's own collision (see the 'house' branch below): its deck
-    // is something you stand ON, so only where your feet actually land
-    // matters, not whether the rest of your (taller) sprite visually
-    // overlaps the wall above it — that's normal, expected depth, the same
-    // way your character always visually overlaps whatever's behind it.
-    // Testing the whole body there is what used to shove the player back off
-    // the deck as soon as their head reached the wall.
+    // the bottom tile row of that box (Mitchy, the painted map tiles and boxes)
     const feetY = ny + PLAYER_T.hT - 1;
+    // Pixel-precise (src/collision.ts): the player's small feet box, swept
+    // over the step being taken, against every solid pixel of every object
+    // whose collision is on, and every rock pixel of the cliffs. The rest of
+    // the (taller) body never collides: overlapping art above the feet is
+    // depth, drawn in front or behind by the row sort.
     for (const e of entsRef.current) {
       if (e.id === excludeId) continue;
-      // 'hotspot': an invisible interaction zone painted over another sprite
-      // (the front door) — never an obstacle. Skip
-      // it entirely rather than give it a blank solidMask, which would also
-      // defeat hover/click hit-testing (that reuses entityBlocksTile against
-      // the hotspot's REAL sprite shape).
-      if (e.kind === 'hotspot') continue;
-      // sailing: stones in the water don't stop the boat
-      if (e.kind === 'boulder' && ridingRef.current) continue;
-      // collisionBox() is only the RECTANGLE — the same full-sprite box for
-      // every kind, no per-kind exceptions. It's a cheap broad-phase reject;
-      // the narrowing below is what actually decides solidity, from whatever
-      // glyph (if any) is really drawn at each overlapping tile.
-      const cbox = collisionBox(e);
-      if (!tileBoxesOverlap(pbox, cbox)) continue;
-      // 'house' and 'cliff': feet-only, one row tall, full player width — see
-      // the comment on feetY above. The cliff is here for exactly the same
-      // reason as the house's deck: its grass crown is a surface you stand ON,
-      // so what decides whether a step is legal is where the feet land, not
-      // whether the rest of the (taller) player sprite overlaps the rock face
-      // drawn below them. Testing the whole body would stop you a body-height
-      // short of the brink instead of at it. 'shop': the same, against its
-      // drawn glyphs (S.SHOP_SOLID), so you can walk up to the storefront and
-      // the empty space around it never blocks. 'boulder' (the editor's
-      // stones): the same — feet against the stone's drawn glyphs, so you
-      // walk right up to it and pass behind it.
       // 'cat': Mitchy collides like the player does — feet against feet, so
       // you can pass in front of or behind him (depth sorting draws the
       // right one on top) but never stand on the spot where he stands.
       if (e.kind === 'cat') {
+        if (!tileBoxesOverlap(pbox, collisionBox(e))) continue;
         const f = footprint(e);
         if (feetY === f.row && pbox.x0 <= f.x1 && pbox.x1 >= f.x0) return true;
         continue;
       }
-      const tbox =
-        e.kind === 'house' || e.kind === 'cliff' || e.kind === 'shop' || e.kind === 'boulder'
-          ? { x0: pbox.x0, x1: pbox.x1, y0: feetY, y1: feetY }
-          : pbox;
-      const ox0 = Math.max(tbox.x0, cbox.x0), ox1 = Math.min(tbox.x1, cbox.x1);
-      const oy0 = Math.max(tbox.y0, cbox.y0), oy1 = Math.min(tbox.y1, cbox.y1);
-      for (let ty = oy0; ty <= oy1; ty++) {
-        for (let tx = ox0; tx <= ox1; tx++) {
-          if (entityBlocksTile(e, tx, ty)) return true;
-        }
+      // 'blocker': an invisible wall drawn by hand (the house's deck edges),
+      // not art — it keeps stopping the whole body, tile by tile, as before.
+      if (e.kind === 'blocker') {
+        const cbox = collisionBox(e);
+        if (!tileBoxesOverlap(pbox, cbox)) continue;
+        for (let ty = Math.max(pbox.y0, cbox.y0); ty <= Math.min(pbox.y1, cbox.y1); ty++)
+          for (let tx = Math.max(pbox.x0, cbox.x0); tx <= Math.min(pbox.x1, cbox.x1); tx++) if (entityBlocksTile(e, tx, ty)) return true;
       }
     }
-    // the island's cliff faces: the terraces' rock faces where the main island
-    // has levels (elevation.ts), else the baked map's (world.ts): walls for the feet
-    for (let tx = pbox.x0; tx <= pbox.x1; tx++)
-      if (elevTileControlled(tx, feetY) ? elevTileBlocked(tx, feetY) : isCliffTile(tx, feetY)) return true;
+    // every other object's solid pixels (where its collision is on) and the
+    // cliffs' rock (the terraces' faces, else the baked map's), against the
+    // feet swept over this step
+    const feet = sweptFeet(stepFromRef.current, nx, ny);
+    if (pixelBlocked(entsRef.current, collisionDocRef.current, feet, { excludeId, riding: ridingRef.current })) return true;
     if (elevationOn()) {
       // up or down a level only by stairs or a slope (the step from where the
       // move starts, see stepFrom; at the middle of the feet)
@@ -4488,6 +4462,8 @@ function Game() {
         playerRef.current = { x, y };
         setPlayer({ x, y });
       },
+      // (tests) is the player blocked at this spot (a headless browser moves no keys)
+      blocked: (x: number, y: number) => blocked(x, y),
       place: (ownedId: string) => {
         const o = bag.find((b) => b.ownedId === ownedId);
         if (o) startPlacement(o);
@@ -7647,6 +7623,12 @@ function Game() {
                   pan/zoom with everything they point at. */}
               {import.meta.env.DEV && editor.open && (
                 <EditorWorldLayers ed={editor} ents={structEnts} startUi={startUi} />
+              )}
+              {/* every collidable pixel (the Colliders tab, or its "show"
+                  switch): the live entities, so an open gate or a crop shows
+                  as it collides right now */}
+              {import.meta.env.DEV && editor.open && (editor.showColliders || editor.tab === 'colliders') && (
+                <CollisionOverlay ents={ents} doc={editor.doc.collision} player={player} />
               )}
 
               {pickupMenuId &&

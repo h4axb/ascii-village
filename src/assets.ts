@@ -71,6 +71,10 @@ export interface AssetDef {
   // block and don't count for its size (placing, rows of it)
   variant?: (x: number, y: number) => { sprite: string[]; colors: string[]; bg: string[]; solid: string[] };
   fixedScale?: boolean;
+  // palette keys that are decoration, never collision (src/collision.ts): the
+  // grass painted round its foot (a file's `generated.grass`), the grass at a
+  // stone's foot
+  deco?: string;
   footRows?: number;
 }
 
@@ -204,6 +208,7 @@ interface AssetFile extends AssetMeta {
   layers?: SignLayers;
   group?: AssetDef['group'];
   open?: AssetDef['open'];
+  generated?: { grass?: unknown };
 }
 const FILES = import.meta.glob<{ default: AssetFile }>('./data/assets/*.json', { eager: true });
 
@@ -219,6 +224,18 @@ function waterKeys(palette: Record<string, string>): string | undefined {
   return keys || undefined;
 }
 
+// A stone's grass at its foot: the light greens of its palette (the same
+// test as stoneKind below, which can't be called yet at this point)
+function stoneGrassKeys(palette: Record<string, string>): string {
+  return Object.entries(palette)
+    .filter(([, h]) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      return g > r + 12 && g >= b - 8 && 0.299 * r + 0.587 * g + 0.114 * b >= 130;
+    })
+    .map(([k]) => k)
+    .join('');
+}
+
 function fileAssets(): AssetDef[] {
   const out: AssetDef[] = [];
   for (const [path, mod] of Object.entries(FILES)) {
@@ -226,6 +243,9 @@ function fileAssets(): AssetDef[] {
     if (!Array.isArray(d.sprite) || d.sprite.length === 0) continue;
     const file = path.slice(path.lastIndexOf('/') + 1);
     const slug = file.replace(/\.json$/, '');
+    const deco =
+      (typeof d.generated?.grass === 'string' ? d.generated.grass : '') +
+      (/^(standing-)?stone-/.test(slug) && d.palette ? stoneGrassKeys(d.palette) : '');
     out.push({
       slug,
       // a file may carry its own defaults; assets.meta.json still wins
@@ -247,6 +267,7 @@ function fileAssets(): AssetDef[] {
       blend: d.blend,
       layers: d.layers,
       open: d.open,
+      ...(deco ? { deco } : {}),
     });
   }
   return out;

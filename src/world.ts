@@ -525,6 +525,8 @@ export interface Ent {
   // The registry slug it draws (src/assets.ts) — set on everything the world
   // editor knows about, so a collider painted for an asset reaches every copy.
   asset?: string;
+  // palette keys that are decoration, never collision (assets.ts AssetDef.deco)
+  deco?: string;
 }
 
 // Tile footprint of a sprite. `scale` is the CSS scale it is DRAWN at (see
@@ -1356,6 +1358,8 @@ export interface WorldDoc {
   // objects grouped in the editor (Ctrl+G): a click selects the whole group,
   // a drag moves it together. Editor-only; the game ignores it.
   groups?: WorldGroup[];
+  // collision on/off per asset type and per object (src/collision.ts)
+  collision?: import('./collision').CollisionDoc;
 }
 export interface WorldGroup {
   id: string;
@@ -1411,6 +1415,19 @@ function colliderFor(doc: WorldDoc, asset: string | undefined, sprite: string[])
   return fitMask(m, sprite);
 }
 
+// A placement's own art (a fence piece's variant for where it stands, a
+// sign's boards as set) is the same for the same inputs: kept, so a rebuild
+// of the world (every editor change) hands out the same arrays, and what is
+// derived from them (the collision masks, src/collision.ts) isn't redone.
+const ART_MEMO = new Map<string, unknown>();
+function memoArt<T>(key: string, make: () => T): T {
+  if (ART_MEMO.has(key)) return ART_MEMO.get(key) as T;
+  const v = make();
+  if (ART_MEMO.size > 4000) ART_MEMO.clear();
+  ART_MEMO.set(key, v);
+  return v;
+}
+
 // which: 'world' = what the game has (no start-screen-only objects), 'start'
 // = only those, 'all' = both (the editor, while it's open)
 export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' = 'world'): Ent[] {
@@ -1447,13 +1464,13 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
     if (which === 'world' ? a.startOnly : which === 'start' && !a.startOnly) continue;
     const def = assetOf(a.asset);
     // a sign of parts: drawn for this placement's settings
-    const art = def?.layers && a.sign ? signArt(def.layers, a.sign) : null;
+    const art = def?.layers && a.sign ? memoArt(`sign:${def.slug}:${JSON.stringify(a.sign)}`, () => signArt(def.layers!, a.sign)) : null;
     if (!def) {
       if (import.meta.env.DEV) console.warn(`[world] "${a.id}" uses unknown asset "${a.asset}" — skipped`);
       continue;
     }
     // a fence piece: its own variant for where it stands (src/fence.ts)
-    const v = def.variant ? def.variant(a.x, a.y) : null;
+    const v = def.variant ? memoArt(`variant:${def.slug}@${a.x},${a.y}`, () => def.variant!(a.x, a.y)) : null;
     out.push({
       id: a.id,
       kind: a.kind ?? def.kind,
@@ -1468,6 +1485,7 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
       sway: def.sway,
       blend: def.blend,
       ...(def.footRows ? { foot: def.footRows } : {}),
+      ...(def.deco ? { deco: def.deco } : {}),
       scale: def.fixedScale ? def.scale : (a.scale ?? def.scale),
       rotation: a.rotation,
       interactable: a.interactable ?? def.interactable,

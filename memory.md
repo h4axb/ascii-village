@@ -6,12 +6,19 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-69 commits, 32 merged pull requests, 9 days.
+66 commits, 32 merged pull requests, 10 days.
+
+## 2026-12-21
+
+| Time | Commit | Change |
+|---|---|---|
+| 12:53 | `f1cf5e1` | Pixel-precise collision: masks from sprite pixels, feet collider, cliff rock cells, editor switches and overlay |
 
 ## 2026-12-20
 
 | Time | Commit | Change |
 |---|---|---|
+| 12:25 | `89b7fc3` | **PR #70** merged (h4axb/claude/garden-dirt-1797767838): Garden: brown picket fence open top and bottom, placeable dirt slots |
 | 12:23 | `dbdde85` | **PR #69** merged (h4axb/claude/house-ground-1797622126): Style guide §0a, refined bench, house/shop shadows, house ground |
 | 12:15 | `9086fa5` | Garden slots: rounded squares with square pixel details, grass-only transition |
 | 12:04 | `53779ee` | Garden: brown picket fence open top and bottom, placeable dirt slots |
@@ -133,8 +140,6 @@ always matches the history: to go back to any state, use its hash
 | 15:43 | `22c3ca2` | /1b: intro skippable (also /intro/1b), a new save starts with one craft token |
 | 15:37 | `0fa44c6` | Game link /1b: the code and files of 17d15e1 (only the old reference picture's removal went into that commit) |
 | 15:37 | `17d15e1` | Game link /1b: crafting with the image model (style guide + reference picture), items with cell fills |
-| 15:12 | `c3ab147` | Craft Lab: Stil-Test re-renders the game look of a new picture (cache per picture, not per size) |
-| 15:05 | `28cae2e` | Craft Lab: Stil-Test looks a named design up on the web before writing the prompt |
 
 ## 2026-12-11
 
@@ -149,7 +154,4 @@ always matches the history: to go back to any state, use its hash
 
 | Time | Commit | Change |
 |---|---|---|
-| 15:18 | `a5d04dd` | **PR #39** merged (h4axb/claude/loving-maxwell-qzacpq): Ground shadow: house, fences and gates get the narrow terrain ring in… |
-| 15:15 | `f82bb2d` | Ground shadow: house, fences and gates get the narrow terrain ring instead of an oval |
-| 14:44 | `739cb49` | CLAUDE.md: push order of unmerged branches, ask each time whether the last commit was merged |
-| 14:19 | `eecb8d8` | **PR #38** merged (h4axb/claude/coconut-pickup) |
+| 15:18 | `a5d04dd` | **PR #39** merged (h4axb/claude/loving-maxwell-qzacpq) |

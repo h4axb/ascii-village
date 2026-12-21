@@ -28,6 +28,7 @@ import { allSeats, saveSeats, setSeat, type SeatArea } from '../seats';
 import { PLACEABLE_KINDS, locksOf, isEditable, ISLAND_NAMES } from './useWorldEditor';
 import type { WorldEditor, EditorTab } from './useWorldEditor';
 import { SIGN_TILT_MAX, type SignSettings } from '../wayfinder';
+import { collisionState, groupOf } from '../collision';
 
 type PanelTab = EditorTab | 'image' | 'theme' | 'models' | 'water' | 'history' | 'interact';
 const TABS: { id: PanelTab; label: string }[] = [
@@ -138,6 +139,69 @@ function Num({
   );
 }
 
+// Collision on/off (src/collision.ts): for the selected objects themselves
+// (their own override, or back to their group), and for their groups — an
+// asset type, every copy of it on the map
+function CollisionControls({ ed, ents }: { ed: WorldEditor; ents: Ent[] }) {
+  const own = ents.filter((e) => e.kind !== 'cat' && e.kind !== 'hotspot' && e.kind !== 'blocker');
+  if (!own.length) return null;
+  const doc = ed.doc.collision;
+  const states = own.map((e) => collisionState(e, doc));
+  const ids = own.map((e) => e.id);
+  const groups = [...new Set(states.map((s) => s.group))];
+  const onN = states.filter((s) => s.on).length;
+  const overrides = states.filter((s) => s.source === 'object').length;
+  const one = own.length === 1 ? states[0] : null;
+  const label = (on: boolean) => (on ? 'on' : 'off');
+  const groupName = (g: string) => (g.startsWith('kind:') ? `every ${g.slice(5)}` : g);
+  const members = (g: string) => ed.structEnts.filter((e) => groupOf(e) === g).length;
+  return (
+    <div className="wed-group">
+      <div className="wed-group-name">Collision</div>
+      <div className="wed-row wed-btns">
+        <span>
+          {one ? (
+            <>
+              <b>{label(one.on)}</b> {one.source === 'object' ? '(this object’s own setting)' : `(from its group${one.source === 'default' ? ', default' : ''})`}
+            </>
+          ) : (
+            <>
+              <b>{onN}</b> on, <b>{own.length - onN}</b> off{overrides ? ` · ${overrides} with their own setting` : ''}
+            </>
+          )}
+        </span>
+      </div>
+      <div className="wed-row wed-btns">
+        <button className={one?.source === 'object' && one.on ? 'on' : ''} onClick={() => ed.setCollision(ids, true)} title="collide, whatever the group says">
+          on
+        </button>
+        <button className={one?.source === 'object' && !one.on ? 'on' : ''} onClick={() => ed.setCollision(ids, false)} title="never collide, whatever the group says">
+          off
+        </button>
+        <button onClick={() => ed.setCollision(ids, null)} disabled={!overrides} title="drop the own setting: follow the group again">
+          follow group
+        </button>
+      </div>
+      {groups.map((g) => {
+        const s = states.find((x) => x.group === g)!;
+        return (
+          <div key={g} className="wed-row wed-btns">
+            <span>
+              group <b>{groupName(g)}</b> ({members(g)}): <b>{label(s.groupOn)}</b>
+            </span>
+            <button className={s.groupOn ? 'on' : ''} onClick={() => ed.setGroupCollision([g], true)}>
+              on
+            </button>
+            <button className={!s.groupOn ? 'on' : ''} onClick={() => ed.setGroupCollision([g], false)}>
+              off
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Inspector({ ed, e }: { ed: WorldEditor; e: Ent }) {
   const lock = locksOf(e.id);
   const added = ed.doc.added.find((a) => a.id === e.id);
@@ -208,6 +272,7 @@ function Inspector({ ed, e }: { ed: WorldEditor; e: Ent }) {
           )}
         </div>
       )}
+      <CollisionControls ed={ed} ents={[e]} />
       {e.palette && <LookControls ed={ed} id={e.id} look={added ? added.look : ed.doc.moved[e.id]?.look} />}
       {added && asset?.layers && <SignControls ed={ed} id={e.id} sign={added.sign} boards={asset.layers.boards.length} />}
       {added && /^pond/.test(added.asset) && (
@@ -987,8 +1052,13 @@ function MarkersTab({ ed, onFocus }: { ed: WorldEditor; onFocus(id: string): voi
   );
 }
 
-function CollidersTab({ ed, sel }: { ed: WorldEditor; sel: Ent | null }) {
-  const painted = sel?.asset ? ed.doc.colliders[sel.asset] : undefined;
+function CollidersTab({ ed }: { ed: WorldEditor }) {
+  const collisionHint = (
+    <div className="wed-hint">
+      Objects collide by their own pixels: <b>red</b> stops the player&apos;s feet (the <b>cyan</b> box), <b>grey</b> is
+      switched off, <b>orange</b> is cliff rock. Select objects to switch their collision, or their whole group&apos;s.
+    </div>
+  );
   const modeSwitch = (
     <div className="wed-row wed-btns">
       <button className={ed.colliderMode === 'boxes' ? 'on' : ''} onClick={() => ed.setColliderMode('boxes')}>
@@ -1038,6 +1108,7 @@ function CollidersTab({ ed, sel }: { ed: WorldEditor; sel: Ent | null }) {
           <input type="checkbox" checked={ed.showColliders} onChange={(ev) => ed.setShowColliders(ev.target.checked)} />
           show colliders in the other tabs too
         </label>
+        {collisionHint}
       </div>
     );
   }
@@ -1045,13 +1116,8 @@ function CollidersTab({ ed, sel }: { ed: WorldEditor; sel: Ent | null }) {
     <div>
       {modeSwitch}
       <div className="wed-hint">
-        Click a tile to flip it: a blocking tile (red) stops blocking, an empty one starts. Drag to flip many — a drag
-        keeps doing what its first tile did. Blocking tiles stop the player's feet.
-      </div>
-      <div className="wed-hint">
-        A new tile inside the <b>selected</b> object becomes part of that object's collider (it moves with it, and every
-        copy of the asset gets it). Anywhere else it's a map tile of its own (orange). Clearing a tile on an object
-        changes that asset's collider for every copy.
+        Click a tile to flip it: an empty one becomes an invisible wall (orange), a wall becomes empty again. Drag to
+        flip many — a drag keeps doing what its first tile did. Walls stop the player&apos;s feet.
       </div>
       <div className="wed-row wed-btns">
         <span>
@@ -1065,29 +1131,7 @@ function CollidersTab({ ed, sel }: { ed: WorldEditor; sel: Ent | null }) {
         <input type="checkbox" checked={ed.showColliders} onChange={(ev) => ed.setShowColliders(ev.target.checked)} />
         show colliders in the other tabs too
       </label>
-      {sel ? (
-        sel.asset ? (
-          (sel.rotation ?? 0) !== 0 ? (
-            <div className="wed-hint">Rotated objects block their whole box — set rotation to 0° to change it.</div>
-          ) : (
-            <div className="wed-row wed-btns">
-              <span>
-                <b>{sel.asset}</b> — {painted ? 'painted collider' : 'default collider'}
-              </span>
-              <button onClick={() => ed.resetCollider(sel.asset!)} disabled={!painted}>
-                reset to default
-              </button>
-            </div>
-          )
-        ) : (
-          <div className="wed-hint">{sel.id} has no asset, so its collider can't be painted.</div>
-        )
-      ) : (
-        <div className="wed-hint">No object selected — new tiles become map tiles.</div>
-      )}
-      <div className="wed-hint">
-        The house, shop and cliff only collide with the player's feet, so their tall art stays walk-behind.
-      </div>
+      {collisionHint}
     </div>
   );
 }
@@ -1170,12 +1214,12 @@ export function EditorPanel({
             </label>
           </div>
           {(tab === 'objects' || tab === 'colliders' || tab === 'assets' || tab === 'start') && selEnt && <Inspector ed={ed} e={selEnt} />}
-          {(tab === 'objects' || tab === 'assets' || tab === 'start') && ed.selection.length > 1 && <MultiSelection ed={ed} />}
+          {(tab === 'objects' || tab === 'colliders' || tab === 'assets' || tab === 'start') && ed.selection.length > 1 && <MultiSelection ed={ed} />}
           <div className="wed-body">
             {tab === 'objects' && <ObjectsTab ed={ed} onFocus={onFocus} />}
             {tab === 'assets' && <AssetsTab ed={ed} />}
             {tab === 'markers' && <MarkersTab ed={ed} onFocus={onFocus} />}
-            {tab === 'colliders' && <CollidersTab ed={ed} sel={selEnt} />}
+            {tab === 'colliders' && <CollidersTab ed={ed} />}
             {tab === 'intro' && <IntroTab tool={introTool} />}
             {tab === 'ground' && <GroundTab />}
             {tab === 'elevation' && <ElevationTab />}
@@ -1513,6 +1557,7 @@ function MultiSelection({ ed }: { ed: WorldEditor }) {
           deselect
         </button>
       </div>
+      <CollisionControls ed={ed} ents={ed.structEnts.filter((e) => ed.selection.includes(e.id))} />
     </div>
   );
 }

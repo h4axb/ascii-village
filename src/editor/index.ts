@@ -42,6 +42,8 @@ const OFF: WorldEditor = {
   setShowIds: noop,
   showColliders: false,
   setShowColliders: noop,
+  setCollision: noop,
+  setGroupCollision: noop,
   setPose: noop,
   setAdded: noop,
   resetPose: noop,

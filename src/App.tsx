@@ -45,6 +45,7 @@ import {
   PALM_SCALE,
 } from './world';
 import TerrainCanvas from './TerrainCanvas';
+import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
@@ -7561,6 +7562,8 @@ function Game() {
                 />
               )}
 
+              {/* drifting cloud shadows over the world (the new design; src/CloudShadows.tsx) */}
+              {NEW_DESIGN && <CloudShadows />}
               {iaDefs(iaCol)}
 
               {/* The world editor's layers (dev only): the tile grid, what's

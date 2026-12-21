@@ -21,6 +21,8 @@ import {
   setStoneLook,
   setGroundShadow,
   setPondLook,
+  setCloudLook,
+  CLOUD_DEFAULT,
   setGrade,
   setSwatch,
   themeColor,
@@ -192,6 +194,42 @@ export function ThemeTab() {
           <span>pond tint colour</span>
           <input type="color" value={preset.pond?.tint ?? '#5aa0c8'} onChange={(ev) => setPondLook({ tint: ev.target.value })} />
           <span className="wed-dim">{preset.pond?.tint ?? '#5aa0c8'}</span>
+        </label>
+      </div>
+
+      <div className="wed-group">
+        <div className="wed-group-name">
+          Cloud shadows
+          <button className="wed-theme-reset" onClick={() => setCloudLook({ ...CLOUD_DEFAULT })}>
+            reset
+          </button>
+        </div>
+        <label className="wed-row">
+          <input type="checkbox" checked={preset.clouds?.on ?? CLOUD_DEFAULT.on} onChange={(ev) => setCloudLook({ on: ev.target.checked })} />
+          <span>clouds drift over the island</span>
+        </label>
+        {(
+          [
+            ['strength', 'shade', 0, 2, 0.05],
+            ['size', 'size', 0.5, 2, 0.05],
+            ['density', 'how many', 0.2, 3, 0.05],
+            ['speed', 'speed', 0, 4, 0.05],
+            ['direction', 'direction (°)', 0, 360, 1],
+          ] as const
+        ).map(([key, label, min, max, step]) => {
+          const v = preset.clouds?.[key] ?? CLOUD_DEFAULT[key];
+          return (
+            <label key={key} className="wed-theme-slider">
+              <span>{label}</span>
+              <input type="range" min={min} max={max} step={step} value={v} onChange={(ev) => setCloudLook({ [key]: Number(ev.target.value) })} />
+              <span className="wed-dim">{key === 'direction' ? Math.round(v) : v.toFixed(2)}</span>
+            </label>
+          );
+        })}
+        <label className="wed-theme-slider">
+          <span>shade colour</span>
+          <input type="color" value={preset.clouds?.colour ?? CLOUD_DEFAULT.colour} onChange={(ev) => setCloudLook({ colour: ev.target.value })} />
+          <span className="wed-dim">{preset.clouds?.colour ?? CLOUD_DEFAULT.colour}</span>
         </label>
       </div>
 

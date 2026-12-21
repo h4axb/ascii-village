@@ -180,9 +180,55 @@ export function maskHitsRect(e: Placed, m: PixelMask, X0: number, Y0: number, X1
   return false;
 }
 
-// The mask an entity collides with (its drawn art, as placed)
-export function entMask(e: Ent & { deco?: string }): PixelMask {
+// ---- hand edits on top of the automatic mask (the Collision Mask Editor) ------
+// Per group (asset type), one string per sprite row, one char per cell:
+//   '.' (or past the row's end) = automatic, 'o' = open (never collides),
+//   '#' = solid (always collides). The sprite itself is never touched, and a
+// redrawn sprite still updates every cell that wasn't edited.
+export type MaskEdit = string[];
+export const EDIT_AUTO = '.';
+export const EDIT_OPEN = 'o';
+export const EDIT_SOLID = '#';
+
+const EDITED = new WeakMap<PixelMask, WeakMap<MaskEdit, PixelMask>>();
+export function applyMaskEdit(base: PixelMask, edit: MaskEdit | undefined): PixelMask {
+  if (!edit || !edit.length) return base;
+  let per = EDITED.get(base);
+  if (!per) EDITED.set(base, (per = new WeakMap()));
+  const hit = per.get(edit);
+  if (hit) return hit;
+  const bits = base.bits.slice();
+  for (let y = 0; y < Math.min(base.h, edit.length); y++) {
+    const row = edit[y];
+    for (let x = 0; x < Math.min(base.w, row.length); x++) {
+      if (row[x] === EDIT_OPEN) bits[y * base.w + x] = 0;
+      else if (row[x] === EDIT_SOLID) bits[y * base.w + x] = 1;
+    }
+  }
+  let solid = 0;
+  for (let i = 0; i < bits.length; i++) solid += bits[i];
+  const m = { w: base.w, h: base.h, bits, solid };
+  per.set(edit, m);
+  return m;
+}
+
+// tidy an edit: trailing auto cells and rows dropped; undefined when nothing is left
+export function trimMaskEdit(edit: MaskEdit): MaskEdit | undefined {
+  const rows = edit.map((r) => r.replace(/\.+$/, ''));
+  while (rows.length && !rows[rows.length - 1]) rows.pop();
+  return rows.length ? rows : undefined;
+}
+
+// The automatic mask of an entity's drawn art (no hand edits)
+export function autoMask(e: Ent & { deco?: string }): PixelMask {
   return pixelMask({ sprite: e.sprite, colors: e.colors, bg: e.bg, deco: e.deco, blend: e.blend, foot: e.foot });
+}
+
+// The mask an entity collides with: its drawn art, plus its group's hand edits
+export function entMask(e: Ent & { deco?: string }, doc?: CollisionDoc): PixelMask {
+  const base = autoMask(e);
+  const edit = doc?.masks?.[groupOf(e)];
+  return edit ? applyMaskEdit(base, edit) : base;
 }
 
 // ---- collision settings (the editor; saved in world.json's `collision`) ---------
@@ -192,6 +238,7 @@ export function entMask(e: Ent & { deco?: string }): PixelMask {
 export interface CollisionDoc {
   groups?: Record<string, boolean>; // group -> on/off (only where it differs from the default)
   objects?: Record<string, boolean>; // object id -> its own override
+  masks?: Record<string, MaskEdit>; // group -> hand edits on its automatic mask
 }
 
 export type GroupEnt = Pick<Ent, 'kind' | 'asset' | 'solidMask'>;
@@ -324,7 +371,7 @@ export function pixelBlocked(
     if (e.kind === 'hotspot' || e.kind === 'cat' || e.kind === 'blocker') continue;
     if (e.kind === 'boulder' && opts.riding) continue;
     if (!collides(e, doc)) continue;
-    if (maskHitsRect(e, entMask(e), feet.x0, feet.y0, feet.x1, feet.y1)) return true;
+    if (maskHitsRect(e, entMask(e, doc), feet.x0, feet.y0, feet.x1, feet.y1)) return true;
   }
   return cliffHitsRect(feet);
 }

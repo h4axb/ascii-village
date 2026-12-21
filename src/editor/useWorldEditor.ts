@@ -46,6 +46,7 @@ import type { Ent, EntityKind, WorldDoc, WorldPose, WorldAdded, StartScreen, Col
 import type { SignSettings } from '../wayfinder';
 import { RAW_ASSETS, FIXED_ASSETS, ASSET_META, assetOf } from '../assets';
 import type { AssetDef, AssetMeta } from '../assets';
+import { trimMaskEdit, type MaskEdit } from '../collision';
 import { resetTerrainStructs } from '../terrain';
 import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit, onLandEdit } from '../ground';
 import { beginElevationStroke, elevationStrokeTo, endElevationStroke } from '../elevation';
@@ -173,6 +174,11 @@ export interface WorldEditor {
   // again), or whole groups (asset types)
   setCollision(ids: string[], on: boolean | null): void;
   setGroupCollision(groups: string[], on: boolean): void;
+  // the Collision Mask Editor: hand edits on a group's automatic mask
+  // (null = back to automatic); `record` false merges into the last undo step
+  setMaskEdit(group: string, edit: MaskEdit | null, record?: boolean): void;
+  maskEditFor: string | null; // the object whose group's mask is being edited
+  setMaskEditFor(id: string | null): void;
 
   setPose(id: string, patch: Partial<WorldPose>): void;
   setAdded(id: string, patch: Partial<Pick<WorldAdded, 'kind' | 'interactable' | 'asset'>>): void;
@@ -467,6 +473,7 @@ export function useWorldEditor(opts: {
   const [cursor, setCursor] = useState<{ x: number; y: number; wx: number; wy: number } | null>(null);
   const [showIds, setShowIds] = useState(false);
   const [showColliders, setShowColliders] = useState(false);
+  const [maskEditFor, setMaskEditFor] = useState<string | null>(null);
   const [colliderMode, setColliderMode] = useState<'boxes' | 'tiles'>('boxes');
   const [selBox, setSelBox] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -991,6 +998,21 @@ export function useWorldEditor(opts: {
       c.groups = { ...(c.groups ?? {}) };
       for (const g of groups) c.groups[g] = on;
     });
+  }
+
+  function setMaskEdit(group: string, edit: MaskEdit | null, record = true) {
+    const tidy = edit ? trimMaskEdit(edit) : undefined;
+    const cur = stateRef.current.doc.collision?.masks?.[group];
+    if (JSON.stringify(cur ?? null) === JSON.stringify(tidy ?? null)) return;
+    updateDoc((d) => {
+      const c = (d.collision ??= {});
+      const masks = { ...(c.masks ?? {}) };
+      if (tidy) masks[group] = tidy;
+      else delete masks[group];
+      if (Object.keys(masks).length) c.masks = masks;
+      else delete c.masks;
+      if (!c.groups && !c.objects && !c.masks) delete d.collision;
+    }, record);
   }
 
   // ---- collider boxes (Colliders tab) ----
@@ -1797,6 +1819,9 @@ export function useWorldEditor(opts: {
     setShowColliders,
     setCollision,
     setGroupCollision,
+    setMaskEdit,
+    maskEditFor,
+    setMaskEditFor,
     setPose: (id, patch) => setPose(id, { ...patch }),
     setAdded,
     resetPose,

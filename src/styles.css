@@ -5639,3 +5639,47 @@ html.ds-v2 .ent.flowerplus span {
   white-space: pre;
   tab-size: 2;
 }
+
+/* the Collision Mask Editor (src/editor/MaskEditor.tsx) */
+.wed-mask-back {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wed-panel.wed-mask {
+  position: relative;
+  top: auto;
+  right: auto;
+  width: auto;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+.wed-mask-head {
+  gap: 8px;
+}
+.wed-mask-scroll {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  max-width: calc(100vw - 50px);
+  border: 1px solid #2a3038;
+  background: #0b0e11;
+}
+.wed-sep {
+  width: 1px;
+  align-self: stretch;
+  background: #3d4350;
+  margin: 0 4px;
+}
+.wed-mask .wed-hint {
+  max-width: 72ch;
+}

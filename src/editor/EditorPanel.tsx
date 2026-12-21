@@ -29,6 +29,7 @@ import { PLACEABLE_KINDS, locksOf, isEditable, ISLAND_NAMES } from './useWorldEd
 import type { WorldEditor, EditorTab } from './useWorldEditor';
 import { SIGN_TILT_MAX, type SignSettings } from '../wayfinder';
 import { collisionState, groupOf } from '../collision';
+import { MaskEditor } from './MaskEditor';
 
 type PanelTab = EditorTab | 'image' | 'theme' | 'models' | 'water' | 'history' | 'interact';
 const TABS: { id: PanelTab; label: string }[] = [
@@ -194,6 +195,13 @@ function CollisionControls({ ed, ents }: { ed: WorldEditor; ents: Ent[] }) {
             </button>
             <button className={!s.groupOn ? 'on' : ''} onClick={() => ed.setGroupCollision([g], false)}>
               off
+            </button>
+            <button
+              className={ed.doc.collision?.masks?.[g] ? 'on' : ''}
+              onClick={() => ed.setMaskEditFor(own.find((e) => groupOf(e) === g)!.id)}
+              title="edit this asset's collision mask pixel by pixel (the sprite stays as it is)"
+            >
+              mask…{ed.doc.collision?.masks?.[g] ? ' (edited)' : ''}
             </button>
           </div>
         );
@@ -1056,7 +1064,7 @@ function CollidersTab({ ed }: { ed: WorldEditor }) {
   const collisionHint = (
     <div className="wed-hint">
       Objects collide by their own pixels: <b>red</b> stops the player&apos;s feet (the <b>cyan</b> box), <b>grey</b> is
-      switched off, <b>orange</b> is cliff rock. Select objects to switch their collision, or their whole group&apos;s.
+      switched off, <b>orange</b> is cliff rock. Select objects to switch their collision, or their whole group&apos;s; <b>mask…</b> opens the Collision Mask Editor, where you open or close single pixels of an asset (a terrace, a doorway) without touching its sprite.
     </div>
   );
   const modeSwitch = (
@@ -1154,6 +1162,7 @@ export function EditorPanel({
   const win = useFloatingWindow('wed-window');
   if (!ed.open) return null;
   const selEnt = ed.selected && !ed.selected.startsWith('marker:') ? (ed.structEnts.find((e) => e.id === ed.selected) ?? null) : null;
+  const maskEnt = ed.maskEditFor ? (ed.structEnts.find((e) => e.id === ed.maskEditFor) ?? null) : null;
   const pick = (t: PanelTab) => {
     setTab(t);
     if (t !== 'image' && t !== 'theme' && t !== 'models' && t !== 'water' && t !== 'history' && t !== 'interact') ed.setTab(t);
@@ -1192,6 +1201,7 @@ export function EditorPanel({
           ✕
         </button>
       </div>
+      {maskEnt && <MaskEditor ed={ed} e={maskEnt} />}
       <div className="wed-scroll">
         {ed.status && <div className={'wed-status ' + ed.status.kind}>{ed.status.text}</div>}
       {ed.recovered > 0 && (

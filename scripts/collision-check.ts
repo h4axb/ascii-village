@@ -10,6 +10,9 @@ import {
   collisionState,
   entMask,
   maskBuilds,
+  trimMaskEdit,
+  EDIT_OPEN,
+  EDIT_SOLID,
   PLAYER_FEET,
   type CollisionDoc,
   type Rect,
@@ -305,6 +308,55 @@ export async function run(): Promise<number> {
     const edited = { ...np, sprite: np.sprite.map((r, i) => (i === 0 ? '#' + r.slice(1) : r)) };
     const m2 = entMask(edited);
     check('new: an edited sprite gets a new mask at once', maskBuilds() === before + 1 && m2 !== entMask(np));
+  }
+
+  // ---- 7b. hand edits on a mask (the Collision Mask Editor) ------------------------
+  {
+    const palms = STRUCT_ENTS.filter((e) => e.asset === 'palm-coconut');
+    const p = palms[0];
+    const base = entMask(p);
+    // a tiny probe inside one sprite cell (unrotated)
+    const probeOn = (e: Ent, cx: number, cy: number): Rect => {
+      const k = e.scale ?? 1;
+      const x = e.x * TILE_CH + (cx + 0.5) * k;
+      const y = e.y * TILE_LN + (cy + 0.5) * k;
+      return { x0: x - 0.1 * k, y0: y - 0.1 * k, x1: x + 0.1 * k, y1: y + 0.1 * k };
+    };
+    const cellProbe = (cx: number, cy: number) => probeOn(p, cx, cy);
+    let free: { x: number; y: number } | null = null;
+    let solid: { x: number; y: number } | null = null;
+    for (let y = 0; y < base.h && (!free || !solid); y++)
+      for (let x = 0; x < base.w; x++) {
+        const b = base.bits[y * base.w + x];
+        if (!b && !free && y > 2) free = { x, y };
+        if (b && !solid) solid = { x, y };
+      }
+    if (p.rotation || !free || !solid) check('mask edit: found an unrotated palm with a free and a solid cell', false);
+    else {
+      const row = (len: number, at: number, c: string) => '.'.repeat(at) + c + '.'.repeat(Math.max(0, len - at - 1));
+      const edit: string[] = [];
+      for (let y = 0; y <= Math.max(free.y, solid.y); y++) edit.push('.'.repeat(base.w));
+      edit[solid.y] = row(base.w, solid.x, EDIT_OPEN);
+      edit[free.y] = edit[free.y].slice(0, free.x) + EDIT_SOLID + edit[free.y].slice(free.x + 1);
+      const doc: CollisionDoc = { masks: { 'palm-coconut': edit } };
+      const others = STRUCT_ENTS.filter((e) => e.id !== p.id);
+      const alone = (r: Rect, d: CollisionDoc | undefined) => pixelBlocked([p], d, r) && !pixelBlocked(others, d, r);
+      check('mask edit: before, the solid cell blocks and the free one doesn\'t', alone(cellProbe(solid.x, solid.y), undefined) && !pixelBlocked([p], undefined, cellProbe(free.x, free.y)));
+      check('mask edit: an opened cell lets the feet through', !pixelBlocked([p], doc, cellProbe(solid.x, solid.y)));
+      check('mask edit: a cell made solid stops them', pixelBlocked([p], doc, cellProbe(free.x, free.y)));
+      const m = entMask(p, doc);
+      check('mask edit: every other cell stays automatic', m.solid === base.solid && m.bits.every((b, i) => b === base.bits[i] || i === solid!.y * base.w + solid!.x || i === free!.y * base.w + free!.x));
+      const same = palms.filter((q) => !q.rotation && entMask(q).w === base.w && entMask(q).bits[solid!.y * base.w + solid!.x]);
+      check('mask edit: every copy of the asset follows it', same.length >= 2 && same.every((q) => pixelBlocked([q], undefined, probeOn(q, solid!.x, solid!.y)) && !pixelBlocked([q], doc, probeOn(q, solid!.x, solid!.y))), `${same.length} palms`);
+      check('mask edit: the sprite is never touched', entMask(p) === base && p.sprite === STRUCT_ENTS.find((e) => e.id === p.id)!.sprite);
+      check('mask edit: the edited mask is cached', entMask(p, doc) === m);
+      const redrawn = { ...p, sprite: p.sprite.map((r, i) => (i === 0 ? '#' + r.slice(1) : r)) };
+      check('mask edit: still applied after the sprite is redrawn', !pixelBlocked([redrawn], doc, cellProbe(solid.x, solid.y)) && entMask(redrawn, doc).bits[0] === 1);
+      check('mask edit: other assets are untouched', others.filter((e) => e.asset !== 'palm-coconut').every((e) => entMask(e, doc) === entMask(e)));
+      check('mask edit: an all-auto edit tidies away', trimMaskEdit(['....', '..', '']) === undefined && trimMaskEdit(['..o..', '...'])!.join('|') === '..o');
+      const reloaded = JSON.parse(JSON.stringify({ collision: doc })).collision as CollisionDoc;
+      check('mask edit: survives a save and reload', !pixelBlocked([p], reloaded, cellProbe(solid.x, solid.y)) && pixelBlocked([p], reloaded, cellProbe(free.x, free.y)));
+    }
   }
 
   // ---- 8. save and reload -----------------------------------------------------------

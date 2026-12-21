@@ -76,7 +76,7 @@ export function CollisionOverlay({ ents, doc, player }: { ents: Ent[]; doc: Coll
           const fp = footprint(e);
           return <div key={e.id} style={{ ...pix, left: `${fp.x0 * TILE_CH}ch`, top: `${fp.row * TILE_LN}em`, width: `${(fp.x1 - fp.x0 + 1) * TILE_CH}ch`, height: `${TILE_LN}em`, background: 'rgba(235,40,60,0.3)' }} />;
         }
-        const m = entMask(e);
+        const m = entMask(e, doc);
         if (!m.solid) return null;
         const on = e.kind === 'blocker' || collisionState(e, doc).on;
         return <img key={e.id} alt="" src={maskImage(m, on ? ON : OFF)} style={{ ...pix, ...placeOf(e, m) }} />;

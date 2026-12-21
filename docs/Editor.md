@@ -72,6 +72,26 @@ editor; the game ignores them. Colliders move with their objects as always. Grou
   stored per asset, so every copy gets it). Anywhere else it's a map tile of
   its own (orange), saved in `world.json` as `blockedTiles`. Blocking tiles
   stop the player's feet, like the buildings do.
+  - **Object collision** (src/collision.ts): objects collide by their own
+    sprite pixels. Select one: its Collision box switches it on / off (its own
+    setting, or its whole asset type's). **mask…** opens the **Collision Mask
+    Editor** (src/editor/MaskEditor.tsx), for *this object* or *all copies of
+    its asset*:
+    - modes **Auto** (generated from the sprite), **Custom** (hand-edited; the
+      first time a copy of the mask in force), **Off** (no collision);
+    - **brush** (B) adds collision, **eraser** (E) removes it, **pen** (P) or
+      **rect** (R), size 1–16 (`[` `]`); right mouse does the opposite; a stroke
+      is joined up however fast you drag (tablets too) and is one undo step;
+    - wheel zooms at the pointer, Space-drag or the middle button pans; grid (G),
+      collision overlay (V), sprite (S); **reset to auto** drops the mask;
+    - red = collides, green hatched = drawn but walkable, checkerboard =
+      transparent; outlined = differs from the automatic mask.
+    Custom masks are saved apart from the sprite, in `world.json`
+    `collision.masks` (per asset) and `collision.objectMasks` (per object; it
+    beats the asset's). They are never regenerated: if the sprite is redrawn the
+    mask stays and the editor (and the Colliders tab) asks you to keep it,
+    regenerate it, or, for a new size, lay it on at the top left or the bottom
+    centre (cells it doesn't reach use the automatic mask meanwhile).
 - **Intro** — the intro narration editor (it has its own save button).
 - **Ground** — paint dirt, meadow, stone ground, beach sand and stepping stones onto the land (its own save button). See docs/Theme.md.
 - **Theme** — the environment colours (grass, sand, water, palms, flowers) and a colour grade, live, with presets; its own save button. See docs/Theme.md.

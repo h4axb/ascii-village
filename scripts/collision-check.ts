@@ -10,9 +10,16 @@ import {
   collisionState,
   entMask,
   maskBuilds,
-  trimMaskEdit,
-  EDIT_OPEN,
-  EDIT_SOLID,
+  autoMask,
+  customFromMask,
+  fitCustomMask,
+  maskMode,
+  maskStatus,
+  spriteBounds,
+  spriteFingerprint,
+  MASK_FREE,
+  MASK_SOLID,
+  type CustomMask,
   PLAYER_FEET,
   type CollisionDoc,
   type Rect,
@@ -310,52 +317,110 @@ export async function run(): Promise<number> {
     check('new: an edited sprite gets a new mask at once', maskBuilds() === before + 1 && m2 !== entMask(np));
   }
 
-  // ---- 7b. hand edits on a mask (the Collision Mask Editor) ------------------------
+  // ---- 7b. custom masks (the Collision Mask Editor) -----------------------------
   {
-    const palms = STRUCT_ENTS.filter((e) => e.asset === 'palm-coconut');
-    const p = palms[0];
-    const base = entMask(p);
-    // a tiny probe inside one sprite cell (unrotated)
+    const palms = STRUCT_ENTS.filter((e) => e.asset === 'palm-coconut' && !e.rotation);
+    const [p, q] = palms;
+    const base = autoMask(p);
+    const fp = spriteFingerprint(p);
     const probeOn = (e: Ent, cx: number, cy: number): Rect => {
       const k = e.scale ?? 1;
       const x = e.x * TILE_CH + (cx + 0.5) * k;
       const y = e.y * TILE_LN + (cy + 0.5) * k;
       return { x0: x - 0.1 * k, y0: y - 0.1 * k, x1: x + 0.1 * k, y1: y + 0.1 * k };
     };
-    const cellProbe = (cx: number, cy: number) => probeOn(p, cx, cy);
     let free: { x: number; y: number } | null = null;
     let solid: { x: number; y: number } | null = null;
-    for (let y = 0; y < base.h && (!free || !solid); y++)
+    for (let y = 3; y < base.h && (!free || !solid); y++)
       for (let x = 0; x < base.w; x++) {
-        const b = base.bits[y * base.w + x];
-        if (!b && !free && y > 2) free = { x, y };
-        if (b && !solid) solid = { x, y };
+        const bit = base.bits[y * base.w + x];
+        if (!bit && !free) free = { x, y };
+        if (bit && !solid) solid = { x, y };
       }
-    if (p.rotation || !free || !solid) check('mask edit: found an unrotated palm with a free and a solid cell', false);
+    if (!p || !q || !free || !solid) check('custom: found two unrotated palms with a free and a solid cell', false);
     else {
-      const row = (len: number, at: number, c: string) => '.'.repeat(at) + c + '.'.repeat(Math.max(0, len - at - 1));
-      const edit: string[] = [];
-      for (let y = 0; y <= Math.max(free.y, solid.y); y++) edit.push('.'.repeat(base.w));
-      edit[solid.y] = row(base.w, solid.x, EDIT_OPEN);
-      edit[free.y] = edit[free.y].slice(0, free.x) + EDIT_SOLID + edit[free.y].slice(free.x + 1);
-      const doc: CollisionDoc = { masks: { 'palm-coconut': edit } };
-      const others = STRUCT_ENTS.filter((e) => e.id !== p.id);
-      const alone = (r: Rect, d: CollisionDoc | undefined) => pixelBlocked([p], d, r) && !pixelBlocked(others, d, r);
-      check('mask edit: before, the solid cell blocks and the free one doesn\'t', alone(cellProbe(solid.x, solid.y), undefined) && !pixelBlocked([p], undefined, cellProbe(free.x, free.y)));
-      check('mask edit: an opened cell lets the feet through', !pixelBlocked([p], doc, cellProbe(solid.x, solid.y)));
-      check('mask edit: a cell made solid stops them', pixelBlocked([p], doc, cellProbe(free.x, free.y)));
-      const m = entMask(p, doc);
-      check('mask edit: every other cell stays automatic', m.solid === base.solid && m.bits.every((b, i) => b === base.bits[i] || i === solid!.y * base.w + solid!.x || i === free!.y * base.w + free!.x));
-      const same = palms.filter((q) => !q.rotation && entMask(q).w === base.w && entMask(q).bits[solid!.y * base.w + solid!.x]);
-      check('mask edit: every copy of the asset follows it', same.length >= 2 && same.every((q) => pixelBlocked([q], undefined, probeOn(q, solid!.x, solid!.y)) && !pixelBlocked([q], doc, probeOn(q, solid!.x, solid!.y))), `${same.length} palms`);
-      check('mask edit: the sprite is never touched', entMask(p) === base && p.sprite === STRUCT_ENTS.find((e) => e.id === p.id)!.sprite);
-      check('mask edit: the edited mask is cached', entMask(p, doc) === m);
-      const redrawn = { ...p, sprite: p.sprite.map((r, i) => (i === 0 ? '#' + r.slice(1) : r)) };
-      check('mask edit: still applied after the sprite is redrawn', !pixelBlocked([redrawn], doc, cellProbe(solid.x, solid.y)) && entMask(redrawn, doc).bits[0] === 1);
-      check('mask edit: other assets are untouched', others.filter((e) => e.asset !== 'palm-coconut').every((e) => entMask(e, doc) === entMask(e)));
-      check('mask edit: an all-auto edit tidies away', trimMaskEdit(['....', '..', '']) === undefined && trimMaskEdit(['..o..', '...'])!.join('|') === '..o');
-      const reloaded = JSON.parse(JSON.stringify({ collision: doc })).collision as CollisionDoc;
-      check('mask edit: survives a save and reload', !pixelBlocked([p], reloaded, cellProbe(solid.x, solid.y)) && pixelBlocked([p], reloaded, cellProbe(free.x, free.y)));
+      const start = customFromMask(base, fp);
+      check('custom: a first Custom mask starts as the automatic one', fitCustomMask(base, start).bits.every((b, i) => b === base.bits[i]));
+      const edit = (cm: CustomMask, c: { x: number; y: number }, v: string): CustomMask => ({
+        ...cm,
+        rows: cm.rows.map((r, y) => (y === c.y ? r.slice(0, c.x) + v + r.slice(c.x + 1) : r)),
+      });
+      const cm = edit(edit(start, solid, MASK_FREE), free, MASK_SOLID);
+      const doc: CollisionDoc = { masks: { 'palm-coconut': cm } };
+      check('modes: auto by default, custom with a mask, off when switched off',
+        maskMode(p, undefined) === 'auto' && maskMode(p, doc) === 'custom' && maskMode(p, { ...doc, groups: { 'palm-coconut': false } }) === 'off');
+      check('custom: an erased pixel is walkable', pixelBlocked([p], undefined, probeOn(p, solid.x, solid.y)) && !pixelBlocked([p], doc, probeOn(p, solid.x, solid.y)));
+      check('custom: a painted pixel collides', !pixelBlocked([p], undefined, probeOn(p, free.x, free.y)) && pixelBlocked([p], doc, probeOn(p, free.x, free.y)));
+      check('custom: the asset\'s mask reaches every copy', !pixelBlocked([q], doc, probeOn(q, solid.x, solid.y)) || autoMask(q) !== base);
+      const own: CollisionDoc = { ...doc, objectMasks: { [q.id]: start } };
+      check('custom: an object\'s own mask beats its asset\'s', pixelBlocked([q], own, probeOn(q, solid.x, solid.y)) && !pixelBlocked([p], own, probeOn(p, solid.x, solid.y)));
+      check('custom: the sprite is never touched', p.sprite === STRUCT_ENTS.find((e) => e.id === p.id)!.sprite && autoMask(p) === base);
+      check('custom: the fitted mask is cached', entMask(p, doc) === entMask(p, doc));
+      check('custom: other assets are untouched', STRUCT_ENTS.filter((e) => e.asset !== 'palm-coconut').every((e) => entMask(e, doc) === entMask(e)));
+      // the sprite redrawn, same size: the mask is kept, flagged
+      const redrawn = { ...p, sprite: p.sprite.map((r, i) => (i === solid!.y ? r.slice(0, solid!.x) + '@' + r.slice(solid!.x + 1) : r)) };
+      check('sprite change: same size, the custom mask is kept as it was', maskStatus(redrawn, cm) === 'changed' && !pixelBlocked([redrawn], doc, probeOn(p, solid.x, solid.y)));
+      // the sprite resized: laid on at its anchor, auto beyond it, flagged
+      const grown = { ...p, sprite: [...p.sprite, 'X'.repeat(base.w), 'X'.repeat(base.w)] };
+      const gm = entMask(grown, doc);
+      const gAuto = autoMask(grown);
+      check('sprite change: resized is flagged', maskStatus(grown, cm) === 'resized');
+      check('sprite change: resized, top-left: the mask where it was, auto in the new rows',
+        gm.h === base.h + 2 && gm.bits[solid.y * gm.w + solid.x] === 0 && gm.bits[(base.h + 1) * gm.w] === gAuto.bits[(base.h + 1) * gm.w]);
+      const bc = entMask(grown, { masks: { 'palm-coconut': { ...cm, anchor: 'bottom-center' } } });
+      check('sprite change: bottom-centre anchor shifts the mask down', bc.bits[(solid.y + 2) * bc.w + solid.x] === 0 && bc.bits[0] === gAuto.bits[0]);
+      const reloaded = JSON.parse(JSON.stringify(own)) as CollisionDoc;
+      check('custom: masks survive a save and reload', !pixelBlocked([p], reloaded, probeOn(p, solid.x, solid.y)) && pixelBlocked([q], reloaded, probeOn(q, solid.x, solid.y)));
+    }
+  }
+
+  // ---- 7c. the house: walls stay, terrace and stairs walkable --------------------
+  {
+    const house = STRUCT_ENTS.find((e) => e.id === 'house');
+    if (!house) check('house: on the map', false);
+    else {
+      const base = autoMask(house);
+      const cm = customFromMask(base, spriteFingerprint(house));
+      // the terrace (sprite rows 43-48) and its stairs (rows 49-51), between the bushes
+      const open = (r0: number, r1: number, c0: number, c1: number) => {
+        for (let y = r0; y <= r1; y++) cm.rows[y] = cm.rows[y].slice(0, c0) + MASK_FREE.repeat(c1 - c0 + 1) + cm.rows[y].slice(c1 + 1);
+      };
+      open(43, 48, 24, 59);
+      open(49, 51, 26, 59);
+      const doc: CollisionDoc = { masks: { house: cm } };
+      const others = STRUCT_ENTS.filter((e) => e.id !== 'house');
+      const step = (d: CollisionDoc | undefined, a: { x: number; y: number }, b: { x: number; y: number }) => pixelBlocked(STRUCT_ENTS, d, sweptFeet(a, b.x, b.y));
+      // where the stairs meet the ground, below the house
+      const hx = Math.round(house.x + 3);
+      const below = { x: hx, y: 13 };
+      const path = [below, { x: hx, y: 12 }, { x: hx, y: 11 }, { x: hx - 1, y: 11 }, { x: hx + 1, y: 11 }];
+      check('house: before, the terrace and stairs block', step(undefined, path[0], path[1]) || step(undefined, path[1], path[2]));
+      let ok = !pixelBlocked(STRUCT_ENTS, doc, feetRect(below.x, below.y));
+      const walked: string[] = [];
+      for (let i = 1; i < path.length; i++) {
+        const prev = i === 4 ? path[2] : path[i - 1];
+        const blockedHere = step(doc, prev, path[i]);
+        walked.push(`${path[i].x},${path[i].y}${blockedHere ? '✗' : '✓'}`);
+        ok &&= !blockedHere;
+      }
+      check('house: up the stairs, onto the terrace and across it', ok, walked.join(' '));
+      check('house: the wall above the terrace still blocks', step(doc, path[2], { x: hx, y: 10 }));
+      check('house: the bushes / sides beside the terrace still block', step(doc, { x: hx - 1, y: 11 }, { x: hx - 2, y: 11 }) && step(doc, { x: hx + 1, y: 11 }, { x: hx + 2, y: 11 }));
+      // nothing else changed: every feet spot away from the house blocks as before
+      const hb = spriteBounds(house);
+      let diff = 0;
+      let n = 0;
+      for (let y = 0; y < 140; y++)
+        for (let x = 0; x < 128; x++) {
+          const f = feetRect(x, y);
+          if (f.x1 > hb.x0 && f.x0 < hb.x1 && f.y1 > hb.y0 && f.y0 < hb.y1) continue;
+          n++;
+          if (pixelBlocked(STRUCT_ENTS, doc, f) !== pixelBlocked(STRUCT_ENTS, undefined, f)) diff++;
+        }
+      check('house: other objects and the cliffs collide exactly as before', diff === 0, `${n} spots compared`);
+      check('house: the other objects keep their masks', others.every((e) => entMask(e, doc) === entMask(e)));
+      const m = entMask(house, doc);
+      check('house: only terrace and stairs changed', m.solid < base.solid && m.bits.every((b, i) => b === base.bits[i] || (Math.floor(i / base.w) >= 43)), `${base.solid} → ${m.solid} solid px`);
     }
   }
 

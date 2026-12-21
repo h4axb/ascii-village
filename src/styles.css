@@ -5683,3 +5683,31 @@ html.ds-v2 .ent.flowerplus span {
 .wed-mask .wed-hint {
   max-width: 72ch;
 }
+.wed-mask-warn {
+  border: 1px solid #8a6a2a;
+  background: rgba(120, 90, 20, 0.35);
+  color: #f3dca0;
+  line-height: 1.7;
+}
+.wed-mask-size input[type='range'] {
+  width: 90px;
+}
+.wed-mask-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wed-mask-key {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.wed-mask-key-empty {
+  background: repeating-linear-gradient(45deg, #0d1014 0 3px, #262d36 3px 6px);
+  border: 1px solid #3d4350;
+}
+.wed-warn-text {
+  color: #f3c060;
+}

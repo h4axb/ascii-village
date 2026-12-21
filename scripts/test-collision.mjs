@@ -25,7 +25,8 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 try {
-  const m = await server.ssrLoadModule('/scripts/collision-check.ts');
+  // an optional other scenario module (e.g. a scratch probe): node scripts/test-collision.mjs <path>
+  const m = await server.ssrLoadModule(process.argv[2] ?? '/scripts/collision-check.ts');
   const failed = await m.run();
   process.exitCode = failed ? 1 : 0;
 } catch (e) {

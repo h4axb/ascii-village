@@ -46,6 +46,8 @@ import type { Ent, EntityKind, WorldDoc, WorldPose, WorldAdded, StartScreen, Col
 import type { SignSettings } from '../wayfinder';
 import { RAW_ASSETS, FIXED_ASSETS, ASSET_META, assetOf } from '../assets';
 import type { AssetDef, AssetMeta } from '../assets';
+import type { CustomMask, MaskMode } from '../collision';
+
 import { resetTerrainStructs } from '../terrain';
 import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit, onLandEdit } from '../ground';
 import { beginElevationStroke, elevationStrokeTo, endElevationStroke } from '../elevation';
@@ -56,6 +58,9 @@ import type { CamSnapshot } from '../coords';
 import { docHash } from './docHash';
 import { START_EDITOR, START_MAP_CHANNEL } from '../mapSource';
 import { NEW_DESIGN } from '../design';
+
+// what a custom mask belongs to: one object, or every copy of an asset
+export type MaskTarget = { object: string } | { group: string };
 
 // the islands by index (world.ts ISLANDS), for the Islands tab
 export const ISLAND_NAMES = ['Main island', 'Shop island', 'East islet', 'South-east islet', 'South island'];
@@ -173,6 +178,14 @@ export interface WorldEditor {
   // again), or whole groups (asset types)
   setCollision(ids: string[], on: boolean | null): void;
   setGroupCollision(groups: string[], on: boolean): void;
+  // the Collision Mask Editor: hand edits on a group's automatic mask
+  // (null = back to automatic); `record` false merges into the last undo step
+  // custom masks: one object's own, or its asset type's (null removes it);
+  // `record` false merges into the last undo step (a stroke being painted)
+  setCustomMask(t: MaskTarget, cm: CustomMask | null, record?: boolean): void;
+  setMaskMode(t: MaskTarget, mode: MaskMode, opts: { groupOn: boolean; init?: CustomMask }): void;
+  maskEditFor: string | null; // the object open in the Collision Mask Editor
+  setMaskEditFor(id: string | null): void;
 
   setPose(id: string, patch: Partial<WorldPose>): void;
   setAdded(id: string, patch: Partial<Pick<WorldAdded, 'kind' | 'interactable' | 'asset'>>): void;
@@ -472,6 +485,7 @@ export function useWorldEditor(opts: {
   const [cursor, setCursor] = useState<{ x: number; y: number; wx: number; wy: number } | null>(null);
   const [showIds, setShowIds] = useState(false);
   const [showColliders, setShowColliders] = useState(false);
+  const [maskEditFor, setMaskEditFor] = useState<string | null>(null);
   const [colliderMode, setColliderMode] = useState<'boxes' | 'tiles'>('boxes');
   const [selBox, setSelBox] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -995,6 +1009,61 @@ export function useWorldEditor(opts: {
       const c = (d.collision ??= {});
       c.groups = { ...(c.groups ?? {}) };
       for (const g of groups) c.groups[g] = on;
+    });
+  }
+
+  // ---- custom collision masks (the Collision Mask Editor) ----
+  // write one custom mask (null removes it) for one object or a whole asset type
+  function putMask(d: WorldDoc, t: MaskTarget, cm: CustomMask | null) {
+    const c = (d.collision ??= {});
+    const key = 'object' in t ? 'objectMasks' : 'masks';
+    const id = 'object' in t ? t.object : t.group;
+    const map = { ...(c[key] ?? {}) };
+    if (cm) map[id] = cm;
+    else delete map[id];
+    if (Object.keys(map).length) c[key] = map;
+    else delete c[key];
+  }
+  function tidyCollision(d: WorldDoc) {
+    const c = d.collision;
+    if (c && !c.groups && !c.objects && !c.masks && !c.objectMasks) delete d.collision;
+  }
+  function setCustomMask(t: MaskTarget, cm: CustomMask | null, record = true) {
+    const c = stateRef.current.doc.collision;
+    const cur = 'object' in t ? c?.objectMasks?.[t.object] : c?.masks?.[t.group];
+    if (!cur && !cm) return;
+    updateDoc((d) => {
+      putMask(d, t, cm);
+      tidyCollision(d);
+    }, record);
+  }
+  // Auto / Custom / Off for one object or a whole asset type, in one undo
+  // step. Auto and Custom switch collision on (Off is the existing switch);
+  // Custom starts from `init` (the mask in force) the first time.
+  function setMaskMode(t: MaskTarget, mode: MaskMode, opts: { groupOn: boolean; init?: CustomMask }) {
+    updateDoc((d) => {
+      const c = (d.collision ??= {});
+      if ('object' in t) {
+        const objects = { ...(c.objects ?? {}) };
+        if (mode === 'off') objects[t.object] = false;
+        else if (objects[t.object] === false) {
+          if (opts.groupOn) delete objects[t.object];
+          else objects[t.object] = true;
+        } else if (!opts.groupOn && objects[t.object] === undefined) objects[t.object] = true;
+        if (Object.keys(objects).length) c.objects = objects;
+        else delete c.objects;
+        if (mode === 'auto') putMask(d, t, null);
+        if (mode === 'custom' && !c.objectMasks?.[t.object] && opts.init) putMask(d, t, opts.init);
+      } else {
+        const groups = { ...(c.groups ?? {}) };
+        if (mode === 'off') groups[t.group] = false;
+        else if (!opts.groupOn) groups[t.group] = true;
+        if (Object.keys(groups).length) c.groups = groups;
+        else delete c.groups;
+        if (mode === 'auto') putMask(d, t, null);
+        if (mode === 'custom' && !c.masks?.[t.group] && opts.init) putMask(d, t, opts.init);
+      }
+      tidyCollision(d);
     });
   }
 
@@ -1802,6 +1871,10 @@ export function useWorldEditor(opts: {
     setShowColliders,
     setCollision,
     setGroupCollision,
+    setCustomMask,
+    setMaskMode,
+    maskEditFor,
+    setMaskEditFor,
     setPose: (id, patch) => setPose(id, { ...patch }),
     setAdded,
     resetPose,

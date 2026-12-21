@@ -180,9 +180,147 @@ export function maskHitsRect(e: Placed, m: PixelMask, X0: number, Y0: number, X1
   return false;
 }
 
-// The mask an entity collides with (its drawn art, as placed)
-export function entMask(e: Ent & { deco?: string }): PixelMask {
+// ---- custom masks (the Collision Mask Editor) ----------------------------------
+// A custom mask replaces the automatic one: a full bitmap, one string per
+// sprite row, '#' = collides, '.' = walkable. It is kept apart from the sprite
+// (world.json `collision.masks` for an asset type, `collision.objectMasks`
+// for one object) and never regenerated: when the sprite is redrawn the mask
+// stays as it was, and the editor flags it (maskStatus) until someone decides.
+//
+// `sprite` is the fingerprint of the art the mask was made for. While the
+// art has another size, the mask is laid onto it by `anchor` (default the
+// top-left corner); cells it doesn't cover take the automatic mask, so a
+// grown sprite never gets walkable holes nobody painted.
+export interface CustomMask {
+  w: number;
+  h: number;
+  rows: string[];
+  sprite: string;
+  anchor?: MaskAnchor;
+}
+export type MaskAnchor = 'top-left' | 'bottom-center';
+export const MASK_SOLID = '#';
+export const MASK_FREE = '.';
+
+// The fingerprint of an entity's art: its size and a hash of everything drawn
+const FP = new WeakMap<string[], { colors?: string[]; bg?: string[]; fp: string }>();
+export function spriteFingerprint(e: Pick<Ent, 'sprite' | 'colors' | 'bg'>): string {
+  const hit = FP.get(e.sprite);
+  if (hit && hit.colors === e.colors && hit.bg === e.bg) return hit.fp;
+  let h = 0x811c9dc5;
+  for (const part of [e.sprite, e.colors ?? [], e.bg ?? []])
+    for (const row of part) {
+      for (let i = 0; i < row.length; i++) h = Math.imul(h ^ row.charCodeAt(i), 0x01000193);
+      h = Math.imul(h ^ 10, 0x01000193);
+    }
+  const w = Math.max(0, ...e.sprite.map((l) => l.length));
+  const fp = `${w}x${e.sprite.length}:${(h >>> 0).toString(36)}`;
+  FP.set(e.sprite, { colors: e.colors, bg: e.bg, fp });
+  return fp;
+}
+
+// a PixelMask as a custom mask (the starting point of a new one)
+export function customFromMask(m: PixelMask, sprite: string, anchor?: MaskAnchor): CustomMask {
+  const rows: string[] = [];
+  for (let y = 0; y < m.h; y++) {
+    let r = '';
+    for (let x = 0; x < m.w; x++) r += m.bits[y * m.w + x] ? MASK_SOLID : MASK_FREE;
+    rows.push(r);
+  }
+  const cm: CustomMask = { w: m.w, h: m.h, rows, sprite };
+  if (anchor && anchor !== 'top-left') cm.anchor = anchor;
+  return cm;
+}
+
+// where the custom mask's cell (0,0) lands on art of size w x h
+function anchorOffset(cm: CustomMask, w: number, h: number) {
+  if (cm.anchor === 'bottom-center') return { dx: Math.round((w - cm.w) / 2), dy: h - cm.h };
+  return { dx: 0, dy: 0 };
+}
+
+// The custom mask laid onto the automatic one (same size: just the custom
+// mask; another size: by its anchor, auto where it doesn't reach)
+const FITTED = new WeakMap<CustomMask, { base: PixelMask; m: PixelMask }>();
+export function fitCustomMask(base: PixelMask, cm: CustomMask): PixelMask {
+  const hit = FITTED.get(cm);
+  if (hit && hit.base === base) return hit.m;
+  const { w, h } = base;
+  const same = cm.w === w && cm.h === h;
+  const bits = same ? new Uint8Array(w * h) : base.bits.slice();
+  const { dx, dy } = same ? { dx: 0, dy: 0 } : anchorOffset(cm, w, h);
+  for (let y = 0; y < cm.h; y++) {
+    const ty = y + dy;
+    if (ty < 0 || ty >= h) continue;
+    const row = cm.rows[y] ?? '';
+    for (let x = 0; x < cm.w; x++) {
+      const tx = x + dx;
+      if (tx < 0 || tx >= w) continue;
+      bits[ty * w + tx] = row[x] === MASK_SOLID ? 1 : 0;
+    }
+  }
+  let solid = 0;
+  for (let i = 0; i < bits.length; i++) solid += bits[i];
+  const m = { w, h, bits, solid };
+  FITTED.set(cm, { base, m });
+  return m;
+}
+
+// Does the custom mask still match the art? 'changed': same size, other
+// pixels; 'resized': another size (laid on by its anchor until resolved)
+export type MaskStatus = 'ok' | 'changed' | 'resized';
+export function maskStatus(e: Pick<Ent, 'sprite' | 'colors' | 'bg'>, cm: CustomMask): MaskStatus {
+  const fp = spriteFingerprint(e);
+  if (fp === cm.sprite) return 'ok';
+  const w = Math.max(0, ...e.sprite.map((l) => l.length));
+  return w === cm.w && e.sprite.length === cm.h ? 'changed' : 'resized';
+}
+
+// The automatic mask of an entity's drawn art
+export function autoMask(e: Ent & { deco?: string }): PixelMask {
   return pixelMask({ sprite: e.sprite, colors: e.colors, bg: e.bg, deco: e.deco, blend: e.blend, foot: e.foot });
+}
+
+// Which custom mask applies to an entity: its own, else its asset type's
+export function customMaskOf(e: GroupEnt & { id: string }, doc: CollisionDoc | undefined): { cm: CustomMask; scope: 'object' | 'group' } | null {
+  const own = doc?.objectMasks?.[e.id];
+  if (own) return { cm: own, scope: 'object' };
+  const g = doc?.masks?.[groupOf(e)];
+  return g ? { cm: g, scope: 'group' } : null;
+}
+
+// The mask an entity collides with: its custom mask, else the automatic one
+export function entMask(e: Ent & { deco?: string }, doc?: CollisionDoc): PixelMask {
+  const base = autoMask(e);
+  const c = customMaskOf(e, doc);
+  return c ? fitCustomMask(base, c.cm) : base;
+}
+
+// Cells drawn at all (glyph or a fill of their own, decoration included):
+// what the editor shows as "the sprite" — drawn but not solid = walkable
+const VISIBLE = new WeakMap<string[], { bg?: string[]; m: PixelMask }>();
+export function visibleMask(e: Pick<Ent, 'sprite' | 'bg'>): PixelMask {
+  const hit = VISIBLE.get(e.sprite);
+  if (hit && hit.bg === e.bg) return hit.m;
+  const h = e.sprite.length;
+  const w = Math.max(0, ...e.sprite.map((l) => l.length));
+  const bits = new Uint8Array(w * h);
+  let solid = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if ((e.sprite[y][x] ?? ' ') !== ' ' || realKey(e.bg?.[y]?.[x])) {
+        bits[y * w + x] = 1;
+        solid++;
+      }
+  const m = { w, h, bits, solid };
+  VISIBLE.set(e.sprite, { bg: e.bg, m });
+  return m;
+}
+
+// The mode an entity collides in, as the editor shows it
+export type MaskMode = 'auto' | 'custom' | 'off';
+export function maskMode(e: GroupEnt & { id: string }, doc: CollisionDoc | undefined): MaskMode {
+  if (!collides(e, doc)) return 'off';
+  return customMaskOf(e, doc) ? 'custom' : 'auto';
 }
 
 // ---- collision settings (the editor; saved in world.json's `collision`) ---------
@@ -192,6 +330,8 @@ export function entMask(e: Ent & { deco?: string }): PixelMask {
 export interface CollisionDoc {
   groups?: Record<string, boolean>; // group -> on/off (only where it differs from the default)
   objects?: Record<string, boolean>; // object id -> its own override
+  masks?: Record<string, CustomMask>; // group -> its custom mask (every copy)
+  objectMasks?: Record<string, CustomMask>; // object id -> its own custom mask
 }
 
 export type GroupEnt = Pick<Ent, 'kind' | 'asset' | 'solidMask'>;
@@ -324,7 +464,7 @@ export function pixelBlocked(
     if (e.kind === 'hotspot' || e.kind === 'cat' || e.kind === 'blocker') continue;
     if (e.kind === 'boulder' && opts.riding) continue;
     if (!collides(e, doc)) continue;
-    if (maskHitsRect(e, entMask(e), feet.x0, feet.y0, feet.x1, feet.y1)) return true;
+    if (maskHitsRect(e, entMask(e, doc), feet.x0, feet.y0, feet.x1, feet.y1)) return true;
   }
   return cliffHitsRect(feet);
 }

@@ -28,7 +28,8 @@ import { allSeats, saveSeats, setSeat, type SeatArea } from '../seats';
 import { PLACEABLE_KINDS, locksOf, isEditable, ISLAND_NAMES } from './useWorldEditor';
 import type { WorldEditor, EditorTab } from './useWorldEditor';
 import { SIGN_TILT_MAX, type SignSettings } from '../wayfinder';
-import { collisionState, groupOf } from '../collision';
+import { collisionState, customMaskOf, groupOf, maskMode, maskStatus } from '../collision';
+import { MaskEditor } from './MaskEditor';
 
 type PanelTab = EditorTab | 'image' | 'theme' | 'models' | 'water' | 'history' | 'interact';
 const TABS: { id: PanelTab; label: string }[] = [
@@ -163,6 +164,13 @@ function CollisionControls({ ed, ents }: { ed: WorldEditor; ents: Ent[] }) {
           {one ? (
             <>
               <b>{label(one.on)}</b> {one.source === 'object' ? '(this object’s own setting)' : `(from its group${one.source === 'default' ? ', default' : ''})`}
+              {' · mask '}
+              <b>{maskMode(own[0], doc)}</b>
+              {customMaskOf(own[0], doc)?.scope === 'object' ? ' (its own)' : customMaskOf(own[0], doc) ? ' (its asset’s)' : ''}
+              {(() => {
+                const c = customMaskOf(own[0], doc);
+                return c && maskStatus(own[0], c.cm) !== 'ok' ? <b className="wed-warn-text"> · sprite changed: check the mask</b> : null;
+              })()}
             </>
           ) : (
             <>
@@ -194,6 +202,13 @@ function CollisionControls({ ed, ents }: { ed: WorldEditor; ents: Ent[] }) {
             </button>
             <button className={!s.groupOn ? 'on' : ''} onClick={() => ed.setGroupCollision([g], false)}>
               off
+            </button>
+            <button
+              className={ed.doc.collision?.masks?.[g] ? 'on' : ''}
+              onClick={() => ed.setMaskEditFor(own.find((e) => groupOf(e) === g)!.id)}
+              title="the Collision Mask Editor: edit where this asset collides, pixel by pixel (the sprite stays as it is)"
+            >
+              mask…{ed.doc.collision?.masks?.[g] ? ' (custom)' : ''}
             </button>
           </div>
         );
@@ -1052,11 +1067,36 @@ function MarkersTab({ ed, onFocus }: { ed: WorldEditor; onFocus(id: string): voi
   );
 }
 
+// custom masks whose sprite changed since they were made (decide in the editor)
+function StaleMasks({ ed }: { ed: WorldEditor }) {
+  const doc = ed.doc.collision;
+  const stale = ed.structEnts.flatMap((e) => {
+    const c = customMaskOf(e, doc);
+    if (!c) return [];
+    const s = maskStatus(e, c.cm);
+    return s === 'ok' ? [] : [{ e, s, scope: c.scope }];
+  });
+  if (!stale.length) return null;
+  return (
+    <div className="wed-status warn wed-mask-warn">
+      Custom masks to check (the sprite changed; the mask is kept as it was):
+      {stale.map(({ e, s, scope }) => (
+        <div key={e.id} className="wed-row wed-btns">
+          <span>
+            <b>{e.id}</b> ({scope === 'object' ? 'own mask' : `asset ${groupOf(e)}`}): {s === 'resized' ? 'other size' : 'redrawn'}
+          </span>
+          <button onClick={() => ed.setMaskEditFor(e.id)}>open</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function CollidersTab({ ed }: { ed: WorldEditor }) {
   const collisionHint = (
     <div className="wed-hint">
       Objects collide by their own pixels: <b>red</b> stops the player&apos;s feet (the <b>cyan</b> box), <b>grey</b> is
-      switched off, <b>orange</b> is cliff rock. Select objects to switch their collision, or their whole group&apos;s.
+      switched off, <b>orange</b> is cliff rock. Select objects to switch their collision, or their whole group&apos;s; <b>mask…</b> opens the Collision Mask Editor: Auto, Custom or Off, for one object or every copy of an asset; paint single pixels walkable (a terrace, a doorway) without touching the sprite. <b>Green</b> on the map: drawn but walkable.
     </div>
   );
   const modeSwitch = (
@@ -1109,6 +1149,7 @@ function CollidersTab({ ed }: { ed: WorldEditor }) {
           show colliders in the other tabs too
         </label>
         {collisionHint}
+        <StaleMasks ed={ed} />
       </div>
     );
   }
@@ -1132,6 +1173,7 @@ function CollidersTab({ ed }: { ed: WorldEditor }) {
         show colliders in the other tabs too
       </label>
       {collisionHint}
+      <StaleMasks ed={ed} />
     </div>
   );
 }
@@ -1154,6 +1196,7 @@ export function EditorPanel({
   const win = useFloatingWindow('wed-window');
   if (!ed.open) return null;
   const selEnt = ed.selected && !ed.selected.startsWith('marker:') ? (ed.structEnts.find((e) => e.id === ed.selected) ?? null) : null;
+  const maskEnt = ed.maskEditFor ? (ed.structEnts.find((e) => e.id === ed.maskEditFor) ?? null) : null;
   const pick = (t: PanelTab) => {
     setTab(t);
     if (t !== 'image' && t !== 'theme' && t !== 'models' && t !== 'water' && t !== 'history' && t !== 'interact') ed.setTab(t);
@@ -1192,6 +1235,7 @@ export function EditorPanel({
           ✕
         </button>
       </div>
+      {maskEnt && <MaskEditor ed={ed} e={maskEnt} />}
       <div className="wed-scroll">
         {ed.status && <div className={'wed-status ' + ed.status.kind}>{ed.status.text}</div>}
       {ed.recovered > 0 && (

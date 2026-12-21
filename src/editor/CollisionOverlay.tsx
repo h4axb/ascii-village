@@ -1,17 +1,36 @@
 // The collision overlay (world editor): every pixel that stops the player,
 // drawn over the map where the game tests it — red for objects whose
 // collision is on, a faint grey for objects switched off, orange for the
-// cliffs' rock. Placed exactly like the art (App.tsx entPlacement), so it
+// cliffs' rock, green for drawn pixels a custom mask made walkable. Placed exactly like the art (App.tsx entPlacement), so it
 // covers the drawn pixels one for one, rotations included. It follows every
 // change at once: a switch, a move, a redrawn sprite, a terrace edit.
 import { useEffect, useMemo, useState } from 'react';
 import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, spriteTiles, footprint, type Ent } from '../world';
-import { collisionState, entMask, cliffCell, feetRect, type CollisionDoc, type PixelMask } from '../collision';
+import { collisionState, customMaskOf, entMask, visibleMask, cliffCell, feetRect, type CollisionDoc, type PixelMask } from '../collision';
 import { onElevationEdit } from '../elevation';
 
 const ON = [235, 40, 60, 120];
 const OFF = [150, 150, 150, 55];
 const ROCK = [255, 140, 0, 110];
+const WALK = [40, 220, 120, 95];
+
+// drawn but walkable cells of a custom mask (the terrace you opened)
+const WALKABLE = new WeakMap<PixelMask, { vis: PixelMask; m: PixelMask }>();
+function walkable(m: PixelMask, vis: PixelMask): PixelMask {
+  const hit = WALKABLE.get(m);
+  if (hit && hit.vis === vis) return hit.m;
+  const bits = new Uint8Array(m.w * m.h);
+  let solid = 0;
+  if (vis.w === m.w && vis.h === m.h)
+    for (let i = 0; i < bits.length; i++)
+      if (vis.bits[i] && !m.bits[i]) {
+        bits[i] = 1;
+        solid++;
+      }
+  const out = { w: m.w, h: m.h, bits, solid };
+  WALKABLE.set(m, { vis, m: out });
+  return out;
+}
 
 // one image per mask and colour (masks are cached per sprite, so this is too)
 const IMAGES = new WeakMap<PixelMask, Map<string, string>>();
@@ -76,10 +95,17 @@ export function CollisionOverlay({ ents, doc, player }: { ents: Ent[]; doc: Coll
           const fp = footprint(e);
           return <div key={e.id} style={{ ...pix, left: `${fp.x0 * TILE_CH}ch`, top: `${fp.row * TILE_LN}em`, width: `${(fp.x1 - fp.x0 + 1) * TILE_CH}ch`, height: `${TILE_LN}em`, background: 'rgba(235,40,60,0.3)' }} />;
         }
-        const m = entMask(e);
-        if (!m.solid) return null;
+        const m = entMask(e, doc);
         const on = e.kind === 'blocker' || collisionState(e, doc).on;
-        return <img key={e.id} alt="" src={maskImage(m, on ? ON : OFF)} style={{ ...pix, ...placeOf(e, m) }} />;
+        // a custom mask: its drawn-but-walkable cells in green too
+        const wk = on && customMaskOf(e, doc) ? walkable(m, visibleMask(e)) : null;
+        if (!m.solid && !wk?.solid) return null;
+        return (
+          <span key={e.id}>
+            {m.solid > 0 && <img alt="" src={maskImage(m, on ? ON : OFF)} style={{ ...pix, ...placeOf(e, m) }} />}
+            {wk && wk.solid > 0 && <img alt="" src={maskImage(wk, WALK)} style={{ ...pix, ...placeOf(e, wk) }} />}
+          </span>
+        );
       })}
       {/* the player's feet: the only part of them that collides */}
       <div style={{ ...pix, left: `${f.x0}ch`, top: `${f.y0}em`, width: `${f.x1 - f.x0}ch`, height: `${f.y1 - f.y0}em`, outline: '1px solid #00e0ff', background: 'rgba(0,224,255,0.35)' }} />

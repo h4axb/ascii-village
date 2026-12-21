@@ -574,11 +574,13 @@ export const SIGN_NOTICE = signNotice();
 // row now and then and a tone shifts; the side rails wander by a cell. At the
 // foot the fence meets the grass the way the fence pieces do: blade bases in
 // the shade (i), bare tips (k, FENCE_BLEND, drawn without a backing) and a
-// soft ground shade (s, t) fading out below. The garden's collider is
-// farm.ts's fence ring, so the picture itself never blocks.
-export function gardenFence(w: number, h: number, gap: [number, number]): FenceArt {
-  const W = w * TILE_W;
-  const H = h * TILE_H + FOOT;
+// soft ground shade (s, t) fading out below. In the game the garden is laid
+// out from the pieces below (gardenFencePiece); this whole picture is kept as
+// the reference they are cut from.
+// The garden fence's drawing tools on a canvas W x H cells. `ox` shifts every
+// hash, so a piece drawn at another place (its seed) gets its own pickets,
+// blades and wander while the shapes stay the same.
+function gardenCanvas(W: number, H: number, ox = 0) {
   const sprite = Array.from({ length: H }, () => Array<string>(W).fill(' '));
   const colors = Array.from({ length: H }, () => Array<string>(W).fill('.'));
   const bg = Array.from({ length: H }, () => Array<string>(W).fill('.'));
@@ -589,7 +591,7 @@ export function gardenFence(w: number, h: number, gap: [number, number]): FenceA
     colors[y][x] = g === ' ' ? k : gk || k;
   };
   const empty = (x: number, y: number) => x >= 0 && x < W && y >= 0 && y < H && bg[y][x] === '.';
-  const hh = (a: number, b: number, c = 0) => u(a * 7919 + c * 31, b * 104729 + 17 * c);
+  const hh = (a: number, b: number, c = 0) => u((a + ox) * 7919 + c * 31, b * 104729 + 17 * c);
   // grass at a foot: blade bases over the wood's bottom, bare tips, ground shade
   const foot = (x0: number, x1: number, base: number) => {
     for (let x = x0; x < x1; x++) {
@@ -614,17 +616,14 @@ export function gardenFence(w: number, h: number, gap: [number, number]): FenceA
     }
     put(x + 2, base, 'd');
   };
-  const rail = (ty: number) => {
-    const base = ty * TILE_H + TILE_H - 1;
-    const gx0 = gap[0] * TILE_W - 2;
-    const gx1 = gap[1] * TILE_W + 2;
-    const inGap = (x: number) => x >= gx0 && x < gx1;
-    // pickets, period 3: two cells of wood, one of grass
-    for (let x = 1; x < W - 3; x += 3) {
-      if (inGap(x) || inGap(x + 1)) continue;
-      const tall = TILE_H - 1 - (hh(x, ty, 3) < 0.25 ? 1 : 0);
+  // a picket run along a rail whose bottom row is `base`, from x0 to x1
+  // (pickets two cells of wood, one of grass, period 3 from x = 1), the two
+  // rails behind showing in the gaps
+  const pickets = (x0: number, x1: number, base: number, pickX0: number, pickX1: number) => {
+    for (let x = pickX0; x < pickX1; x += 3) {
+      const tall = TILE_H - 1 - (hh(x, base, 3) < 0.25 ? 1 : 0);
       const top = base - tall + 1;
-      const warm = hh(x, ty, 4) < 0.2; // a board a shade warmer
+      const warm = hh(x, base, 4) < 0.2; // a board a shade warmer
       for (let y = top; y <= base; y++) {
         if (y === top) {
           put(x, y, 'b');
@@ -636,24 +635,14 @@ export function gardenFence(w: number, h: number, gap: [number, number]): FenceA
         put(x + 1, y, y === base ? 'c' : 'b');
       }
     }
-    // the two rails behind, showing in the gaps
-    for (const ry of [base - 3, base - 1]) {
-      for (let x = 1; x < W - 1; x++) {
-        if (inGap(x)) continue;
-        if (empty(x, ry)) put(x, ry, ry === base - 1 ? 'd' : 'c');
-      }
-    }
-    post(0, base);
-    post(W - 3, base);
-    post(gx0 - 1, base);
-    post(gx1 - 2, base);
-    foot(0, gx0 + 2, base);
-    foot(gx1 - 2, W, base);
+    for (const ry of [base - 3, base - 1]) for (let x = x0; x < x1; x++) if (empty(x, ry)) put(x, ry, ry === base - 1 ? 'd' : 'c');
   };
+  // a side run seen from above: the rail (wandering a cell per tile), a
+  // picket end every other row, a cap at each tile's top, its shadow
   const side = (x: number, y0: number, y1: number, seed: number) => {
     for (let y = y0; y < y1; y++) {
       const ty = Math.floor(y / TILE_H);
-      const dx = hh(seed, ty, 6) < 0.3 ? 1 : 0; // the rail wanders a cell
+      const dx = hh(seed, ty, 6) < 0.3 ? 1 : 0;
       put(x + dx, y, 'b');
       put(x + dx + 1, y, 'c');
       if (empty(x + dx + 2, y)) put(x + dx + 2, y, 's'); // its shadow on the grass
@@ -670,15 +659,66 @@ export function gardenFence(w: number, h: number, gap: [number, number]): FenceA
       if (hh(seed, y, 8) < 0.12) put(x + dx - 2, y, 'k', "'", 'h'); // a blade against it
     }
   };
-  // back to front: far rail, sides, near rail
-  rail(0);
-  side(1, TILE_H, (h - 1) * TILE_H, 11);
-  side(W - 4, TILE_H, (h - 1) * TILE_H, 23);
-  rail(h - 1);
-  return {
+  const art = (): FenceArt => ({
     sprite: sprite.map((r) => r.join('')),
     colors: colors.map((r) => r.join('')),
     bg: bg.map((r) => r.join('')),
-    solid: Array.from({ length: H }, () => ' '.repeat(W)),
+    // the wood (a-e), never the grass, the ground shade or the bare tips
+    solid: bg.map((r) => r.map((k) => ('abcde'.includes(k) && k !== '.' ? '#' : ' ')).join('')),
+  });
+  return { put, empty, foot, post, pickets, side, art };
+}
+
+export function gardenFence(w: number, h: number, gap: [number, number]): FenceArt {
+  const W = w * TILE_W;
+  const H = h * TILE_H + FOOT;
+  const c = gardenCanvas(W, H);
+  const gx0 = gap[0] * TILE_W - 2;
+  const gx1 = gap[1] * TILE_W + 2;
+  const rail = (ty: number) => {
+    const base = ty * TILE_H + TILE_H - 1;
+    c.pickets(1, gx0, base, 1, gx0 - 1);
+    c.pickets(gx1, W - 1, base, gx1 + ((((1 - gx1) % 3) + 3) % 3), W - 3);
+    c.post(0, base);
+    c.post(W - 3, base);
+    c.post(gx0 - 1, base);
+    c.post(gx1 - 2, base);
+    c.foot(0, gx0 + 2, base);
+    c.foot(gx1 - 2, W, base);
   };
+  // back to front: far rail, sides, near rail
+  rail(0);
+  c.side(1, TILE_H, (h - 1) * TILE_H, 11);
+  c.side(W - 4, TILE_H, (h - 1) * TILE_H, 23);
+  rail(h - 1);
+  return c.art();
+}
+
+// ---- the garden fence in pieces (Assets → Garden fence) -------------------------
+// One tile each, on the fence grid, plus FOOT rows of grass below, so the
+// garden can be laid out (and changed) piece by piece in the world editor:
+//   rail             pickets in front of the two rails, edge to edge
+//   rail-post-left   the same with a stout post at its left edge (a corner,
+//   rail-post-right  or the edge of an entrance) / at its right edge
+//   side-left        a side run seen from above, its rail near the left
+//   side-right       edge / near the right edge (in line with the posts)
+// Each placement draws its own variant (`seed`, fenceSeed of where it
+// stands): the pickets' heights and warm boards, the blades, the wander.
+// the grass and ground-shade keys of the pieces: decoration, never collision
+export const GARDEN_DECO = 'ghist';
+export type GardenPiece = 'rail' | 'rail-post-left' | 'rail-post-right' | 'side-left' | 'side-right';
+export const GARDEN_PIECES: GardenPiece[] = ['rail', 'rail-post-left', 'rail-post-right', 'side-left', 'side-right'];
+export function gardenFencePiece(type: GardenPiece, seed = 0): FenceArt {
+  const c = gardenCanvas(TILE_W, TILE_H + FOOT, seed * 97 + 13);
+  const base = TILE_H - 1;
+  if (type === 'side-left' || type === 'side-right') {
+    c.side(type === 'side-left' ? 1 : TILE_W - 4, 0, TILE_H, seed + 11);
+    return c.art();
+  }
+  // pickets at 1, 4, 7, 10 as in the whole fence (period 3 from x = 1)
+  c.pickets(0, TILE_W, base, 1, TILE_W);
+  if (type === 'rail-post-left') c.post(0, base);
+  if (type === 'rail-post-right') c.post(TILE_W - 3, base);
+  c.foot(0, TILE_W, base);
+  return c.art();
 }

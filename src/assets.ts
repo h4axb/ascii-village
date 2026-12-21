@@ -128,6 +128,21 @@ const fenceAssets = (): AssetDef[] => {
     interactable: kind === 'gate',
     ...(variant ? { variant: (x: number, y: number) => variant(F.fenceSeed(x, y)) } : {}),
   });
+  // the garden fence, piece by piece (fence.ts gardenFencePiece): the garden's
+  // warm brown wood; only the wood blocks, never its grass and ground shade
+  const GARDEN_LABELS: Record<F.GardenPiece, string> = {
+    rail: 'Garden fence: pickets',
+    'rail-post-left': 'Garden fence: pickets, post left',
+    'rail-post-right': 'Garden fence: pickets, post right',
+    'side-left': 'Garden fence: side (left)',
+    'side-right': 'Garden fence: side (right)',
+  };
+  for (const t of F.GARDEN_PIECES)
+    out.push({
+      ...piece(`garden-fence-${t}`, GARDEN_LABELS[t], F.gardenFencePiece(t), 'light', (sd) => F.gardenFencePiece(t, sd)),
+      palette: S.GARDEN_BED_PALETTE,
+      deco: F.GARDEN_DECO,
+    });
   for (const wood of ['red', 'light'] as const) {
     const w = `(${wood} wood)`;
     out.push(

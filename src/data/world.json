@@ -41,7 +41,8 @@
     "palm2",
     "palm3",
     "palm4",
-    "palm5"
+    "palm5",
+    "garden-bed"
   ],
   "added": [
     {
@@ -800,6 +801,126 @@
       "x": 31,
       "y": 23,
       "scale": 0.3333
+    },
+    {
+      "id": "garden-fence-rail-post-left-24-20",
+      "asset": "garden-fence-rail-post-left",
+      "x": 24,
+      "y": 20
+    },
+    {
+      "id": "garden-fence-rail-25-20",
+      "asset": "garden-fence-rail",
+      "x": 25,
+      "y": 20
+    },
+    {
+      "id": "garden-fence-rail-post-right-26-20",
+      "asset": "garden-fence-rail-post-right",
+      "x": 26,
+      "y": 20
+    },
+    {
+      "id": "garden-fence-rail-post-left-30-20",
+      "asset": "garden-fence-rail-post-left",
+      "x": 30,
+      "y": 20
+    },
+    {
+      "id": "garden-fence-rail-31-20",
+      "asset": "garden-fence-rail",
+      "x": 31,
+      "y": 20
+    },
+    {
+      "id": "garden-fence-rail-post-right-32-20",
+      "asset": "garden-fence-rail-post-right",
+      "x": 32,
+      "y": 20
+    },
+    {
+      "id": "garden-fence-rail-post-left-24-25",
+      "asset": "garden-fence-rail-post-left",
+      "x": 24,
+      "y": 25
+    },
+    {
+      "id": "garden-fence-rail-25-25",
+      "asset": "garden-fence-rail",
+      "x": 25,
+      "y": 25
+    },
+    {
+      "id": "garden-fence-rail-post-right-26-25",
+      "asset": "garden-fence-rail-post-right",
+      "x": 26,
+      "y": 25
+    },
+    {
+      "id": "garden-fence-rail-post-left-30-25",
+      "asset": "garden-fence-rail-post-left",
+      "x": 30,
+      "y": 25
+    },
+    {
+      "id": "garden-fence-rail-31-25",
+      "asset": "garden-fence-rail",
+      "x": 31,
+      "y": 25
+    },
+    {
+      "id": "garden-fence-rail-post-right-32-25",
+      "asset": "garden-fence-rail-post-right",
+      "x": 32,
+      "y": 25
+    },
+    {
+      "id": "garden-fence-side-left-24-21",
+      "asset": "garden-fence-side-left",
+      "x": 24,
+      "y": 21
+    },
+    {
+      "id": "garden-fence-side-right-32-21",
+      "asset": "garden-fence-side-right",
+      "x": 32,
+      "y": 21
+    },
+    {
+      "id": "garden-fence-side-left-24-22",
+      "asset": "garden-fence-side-left",
+      "x": 24,
+      "y": 22
+    },
+    {
+      "id": "garden-fence-side-right-32-22",
+      "asset": "garden-fence-side-right",
+      "x": 32,
+      "y": 22
+    },
+    {
+      "id": "garden-fence-side-left-24-23",
+      "asset": "garden-fence-side-left",
+      "x": 24,
+      "y": 23
+    },
+    {
+      "id": "garden-fence-side-right-32-23",
+      "asset": "garden-fence-side-right",
+      "x": 32,
+      "y": 23
+    },
+    {
+      "id": "garden-fence-side-left-24-24",
+      "asset": "garden-fence-side-left",
+      "x": 24,
+      "y": 24
+    },
+    {
+      "id": "garden-fence-side-right-32-24",
+      "asset": "garden-fence-side-right",
+      "x": 32,
+      "y": 24
     }
   ],
   "colliders": {

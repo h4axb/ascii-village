@@ -86,7 +86,43 @@ export function gardenAt(x: number, y: number, _scale?: number, slots: Slot[] = 
   };
 }
 
-export const GARDEN_PLOT: GardenPlot = gardenAt(GARDEN_HOME.x, GARDEN_HOME.y);
+// The plot from what is placed: the bounding box of the garden fence pieces
+// (assets 'garden-fence-*'), so moving or adding pieces in the editor moves
+// the garden with them; the entrance is the widest run of tiles in its near
+// (bottom) row without a piece. No pieces: the slots' box, one tile round
+// them; nothing at all: the saved corner.
+export const GARDEN_PIECE_PREFIX = 'garden-fence-';
+export function gardenFromPlaced(placed: { asset?: string; x: number; y: number }[], slots: Slot[]): GardenPlot {
+  const pieces = placed.filter((a) => a.asset?.startsWith(GARDEN_PIECE_PREFIX)).map((a) => ({ x: Math.round(a.x), y: Math.round(a.y) }));
+  if (!pieces.length) {
+    if (!slots.length) return gardenAt(GARDEN_HOME.x, GARDEN_HOME.y, undefined, slots);
+    const xs = slots.map((p) => p.x), ys = slots.map((p) => p.y);
+    const rect = { x0: Math.min(...xs) - 1, y0: Math.min(...ys) - 1, x1: Math.max(...xs) + 1, y1: Math.max(...ys) + 1 };
+    const mid = Math.round((rect.x0 + rect.x1) / 2);
+    return { rect, door: { c0: mid, c1: mid }, slots };
+  }
+  const xs = pieces.map((p) => p.x), ys = pieces.map((p) => p.y);
+  const rect = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  const near = new Set(pieces.filter((p) => p.y === rect.y1).map((p) => p.x));
+  let best = { c0: rect.x0 + GATE_OFF.c0, c1: rect.x0 + GATE_OFF.c1 };
+  let bestLen = 0;
+  for (let x = rect.x0; x <= rect.x1; x++) {
+    if (near.has(x)) continue;
+    let e = x;
+    while (e + 1 <= rect.x1 && !near.has(e + 1)) e++;
+    if (e - x + 1 > bestLen) {
+      bestLen = e - x + 1;
+      best = { c0: x, c1: e };
+    }
+    x = e;
+  }
+  return { rect, door: best, slots };
+}
+
+export const GARDEN_PLOT: GardenPlot = gardenFromPlaced(
+  (worldDoc as { added?: { asset: string; x: number; y: number; startOnly?: boolean }[] }).added?.filter((a) => !a.startOnly) ?? [],
+  WORLD_SLOTS,
+);
 export const GARDEN = GARDEN_PLOT.rect;
 export const DOOR_TILES = GARDEN_PLOT.door;
 export const SLOTS = GARDEN_PLOT.slots;
@@ -95,34 +131,9 @@ export const TILE_CH = 4;
 export const TILE_LN = 2;
 
 // ---- collision ------------------------------------------------------------
-// Is tile (tx,ty) a solid fence cell given the current door state?
-function solidFence(tx: number, ty: number, doors: Doors, plot: GardenPlot): boolean {
-  const { x0, y0, x1, y1 } = plot.rect;
-  const onTop = ty === y0 && tx >= x0 && tx <= x1;
-  const onBottom = ty === y1 && tx >= x0 && tx <= x1;
-  const onLeft = tx === x0 && ty >= y0 && ty <= y1;
-  const onRight = tx === x1 && ty >= y0 && ty <= y1;
-  if (!(onTop || onBottom || onLeft || onRight)) return false;
-  // the two entrances, in the far and the near rail: always open
-  const inDoorCols = tx >= plot.door.c0 && tx <= plot.door.c1;
-  if ((onTop || onBottom) && inDoorCols) return false;
-  void doors;
-  return true;
-}
-
-// Would a player whose top-left is (nx,ny), sized (pw,ph) tiles, overlap a
-// solid fence cell? Used to block movement through the fence.
-export function gardenBlocks(
-  nx: number, ny: number, pw: number, ph: number, doors: Doors,
-  plot: GardenPlot = GARDEN_PLOT,
-): boolean {
-  for (let ty = ny; ty < ny + ph; ty++) {
-    for (let tx = nx; tx < nx + pw; tx++) {
-      if (solidFence(tx, ty, doors, plot)) return true;
-    }
-  }
-  return false;
-}
+// The garden fence is laid out from single pieces (fence.ts gardenFencePiece,
+// assets 'garden-fence-*'); each collides by its own drawn wood like any
+// object (collision.ts), so the garden has no collider of its own.
 
 // ---- interaction targets --------------------------------------------------
 // Chebyshev distance from the player box to a tile box.

@@ -26,6 +26,7 @@ import {
 } from '../src/collision';
 import { STRUCT_ENTS, WORLD_DOC, buildStructEnts, isCliffTile, PLAYER_T, TILE_CH, TILE_LN, type Ent, type WorldDoc } from '../src/world';
 import { showElevation, elevTileBlocked, elevTileControlled } from '../src/elevation';
+import { gardenFromPlaced, slotsOf } from '../src/farm';
 
 let failed = 0;
 function check(name: string, ok: boolean, info = '') {
@@ -462,6 +463,40 @@ export async function run(): Promise<number> {
     const on = objs.filter((e) => collisionState(e, WORLD_DOC.collision).on).length;
     console.log(`info  map: ${objs.length} objects, ${on} collide by default; ${blockedTiles(WORLD_DOC.collision)} feet spots blocked`);
     console.log(`info  tiles are ${TILE_CH}ch x ${TILE_LN} lines`);
+  }
+
+  // ---- 11. the garden: its fence in single pieces, its slots ------------------------------
+  {
+    const pieces = STRUCT_ENTS.filter((e) => e.asset?.startsWith('garden-fence-'));
+    const slots = STRUCT_ENTS.filter((e) => e.asset === 'garden-slot');
+    const plot = gardenFromPlaced(STRUCT_ENTS, slotsOf(STRUCT_ENTS));
+    const { x0, y0, x1, y1 } = plot.rect;
+    check('garden: the fence is placed as single pieces, the baked bed is gone', pieces.length === 20 && !STRUCT_ENTS.some((e) => e.id === 'garden-bed'), `${pieces.length} pieces`);
+    check('garden: every piece collides by default', pieces.every((e) => collisionState(e, WORLD_DOC.collision).on));
+    check('garden: the plot is the pieces\' box, the entrance the gap in the near row', x0 === 24 && y0 === 20 && x1 === 32 && y1 === 25 && plot.door.c0 === 27 && plot.door.c1 === 29, `rect ${x0},${y0}-${x1},${y1}, door ${plot.door.c0}-${plot.door.c1}`);
+    const mid = Math.floor(PLAYER_T.wT / 2);
+    // from inside, walking south (right below the garden the terraces' rock
+    // face begins, so the way out ends there)
+    const doorX = Math.round((plot.door.c0 + plot.door.c1) / 2);
+    const start = (tx: number) => ({ x: tx - mid, y: y0 + 2 - PLAYER_T.hT + 1 });
+    const feetBottom = (p: { x: number; y: number }) => feetRect(p.x, p.y).y1;
+    const outNear = hold(STRUCT_ENTS, start(doorX), 0, 1, 12, WORLD_DOC.collision);
+    check('garden: the near entrance can be walked through', feetBottom(outNear) > (y1 + 1) * TILE_LN, `feet bottom ${feetBottom(outNear).toFixed(1)}, past the near row at ${(y1 + 1) * TILE_LN}`);
+    const atRail = hold(STRUCT_ENTS, start(x0 + 2), 0, 1, 12, WORLD_DOC.collision);
+    check('garden: the pickets stop the feet', feetBottom(atRail) <= y1 * TILE_LN + 1, `feet bottom ${feetBottom(atRail).toFixed(1)}, near row from ${y1 * TILE_LN}`);
+    // inside, walking west into the side
+    const inside = { x: x0 + 2, y: y0 + 2 - PLAYER_T.hT + 2 };
+    const atSide = hold(STRUCT_ENTS, inside, -1, 0, 8, WORLD_DOC.collision);
+    check('garden: the side stops the feet', feetRect(atSide.x, atSide.y).x0 > x0 * TILE_CH + 1, `feet x ${feetRect(atSide.x, atSide.y).x0.toFixed(1)}`);
+    // the far entrance from inside, walking north
+    const outFar = hold(STRUCT_ENTS, { x: doorX - mid, y: y0 + 3 - PLAYER_T.hT + 1 }, 0, -1, 10, WORLD_DOC.collision);
+    check('garden: the far entrance can be walked through', feetRect(outFar.x, outFar.y).y1 <= y0 * TILE_LN, `feet bottom ${feetRect(outFar.x, outFar.y).y1.toFixed(1)}`);
+    // the grass foot below a piece
+    const rail = pieces.find((e) => e.y === y1 && e.asset === 'garden-fence-rail')!;
+    const fy = (rail.y + 1) * TILE_LN;
+    check('garden: a piece\'s grass foot never collides', !pixelBlocked([rail], undefined, { x0: rail.x * TILE_CH + 0.1, y0: fy + 0.05, x1: (rail.x + 1) * TILE_CH - 0.1, y1: fy + 0.6 }));
+    const s0 = slots[0];
+    check('garden: a slot is walkable', !!s0 && !pixelBlocked(slots, WORLD_DOC.collision, feetRect(s0.x - mid, s0.y - PLAYER_T.hT + 1)));
   }
 
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nall checks passed');

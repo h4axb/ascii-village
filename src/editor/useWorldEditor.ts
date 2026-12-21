@@ -312,14 +312,15 @@ function nextId(slug: string, doc: WorldDoc): string {
 function stackOf(e: Ent): number {
   const row = Math.round(footprint(e).row);
   if (e.kind === 'bridge') return row + 1000;
-  if (e.kind === 'cliff') return 1;
+  if (e.kind === 'cliff' || e.kind === 'gardenslot') return 1;
   if (e.kind === 'gardenbed') return e.y;
   if (e.kind === 'grasshalm') return Math.max(2, row - 500);
   if (e.kind === 'cat') return row + 200;
   return row;
 }
 
-// Is world point (wx ch, wy em) on a drawn glyph of `e`? Within one cell, so
+// Is world point (wx ch, wy em) on a drawn cell of `e` (a glyph or a fill of
+// its own)? Within one cell, so
 // thin sprites (a grass blade) are still easy to grab.
 function hitsGlyph(e: Ent, wx: number, wy: number): boolean {
   const k = e.scale ?? 1;
@@ -334,9 +335,13 @@ function hitsGlyph(e: Ent, wx: number, wy: number): boolean {
   for (let y = row - 1; y <= row + 1; y++) {
     const line = e.sprite[y];
     if (!line) continue;
+    const fill = e.bg?.[y];
     for (let x = col - 1; x <= col + 1; x++) {
       const ch = line[x];
       if (ch !== undefined && ch !== ' ') return true;
+      // a cell drawn by its own fill colour only (a garden slot's soil)
+      const k = fill?.[x];
+      if (k !== undefined && k !== '.' && k !== ' ') return true;
     }
   }
   return false;

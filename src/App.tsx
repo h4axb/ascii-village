@@ -43,7 +43,6 @@ import {
   nearestIsland,
   spriteTiles,
   PALM_SCALE,
-  GARDEN_BED_SCALE,
 } from './world';
 import TerrainCanvas from './TerrainCanvas';
 import { resetTerrainStructs, rectOverWater } from './terrain';
@@ -62,9 +61,7 @@ import type { Category, ShopItem, OwnedItem } from './llm';
 import type { TextureModifier } from './craft';
 import { isCosmetic, type ItemFunction } from './craft/functions';
 import {
-  GARDEN_HOME,
-  gardenAt,
-  gardenBlocks,
+  gardenFromPlaced,
   inGarden,
   createCrop,
   seedCrop,
@@ -72,7 +69,6 @@ import {
   advanceStage,
   cropLook,
   CROP_ART,
-  GARDEN_BASE_SCALE,
   waterLevel,
   isFillCrop,
   POUR_FILL_MS,
@@ -101,7 +97,7 @@ import { applyOutfit } from './outfit';
 import type { Outfit } from './outfit';
 import { SunIcon, MoonIcon, CoinIcon, SaveIcon, KeysIcon, SlidersIcon } from './icons';
 import { ColoredSprite, SolidSpriteCanvas, darken, type Overlay } from './ColoredSprite';
-import { GATE_OPEN, GATE_OPEN_SOLID, FENCE_BLEND } from './fence';
+import { GATE_OPEN, GATE_OPEN_SOLID } from './fence';
 import { assetOf } from './assets';
 import { eyesOf } from './playerEyes';
 import { SPEECH_BUBBLE, SPEECH_BUBBLE_COLORS, SPEECH_BUBBLE_PALETTE } from './speechBubble';
@@ -2170,19 +2166,12 @@ function Game() {
   // collision on/off per asset type and per object (the editor; src/collision.ts)
   const collisionDocRef = useRef(editor.doc.collision);
   collisionDocRef.current = editor.doc.collision;
-  const gardenEnt = structEnts.find((e) => e.id === 'garden-bed');
-
-  // The garden travels as ONE thing. Its fence art, its collider, its gate and
-  // its six planting beds all resolve against whichever corner the bed entity
-  // currently sits on, so moving it in the editor moves the whole plot
-  // instead of sliding the picture off its own collider.
-  const gardenX = gardenEnt?.x ?? GARDEN_HOME.x;
-  const gardenY = gardenEnt?.y ?? GARDEN_HOME.y;
-  // the fence is drawn at the fence pieces' fixed scale (a saved scale is ignored)
-  const gardenScale = GARDEN_BED_SCALE;
+  // The garden is what is placed: its fence pieces and its slots (the world
+  // editor's live copy in dev), so moving them in the editor moves the plot.
+  const livePlaced = useMemo(() => structEnts.filter((e) => !removed.has(e.id)), [structEnts, removed]);
   // the planting spots: the garden slots placed with the world editor
-  const slots = useMemo(() => slotsOf(structEnts.filter((e) => !removed.has(e.id))), [structEnts, removed]);
-  const plot: GardenPlot = useMemo(() => gardenAt(gardenX, gardenY, gardenScale, slots), [gardenX, gardenY, gardenScale, slots]);
+  const slots = useMemo(() => slotsOf(livePlaced), [livePlaced]);
+  const plot: GardenPlot = useMemo(() => gardenFromPlaced(livePlaced, slots), [livePlaced, slots]);
   const plotRef = useRef(plot);
   plotRef.current = plot;
 
@@ -2525,8 +2514,6 @@ function Game() {
       for (const b of colliderBoxesRef.current)
         for (let tx = pbox.x0; tx <= pbox.x1; tx++) if (boxBlocksTile(b, tx, feetY)) return true;
     }
-    // the garden fence blocks movement except through open doors
-    if (gardenBlocks(nx, ny, PLAYER_T.wT, PLAYER_T.hT, doorsRef.current, plotRef.current)) return true;
     // sailing the quest's boat: only open water (landing goes through
     // questLand, which tests the shore spot with `landing`)
     if (ridingRef.current && !landing) {
@@ -7266,50 +7253,9 @@ function Game() {
               />
 
 
-              {/* garden: the baked bed (picket fence + soil), then a sprite per
-                  slot. The gate is part of that one picture, so opening it
-                  swaps in the variant with the opening cleared rather than
-                  redrawing a fence. Same offset/scale maths as the entity map
-                  below: .garden-bed scales about its bottom-centre, so the
-                  offsets put the scaled top-left back on the plot's corner —
-                  wherever the layout tool has dragged that corner to. */}
-              {gardenEnt &&
-                (() => {
-                const bed = S.GARDEN_BED;
-                const bedColors = S.GARDEN_BED_COLORS;
-                const k = gardenScale;
-                const cw = Math.max(...bed.map((l) => l.length));
-                const offX = ((1 - k) * cw) / 2;
-                const offY = (1 - k) * bed.length;
-                return (
-                  <EntSprite
-                    // the fence pieces' own look and backing (fence.ts)
-                    kind="fence"
-                    charW={dims.charW}
-                    lineH={dims.lineH}
-                    res={dims.scale * zoom * k * (window.devicePixelRatio || 1)}
-                    className="garden-bed"
-                    style={{
-                      left: `${plot.rect.x0 * TILE_CH - offX}ch`,
-                      top: `${plot.rect.y0 * TILE_LN - offY}em`,
-                      // the plot's TOP row, not its bottom: crop slots sit at
-                      // `slot.y + 1`, so anything higher here would paint the
-                      // bed over the plants growing in it
-                      zIndex: plot.rect.y0,
-                      scale: `${k}`,
-                    }}
-                    sprite={bed}
-                    colors={bedColors}
-                    palette={S.GARDEN_BED_PALETTE}
-                    bg={S.GARDEN_BED_BG}
-                    blend={FENCE_BLEND}
-                    // same per-cell occlusion as the house — see .garden-bed's
-                    // own CSS comment for why the old rectangular
-                    // background: var(--sky-bg) is no longer needed
-                    solidCells
-                  />
-                );
-              })()}
+              {/* garden: the fence is placed piece by piece (assets
+                  'garden-fence-*', drawn with the other objects), the slots
+                  too; here only what grows on them */}
               {plot.slots.map((s, i) => {
                 const c = crops.find((cr) => cr.slot === i);
                 // the pixel-art stages (the sprout, the strawberry plant, the
@@ -7318,7 +7264,7 @@ function Game() {
                 if (c && look?.palette) {
                   const cols = Math.max(...look.sprite.map((l) => l.length));
                   const rows = look.sprite.length;
-                  const wide = (look === CROP_ART.sprout ? 1 : 1.75) * (gardenScale / GARDEN_BASE_SCALE);
+                  const wide = (look === CROP_ART.sprout ? 1 : 1.75);
                   const k = (wide * TILE_CH) / cols;
                   // in reach: its outline and F (an asset per growth look: crop-<art>)
                   const iaA = iaNearSlot === i ? `crop-${Object.keys(CROP_ART).find((n) => CROP_ART[n as keyof typeof CROP_ART] === look) ?? c.stage}` : null;

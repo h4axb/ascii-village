@@ -34,6 +34,8 @@ interface Env extends FeedbackEnv {
   ZOTERO_API_KEY?: string;
   ZOTERO_LIBRARY_TYPE?: string;
   ZOTERO_LIBRARY_ID?: string;
+  // the R2 bucket of the journal's uploads (functions/api/journalFiles.ts)
+  JOURNAL_FILES?: unknown;
   // "preview" on Worker Previews (wrangler.jsonc `previews`,
   // docs/Preview-Deploy.md); PREVIEW_OWN_DB "1" when FEEDBACK_DB is the
   // Previews' own test database
@@ -44,7 +46,7 @@ interface Env extends FeedbackEnv {
 // A Worker Preview (a feature branch, `wrangler preview`) gets its bindings
 // from wrangler.jsonc `previews` and its secrets from the dashboard's Preview
 // base config. Defence in depth, whatever ends up configured there: a Preview
-// never uses the AI or Zotero keys, and keeps a database only when `previews`
+// never uses the AI or Zotero keys, and keeps a database (and file bucket) only when `previews`
 // marks it as the Previews' own test database (PREVIEW_OWN_DB "1"). The site
 // lock (FEEDBACK_ADMIN_TOKEN, a Preview-only password in the base config)
 // stays, so Previews aren't public.
@@ -57,7 +59,7 @@ function previewSafe(env: Env): Env {
     LLM_API_KEY: undefined,
     LLM_API_KEY_IMG: undefined,
     ZOTERO_API_KEY: undefined,
-    ...(ownDb ? {} : { FEEDBACK_DB: undefined, asciia_feedback: undefined }),
+    ...(ownDb ? {} : { FEEDBACK_DB: undefined, asciia_feedback: undefined, JOURNAL_FILES: undefined }),
   } as Env;
 }
 

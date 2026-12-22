@@ -17,6 +17,7 @@
 //
 // The copies are kept in the journal table (coll "zotero") in 16 buckets by
 // key, so a sync writes at most 16 rows, whatever the library's size.
+import { readFile, type FilesEnv, type StoredFile } from './journalFiles';
 import { json, type D1Database } from './session';
 
 export interface ZoteroEnv {
@@ -644,17 +645,21 @@ function md5(b: Uint8Array): string {
   return [a0, b0, c0, d0].map((v) => [0, 8, 16, 24].map((sh) => ((v >>> sh) & 255).toString(16).padStart(2, '0')).join('')).join('');
 }
 
-async function figure(db: D1Database, env: ZoteroEnv, body: { file?: string; title?: string; creator?: string; year?: string; collection?: string }, now: number): Promise<Response> {
+const MAX_FIGURE = 8 * 1024 * 1024;
+async function figure(db: D1Database, env: ZoteroEnv & FilesEnv, body: { file?: string; title?: string; creator?: string; year?: string; collection?: string }, now: number): Promise<Response> {
   const lib = libOf(env);
   if (typeof lib === 'string') return json(503, { error: lib });
   const title = String(body.title ?? '').trim();
   if (!title) return json(400, { error: 'A figure needs a title' });
   const { results: m } = await db.prepare("SELECT data FROM journal WHERE coll = 'files' AND id = ?").bind(String(body.file ?? '')).all<{ data: string }>();
   if (!m.length) return json(404, { error: 'The image was not found' });
-  const meta = JSON.parse(m[0].data) as { name: string; type: string };
+  const meta = JSON.parse(m[0].data) as StoredFile;
   if (!/^image\//.test(meta.type)) return json(400, { error: 'Not an image' });
-  const { results: parts } = await db.prepare('SELECT data FROM journal_files WHERE id = ? ORDER BY part').bind(String(body.file)).all<{ data: string }>();
-  const bytes = Uint8Array.from(atob(parts.map((r) => r.data).join('')), (c) => c.charCodeAt(0));
+  // the upload to Zotero holds the image in memory several times
+  if (meta.size > MAX_FIGURE) return json(413, { error: 'Images over 8 MB cannot be sent to Zotero' });
+  const content = await readFile(db, env, meta);
+  if (!content) return json(404, { error: 'The image was not found' });
+  const bytes = new Uint8Array(await new Response(content).arrayBuffer());
 
   // 1. the Artwork item
   const creator = String(body.creator ?? '').trim();
@@ -704,7 +709,7 @@ async function figure(db: D1Database, env: ZoteroEnv, body: { file?: string; tit
   return json(200, { item: it, warning });
 }
 
-export async function handleZotero(request: Request, env: ZoteroEnv, db: D1Database, parts: string[], now: number): Promise<Response> {
+export async function handleZotero(request: Request, env: ZoteroEnv & FilesEnv, db: D1Database, parts: string[], now: number): Promise<Response> {
   if (request.method !== 'POST') return json(405, { error: 'method not allowed' });
   const body = ((await request.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
   try {

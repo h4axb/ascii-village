@@ -531,7 +531,7 @@ const groundSavePlugin = () =>
 
 // The Worker's /api routes under `pnpm dev` and `vite preview`, running the
 // real handlers (functions/api/*) against a local SQLite file standing in for
-// Cloudflare D1 (.dev-d1.sqlite, not committed): crafting feedback, the
+// Cloudflare D1 (.dev-d1.sqlite) and a folder for R2 (.dev-r2/; neither committed): crafting feedback, the
 // participant ids, personal invite links and their AI budgets, the run log
 // and the dashboard's Participants tab. The dashboard password here is
 // FEEDBACK_ADMIN_TOKEN from the environment, or "dev". Under `vite preview`
@@ -566,9 +566,27 @@ function workerApiDevPlugin(): Plugin {
         return st;
       },
     };
+    // the R2 calls of the journal's files (functions/api/journalFiles.ts), as files in .dev-r2/
+    const dir = path.resolve(__dirname, '.dev-r2');
+    const bucket = {
+      async put(key: string, value: ReadableStream | ArrayBuffer) {
+        const data = Buffer.from(await new Response(value).arrayBuffer());
+        await mkdir(dir, { recursive: true });
+        await writeFile(path.join(dir, key), data);
+        return { size: data.length };
+      },
+      async get(key: string) {
+        const data = await readFile(path.join(dir, key)).catch(() => null);
+        return data && { size: data.length, body: new Response(data).body, arrayBuffer: async () => new Uint8Array(data).buffer };
+      },
+      async delete(key: string) {
+        await rm(path.join(dir, key), { force: true });
+      },
+    };
     const e = process.env;
     env = {
       FEEDBACK_DB: db as never,
+      JOURNAL_FILES: bucket,
       FEEDBACK_ADMIN_TOKEN: e.FEEDBACK_ADMIN_TOKEN || 'dev',
       LLM_API_KEY: e.LLM_API_KEY || e.VITE_LLM_API_KEY,
       LLM_BASE_URL: e.LLM_BASE_URL,

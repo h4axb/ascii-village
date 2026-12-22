@@ -9,7 +9,7 @@
 //   DELETE /api/journal/<coll>/<id>        remove one
 //   POST   /api/journal/batch              several at once {put: [...], del: [...]}
 //   GET    /api/journal/history/<coll>/<id> earlier states of one document, newest first
-//   POST   /api/journal/files              upload {name, type, data (base64)} → {id, name, type, size}
+//   POST   /api/journal/files?name=&type=  upload, the body is the file → {id, name, type, size}
 //   GET    /api/journal/files/<id>         the file itself
 //   DELETE /api/journal/files/<id>         remove it
 //   POST   /api/journal/zotero/…           the sources from Zotero (functions/api/zotero.ts)
@@ -17,6 +17,7 @@
 // Every replaced or removed document is kept in journal_history first, so an
 // edit can always be looked up and restored.
 import { dbOf, isAdmin, json, type D1Database, type SessionEnv } from './session';
+import { maxFile, readFile, removeFile, saveFile, sizeLabel, type FilesEnv, type StoredFile } from './journalFiles';
 import { handleZotero, type ZoteroEnv } from './zotero';
 
 // zotero: the copies of the Zotero library's items, written by a sync only;
@@ -26,8 +27,6 @@ type Coll = (typeof JOURNAL_COLLS)[number];
 const isColl = (c: string): c is Coll => (JOURNAL_COLLS as readonly string[]).includes(c);
 
 const MAX_DOC = 900_000; // D1 row limit is 1 MB
-const MAX_FILE = 8 * 1024 * 1024;
-const PART = 700_000; // base64 characters per row
 const HISTORY_KEEP = 50; // earlier states kept per document
 
 let ready: Promise<unknown> | null = null;
@@ -69,7 +68,7 @@ async function delDoc(db: D1Database, coll: Coll, id: string, at: number) {
   await db.prepare('DELETE FROM journal WHERE coll = ? AND id = ?').bind(coll, id).run();
 }
 
-export async function handleJournal(request: Request, env: SessionEnv & ZoteroEnv): Promise<Response> {
+export async function handleJournal(request: Request, env: SessionEnv & ZoteroEnv & FilesEnv): Promise<Response> {
   if (!isAdmin(request, env)) return json(401, { error: 'unauthorized' });
   const db = dbOf(env);
   if (!db) return json(503, { error: 'no database' });
@@ -81,7 +80,9 @@ export async function handleJournal(request: Request, env: SessionEnv & ZoteroEn
     const { results } = await db.prepare('SELECT coll, id, data FROM journal').all<{ coll: string; id: string; data: string }>();
     const out: Record<string, Record<string, unknown>> = Object.fromEntries(JOURNAL_COLLS.map((c) => [c, {}]));
     for (const r of results) if (isColl(r.coll)) out[r.coll][r.id] = JSON.parse(r.data);
-    return json(200, out);
+    const res = json(200, out);
+    res.headers.set('X-Max-File', String(maxFile(env))); // what an upload may be, for the page to check first
+    return res;
   }
 
   if (parts[0] === 'history' && request.method === 'GET' && parts.length === 3 && isColl(parts[1])) {
@@ -93,28 +94,35 @@ export async function handleJournal(request: Request, env: SessionEnv & ZoteroEn
 
   if (parts[0] === 'files') {
     if (request.method === 'POST' && parts.length === 1) {
-      const body = (await request.json().catch(() => null)) as { name?: unknown; type?: unknown; data?: unknown } | null;
-      const data = typeof body?.data === 'string' ? body.data.replace(/^data:[^,]*,/, '') : '';
-      const size = Math.floor((data.length * 3) / 4);
-      if (!data || !/^[A-Za-z0-9+/=]+$/.test(data)) return json(400, { error: 'no file data' });
-      if (size > MAX_FILE) return json(413, { error: `file larger than ${MAX_FILE / 1024 / 1024} MB` });
+      const q = new URL(request.url).searchParams;
+      // (a page opened before this version sends JSON without a name here)
+      if (!q.has('name')) return json(400, { error: 'please reload the page, then upload again' });
+      const length = Number(request.headers.get('Content-Length') ?? 0);
+      if (!length || !request.body) return json(400, { error: 'no file data' });
+      const max = maxFile(env);
+      if (length > max) return json(413, { error: `file larger than ${sizeLabel(max)}` });
       const id = `f${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-      const meta = { id, name: String(body?.name ?? 'file').slice(0, 200), type: String(body?.type ?? 'application/octet-stream').slice(0, 100), size, created: now };
-      for (let i = 0, n = 0; i < data.length; i += PART, n++) await db.prepare('INSERT INTO journal_files (id, part, data) VALUES (?, ?, ?)').bind(id, n, data.slice(i, i + PART)).run();
-      await putDoc(db, 'files', id, meta, now);
+      const stored = await saveFile(db, env, id, request);
+      const meta: StoredFile = { id, name: (q.get('name') || 'file').slice(0, 200), type: (q.get('type') || 'application/octet-stream').slice(0, 100), created: now, ...stored };
+      try {
+        await putDoc(db, 'files', id, meta, now);
+      } catch (e) {
+        // no record, no file: nothing would ever point at it
+        await removeFile(db, env, id, !!stored.r2);
+        throw e;
+      }
       return json(200, meta);
     }
     if (parts.length === 2 && validId(parts[1])) {
       const id = parts[1];
+      const { results: m } = await db.prepare("SELECT data FROM journal WHERE coll = 'files' AND id = ?").bind(id).all<{ data: string }>();
+      const meta = m.length ? (JSON.parse(m[0].data) as StoredFile) : null;
       if (request.method === 'GET') {
-        const { results: m } = await db.prepare("SELECT data FROM journal WHERE coll = 'files' AND id = ?").bind(id).all<{ data: string }>();
-        if (!m.length) return json(404, { error: 'not found' });
-        const meta = JSON.parse(m[0].data) as { name: string; type: string };
-        const { results } = await db.prepare('SELECT data FROM journal_files WHERE id = ? ORDER BY part').bind(id).all<{ data: string }>();
-        const bin = Uint8Array.from(atob(results.map((r) => r.data).join('')), (c) => c.charCodeAt(0));
+        const content = meta && (await readFile(db, env, meta));
+        if (!content) return json(404, { error: 'not found' });
         // shown inline only for images and PDFs; everything else downloads
         const inline = /^image\/(png|jpe?g|gif|webp)$|^application\/pdf$/.test(meta.type);
-        return new Response(bin, {
+        return new Response(content, {
           headers: {
             'Content-Type': inline ? meta.type : 'application/octet-stream',
             'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(meta.name)}`,
@@ -124,7 +132,7 @@ export async function handleJournal(request: Request, env: SessionEnv & ZoteroEn
         });
       }
       if (request.method === 'DELETE') {
-        await db.prepare('DELETE FROM journal_files WHERE id = ?').bind(id).run();
+        await removeFile(db, env, id, !!meta?.r2);
         await delDoc(db, 'files', id, now);
         return json(200, { ok: true });
       }

@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-59 commits, 30 merged pull requests, 8 days.
+60 commits, 30 merged pull requests, 8 days.
 
 ## 2026-12-22
 
 | Time | Commit | Change |
 |---|---|---|
+| 11:32 | `f705c28` | Quest panel: no dog-ear, middle sheet runs to the card's right edge |
 | 11:25 | `7d143ab` | Quest panel: middle sheet less tilted, subtle dog-ear on the card |
 | 11:03 | `afc4378` | Quest panel: thicker paper stack with a peeking middle sheet |
 | 00:49 | `293c36d` | **PR #77** merged (h4axb/claude/collision-slide-1797859936): Merge pull request #76 from h4axb/main |

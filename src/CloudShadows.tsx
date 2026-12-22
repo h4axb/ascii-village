@@ -1,169 +1,338 @@
 // ---------------------------------------------------------------------------
-// CLOUD SHADOWS — soft shadows of clouds drifting slowly over the island.
+// CLOUD SHADOWS — the shadows of a few clouds drifting slowly over the island.
 //
-// One tileable pixel texture on the ground's block grid (one texture pixel =
-// one ground block: 1ch wide, 1/WORLD_ASPECT em tall), laid over the whole
-// world and multiplied over everything below it, terrain and objects alike.
-// It is drawn once (again only when its look changes) and then only moved:
-// one GPU transform per frame, wrapped every texture tile, so the drift is
-// smooth and costs nothing per frame.
+// Every cloud is its own little pixel canvas in world space (one canvas pixel
+// = one ground block: 1ch wide, 1/WORLD_ASPECT em tall), multiplied over
+// everything below it. Nothing tiles or repeats:
 //
-// The shapes: flat, lumpy clouds, each 4-6 overlapping puffs along a slightly
-// tilted line, about 24 x 15 blocks (3x the player's width, 1.5x his height,
-// about a quarter of the screen's width at the normal zoom), +-25 %. They sit
-// on a jittered grid, so one to three show at a time and they never pile up.
-// The edge is soft in three pixel steps; the colour is a muted deep green,
-// never black (theme: clouds.*, the editor's Theme tab → Cloud shadows).
+// - Shape: one of 8 hand-made cumulus silhouettes (3-5 round lobes, never a
+//   flat bottom), each cloud with its own mirroring, a small fixed tilt,
+//   proportions and lobe jitter. The lobes drift and swell very slowly, each on
+//   its own long period, and a slowly moving noise roughens the outline, so a
+//   cloud changes its shape over its crossing without ever pulsing or looping.
+//   The edge is soft in three pixel steps; the core is ~14 % (theme: clouds.*).
+// - Size: about 4 player widths (28 blocks), log-normal, ~0.7x-1.4x.
+// - Movement: one wind for all (default 15° below east), each cloud 0.88x-1.12x
+//   of its speed, no acceleration, no rotation.
+// - Spawning: random gaps (exponential, with a slow "weather" that brings
+//   busier and quiet spells, quiet enough for a while without any cloud),
+//   sometimes a pair close together. Clouds are born upwind outside the world
+//   and leave downwind outside it, so none appears or vanishes on screen. At
+//   the normal zoom ~1 shows on average: often 0-2, sometimes 3.
+// - All of it runs in world space on wall-clock time, so it does not care
+//   where the player walks or how far the camera zooms. The world is
+//   pre-warmed on load, so clouds are already on their way.
 // ---------------------------------------------------------------------------
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { GROUND_W, GROUND_H } from './world';
 import { WORLD_ASPECT } from './font';
-import { cloudLook, onThemeChange, themeRevision, hexToRgb, type CloudLook } from './theme';
+import { cloudLook, onThemeChange, themeRevision, hexToRgb } from './theme';
 
-// a small seeded random (mulberry32): the same clouds on every load
-function rnd(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+// the world in blocks
+const WW = GROUND_W;
+const WH = GROUND_H * WORLD_ASPECT;
+
+// ---- tunables (starting values for visual testing) ----
+const BASE_W = 28; // average cloud width in blocks at size 1 (player ≈ 7 blocks)
+const SPEED = 2.2; // blocks a second at speed 1
+// mean clouds per block² at density 1: ~1 cloud on a 108 x 67-block screen
+const AREA_DENSITY = 7.5e-5;
+const PAIR_CHANCE = 0.22; // a spawn brings two clouds close together
+const STEPS = [0, 0.05, 0.095, 0.14]; // the soft edge: three steps of shade
+const REDRAW_MS = 220; // shape changes are slow; redraw a few times a second
+
+// 8 base silhouettes: lobes [x, y, r] in cloud widths, centred. Deliberately
+// lopsided, with lobes hanging below the middle too (no flat bottoms).
+const SHAPES: [number, number, number][][] = [
+  [[-0.28, 0.05, 0.2], [-0.05, -0.08, 0.27], [0.22, 0.0, 0.22], [0.06, 0.14, 0.18]],
+  [[-0.3, 0.08, 0.16], [-0.12, -0.04, 0.22], [0.1, -0.1, 0.25], [0.3, 0.06, 0.17], [0.0, 0.13, 0.19]],
+  [[-0.22, -0.02, 0.25], [0.12, -0.07, 0.21], [0.3, 0.09, 0.15]],
+  [[-0.32, 0.04, 0.14], [-0.12, -0.02, 0.21], [0.1, -0.12, 0.2], [0.22, 0.1, 0.2], [-0.04, 0.14, 0.15]],
+  [[-0.18, 0.0, 0.27], [0.16, -0.04, 0.21], [0.04, 0.17, 0.15], [0.34, 0.07, 0.12]],
+  [[-0.3, -0.06, 0.15], [-0.08, 0.0, 0.24], [0.18, -0.1, 0.19], [0.24, 0.12, 0.16]],
+  [[-0.25, 0.1, 0.18], [-0.06, -0.1, 0.22], [0.15, 0.04, 0.25]],
+  [[-0.34, 0.0, 0.13], [-0.16, -0.08, 0.2], [0.06, 0.02, 0.26], [0.3, -0.04, 0.16], [0.12, 0.18, 0.14]],
+];
+
+// smooth value noise (not tiling), for the outline's slow roughness
+function hash(x: number, y: number, s: number) {
+  const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
+  return v - Math.floor(v);
 }
-// value noise that tiles every px x py lattice cells
-function pnoise(x: number, y: number, px: number, py: number, seed: number) {
-  const h = (a: number, b: number) => {
-    a = ((a % px) + px) % px;
-    b = ((b % py) + py) % py;
-    const s = Math.sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453;
-    return s - Math.floor(s);
-  };
+function vnoise(x: number, y: number, s: number) {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
   const xf = x - xi;
   const yf = y - yi;
   const u = xf * xf * (3 - 2 * xf);
   const v = yf * yf * (3 - 2 * yf);
-  const a = h(xi, yi);
-  const b = h(xi + 1, yi);
-  const c = h(xi, yi + 1);
-  const d = h(xi + 1, yi + 1);
+  const a = hash(xi, yi, s);
+  const b = hash(xi + 1, yi, s);
+  const c = hash(xi, yi + 1, s);
+  const d = hash(xi + 1, yi + 1, s);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
+function gauss() {
+  return Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+}
 
-// the texture: TW x TH blocks, tiling seamlessly
-const TW = 476;
-const TH = 336;
-const BASE_W = 24; // a cloud's width in blocks at size 1
-const BASE_H = 15;
-const STEPS = [0, 0.07, 0.13, 0.2]; // the soft edge: three pixel steps of shade
+interface Lobe {
+  x: number; // blocks, from the cloud's centre
+  y: number;
+  r: number;
+  ax: number; // slow drift amplitude (blocks)
+  ay: number;
+  wx: number; // its angular speeds (rad/s): periods of ~40-110 s
+  wy: number;
+  wr: number;
+  px: number; // phases
+  py: number;
+  pr: number;
+}
+interface Cloud {
+  x: number; // centre, blocks
+  y: number;
+  speed: number; // 0.88-1.12 of the wind
+  lobes: Lobe[];
+  seed: number;
+  half: number; // half the canvas size (blocks): the farthest a lobe can reach
+  cv: HTMLCanvasElement;
+  age: number; // seconds alive: drives the shape's slow change
+  drawn: number; // age when last drawn (-1 = never)
+}
 
-function makeTexture(L: CloudLook): string {
-  const r = rnd(11);
-  const f = new Float32Array(TW * TH);
-  // one cloud per cell of a jittered grid: about 7 x 7 at density 1
-  const g = Math.max(1, Math.round(7 * Math.sqrt(Math.max(0.05, L.density))));
-  const cw = TW / g;
-  const ch = TH / g;
-  for (let j = 0; j < g; j++)
-    for (let i = 0; i < g; i++) {
-      const k = (0.75 + r() * 0.5) * L.size; // +-25 %
-      const W = BASE_W * k;
-      const H = BASE_H * k;
-      const cx = (i + 0.5 + (r() - 0.5) * 0.45) * cw;
-      const cy = (j + 0.5 + (r() - 0.5) * 0.45) * ch;
-      // 4-6 puffs along a soft, slightly tilted line: a flat, lumpy cloud
-      const n = 4 + Math.floor(r() * 3);
-      const tilt = (r() - 0.5) * 0.5;
-      for (let p = 0; p < n; p++) {
-        const t = p / (n - 1) - 0.5;
-        const px = cx + t * W * 0.62 + (r() - 0.5) * W * 0.12;
-        const py = cy + t * W * tilt * 0.3 + (r() - 0.5) * H * 0.35;
-        const pr = (0.5 - Math.abs(t) * 0.45) * H * (0.85 + r() * 0.35);
-        const rx = pr * 1.25;
-        const ry = pr * 0.9;
-        for (let y = Math.floor(py - ry * 2); y <= py + ry * 2; y++)
-          for (let x = Math.floor(px - rx * 2); x <= px + rx * 2; x++) {
-            const dd = ((x - px) / rx) ** 2 + ((y - py) / ry) ** 2;
-            if (dd > 4) continue;
-            const xi = ((x % TW) + TW) % TW;
-            const yi = ((y % TH) + TH) % TH;
-            f[yi * TW + xi] = Math.max(f[yi * TW + xi], Math.exp(-dd * 0.9));
-          }
-      }
-    }
+function makeCloud(size: number, x: number, y: number, k?: number): Cloud {
+  const shape = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+  // ~0.7x-1.4x, most near 1
+  const scale = k ?? Math.min(1.4, Math.max(0.7, Math.exp(gauss() * 0.18)));
+  const W = BASE_W * size * scale;
+  const sx = Math.random() < 0.5 ? -1 : 1;
+  const sy = Math.random() < 0.35 ? -1 : 1;
+  const squash = 0.78 + Math.random() * 0.2; // a little wider than tall
+  const tilt = (Math.random() - 0.5) * 0.5; // ±14°, fixed for its life
+  const ct = Math.cos(tilt);
+  const st = Math.sin(tilt);
+  let half = 0;
+  const lobes: Lobe[] = shape.map(([lx, ly, lr]) => {
+    const bx = (lx + (Math.random() - 0.5) * 0.06) * sx * W;
+    const by = (ly + (Math.random() - 0.5) * 0.06) * sy * W * squash;
+    const r = lr * W * (0.92 + Math.random() * 0.2);
+    const x0 = bx * ct - by * st;
+    const y0 = bx * st + by * ct;
+    const per = () => (2 * Math.PI) / (40 + Math.random() * 70);
+    const lobe = {
+      x: x0,
+      y: y0,
+      r,
+      ax: r * (0.08 + Math.random() * 0.08),
+      ay: r * (0.06 + Math.random() * 0.07),
+      wx: per(),
+      wy: per(),
+      wr: per(),
+      px: Math.random() * 6.28,
+      py: Math.random() * 6.28,
+      pr: Math.random() * 6.28,
+    };
+    half = Math.max(half, Math.abs(x0) + r * 1.4 + lobe.ax, Math.abs(y0) + r * 1.4 + lobe.ay);
+    return lobe;
+  });
+  half = Math.ceil(half) + 2;
   const cv = document.createElement('canvas');
-  cv.width = TW;
-  cv.height = TH;
-  const ctx = cv.getContext('2d');
-  if (!ctx) return '';
-  const img = ctx.createImageData(TW, TH);
-  const [cr, cg, cb] = hexToRgb(L.colour);
-  for (let y = 0; y < TH; y++)
-    for (let x = 0; x < TW; x++) {
-      const i = y * TW + x;
-      // a little lumpiness on the outline, then three steps of shade
-      const v = f[i] + (pnoise(x / 5, y / 4, TW / 5, TH / 4, 3) - 0.5) * 0.28 + (pnoise(x / 2, y / 2, TW / 2, TH / 2, 5) - 0.5) * 0.12;
+  cv.width = cv.height = half * 2;
+  cv.className = 'cloud-shadow';
+  cv.style.width = `${half * 2}ch`;
+  cv.style.height = `${(half * 2) / WORLD_ASPECT}em`;
+  return { x, y, speed: 0.88 + Math.random() * 0.24, lobes, seed: Math.random() * 1000, half, cv, age: 0, drawn: -1 };
+}
+
+function drawCloud(c: Cloud, rgb: [number, number, number], strength: number) {
+  const n = c.half * 2;
+  const ctx = c.cv.getContext('2d');
+  if (!ctx) return;
+  const img = ctx.createImageData(n, n);
+  const t = c.age;
+  // the lobes where they are now: slow drifts and swells, each its own period
+  const L = c.lobes.map((l) => ({
+    x: l.x + Math.sin(t * l.wx + l.px) * l.ax + c.half,
+    y: l.y + Math.sin(t * l.wy + l.py) * l.ay + c.half,
+    r: l.r * (1 + 0.07 * Math.sin(t * l.wr + l.pr)),
+  }));
+  const drift = t * 0.05; // the outline's roughness moves slowly through it
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      // the strongest lobe, plus a little of the next one: the necks where
+      // two lobes meet fill in (one cloud, not a bunch of balls), while each
+      // lobe keeps its round bump on the outline
+      let f1 = 0;
+      let f2 = 0;
+      for (const l of L) {
+        const dd = ((x + 0.5 - l.x) ** 2 + (y + 0.5 - l.y) ** 2) / (l.r * l.r);
+        if (dd >= 3) continue;
+        const g = Math.exp(-dd * 0.9);
+        if (g > f1) [f1, f2] = [g, f1];
+        else if (g > f2) f2 = g;
+      }
+      const f = f1 + f2 * 0.4;
+      if (f < 0.15) continue;
+      const v = f + (vnoise(x / 4 + drift, y / 3.5, c.seed) - 0.5) * 0.24 + (vnoise(x / 1.8, y / 1.8 - drift, c.seed + 7) - 0.5) * 0.1;
       const lv = v > 0.62 ? 3 : v > 0.48 ? 2 : v > 0.36 ? 1 : 0;
       if (!lv) continue;
-      img.data[i * 4] = cr;
-      img.data[i * 4 + 1] = cg;
-      img.data[i * 4 + 2] = cb;
-      img.data[i * 4 + 3] = Math.round(255 * Math.min(1, STEPS[lv] * L.strength));
+      const i = (y * n + x) * 4;
+      img.data[i] = rgb[0];
+      img.data[i + 1] = rgb[1];
+      img.data[i + 2] = rgb[2];
+      img.data[i + 3] = Math.round(255 * Math.min(1, STEPS[lv] * strength));
     }
   ctx.putImageData(img, 0, 0);
-  return cv.toDataURL();
+  c.drawn = t;
+}
+
+// ---- the sky: spawning, drift and leaving, all in world blocks ----
+class Sky {
+  clouds: Cloud[] = [];
+  nextIn = 0; // seconds to the next spawn
+  clock = Math.random() * 1000; // drives the slow "weather"
+  constructor(public onAdd: (c: Cloud) => void, public onRemove: (c: Cloud) => void) {}
+
+  // how busy the sky is right now: 0.15-1.85, changing over several minutes
+  weather() {
+    const t = this.clock;
+    const w = 0.6 * Math.sin(t / 97) + 0.4 * Math.sin(t / 211 + 1.7) + 0.25 * Math.sin(t / 43 + 4.1);
+    return Math.max(0.15, 1 + w * 0.7);
+  }
+
+  step(dt: number, look: { size: number; density: number; speed: number; direction: number }) {
+    this.clock += dt;
+    const a = (look.direction * Math.PI) / 180;
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    const v = SPEED * look.speed;
+    for (const c of this.clouds) {
+      c.age += dt;
+      c.x += dx * v * c.speed * dt;
+      c.y += dy * v * c.speed * dt;
+    }
+    // leave once wholly past the world's downwind edges, never on screen
+    // (or, after a change of wind, once far outside it)
+    const far = BASE_W * 6;
+    this.clouds = this.clouds.filter((c) => {
+      const out =
+        (dx >= 0 ? c.x - c.half > WW + 4 : c.x + c.half < -4) ||
+        (dy >= 0 ? c.y - c.half > WH + 4 : c.y + c.half < -4) ||
+        c.x < -far || c.x > WW + far || c.y < -far || c.y > WH + far;
+      if (out) this.onRemove(c);
+      return !out;
+    });
+    if (v <= 0) return;
+    // spawn rate so the area density stays at AREA_DENSITY: flux across the
+    // upwind edges (their length across the wind) times the speed
+    const across = WH * Math.abs(dx) + WW * Math.abs(dy);
+    const rate = AREA_DENSITY * look.density * v * across * this.weather() / (1 + PAIR_CHANCE);
+    this.nextIn -= dt;
+    while (this.nextIn <= 0) {
+      this.spawn(look.size, dx, dy, across);
+      // exponential gaps: short and long ones mixed, no fixed rhythm
+      this.nextIn += -Math.log(1 - Math.random()) / Math.max(1e-4, rate);
+    }
+  }
+
+  spawn(size: number, dx: number, dy: number, across: number) {
+    // a point on the upwind edges, weighted by how much wind crosses each
+    const m = BASE_W * size * 1.6; // far enough outside the world
+    let x: number;
+    let y: number;
+    if (Math.random() * across < WH * Math.abs(dx)) {
+      x = dx >= 0 ? -m : WW + m;
+      y = Math.random() * (WH + 2 * m) - m - dy * m;
+    } else {
+      y = dy >= 0 ? -m : WH + m;
+      x = Math.random() * (WW + 2 * m) - m - dx * m;
+    }
+    const c = makeCloud(size, x, y);
+    this.add(c);
+    if (Math.random() < PAIR_CHANCE) {
+      // a companion: smaller, close by, a little behind or beside
+      const d = c.half * (0.9 + Math.random() * 0.5);
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const along = -(0.3 + Math.random() * 0.5);
+      const c2 = makeCloud(size, c.x + (dx * along - dy * side * 0.8) * d, c.y + (dy * along + dx * side * 0.8) * d, 0.6 + Math.random() * 0.3);
+      c2.speed = c.speed * (0.97 + Math.random() * 0.06); // keeps company a while
+      this.add(c2);
+    }
+  }
+
+  add(c: Cloud) {
+    this.clouds.push(c);
+    this.onAdd(c);
+  }
 }
 
 const subscribe = (fn: () => void) => onThemeChange(fn);
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+function place(c: Cloud) {
+  // canvas pixel = block: width in ch, height in em
+  c.cv.style.transform = `translate3d(${c.x - c.half}ch, ${(c.y - c.half) / WORLD_ASPECT}em, 0)`;
+}
+
 export function CloudShadows() {
   useSyncExternalStore(subscribe, themeRevision);
   const L = cloudLook();
-  // the texture follows only what changes its pixels
-  const url = useMemo(() => (L.on ? makeTexture(L) : ''), [L.on, L.colour, L.strength, L.size, L.density]); // eslint-disable-line react-hooks/exhaustive-deps
   const ref = useRef<HTMLDivElement>(null);
-  const motion = useRef({ speed: L.speed, direction: L.direction });
-  motion.current = { speed: L.speed, direction: L.direction };
+  const look = useRef(L);
+  look.current = L;
+  const skyRef = useRef<Sky | null>(null);
+
+  // the look of the shade: redraw every cloud when it changes
   useEffect(() => {
-    if (!L.on || reducedMotion()) return;
-    const tileX = TW; // ch
-    const tileY = TH / WORLD_ASPECT; // em
-    let x = 0;
-    let y = 0;
+    const sky = skyRef.current;
+    if (!sky) return;
+    const rgb = hexToRgb(L.colour);
+    for (const c of sky.clouds) drawCloud(c, rgb, L.strength);
+  }, [L.colour, L.strength]);
+
+  useEffect(() => {
+    const host = ref.current;
+    if (!L.on || !host) return;
+    const sky = new Sky(
+      (c) => host.appendChild(c.cv),
+      (c) => c.cv.remove(),
+    );
+    skyRef.current = sky;
+    // pre-warm: run the sky for one crossing of the world, so clouds are
+    // already spread over it (and on their way) when the game starts
+    const crossing = (WW + WH) / Math.max(0.3, SPEED * look.current.speed);
+    for (let t = 0; t < crossing; t += 1) sky.step(1, look.current);
+    const paint = () => {
+      const rgb = hexToRgb(look.current.colour);
+      for (const c of sky.clouds) {
+        if (c.drawn < 0 || (c.age - c.drawn) * 1000 >= REDRAW_MS) drawCloud(c, rgb, look.current.strength);
+        place(c);
+      }
+    };
+    paint();
+    if (reducedMotion()) return () => {
+      skyRef.current = null;
+      host.replaceChildren();
+    };
     let last = performance.now();
     let raf = 0;
     const tick = (t: number) => {
+      // wall-clock time, capped so a hidden tab doesn't jump the sky
       const dt = Math.min(0.1, (t - last) / 1000);
       last = t;
-      // a gentle drift: 2.5 blocks a second at speed 1
-      const a = (motion.current.direction * Math.PI) / 180;
-      const v = 2.5 * motion.current.speed;
-      x = (((x + Math.cos(a) * v * dt) % tileX) + tileX) % tileX;
-      y = (((y + (Math.sin(a) * v * dt) / WORLD_ASPECT) % tileY) + tileY) % tileY;
-      const el = ref.current;
-      if (el) el.style.transform = `translate3d(${x - tileX}ch, ${y - tileY}em, 0)`;
+      sky.step(dt, look.current);
+      paint();
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      skyRef.current = null;
+      host.replaceChildren();
+    };
   }, [L.on]);
-  if (!L.on || !url) return null;
-  return (
-    <div
-      ref={ref}
-      className="cloud-shadows"
-      aria-hidden
-      style={{
-        // one texture tile larger than the world on each side, so the
-        // drifting layer always covers it while it wraps
-        width: `${GROUND_W + TW}ch`,
-        height: `${GROUND_H + TH / WORLD_ASPECT}em`,
-        backgroundImage: `url(${url})`,
-        backgroundSize: `${TW}ch ${TH / WORLD_ASPECT}em`,
-      }}
-    />
-  );
+
+  if (!L.on) return null;
+  return <div ref={ref} className="cloud-shadows" aria-hidden style={{ width: `${GROUND_W}ch`, height: `${GROUND_H}em` }} />;
 }

@@ -115,6 +115,13 @@ const TERRAIN_SWATCH = {
   sandGlyph: 'sand.glyph',
   sand: 'sand.base',
   sandOuter: 'sand.outer',
+  sandDamp: 'sand.damp',
+  sandShore: 'sand.shore',
+  seamLight: 'sand.grassLight',
+  seamStraw: 'sand.grassStraw',
+  foam: 'water.foam',
+  shellPink: 'flower.petal',
+  shellBlue: 'flower.orangePetal',
   wetSand: 'sand.wet',
   shallow1: 'water.shallow',
   shallow2: 'water.shallow2',
@@ -755,14 +762,17 @@ function paintGround(fx: number, fy: number) {
 }
 
 // ---- where sand meets grass ---------------------------------------------------
-// The two run into each other instead of stopping at a straight edge: the
-// border swings in soft bays, tufts of grass thin out into the sand (and sand
-// into the grass), each tuft ringed by a tone in between. Only the look
-// changes: walking, the coast and the terraces stay as they are.
+// The two run into each other in soft contours, like a dune's edge: grass, a
+// sunlit rim, straw, sand. The border swings in bays; small tufts stray out
+// into the sand. Only the look changes: walking, the coast and the terraces
+// stay as they are.
 // SEAM: per colour block the distance to the other material, in blocks (+ in
 // sand, - in grass), 0 = neither, too far away, or right by the water.
 const SEAM_R = 10;
 let SEAM: Float32Array | null = null;
+// SHORE: + in sand: blocks to the water; - in water: blocks to the sand; 0 = further than SHORE_R
+const SHORE_R = 9;
+let SHORE: Float32Array | null = null;
 // A full build keeps its samples, so the blocks aren't sampled twice
 interface Kept { rgb: Float32Array; ndv: Float32Array; kind: Uint8Array }
 let KEPT: Kept | null = null;
@@ -771,6 +781,7 @@ const sampleBlock = (bx: number, by: number, bgH: number) =>
   sample((bx + 0.5) / TILE_CH, ((by + 0.5) / bgH) * (GROUND_H / TILE_LN), (blockJit(bx, by) - 0.5) * 0.012);
 function buildSeam(bgW: number, bgH: number, x0 = 0, y0 = 0, x1 = bgW - 1, y1 = bgH - 1, keep: Kept | null = null) {
   SEAM ??= new Float32Array(bgW * bgH);
+  SHORE ??= new Float32Array(bgW * bgH);
   // the materials in the window and a margin round it
   const ax = Math.max(0, x0 - SEAM_R), ay = Math.max(0, y0 - SEAM_R);
   const w = Math.min(bgW - 1, x1 + SEAM_R) - ax + 1, h = Math.min(bgH - 1, y1 + SEAM_R) - ay + 1;
@@ -827,8 +838,11 @@ function buildSeam(bgW: number, bgH: number, x0 = 0, y0 = 0, x1 = bgW - 1, y1 = 
       // a narrow sand path keeps its middle
       else if (d > 0 && d < 5) d += Math.max(0, 5.5 - depth(dg, i));
       // slivers of grass left between the beach and the water are beach
-      if (dw[i] <= 3) d = d < 0 && depth(ds, i) < 3.5 ? SEAM_R : 0;
+      const sliver = dw[i] <= 3 && d < 0 && depth(ds, i) < 3.5;
+      if (dw[i] <= 3) d = sliver ? SEAM_R : 0;
       SEAM[y * bgW + x] = d;
+      const c = type[i] === 2 || sliver ? dw[i] : dw[i] === 0 ? -ds[i] : 0;
+      SHORE[y * bgW + x] = Math.abs(c) > SHORE_R ? 0 : c;
     }
 }
 
@@ -837,20 +851,50 @@ function blendSeam(bx: number, by: number, bgW: number, fx: number, fy: number) 
   const d = SEAM ? SEAM[by * bgW + bx] : 0;
   if (!d) return;
   // the bays: the border swings a few blocks, more into the grass than into
-  // the sand, so narrow sand paths stay whole
+  // the sand, so narrow sand paths stay whole; smaller waves on top of them
   const bay = (vnoise(bx * 0.09, by * 0.09, 431) - 0.5) * 2;
-  const s = d + bay * (bay > 0 ? 7 : 3.5);
-  const grassy = 1 - smooth(-4.5, 4, s); // how much of the ground here is grass
-  const v = vnoise(bx * 0.47, by * 0.47, 433) * 0.62 + hash2(bx * 1.31 + 3, by * 0.77 + 9) * 0.38;
-  const g = grassy * 1.1 - 0.05 - v; // > 0 grass, < 0 sand
-  if (g > 0 && out.kind === KIND_SAND) grassMain(fx, fy, out.ndv);
-  else if (g <= 0 && out.kind !== KIND_SAND) {
+  const wave = (vnoise(bx * 0.27, by * 0.27, 437) - 0.5) * 2.6;
+  const s = d + bay * (bay > 0 ? 7 : 3.5) + wave + (hash2(bx * 1.31 + 3, by * 0.77 + 9) - 0.5) * 0.7;
+  // tufts: small clumps of the grass's rim out in the sand, fewer further out
+  const tuft = vnoise(bx * 0.55, by * 0.55, 433) - smooth(0.5, 7, s) * 0.3;
+  const onGrass = s < -0.6;
+  if (onGrass && out.kind === KIND_SAND) grassMain(fx, fy, out.ndv);
+  else if (!onGrass && out.kind !== KIND_SAND) {
     stopsAt(SEA_STOPS, SAND_START_ND);
     out.kind = KIND_SAND;
   }
-  // round the tufts: sunlit grass and pale sand, half and half
-  const ring = 1 - smooth(0.04, 0.16, Math.abs(g));
-  if (ring > 0) mixInto([0, 1, 2].map((i) => (P.grass[i] + P.sandOuter[i]) / 2) as RGB, ring * 0.75);
+  if (s < -3.4) return;
+  if (s < -2) mixInto(P.seamLight, 0.4);
+  else if (onGrass) mixInto(P.seamLight, 0.85);
+  else if (s > 1.6 && tuft > 0.74) mixInto(P.seamLight, 0.75);
+  else if (s < 0.8) mixInto(P.seamStraw, 0.95);
+  else if (s < 2.2 || tuft > 0.68) mixInto(P.seamStraw, 0.5);
+}
+
+// Where the beach meets the water: the sand darkens in uneven bands toward the
+// waterline (dry, damp, wet), a pale line of foam lies along the edge, and
+// the sand shows through the first of the shallows.
+function blendShore(bx: number, by: number, bgW: number) {
+  if (out.kind === KIND_SAND) {
+    // a soft grain over the whole beach: short wind ripples, single darker specks
+    if (vnoise(bx * 0.22, by * 0.95, 449) > 0.76) mixInto(P.sandDamp, 0.22);
+    else if (hash2(bx * 2.17 + 1, by * 1.63 + 5) > 0.975) mixInto(P.sandDamp, 0.45);
+  }
+  const c = SHORE ? SHORE[by * bgW + bx] : 0;
+  if (!c) return;
+  const wob = (vnoise(bx * 0.16, by * 0.16, 441) - 0.5) * 2.4 + (vnoise(bx * 0.5, by * 0.5, 443) - 0.5) * 1.2;
+  if (c > 0 && out.kind === KIND_SAND) {
+    const s = c + wob;
+    if (s < 1.9) mixInto(P.sandShore, 0.95);
+    else if (s < 3.4) mixInto(P.sandShore, 0.45), mixInto(P.sandDamp, 0.4);
+    else if (s < 5) mixInto(P.sandDamp, 0.85);
+    else if (s > 6 && s < 6.9) mixInto(P.sandDamp, 0.4); // an older high-water line
+  } else if (c < 0 && out.kind === KIND_WATER) {
+    const s = -c + wob * 0.5;
+    if (-c < 1.5) mixInto(P.foam, vnoise(bx * 0.3, by * 0.3, 447) > 0.3 ? 0.75 : 0.35);
+    else if (s < 2.6) mixInto(P.sand, 0.3);
+    else if (s < 4.2) mixInto(P.sand, 0.14);
+  }
 }
 
 // ---- glyph vocabulary ------------------------------------------------------
@@ -918,7 +962,9 @@ function computeCell(F: TerrainField, x: number, y: number) {
   const h2 = hash2(x * 1.913 + 7, y * 0.577 + 3);
   const h3 = hash2(x * 0.377 + 19, y * 2.11 + 41);
   sample(fx, fy, (h3 - 0.5) * 0.012);
-  blendSeam(x, Math.floor((y + 0.5) * CELL_ASPECT), F.bgW, fx, fy);
+  const gby = Math.floor((y + 0.5) * CELL_ASPECT);
+  blendSeam(x, gby, F.bgW, fx, fy);
+  blendShore(x, gby, F.bgW);
   ndv[idx] = out.ndv;
   kind[idx] = out.kind;
 
@@ -991,13 +1037,19 @@ function computeCell(F: TerrainField, x: number, y: number) {
     if (pick(TG.rock)) tint(P.rockGlyph);
   } else if (out.kind === KIND_SAND) {
     const stones = vnoise(fx * 0.8, fy * 0.8, 313);
+    const shore = SHORE ? SHORE[gby * F.bgW + x] : 0;
     const nearRim = 1 - smooth(1.015, 1.045, out.ndv);
     if (stones > 0.9 && out.ndv < 1.045 && roll < TG.sand.density * 3) {
       // a beach stone now and then
       g = GI('∘');
       tint(h2 > 0.5 ? P.stoneLight : P.stone);
       m = 0.7;
-    } else if (pick(TG.sand)) {
+    } else if (shore > 4 && roll > 0.988) {
+      // a small shell above the wet sand
+      g = GI('∘');
+      tint(h2 > 0.45 ? P.shellPink : P.shellBlue);
+      m = 1;
+    } else if (pick(TG.sand, 2.5 + 4 * cluster)) {
       tint([0, 1, 2].map((i) => P.sandGlyph[i] + (P.fringeGlyph[i] - P.sandGlyph[i]) * nearRim) as RGB);
       m += 0.15 * nearRim;
     }
@@ -1055,6 +1107,7 @@ function computeBlock(F: TerrainField, blockWater: Uint8Array | null, bx: number
     out.wet = KEPT.kind[i] > 127;
   } else sampleBlock(bx, by, bgH);
   blendSeam(bx, by, bgW, fx, fy);
+  blendShore(bx, by, bgW);
   const v = (h3 - 0.5) * 2 * TERRAIN_LOOK.blockJitter;
   if (blockWater) blockWater[by * bgW + bx] = out.kind === KIND_WATER || out.wet ? 1 : 0;
   const k4 = (by * bgW + bx) * 4;

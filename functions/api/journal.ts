@@ -102,13 +102,19 @@ export async function handleJournal(request: Request, env: SessionEnv & ZoteroEn
       const max = maxFile(env);
       if (length > max) return json(413, { error: `file larger than ${sizeLabel(max)}` });
       const id = `f${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-      const stored = await saveFile(db, env, id, request);
+      let stored: Awaited<ReturnType<typeof saveFile>>;
+      try {
+        stored = await saveFile(db, env, id, request, length);
+      } catch (e) {
+        // e.g. the free plan's space or daily writes are used up
+        return json(507, { error: `the file could not be stored: ${String((e as Error).message || e)}` });
+      }
       const meta: StoredFile = { id, name: (q.get('name') || 'file').slice(0, 200), type: (q.get('type') || 'application/octet-stream').slice(0, 100), created: now, ...stored };
       try {
         await putDoc(db, 'files', id, meta, now);
       } catch (e) {
         // no record, no file: nothing would ever point at it
-        await removeFile(db, env, id, !!stored.r2);
+        await removeFile(db, env, id, !!stored.kv);
         throw e;
       }
       return json(200, meta);
@@ -132,7 +138,7 @@ export async function handleJournal(request: Request, env: SessionEnv & ZoteroEn
         });
       }
       if (request.method === 'DELETE') {
-        await removeFile(db, env, id, !!meta?.r2);
+        await removeFile(db, env, id, !!meta?.kv);
         await delDoc(db, 'files', id, now);
         return json(200, { ok: true });
       }

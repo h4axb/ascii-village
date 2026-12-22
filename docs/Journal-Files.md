@@ -5,32 +5,36 @@ Files added in the Project Log (`/journal`) are kept in one of two places
 
 | | Where | Largest file |
 |---|---|---|
-| R2 bucket connected (`JOURNAL_FILES`) | Cloudflare R2 | 100 MB |
-| no bucket connected | the D1 database `FEEDBACK_DB`, as text | 8 MB |
+| KV namespace connected (`JOURNAL_FILES`) | Cloudflare KV | 25 MB |
+| none connected | the D1 database `FEEDBACK_DB`, as text | 8 MB |
 
-The page asks the server which limit applies, so nothing else has to change
-when the bucket is connected. Files uploaded before that stay in the database
-and keep opening as before.
+The page asks the server which limit applies. Files uploaded before KV was
+connected stay in the database and keep opening as before.
 
-100 MB is also the most that Cloudflare accepts in one request on the Free and
-Pro plans. Larger files would have to be uploaded in parts.
-
+25 MB is the most KV takes per file. Put larger files (videos, long
+recordings) in a cloud drive and add the link to the entry ("Add link").
 Images over 8 MB can be kept in the journal, but not sent to Zotero as a figure.
 
-## Connecting the bucket (once)
+R2 would take larger files, but needs a payment method on the account, so it
+was not used.
 
-1. In the Cloudflare dashboard open **R2** and turn it on, if it isn't yet
-   (it may ask for a payment method; see R2's pricing for the free allowance).
-2. Create two buckets, both private (no public access):
-   `asciia-journal-files` and `asciia-journal-files-preview`.
-3. Deploy with both `r2_buckets` blocks in `wrangler.jsonc` (production, and
-   `previews`). They are switched on since 22 December 2026.
+## The namespaces
 
-Do step 3 only after step 2: a deploy that names a missing bucket can fail.
+Both were created in the dashboard (**Storage & Databases → KV**) with the
+jurisdiction **EU**: the files are stored in the EU, temporary copies in
+Cloudflare's cache can be elsewhere. This cannot be changed afterwards.
 
-Once files are in R2, keep the binding: without it those files cannot be
-opened. They are not lost, and open again when the binding is back.
+| Namespace | Used by |
+|---|---|
+| `asciia-journal-files` | the live site |
+| `asciia-journal-files-preview` | Worker Previews (test files only) |
+
+Their ids are in `wrangler.jsonc`. Keep the binding: without it the files in
+KV cannot be opened. They are not lost, and open again when it is back.
+
+When KV refuses a file (the plan's space or daily writes are used up), the
+upload shows the reason and nothing is saved.
 
 ## Locally
 
-`pnpm dev` and `vite preview` keep the files in `.dev-r2/` (not committed).
+`pnpm dev` and `vite preview` keep the files in `.dev-kv/` (not committed).

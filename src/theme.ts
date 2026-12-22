@@ -52,8 +52,16 @@ export interface CloudLook {
   density: number; // 1 = ~1 on screen on average (0-2, sometimes 3)
   speed: number; // 1 = a gentle drift
   direction: number; // degrees, 0 = toward the east, 90 = toward the south
+  // (these: 1 = as designed, 0 = none)
+  sizeSpread: number; // how much the clouds differ in size
+  speedSpread: number; // how much they differ in speed
+  softness: number; // how wide the stepped edge is (0 = a hard edge)
+  roughness: number; // how ragged the outline is (0 = smooth round lobes)
+  morph: number; // how fast a cloud changes its shape (0 = never)
+  weather: number; // how much busy and quiet spells differ (0 = steady)
+  pairs: number; // 0-1: the chance that a cloud brings a companion
 }
-export const CLOUD_DEFAULT: CloudLook = { on: true, colour: '#5b6b35', strength: 1, size: 1, density: 1, speed: 1, direction: 15 };
+export const CLOUD_DEFAULT: CloudLook = { on: true, colour: '#5b6b35', strength: 1, size: 1, density: 1, speed: 1, direction: 15, sizeSpread: 1, speedSpread: 1, softness: 1, roughness: 1, morph: 1, weather: 1, pairs: 0.22 };
 export interface PondLook {
   saturation: number;
   brightness: number;

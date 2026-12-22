@@ -210,16 +210,23 @@ export function ThemeTab() {
         </label>
         {(
           [
-            ['strength', 'shade', 0, 2, 0.05],
-            ['size', 'size', 0.5, 2, 0.05],
-            ['density', 'how many', 0.2, 3, 0.05],
-            ['speed', 'speed', 0, 4, 0.05],
-            ['direction', 'direction (°)', 0, 360, 1],
+            ['strength', 'shade', 0, 2, 0.05, 'how dark the shadows are'],
+            ['softness', 'soft edge', 0, 2, 0.05, 'how wide the stepped edge is; 0 = a hard edge'],
+            ['roughness', 'ragged outline', 0, 2, 0.05, '0 = smooth round lobes'],
+            ['morph', 'shape change', 0, 5, 0.1, 'how fast a cloud changes its shape; 0 = never'],
+            ['size', 'size', 0.5, 2, 0.05, '1 = about 4 players wide'],
+            ['sizeSpread', 'size variety', 0, 2, 0.05, '0 = all the same size'],
+            ['density', 'how many', 0.2, 3, 0.05, '1 = about one on screen on average'],
+            ['weather', 'busy / quiet spells', 0, 1.5, 0.05, '0 = always about as many'],
+            ['pairs', 'pairs', 0, 1, 0.01, 'the chance that a cloud brings a companion'],
+            ['speed', 'speed', 0, 4, 0.05, '0 = still'],
+            ['speedSpread', 'speed variety', 0, 3, 0.05, '0 = all equally fast'],
+            ['direction', 'direction (°)', 0, 360, 1, '0 = toward the east, 90 = toward the south'],
           ] as const
-        ).map(([key, label, min, max, step]) => {
+        ).map(([key, label, min, max, step, title]) => {
           const v = preset.clouds?.[key] ?? CLOUD_DEFAULT[key];
           return (
-            <label key={key} className="wed-theme-slider">
+            <label key={key} className="wed-theme-slider" title={title}>
               <span>{label}</span>
               <input type="range" min={min} max={max} step={step} value={v} onChange={(ev) => setCloudLook({ [key]: Number(ev.target.value) })} />
               <span className="wed-dim">{key === 'direction' ? Math.round(v) : v.toFixed(2)}</span>

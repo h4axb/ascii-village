@@ -6,13 +6,15 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-59 commits, 30 merged pull requests, 8 days.
+60 commits, 31 merged pull requests, 8 days.
 
 ## 2026-12-22
 
 | Time | Commit | Change |
 |---|---|---|
+| 12:23 | `6f4a989` | **PR #79** merged (h4axb/claude/serene-cray-xpves9): No black button hover, smooth coconut fall, refresh stays in the game |
 | 12:22 | `f68dc7e` | No black button hover, smooth coconut fall, refresh stays in the game |
+| 12:02 | `461e9b0` | Cloud shadows: single drifting clouds with random spawns instead of a tiled texture |
 | 11:33 | `f6fa07b` | **PR #78** merged (h4axb/claude/quest-paper-stack-1797937392): Quest panel: paper stack with a peeking middle sheet |
 | 11:32 | `f705c28` | Quest panel: no dog-ear, middle sheet runs to the card's right edge |
 | 11:25 | `7d143ab` | Quest panel: middle sheet less tilted, subtle dog-ear on the card |

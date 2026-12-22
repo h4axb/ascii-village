@@ -651,7 +651,7 @@ function sampleTerrace(mc: string, fx: number, fy: number, n: number): boolean {
   } else if (C === CONN_SLOPE) {
     // a slope: the levels run into each other in soft contour bands
     const bandRow = (iy + Math.floor(ix / 6)) % 3 === 0;
-    mixRgb(P.grassDark, bandRow ? 0.2 : 0.05);
+    if (out.kind !== KIND_SAND) mixRgb(P.grassDark, bandRow ? 0.2 : 0.05); // sand stays clean
     out.elev = 3;
   }
   const pass = C === CONN_STAIRS || C === CONN_SLOPE;
@@ -754,6 +754,105 @@ function paintGround(fx: number, fy: number) {
   }
 }
 
+// ---- where sand meets grass ---------------------------------------------------
+// The two run into each other instead of stopping at a straight edge: the
+// border swings in soft bays, tufts of grass thin out into the sand (and sand
+// into the grass), each tuft ringed by a tone in between. Only the look
+// changes: walking, the coast and the terraces stay as they are.
+// SEAM: per colour block the distance to the other material, in blocks (+ in
+// sand, - in grass), 0 = neither, too far away, or right by the water.
+const SEAM_R = 10;
+let SEAM: Float32Array | null = null;
+// A full build keeps its samples, so the blocks aren't sampled twice
+interface Kept { rgb: Float32Array; ndv: Float32Array; kind: Uint8Array }
+let KEPT: Kept | null = null;
+const blockJit = (bx: number, by: number) => hash2(bx * 0.377 + 19, by * 1.27 + 41);
+const sampleBlock = (bx: number, by: number, bgH: number) =>
+  sample((bx + 0.5) / TILE_CH, ((by + 0.5) / bgH) * (GROUND_H / TILE_LN), (blockJit(bx, by) - 0.5) * 0.012);
+function buildSeam(bgW: number, bgH: number, x0 = 0, y0 = 0, x1 = bgW - 1, y1 = bgH - 1, keep: Kept | null = null) {
+  SEAM ??= new Float32Array(bgW * bgH);
+  // the materials in the window and a margin round it
+  const ax = Math.max(0, x0 - SEAM_R), ay = Math.max(0, y0 - SEAM_R);
+  const w = Math.min(bgW - 1, x1 + SEAM_R) - ax + 1, h = Math.min(bgH - 1, y1 + SEAM_R) - ay + 1;
+  const FAR = 99;
+  const type = new Uint8Array(w * h); // 1 grass · 2 sand
+  const dg = new Float32Array(w * h).fill(FAR), ds = new Float32Array(w * h).fill(FAR), dw = new Float32Array(w * h).fill(FAR);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const bx = ax + x, by = ay + y;
+      sampleBlock(bx, by, bgH);
+      if (keep) {
+        const k = (by * bgW + bx) * 3;
+        keep.rgb[k] = out.r;
+        keep.rgb[k + 1] = out.g;
+        keep.rgb[k + 2] = out.b;
+        keep.ndv[k / 3] = out.ndv;
+        keep.kind[k / 3] = out.kind | (out.wet ? 128 : 0);
+      }
+      if (out.kind === KIND_WATER) dw[i] = 0;
+      else if (out.elev === 1 || out.elev === 2) continue; // rock and stairs stay crisp; slopes blend
+      else if (out.kind === KIND_GRASS || out.kind === KIND_MEADOW) (type[i] = 1), (dg[i] = 0);
+      else if (out.kind === KIND_SAND) (type[i] = 2), (ds[i] = 0);
+    }
+  // distances: one sweep down, one sweep up
+  const D = Math.SQRT2;
+  for (const d of [dg, ds, dw]) {
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (x) d[i] = Math.min(d[i], d[i - 1] + 1);
+        if (y) d[i] = Math.min(d[i], d[i - w] + 1, x ? d[i - w - 1] + D : FAR, x < w - 1 ? d[i - w + 1] + D : FAR);
+      }
+    for (let y = h - 1; y >= 0; y--)
+      for (let x = w - 1; x >= 0; x--) {
+        const i = y * w + x;
+        if (x < w - 1) d[i] = Math.min(d[i], d[i + 1] + 1);
+        if (y < h - 1) d[i] = Math.min(d[i], d[i + w] + 1, x < w - 1 ? d[i + w + 1] + D : FAR, x ? d[i + w - 1] + D : FAR);
+      }
+  }
+  // how thick the strip is that a block belongs to: the deepest spot near it
+  const depth = (f: Float32Array, i: number) => {
+    const x = i % w, y = (i - x) / w;
+    let m = 0;
+    for (let yy = Math.max(0, y - 3); yy <= Math.min(h - 1, y + 3); yy++)
+      for (let xx = Math.max(0, x - 3); xx <= Math.min(w - 1, x + 3); xx++) if (type[yy * w + xx] === type[i]) m = Math.max(m, f[yy * w + xx]);
+    return m;
+  };
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const i = (y - ay) * w + x - ax;
+      let d = type[i] === 2 ? dg[i] : type[i] === 1 ? -ds[i] : 0;
+      if (Math.abs(d) > SEAM_R) d = 0;
+      // a narrow sand path keeps its middle
+      else if (d > 0 && d < 5) d += Math.max(0, 5.5 - depth(dg, i));
+      // slivers of grass left between the beach and the water are beach
+      if (dw[i] <= 3) d = d < 0 && depth(ds, i) < 3.5 ? SEAM_R : 0;
+      SEAM[y * bgW + x] = d;
+    }
+}
+
+// The sampled spot (`out`), moved into the transition
+function blendSeam(bx: number, by: number, bgW: number, fx: number, fy: number) {
+  const d = SEAM ? SEAM[by * bgW + bx] : 0;
+  if (!d) return;
+  // the bays: the border swings a few blocks, more into the grass than into
+  // the sand, so narrow sand paths stay whole
+  const bay = (vnoise(bx * 0.09, by * 0.09, 431) - 0.5) * 2;
+  const s = d + bay * (bay > 0 ? 7 : 3.5);
+  const grassy = 1 - smooth(-4.5, 4, s); // how much of the ground here is grass
+  const v = vnoise(bx * 0.47, by * 0.47, 433) * 0.62 + hash2(bx * 1.31 + 3, by * 0.77 + 9) * 0.38;
+  const g = grassy * 1.1 - 0.05 - v; // > 0 grass, < 0 sand
+  if (g > 0 && out.kind === KIND_SAND) grassMain(fx, fy, out.ndv);
+  else if (g <= 0 && out.kind !== KIND_SAND) {
+    stopsAt(SEA_STOPS, SAND_START_ND);
+    out.kind = KIND_SAND;
+  }
+  // round the tufts: sunlit grass and pale sand, half and half
+  const ring = 1 - smooth(0.04, 0.16, Math.abs(g));
+  if (ring > 0) mixInto([0, 1, 2].map((i) => (P.grass[i] + P.sandOuter[i]) / 2) as RGB, ring * 0.75);
+}
+
 // ---- glyph vocabulary ------------------------------------------------------
 
 // The SAME density ramp the hand-made assets and crafted items are built from
@@ -819,6 +918,7 @@ function computeCell(F: TerrainField, x: number, y: number) {
   const h2 = hash2(x * 1.913 + 7, y * 0.577 + 3);
   const h3 = hash2(x * 0.377 + 19, y * 2.11 + 41);
   sample(fx, fy, (h3 - 0.5) * 0.012);
+  blendSeam(x, Math.floor((y + 0.5) * CELL_ASPECT), F.bgW, fx, fy);
   ndv[idx] = out.ndv;
   kind[idx] = out.kind;
 
@@ -944,8 +1044,17 @@ function computeBlock(F: TerrainField, blockWater: Uint8Array | null, bx: number
   const { bg, bgW, bgH } = F;
   const fy = ((by + 0.5) / bgH) * (GROUND_H / TILE_LN);
   const fx = (bx + 0.5) / TILE_CH;
-  const h3 = hash2(bx * 0.377 + 19, by * 1.27 + 41);
-  sample(fx, fy, (h3 - 0.5) * 0.012);
+  const h3 = blockJit(bx, by);
+  if (KEPT) {
+    const i = by * bgW + bx;
+    out.r = KEPT.rgb[i * 3];
+    out.g = KEPT.rgb[i * 3 + 1];
+    out.b = KEPT.rgb[i * 3 + 2];
+    out.ndv = KEPT.ndv[i];
+    out.kind = KEPT.kind[i] & 127;
+    out.wet = KEPT.kind[i] > 127;
+  } else sampleBlock(bx, by, bgH);
+  blendSeam(bx, by, bgW, fx, fy);
   const v = (h3 - 0.5) * 2 * TERRAIN_LOOK.blockJitter;
   if (blockWater) blockWater[by * bgW + bx] = out.kind === KIND_WATER || out.wet ? 1 : 0;
   const k4 = (by * bgW + bx) * 4;
@@ -974,13 +1083,17 @@ export function terrainField(): TerrainField {
     blockWater: new Uint8Array(bgW * bgH),
   };
   const { kind, glyph } = F;
+  const kept: Kept = { rgb: new Float32Array(bgW * bgH * 3), ndv: new Float32Array(bgW * bgH), kind: new Uint8Array(bgW * bgH) };
+  buildSeam(bgW, bgH, 0, 0, bgW - 1, bgH - 1, kept);
   for (let y = 0; y < GROUND_H; y++) for (let x = 0; x < GROUND_W; x++) computeCell(F, x, y);
   // Mosaic: its own grid of SQUARE blocks, WORLD_ASPECT (5/3) rows per
   // character row, so each block is one cell wide and one cell-width tall
   // instead of one tall rectangle per cell. Same colour field, sampled at the block centres, each
   // block slightly varied like a painted tile.
   const { blockWater } = F;
+  KEPT = kept;
   for (let by = 0; by < bgH; by++) for (let bx = 0; bx < bgW; bx++) computeBlock(F, blockWater, bx, by);
+  KEPT = null;
   // A cell is ~1.67 blocks tall: it may straddle the sand/water edge of the
   // colour layer even when its own centre is water. Such cells keep no water
   // glyph (it would sit on sand, very visible zoomed in or far out).
@@ -1034,14 +1147,20 @@ export function onTerrainRegion(fn: (x0: number, y0: number, x1: number, y1: num
 function updateTerrainRegion(x0: number, y0: number, x1: number, y1: number) {
   const F = FIELD;
   if (!F) return; // not built yet: the first build reads the paint anyway
+  // the sand/grass transition reaches a little past the stroke
+  x0 = Math.max(0, x0 - SEAM_R);
+  x1 = Math.min(GROUND_W - 1, x1 + SEAM_R);
+  y0 = Math.max(0, y0 - SEAM_R);
+  y1 = Math.min(GROUND_H - 1, y1 + SEAM_R);
+  const by0 = Math.max(0, Math.floor(y0 * CELL_ASPECT) - 1);
+  const by1 = Math.min(F.bgH - 1, Math.ceil((y1 + 1) * CELL_ASPECT) + 1);
+  buildSeam(F.bgW, F.bgH, x0, by0, x1, by1);
   for (let y = y0; y <= y1; y++)
     for (let x = x0; x <= x1; x++) {
       computeCell(F, x, y);
       const i = y * GROUND_W + x;
       if (F.kind[i] === KIND_WATER && !F.overWater[i]) F.glyph[i] = 0; // as the full build decided
     }
-  const by0 = Math.max(0, Math.floor(y0 * CELL_ASPECT) - 1);
-  const by1 = Math.min(F.bgH - 1, Math.ceil((y1 + 1) * CELL_ASPECT) + 1);
   for (let by = by0; by <= by1; by++) for (let bx = x0; bx <= x1; bx++) computeBlock(F, null, bx, by);
   for (const fn of [...regionListeners]) fn(x0, y0, x1, y1);
 }

@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-51 commits, 29 merged pull requests, 8 days.
+52 commits, 29 merged pull requests, 8 days.
 
 ## 2026-12-22
 
 | Time | Commit | Change |
 |---|---|---|
+| 13:02 | `a4c3959` | Journal: connect the R2 buckets (uploads up to 100 MB) |
 | 13:01 | `3a7691f` | Journal: uploads in R2, up to 100 MB (8 MB until the bucket is connected) |
 | 12:48 | `f9fa58d` | **PR #81** merged (h4axb/claude/serene-cray-xpves9): Editor: all cloud shadow parameters, live |
 | 12:44 | `f83753e` | Editor: all cloud shadow parameters, live |

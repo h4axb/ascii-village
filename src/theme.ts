@@ -200,9 +200,9 @@ export const SWATCH_GROUPS: { title: string; swatches: [string, string][] }[] = 
     swatches: [
       ['flower.petal', 'flower petals'],
       ['flower.centre', 'flower centre'],
-      ['flower.whitePetal', 'white flower petals'],
-      ['flower.purplePetal', 'periwinkle flower petals'],
-      ['flower.orangePetal', 'light blue flower petals'],
+      ['flower.whitePetal', 'butter yellow flower petals'],
+      ['flower.purplePetal', 'lilac flower petals'],
+      ['flower.orangePetal', 'sugar blue flower petals'],
     ],
   },
 ];

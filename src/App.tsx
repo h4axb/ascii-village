@@ -621,7 +621,7 @@ const SAVE_INDICATOR_MS = 550;
 const FRESH_START_FRAME_MARGIN_MS = 30;
 // step cadence + transition are multiplied by this while gliding along a
 // collider, so wall-hugging is noticeably gentler than open-field movement
-const GLIDE_SLOW = 1.75;
+const GLIDE_SLOW = 2.2;
 // Physical shape of one character cell in this font (font.ts WORLD_ASPECT: a
 // line is ~1.667x the width of a character). A tile is
 // TILE_CH chars wide but TILE_LN lines tall, so a vertical-only step and a
@@ -2567,34 +2567,56 @@ function Game() {
     return null;
   }
 
-  // Perpendicular steps to take until a (dx,dy) move stops being blocked, when
-  // stepping in perpendicular direction (ox,oy). Infinity if that side is a
-  // wall the whole way (or can't be stepped into at all). This is "how far to
-  // the near edge of the obstacle" — smaller = the player is closer to it.
+  // Gliding along an obstacle (the player ran into it): slide sideways, at a
+  // slower pace, to its nearer edge, then walk on past it. Objects collide by
+  // their pixels, so an outline has steps; a shallow notch on the way is not
+  // the edge (stepping into it and out again made the player — and the camera
+  // — zigzag): a gap counts as the edge only once SLIDE_CLEAR steps forward
+  // are free. The side chosen is kept for as long as the same direction is
+  // held, so the slide never turns back and forth.
   const SLIDE_SCAN = 24; // tiles; covers any building/tree, capped so a long wall doesn't scan forever
-  function edgeDist(
-    p: { x: number; y: number },
-    dx: number,
-    dy: number,
-    ox: number,
-    oy: number,
-  ): number {
-    for (let k = 1; k <= SLIDE_SCAN; k++) {
-      const sx = p.x + ox * k;
-      const sy = p.y + oy * k;
-      if (blocked(sx, sy)) return Infinity; // solid all the way along this side
-      if (!blocked(sx + dx, sy + dy)) return k; // the forward move opens up here
+  const SLIDE_CLEAR = 3; // free steps forward that make a gap the obstacle's edge
+  // the side the current glide runs to, for the direction being pushed
+  const slideRef = useRef<{ dx: number; dy: number; ox: number; oy: number } | null>(null);
+  // is the step from `from` to (x, y) blocked (the feet swept over that step)
+  function stepBlocked(from: { x: number; y: number }, x: number, y: number): boolean {
+    const keep = stepFromRef.current;
+    stepFromRef.current = from;
+    try {
+      return blocked(x, y);
+    } finally {
+      stepFromRef.current = keep;
     }
-    return SLIDE_SCAN + 1; // steppable but the edge is beyond the scan
+  }
+  // how many steps forward are free from `s` (up to `max`)
+  function forwardRun(s: { x: number; y: number }, dx: number, dy: number, max = SLIDE_CLEAR): number {
+    let c = s;
+    for (let k = 0; k < max; k++) {
+      const n = { x: c.x + dx, y: c.y + dy };
+      if (stepBlocked(c, n.x, n.y)) return k;
+      c = n;
+    }
+    return max;
+  }
+  // Steps sideways (ox, oy) to the obstacle's edge for a (dx, dy) push:
+  // Infinity if that side is walled off, SLIDE_SCAN+1 beyond the scan.
+  function edgeDist(p: { x: number; y: number }, dx: number, dy: number, ox: number, oy: number): number {
+    let prev = p;
+    for (let k = 1; k <= SLIDE_SCAN; k++) {
+      const s = { x: p.x + ox * k, y: p.y + oy * k };
+      if (stepBlocked(prev, s.x, s.y)) return Infinity; // solid all the way along this side
+      if (forwardRun(s, dx, dy) >= SLIDE_CLEAR) return k; // the way forward opens up here
+      prev = s;
+    }
+    return SLIDE_SCAN + 1;
   }
 
-  // Where the player ends up for a requested move — gliding ALONG obstacles
-  // rather than stopping. `glide` is true when it slid sideways off a collider
-  // (vs. moving freely), which the caller uses to slow the pace.
-  //   full move → take it
+  // Where the player ends up for a requested move. `glide` is true when it
+  // slid sideways along a collider (vs. moving freely): the caller slows the
+  // pace for it.
+  //   full move → take it (unless it's a shallow notch met mid-glide)
   //   diagonal blocked → slide on whichever axis is free
   //   cardinal blocked → glide sideways toward the NEARER edge of the object
-  //     (the side the player is closer to), so you roll off it and keep moving
   function resolveMove(p: { x: number; y: number }, dx: number, dy: number) {
     stepFromRef.current = { x: p.x, y: p.y };
     try {
@@ -2604,14 +2626,28 @@ function Game() {
     }
   }
   function resolveMoveFrom(p: { x: number; y: number }, dx: number, dy: number) {
-    if (!blocked(p.x + dx, p.y + dy)) return { x: p.x + dx, y: p.y + dy, glide: false };
+    const sl = slideRef.current && slideRef.current.dx === dx && slideRef.current.dy === dy ? slideRef.current : null;
+    if (!sl) slideRef.current = null;
+    const glideTo = (ox: number, oy: number) => {
+      slideRef.current = { dx, dy, ox, oy };
+      return { x: p.x + ox, y: p.y + oy, glide: true };
+    };
+    if (!blocked(p.x + dx, p.y + dy)) {
+      // mid-glide, a notch in the outline: keep gliding to the real edge
+      if (sl && forwardRun(p, dx, dy) < SLIDE_CLEAR && !stepBlocked(p, p.x + sl.ox, p.y + sl.oy)) return glideTo(sl.ox, sl.oy);
+      slideRef.current = null;
+      return { x: p.x + dx, y: p.y + dy, glide: false };
+    }
     if (dx && dy) {
+      slideRef.current = null;
       if (!blocked(p.x + dx, p.y)) return { x: p.x + dx, y: p.y, glide: true };
       if (!blocked(p.x, p.y + dy)) return { x: p.x, y: p.y + dy, glide: true };
       return { x: p.x, y: p.y, glide: false };
     }
+    // already gliding this way: keep the side (no turning back and forth)
+    if (sl && !stepBlocked(p, p.x + sl.ox, p.y + sl.oy)) return glideTo(sl.ox, sl.oy);
     // the two ways to slide "sideways" relative to the pushed direction
-    const perps: [number, number][] = dx
+    const [a, b]: [number, number][] = dx
       ? [
           [0, -1],
           [0, 1],
@@ -2620,13 +2656,15 @@ function Game() {
           [-1, 0],
           [1, 0],
         ];
-    const [a, b] = perps;
     const da = edgeDist(p, dx, dy, a[0], a[1]);
     const db = edgeDist(p, dx, dy, b[0], b[1]);
-    // glide toward whichever edge is nearer; on a tie, the first steppable side
-    const pick = da < db ? a : db < da ? b : !blocked(p.x + a[0], p.y + a[1]) ? a : b;
-    if (blocked(p.x + pick[0], p.y + pick[1])) return { x: p.x, y: p.y, glide: false }; // boxed in
-    return { x: p.x + pick[0], y: p.y + pick[1], glide: true };
+    if (da === Infinity && db === Infinity) {
+      slideRef.current = null;
+      return { x: p.x, y: p.y, glide: false }; // boxed in
+    }
+    // toward whichever edge is nearer; on a tie, the first steppable side
+    const pick = da < db ? a : db < da ? b : !stepBlocked(p, p.x + a[0], p.y + a[1]) ? a : b;
+    return glideTo(pick[0], pick[1]);
   }
 
   // Returns whether the player's position actually changed — a bump into a
@@ -2770,6 +2808,7 @@ function Game() {
     const h = heldRef.current;
     if (h.has(k)) return;
     h.add(k);
+    slideRef.current = null; // a new press picks its glide side afresh
     const [dx, dy] = heldDelta();
     // Starting fresh from a standstill (no walk cycle already playing): don't
     // take the usual instant step. The walk animation still starts at once
@@ -2969,6 +3008,7 @@ function Game() {
     const clear = () => {
       heldRef.current.clear();
       setDash(false);
+      slideRef.current = null;
       slidingRef.current = false;
       setSliding(false);
       syncWalkDir();

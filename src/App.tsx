@@ -4866,23 +4866,31 @@ function Game() {
   // The companion follows the player's PATH, a fixed distance behind, from the
   // same rAF loop that moves the player and the camera (updatePet below): it
   // takes the player's route at the player's pace, walking or dashing, and its
-  // shadow moves in the same frame. Walking right it trails on the left (its
-  // own width + half a tile behind), walking left on the right (the player's
-  // width + half a tile), up or down about a tile behind.
+  // shadow moves in the same frame. It keeps half a tile clear of the player on
+  // every side, whatever its size (petClearDistance): walking right it trails on
+  // the left, walking up below, walking down above the player's hat.
   const petPathRef = useRef<{ x: number; y: number }[]>([]); // the player's visual places, oldest first
   const petDRef = useRef(2); // the current distance behind (eased towards the target)
   const petLastRef = useRef<{ x: number; y: number } | null>(null);
   const petFlipRef = useRef(false);
   const petWrapRef = useRef<HTMLDivElement>(null);
   const petShadowRef = useRef<HTMLDivElement>(null);
-  const petDimsRef = useRef({ petW: 1, small: false });
+  const petDimsRef = useRef({ petW: 1, petH: 1, small: false });
   const playerWT = (PLAYER_SCALE * Math.max(...character.sprite.map((l) => l.length))) / TILE_CH;
+  const playerHT = (PLAYER_SCALE * character.sprite.length) / TILE_LN;
   if (equipped?.equip?.mode === 'pet') {
     const small = !!equipped.scale && equipped.scale < 0.4;
-    petDimsRef.current = { petW: (Math.max(1, ...equipped.sprite.map((l) => l.length)) * (small ? equipped.scale! : 1)) / TILE_CH, small };
+    const k = small ? equipped.scale! : 1;
+    petDimsRef.current = {
+      petW: (Math.max(1, ...equipped.sprite.map((l) => l.length)) * k) / TILE_CH,
+      petH: (Math.max(1, equipped.sprite.length) * k) / TILE_LN,
+      small,
+    };
   }
   const playerWTRef = useRef(playerWT);
   playerWTRef.current = playerWT;
+  const playerHTRef = useRef(playerHT);
+  playerHTRef.current = playerHT;
   function resetPetPath() {
     petPathRef.current = [];
     petLastRef.current = null;
@@ -4890,6 +4898,33 @@ function Game() {
   // walking right the companion is mirrored (it faces the way it goes); it keeps
   // that side until it moves left again
   const [petFlip, setPetFlip] = useState(false);
+  function petClearDistance(path: { x: number; y: number }[], x: number, y: number) {
+    const { petW, petH, small } = petDimsRef.current;
+    const pw = playerWTRef.current;
+    const ph = playerHTRef.current;
+    const gap = 0.5 - 1e-6;
+    // a small pet stands on the player's foot row, a big one hangs from its top row
+    const offY = small ? ph - petH : 0;
+    const clear = (px: number, py: number) =>
+      px + petW + gap <= x || px >= x + pw + gap || py + offY + petH + gap <= y || py + offY >= y + ph + gap;
+    let len = 0;
+    for (let i = path.length - 1; i > 0; i--) {
+      const a = path[i], b = path[i - 1];
+      const seg = Math.hypot(b.x - a.x, b.y - a.y);
+      if (clear(b.x, b.y)) {
+        // where on this segment it becomes clear
+        let lo = 0, hi = 1;
+        for (let n = 0; n < 12; n++) {
+          const t = (lo + hi) / 2;
+          if (clear(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) hi = t;
+          else lo = t;
+        }
+        return len + seg * hi;
+      }
+      len += seg;
+    }
+    return len;
+  }
   function updatePet(visX: number, visY: number, dt: number, force = false) {
     const eq = equippedRef.current;
     if (!eq || eq.equip?.mode !== 'pet') return;
@@ -4903,10 +4938,12 @@ function Game() {
       petDRef.current = petW + 0.5;
     } else if (moved > 0.02) {
       path.push({ x: visX, y: visY });
-      // the distance behind for the way it is going now, eased (no jumps)
-      const dx = visX - last!.x, dy = visY - last!.y;
-      const target = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? petW + 0.5 : playerWTRef.current + 0.5) : 1.2;
-      petDRef.current += (target - petDRef.current) * Math.min(1, dt * 5);
+      // the nearest place back along the path where the two don't overlap. The
+      // companion waits while that lies behind it (it never walks backwards)
+      // and catches up smoothly when it lies ahead.
+      const target = petClearDistance(path, visX, visY);
+      const d = petDRef.current;
+      petDRef.current = d < target ? Math.min(d + moved, target) : target + (d - target) * Math.exp(-dt * 8);
       // keep about 30 tiles of path
       let len = 0;
       for (let i = path.length - 1; i > 0; i--) {
@@ -6966,17 +7003,15 @@ function Game() {
       id: 'hand',
       label: 'HAND SLOT',
       tint: '#e2894a',
-      // shows the equipped item itself; falls back to the hand icon when empty
+      // shows the equipped item itself, scaled whole into the disc; falls back
+      // to the hand icon when empty
       node: equipped ? (
-        <ColoredSprite
-          sprite={equipped.sprite}
-          colors={equipped.colors}
-          palette={equipped.palette}
-
-          bg={equipped.bg}
-          color={equipped.color}
-          texture={equipped.textureModifier}
-          solidCells={!!equipped.bg}
+        <FitSprite
+          className="hud-orbit-fit"
+          look={{ sprite: equipped.sprite, colors: equipped.colors, palette: equipped.palette, bg: equipped.bg, color: equipped.color, texture: equipped.textureModifier }}
+          fill={1}
+          maxScale={1.2}
+          cells={!!equipped.bg}
         />
       ) : (
         <IconHand size={28} />

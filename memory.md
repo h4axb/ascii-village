@@ -6,12 +6,28 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-71 commits, 34 merged pull requests, 10 days.
+60 commits, 30 merged pull requests, 8 days.
+
+## 2026-12-22
+
+| Time | Commit | Change |
+|---|---|---|
+| 11:32 | `f705c28` | Quest panel: no dog-ear, middle sheet runs to the card's right edge |
+| 11:25 | `7d143ab` | Quest panel: middle sheet less tilted, subtle dog-ear on the card |
+| 11:03 | `afc4378` | Quest panel: thicker paper stack with a peeking middle sheet |
+| 00:49 | `293c36d` | **PR #77** merged (h4axb/claude/collision-slide-1797859936): Merge pull request #76 from h4axb/main |
+| 00:48 | `d3f7665` | **PR #76** merged (h4axb/main): Merge pull request #74 from h4axb/claude/collision-slide-1797859936 |
+| 00:45 | `158a077` | **PR #74** merged (h4axb/claude/collision-slide-1797859936): Claude/collision slide 1797859936 |
+| 00:44 | `e94159a` | **PR #75** merged (h4axb/claude/cloud-shadows-1797894299): Merge claude/cloud-shadows-1797894299 |
+| 00:39 | `aeead80` | **PR #73** merged (h4axb/claude/mitchy-redesign-1797622554): Mitchy: new vest look with reference proportions and ears |
+| 00:38 | `6dd0ac8` | Mitchy: ears from the ear reference, eyes from the first aspect-corrected trace |
+| 00:35 | `4c620b5` | Mitchy: new vest look with the reference's proportions and ears |
 
 ## 2026-12-21
 
 | Time | Commit | Change |
 |---|---|---|
+| 23:08 | `3f8ace2` | Cloud shadows: soft clouds drifting slowly over the island |
 | 13:54 | `dd89020` | Gliding along a collider: no more back-and-forth, slower, straight to the edge |
 | 13:39 | `28b1d33` | house collision change |
 | 13:32 | `be285e8` | **PR #72** merged (h4axb/claude/collision-mask-editor-1797858315): Claude/collision mask editor 1797858315 |
@@ -109,7 +125,7 @@ always matches the history: to go back to any state, use its hash
 | 21:46 | `87e52ae` | Craft Lab: tidy the api.ts header comment |
 | 21:46 | `ddb3523` | Remove references to the deleted crafting-generator docs |
 | 21:45 | `d3b6309` | Docs: remove the outdated crafting-generator analysis and proposals (they predate the /1b image crafting) |
-| 21:44 | `da707a6` | Docs: crafting generator, current state and architecture proposals |
+| 21:44 | `abee226` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
 | 21:37 | `288b433` | **PR #52** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 21:33 | `4aac2f1` | Craft Lab: post-processing of a model picture (cleanRaster: outer outline, inner lines, holes, specks) |
 | 21:29 | `1de3253` | Companion follows the player's path from the same rAF loop as the player: smooth at walking and dash speed, shadow in the same frame |
@@ -119,46 +135,5 @@ always matches the history: to go back to any state, use its hash
 | 20:50 | `a804207` | **PR #50** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 20:41 | `f737a4b` | Crafting/inventory/world fixes: bookmark under the panel, scrolling inventory details, game font for sprites in boxes, no model picture, recraft shows the item, faster coconuts, companion gap/hop/mirror, shadows for placed objects and the companion |
 | 18:35 | `104b5b0` | **PR #49** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 16:50 | `7bbc778` | /1b: the text LLM reads the wish for the image (all details, signature features of named designs), Mitchy says it back casually in 2-3 bubbles; style guide drops the 64 px limit |
-| 16:45 | `41f4a27` | **PR #48** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 16:41 | `419a52c` | Crafting panel: hover on back/X, mirrored player tag tilt, bookmark behind the panel, prompt row over the chat, steady blueprint |
-| 16:33 | `a494d01` | Image crafts: half-size cells, keep small details (eyes, mouth) |
-| 16:19 | `69ed76c` | **PR #47** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 16:16 | `da4455c` | /1b: plan in chat, other players' crafts, one result right away, 3 crafts per token, paint workshop |
-| 16:08 | `cfea317` | **PR #46** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 15:30 | `731fe6e` | Stil-Test: its own text model field (default: the game's setting), warning when an image model is used as the text model |
-| 15:25 | `6c82755` | new text model (gemini 2,5 flash lite) |
-| 15:22 | `e4ac388` | **PR #45** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 15:17 | `e375f63` | Image crafts: a faithful pixel-art converter keeps shape, proportions and colours |
-| 15:00 | `56c7918` | new text model (gemini nano banana 2.5) |
-| 14:47 | `06bd5b6` | new text model |
-| 14:45 | `0eb11b8` | **PR #44** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 14:42 | `f573115` | /1b: crafting with a plan — idea tags, plan chips with a free sketch, 3 drafts, refining with 2 energy per token |
-| 14:19 | `13e0197` | new img model in link /1b |
-| 14:16 | `147bc01` | World editor: Models tab for the crafting models (all links), with request parameters and cost per craft |
-| 13:41 | `012076c` | **PR #43** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 13:35 | `48954fc` | /1b: image model azure/openai/gpt-image-1.5 (Requesty's id), no chat tries for GPT-Image, generations without the picture as fallback |
-| 13:25 | `1eda03e` | **PR #42** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-
-## 2026-12-12
-
-| Time | Commit | Change |
-|---|---|---|
-| 15:43 | `22c3ca2` | /1b: intro skippable (also /intro/1b), a new save starts with one craft token |
-| 15:37 | `0fa44c6` | Game link /1b: the code and files of 17d15e1 (only the old reference picture's removal went into that commit) |
-| 15:37 | `17d15e1` | Game link /1b: crafting with the image model (style guide + reference picture), items with cell fills |
-
-## 2026-12-11
-
-| Time | Commit | Change |
-|---|---|---|
-| 18:45 | `0a943c1` | **PR #41** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 18:44 | `91c73d5` | Craft Lab: a crafting interface, any wish built in the three variants A, B, C |
-| 18:43 | `6c6f050` | **PR #40** merged (h4axb/claude/loving-maxwell-qzacpq): Craft Lab (/craft-lab): proof of concept of the crafting-generator ar… |
-| 18:41 | `dfef6d5` | Craft Lab (/craft-lab): proof of concept of the crafting-generator architectures A, B, C |
-
-## 2026-12-08
-
-| Time | Commit | Change |
-|---|---|---|
-| 15:18 | `a5d04dd` | **PR #39** merged (h4axb/claude/loving-maxwell-qzacpq) |
+| 16:50 | `7fcd735` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
+| 16:45 | `41f4a27` | **PR #48** merged (h4axb/claude/loving-maxwell-qzacpq) |

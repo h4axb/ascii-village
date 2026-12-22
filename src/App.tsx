@@ -90,7 +90,7 @@ import {
   daySeedOf,
 } from './time';
 import type { TimeConfig } from './time';
-import { loadSave, writeSave, writeSaveForLink, parseSave, downloadSaveFile, deleteSave } from './save';
+import { loadSave, writeSave, writeSaveForLink, parseSave, downloadSaveFile, deleteSave, tabInGame, setTabInGame } from './save';
 import type { SaveState } from './save';
 import { describeInteraction, runInteraction } from './interact';
 import type { InteractRef, InteractCtx, InteractActions } from './interact';
@@ -195,7 +195,7 @@ import {
 import { screenToTile } from './coords';
 import { ownedToPlaced, placedToOwned, placedToEnt, placementFits, waterPlacementFits } from './placement';
 import type { PlacedItem } from './placement';
-import { palmFrame, bundleLandingX, fruitFall, fruitFallFrames, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
+import { palmFrame, bundleLandingX, fruitLanded, FRUIT_MS_PER_ROW, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
 import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
 import CraftModal from './CraftModal';
 import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } from './feedback/client';
@@ -479,11 +479,11 @@ function iaRectsBox(host: Ent, rects: [number, number, number, number][]): IaBox
   return { x: host.x * TILE_CH + k * x0, y: host.y * TILE_LN + k * y0, w: k * (x1 - x0), h: k * (y1 - y0) };
 }
 
-// A shaken fruit tree's fruit, lying where their fall left them: collectables (App dropFruit; the
-// editor's gallery shows one)
-function fruitEnts(tree: Ent): Ent[] {
+// A shaken fruit tree's fruit, lying where their fall leaves them: collectables (App dropFruit; the
+// editor's gallery shows one). `falling`: they fall there from the crown first (fallFrom).
+function fruitEnts(tree: Ent, falling = false): Ent[] {
   const scale = tree.scale ?? 1;
-  const landed = fruitFall(tree.overlay ?? [], Infinity, tree.sprite.length);
+  const { overlay: landed, drops } = fruitLanded(tree.overlay ?? [], tree.sprite.length);
   const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))];
   const fruit: Ent[] = groups.map((g) => {
     const parts = landed.filter((o) => o.g === g);
@@ -501,6 +501,7 @@ function fruitEnts(tree: Ent): Ent[] {
       sprite: Array.from({ length: H }, () => ' '.repeat(W)),
       interactable: true,
       scale,
+      ...(falling ? { fallFrom: drops.get(g) } : {}),
       overlay: parts.map(({ g: _g, z: _z, cl: _cl, ...o }) => ({ ...o, x: o.x - bx, y: o.y - by })),
     };
   });
@@ -940,7 +941,13 @@ function Consent({ onAgree, onDecline }: { onAgree: () => void; onDecline: () =>
 
 export default function App() {
   // /start-editor (dev) goes straight to the map, with the editor open
-  const [started, setStarted] = useState(START_EDITOR);
+  // a refresh while playing goes straight back into the game (save.ts
+  // tabInGame); a personal link's run is resumed on the server first
+  const [resuming, setResuming] = useState(() => !START_EDITOR && PERSONAL_LINK && tabInGame());
+  const [started, setStarted] = useState(() => START_EDITOR || (!PERSONAL_LINK && tabInGame()));
+  useEffect(() => {
+    if (started && !START_EDITOR) setTabInGame(true);
+  }, [started]);
   // a personal link that never started asks for consent on Start
   const [fresh, setFresh] = useState(false);
   const [consent, setConsent] = useState<'ask' | 'declined' | null>(null);
@@ -994,23 +1001,35 @@ export default function App() {
   // cinematic, which opens on black) takes over: no hard cut
   const [leaving, setLeaving] = useState(false);
   // the start screen's own map (its own chunk; live from /start-editor in dev)
-  const startMap = useStartMap(!started);
+  const startMap = useStartMap(!started && !resuming);
+  // a personal link: starts (or resumes) the run on the server; false = the
+  // game can't start (consent, a blocked link, or on to the other link)
+  const enterRun = async (agreed: boolean): Promise<boolean> => {
+    const st = fresh && !agreed ? 'consent' : await startInviteRun(agreed);
+    if (st !== 'ok') {
+      if (st === 'consent') setConsent('ask');
+      else setInvite(st);
+      return false;
+    }
+    setConsent(null);
+    const r = currentRun();
+    // the key belongs to the other design order's link
+    if (r && r.link !== window.location.pathname.replace(/\/$/, '')) {
+      window.location.replace(`${r.link}?k=${encodeURIComponent(INVITE_KEY ?? '')}`);
+      return false;
+    }
+    return true;
+  };
+  useEffect(() => {
+    if (!resuming || invite !== 'ok') return;
+    void enterRun(false).then((ok) => {
+      if (ok) setStarted(true);
+      setResuming(false);
+    });
+  }, [resuming, invite]); // eslint-disable-line react-hooks/exhaustive-deps
   const leave = async (agreed = false) => {
     if (leaving) return;
-    if (PERSONAL_LINK) {
-      if (fresh && !agreed) return setConsent('ask');
-      // Start / Continue starts (or resumes) the run on the server
-      const st = await startInviteRun(agreed);
-      if (st === 'consent') return setConsent('ask');
-      if (st !== 'ok') return setInvite(st);
-      setConsent(null);
-      const r = currentRun();
-      // the key belongs to the other design order's link
-      if (r && r.link !== window.location.pathname.replace(/\/$/, '')) {
-        window.location.replace(`${r.link}?k=${encodeURIComponent(INVITE_KEY ?? '')}`);
-        return;
-      }
-    }
+    if (PERSONAL_LINK && !(await enterRun(agreed))) return;
     setLeaving(true);
     // the new design: the iris (StartIris.tsx) closes onto beige, starts the
     // game once the screen is covered and opens again from the player
@@ -1029,6 +1048,7 @@ export default function App() {
       </div>
     );
   if (consent === 'ask') return <Consent onAgree={() => void leave(true)} onDecline={() => setConsent('declined')} />;
+  if (resuming) return null; // the loading screen stays up (main.tsx)
   // one tree for both, so the circle (and its loading screen) stays mounted
   // while the game takes over underneath it
   return (
@@ -2038,10 +2058,8 @@ function Game() {
   // palmFrame() is pure in that number, so this one integer IS the whole
   // animation state — no physics to keep in sync.
   const [shakeFrame, setShakeFrame] = useState<number | null>(null);
-  // frames this shake runs (a fruit tree's: until its last fruit has landed)
-  const shakeLenRef = useRef(SHAKE_FRAMES);
   useEffect(() => {
-    if (shakeFrame === null || shakeFrame >= shakeLenRef.current) return;
+    if (shakeFrame === null || shakeFrame >= SHAKE_FRAMES) return;
     const t = window.setTimeout(() => setShakeFrame((f) => (f === null ? null : f + 1)), SHAKE_FRAME_MS);
     return () => window.clearTimeout(t);
   }, [shakeFrame]);
@@ -2305,6 +2323,14 @@ function Game() {
     runClock: runClockRef.current ?? undefined,
   });
 
+  // Settings -> Start screen: the only way back to it while the tab is open
+  // (a refresh stays in the game). Saves first, so nothing is lost.
+  function backToStartScreen() {
+    writeSave(snapRef.current());
+    setTabInGame(false);
+    window.location.reload();
+  }
+
   // Shared by both explicit save actions below — just the "Saving…" HUD
   // indicator's on/auto-off timing, factored out so neither action
   // duplicates the timeout bookkeeping.
@@ -2383,7 +2409,7 @@ function Game() {
   const CLOSE_RANGE_TILES = 4;
   function canInteract(e: Ent): boolean {
     if (cinematic || mapOpen || editorOpen) return false;
-    if (!e.interactable) return false;
+    if (!e.interactable || e.fallFrom) return false; // (a fruit still falling)
     if (nearestIsland(player.x, player.y).idx !== nearestIsland(e.x, e.y).idx) return false;
     if (CLOSE_RANGE_KINDS.has(e.kind) && near(e, player) > CLOSE_RANGE_TILES) return false;
     return true;
@@ -5311,12 +5337,15 @@ function Game() {
     setDynamicEnts((es) => [...es, ...dates]);
   }
 
-  // A shaken fruit tree's fruit (the coconut palm), once they have landed: one
-  // collectable per fruit, exactly where its fall left it (fruitFall at
-  // Infinity), drawn with the fruit's own glyphs, picked up one by one like
-  // the dates. The tree itself shows bare until it regrows (shaken set).
-  function dropFruit(tree: Ent) {
-    setDynamicEnts((es) => [...es, ...fruitEnts(tree)]);
+  // A shaken fruit tree's fruit (the coconut palm): one collectable per fruit,
+  // drawn with the fruit's own glyphs, picked up one by one like the dates.
+  // They leave the crown at once as the very objects that end up on the
+  // ground, so nothing is swapped when they land; the tree shows bare until it
+  // regrows (shaken set). Returns how long the longest fall takes (ms).
+  function dropFruit(tree: Ent): number {
+    const fruit = fruitEnts(tree, true);
+    setDynamicEnts((es) => [...es, ...fruit]);
+    return Math.max(...fruit.map((f) => f.fallFrom ?? 0)) * FRUIT_MS_PER_ROW;
   }
 
   function shakeTree(tree: Ent) {
@@ -5328,14 +5357,21 @@ function Game() {
     // picked clean this window has nothing left to fall, so it gets the same
     // short CSS wobble every other tree uses, plus a message explaining why.
     const isPalm = tree.kind === 'palm';
-    // an asset tree with fruit (the coconut palm): its fruit fall the same way
+    // an asset tree with fruit (the coconut palm): its fruit fall on their own (dropFruit)
     const hasFruit = !!tree.overlay?.some((o) => o.g !== undefined);
     // palms regrow their dates each growth window
     const shakeKey = `${tree.id}@${growthWindow}`;
     const hasDates = (isPalm || hasFruit) && !shaken.has(shakeKey);
-    // a fruit tree's shake runs until its last fruit lies on the ground
-    const frames = hasFruit && !isPalm ? fruitFallFrames(tree.overlay ?? [], tree.sprite.length) : SHAKE_FRAMES;
-    shakeLenRef.current = frames;
+    if (hasFruit && hasDates) {
+      setShaken((s) => new Set(s).add(shakeKey));
+      const ms = dropFruit(tree);
+      window.setTimeout(() => {
+        setShaking(null);
+        // landed: they can be picked up, and don't fall again if redrawn
+        setDynamicEnts((es) => es.map((e) => (e.fallFrom ? { ...e, fallFrom: undefined } : e)));
+      }, ms + 60);
+      return;
+    }
     if (hasDates) setShakeFrame(0);
     window.setTimeout(
       () => {
@@ -5343,15 +5379,14 @@ function Game() {
         setShakeFrame(null); // back to the static baked sprite
         if (hasDates) {
           setShaken((s) => new Set(s).add(shakeKey));
-          if (isPalm) dropDates(tree);
-          else if (hasFruit) dropFruit(tree);
+          dropDates(tree);
         } else if (isPalm || hasFruit) {
           showNothing(tree.id, 'I already picked them up. They have to grow again.', 2400);
         } else {
           showNothing(tree.id);
         }
       },
-      hasDates ? (frames === SHAKE_FRAMES ? SHAKE_MS : frames * SHAKE_FRAME_MS) : 620,
+      hasDates ? SHAKE_MS : 620,
     );
   }
 
@@ -6572,6 +6607,7 @@ function Game() {
   const iaNearSlot = iaOn && iaRef?.kind === 'crop' ? iaRef.slot : null;
   const iaNearBoat = iaOn && boatPrompt?.kind === 'board' ? (quest?.boat?.id ?? null) : null;
   const iaHoverId = iaOn && hoverEnt && ents.some((e) => e.id === hoverEnt && iaAsset(e) && canInteract(e)) ? hoverEnt : null;
+  const fruitFalling = ents.some((e) => e.fallFrom);
   const iaOutlined = new Set<string>([iaNearId, iaHoverId].filter((x): x is string => !!x));
   // a door drawn on a building: its ring (and, in reach, its F) over the building
   function iaDoorOf(e: Ent, asset: string): { host: Ent; rects: [number, number, number, number][] } | null {
@@ -7458,9 +7494,9 @@ function Game() {
                       'ent ' +
                       e.kind +
                       // the palm's motion IS the animation; the CSS wobble on
-                      // top of it would just fight the sway. A fruit tree's
-                      // falling fruit too: they drop straight, like the dates
-                      (shaking === e.id && !anim && !(shakeFrame !== null && e.overlay?.some((o) => o.g !== undefined)) ? ' shaking' : '') +
+                      // top of it would just fight the sway. A fruit tree
+                      // stands still too while its fruit drop
+                      (shaking === e.id && !anim && !fruitFalling ? ' shaking' : '') +
                       (e.fallFrom ? ' falling' : '') +
                       (iaOutlined.has(e.id) ? ' ia-out' : '')
                     }
@@ -7468,7 +7504,7 @@ function Game() {
                       ...place,
                       ...(iaOutlined.has(e.id) && !IA_DOORS.has(iaAsset(e) ?? '') ? { filter: iaFilterUrl(iaCol, iaAsset(e)!, k) } : {}),
                       ...(e.fallFrom
-                        ? ({ '--fall-from': `${-e.fallFrom}em` } as React.CSSProperties)
+                        ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${e.fallFrom * FRUIT_MS_PER_ROW}ms` } as React.CSSProperties)
                         : {}),
                       // Intro Part B's arrival hop — a plain translateY tween
                       // (see mitchyHop() below), not a new animation
@@ -7490,13 +7526,10 @@ function Game() {
                       anim || bare
                         ? undefined
                         : e.overlay?.some((o) => o.g !== undefined)
-                          ? // a fruit tree: its fruit falling (shake) or lying at its foot (shaken)
-                            shaking === e.id && shakeFrame !== null
-                            ? fruitFall(e.overlay, shakeFrame, e.sprite.length)
-                            : shaken.has(`${e.id}@${growthWindow}`)
-                              ? // shaken: its fruit lie on the ground as pickups (dropFruit)
-                                bareOverlay(e.overlay)
-                              : e.overlay
+                          ? shaken.has(`${e.id}@${growthWindow}`)
+                            ? // shaken: its fruit are objects of their own (dropFruit)
+                              bareOverlay(e.overlay)
+                            : e.overlay
                           : e.overlay
                     }
                     palette={themedPalette(e.palette)}
@@ -8276,6 +8309,7 @@ function Game() {
                     className="ds-action go"
                     onClick={() => {
                       deleteSave();
+                      setTabInGame(false);
                       window.location.assign('/');
                     }}
                   >
@@ -8422,6 +8456,19 @@ function Game() {
                 </button>
               </div>
               <div className="ds-muted ds-settings-note">writes your progress to this browser</div>
+              {!START_EDITOR && (
+                <>
+                  <div className="ds-actions ds-settings-actions">
+                    <button className="ds-action" onClick={backToStartScreen}>
+                      <span className="ds-action-icon">
+                        <IconBack size={16} />
+                      </span>
+                      <span>Start screen</span>
+                    </button>
+                  </div>
+                  <div className="ds-muted ds-settings-note">saves your game, then goes back to the start screen</div>
+                </>
+              )}
               <div className="ds-settings-section">More</div>
               <div className="ds-actions ds-settings-actions">
                 <button
@@ -9754,7 +9801,9 @@ function EntSprite({
   const look = NEW_DESIGN ? assetLook(kind, asset) : undefined;
   // editor decor (grass tufts, small props) is drawn on a canvas too, so it
   // follows the same texture parameters; with big overlay glyphs it stays DOM
-  const canvas = CANVAS_KINDS.has(kind) || (NEW_DESIGN && kind === 'decor' && !p.overlay?.length && !!p.bg);
+  // (an empty overlay too: a palm shaken bare must not change renderer, its
+  // texture would change with it)
+  const canvas = CANVAS_KINDS.has(kind) || (NEW_DESIGN && kind === 'decor' && !p.overlay && !!p.bg);
   if (canvas && p.colors && p.palette && !p.texture) {
     return (
       <SolidSpriteCanvas

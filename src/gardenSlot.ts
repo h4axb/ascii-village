@@ -29,11 +29,11 @@ export interface SlotArt {
 }
 
 export const GARDEN_SLOT_PALETTE: Record<string, string> = {
-  B: '#c98d45', // the soil
-  O: '#b97c3a', // its hairline edge, a step darker in the same hue
-  L: '#dba45d', // a light speck
-  M: '#d3994f', // a warm middle speck
-  S: '#a96e33', // a dark speck, a clod
+  B: '#b58758', // the soil
+  O: '#a77b4c', // its hairline edge, a step darker in the same hue
+  L: '#c49a6b', // a light speck
+  M: '#bd9060', // a warm middle speck
+  S: '#996d43', // a dark speck, a clod
   G: '#b2cc7d', // a lighter grass pixel
   D: '#93b062', // a darker grass pixel
   T: '#c6b883', // a very soft light brown on the grass

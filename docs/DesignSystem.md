@@ -305,18 +305,18 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 
 ## 8b. Loading screen and the start transition
 
-- **Loading screen:** cream ground `#EDE8D7` with the four signs ~ v + \* in a
+- **Loading screen:** cream ground `#F4EAD9` with the four signs ~ v + \* in a
   2×2 in the bottom-right corner (88–140 px). One after the other, each once the
   one before has landed: ~ flows in from the left, v grows from its foot, +
   opens with a quarter turn, \* appears and turns once; then all four close
   from their outside to their centre, and it starts again (5.95 s a round).
-  Colours: ~ `#3a8fd0`, v `#55a85a`, + `#e8679a`, \* `#e9a91c`. Shapes:
+  Colours: ~ `#518fbe`, v `#55a85a`, + `#d573a5`, \* `#deae15`. Shapes:
   Fredoka Bold outlines (`src/data/gardenLoader.json`); timeline:
   `src/gardenLoader.ts` (no animation library).
 - **Where:** from the first moment the page loads (`src/boot.ts`, before the
   game's code) until the game is there (`main.tsx`): beige from the first
   frame, the signs only after 1 s; once they showed, they play one full round.
-- **Never black:** loading and in-between screens are `--screen-bg` #EDE8D7
+- **Never black:** loading and in-between screens are `--screen-bg` #F4EAD9
   (`styles.css`): the page, the start screen's opening, the /alt fade, the
   user test's "saving" screen. Only the intro film keeps its own black.
 - **Start → game** (`src/StartIris.tsx`, new design): a classic iris, crisp
@@ -370,7 +370,7 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 
 ## 8d. Interaction outline (`App.tsx` `iaDefs` / `iaBadgeEl`, look in `src/data/interactLook.json`)
 
-- What can be used gets a flat outline in `--n-pale` round its own drawn shape, when it is in reach
+- What can be used gets a flat outline in cream `#fff1d6` round its own drawn shape, when it is in reach
   (and also when the mouse is over an object). An SVG filter grows the shape (blocky stays blocky,
   round stays round, corners softened). On the outline the object casts a hard shadow right and
   below, because the light comes from the top left.

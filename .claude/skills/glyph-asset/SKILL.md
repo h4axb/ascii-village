@@ -188,7 +188,7 @@ Reihenfolge der Aufmerksamkeit: 1 Spieler und Interaktion → 2 Sammelbares → 
    - **Farben:**
      - pro Material 3–4 Töne: Licht oben links, Mittelton, warmer Schatten unten rechts (nie Schwarz oder Grau, sondern ein dunklerer Ton derselben Farbe);
      - weiche, warme, gesättigte Töne;
-     - Palette anlehnen an `src/data/theme.json`: Blume `#f09ab5`/`#f3c76b`, Holz um `#d9965a`, Laub um `#7fae4e`.
+     - Palette anlehnen an `src/data/theme.json`: Blume `#d39fb3`/`#f3c76b`, Holz um `#d9965a`, Laub um `#7fae4e`.
 
    Für eine **Größenfrage** dieselbe Form in 2–3 Höhen bauen. Für die **Stilvarianten** 3 Specs (bei einem Generator: 3 Seeds bzw. Parameter-Sätze), die sich sichtbar unterscheiden, z. B.:
    1. ruhig: große Farbflächen, nur die erste Glyphe des Materials, geringe Dichte;

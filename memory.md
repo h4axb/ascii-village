@@ -6,12 +6,14 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-48 commits, 29 merged pull requests, 8 days.
+49 commits, 30 merged pull requests, 8 days.
 
 ## 2026-12-22
 
 | Time | Commit | Change |
 |---|---|---|
+| 14:14 | `8b9086d` | World colours: gentle coastal palette, new flower colours |
+| 14:09 | `6739947` | **PR #86** merged (h4axb/claude/admiring-albattani-9laz3q): Hand slot fits the item, companion keeps clear of the player, sticks fully rectangular |
 | 14:01 | `6bf06fa` | Hand slot fits the item, companion keeps clear of the player, sticks fully rectangular |
 | 13:45 | `f45df02` | **PR #85** merged (h4axb/claude/exciting-clarke-bm4ivz): Journal: uploads in Cloudflare KV instead of R2, up to 25 MB |
 | 13:42 | `b8565e0` | Journal: uploads in Cloudflare KV instead of R2, up to 25 MB |

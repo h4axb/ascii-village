@@ -6,12 +6,14 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-60 commits, 30 merged pull requests, 8 days.
+59 commits, 30 merged pull requests, 8 days.
 
 ## 2026-12-22
 
 | Time | Commit | Change |
 |---|---|---|
+| 12:02 | `461e9b0` | Cloud shadows: single drifting clouds with random spawns instead of a tiled texture |
+| 11:33 | `f6fa07b` | **PR #78** merged (h4axb/claude/quest-paper-stack-1797937392): Quest panel: paper stack with a peeking middle sheet |
 | 11:32 | `f705c28` | Quest panel: no dog-ear, middle sheet runs to the card's right edge |
 | 11:25 | `7d143ab` | Quest panel: middle sheet less tilted, subtle dog-ear on the card |
 | 11:03 | `afc4378` | Quest panel: thicker paper stack with a peeking middle sheet |
@@ -119,21 +121,18 @@ always matches the history: to go back to any state, use its hash
 | 22:13 | `92cfcf2` | Walk down: two grey sole pixels centred under the three (frames 1 and 3) |
 | 22:10 | `e54b0f2` | Walk down: the peeking shoe row is the grey sole instead of the white |
 | 22:09 | `fabe892` | Walk down: a row of the lifted shoe's white peeks out under the shorts (frames 1 and 3) |
-| 22:06 | `c15094b` | Walk down: the lifted leg is cut off under the shorts (frames 1 and 3) for depth, also on the start screen |
+| 22:06 | `5f0b718` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
 | 21:47 | `89b663e` | **PR #53** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 21:46 | `01c8ba1` | Craft Lab: api.ts header punctuation |
 | 21:46 | `87e52ae` | Craft Lab: tidy the api.ts header comment |
 | 21:46 | `ddb3523` | Remove references to the deleted crafting-generator docs |
 | 21:45 | `d3b6309` | Docs: remove the outdated crafting-generator analysis and proposals (they predate the /1b image crafting) |
-| 21:44 | `abee226` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
 | 21:37 | `288b433` | **PR #52** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 21:33 | `4aac2f1` | Craft Lab: post-processing of a model picture (cleanRaster: outer outline, inner lines, holes, specks) |
 | 21:29 | `1de3253` | Companion follows the player's path from the same rAF loop as the player: smooth at walking and dash speed, shadow in the same frame |
 | 21:18 | `2a3a157` | **PR #51** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 21:14 | `2d6a0c9` | Paint workshop: write the save right after saving a painted item, so a reload keeps the paint |
-| 21:04 | `6df2187` | Inventory: one scroll area for slots and preview; scroll bars show only while scrolling; prompt tag as plain text; companion glides with its shadow in sync |
+| 21:04 | `2efc366` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
 | 20:50 | `a804207` | **PR #50** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 20:41 | `f737a4b` | Crafting/inventory/world fixes: bookmark under the panel, scrolling inventory details, game font for sprites in boxes, no model picture, recraft shows the item, faster coconuts, companion gap/hop/mirror, shadows for placed objects and the companion |
-| 18:35 | `104b5b0` | **PR #49** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 16:50 | `7fcd735` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
-| 16:45 | `41f4a27` | **PR #48** merged (h4axb/claude/loving-maxwell-qzacpq) |
+| 20:41 | `c8b80f4` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
+| 18:35 | `104b5b0` | **PR #49** merged (h4axb/claude/loving-maxwell-qzacpq) |

@@ -169,7 +169,7 @@ export function useJournal(): JournalStore {
   };
 
   const upload = async (f: File) => {
-    if (f.size > maxFile.current) throw new Error(`larger than ${maxFile.current >= 100_000_000 ? '100 MB' : `${Math.round(maxFile.current / 1024 / 1024)} MB`}`);
+    if (f.size > maxFile.current) throw new Error(`larger than ${Math.round(maxFile.current / 1024 / 1024)} MB`);
     if (!f.size) throw new Error('the file is empty');
     const q = new URLSearchParams({ name: f.name, type: f.type || 'application/octet-stream' });
     const r = await fetch(`/api/journal/files?${q}`, { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/octet-stream' }, body: f });

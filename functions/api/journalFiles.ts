@@ -1,19 +1,14 @@
 // Where the journal's uploaded files are kept (functions/api/journal.ts).
 //
-// With the R2 bucket connected (binding JOURNAL_FILES, docs/Journal-Files.md)
+// With the KV namespace connected (binding JOURNAL_FILES, docs/Journal-Files.md)
 // a new file goes there, streamed, so its size never fills the Worker's
-// memory. Files from before that, and every file while no bucket is connected,
-// are base64 rows in D1 (journal_files). A file's record says which: r2 = true.
+// memory. Files from before that, and every file while none is connected, are
+// base64 rows in D1 (journal_files). A file's record says which: kv = true.
 import type { D1Database } from './session';
 
-interface R2Object {
-  size: number;
-  body: ReadableStream;
-  arrayBuffer(): Promise<ArrayBuffer>;
-}
-export interface R2Bucket {
-  put(key: string, value: ReadableStream | ArrayBuffer): Promise<{ size: number } | null>;
-  get(key: string): Promise<R2Object | null>;
+export interface KVNamespace {
+  put(key: string, value: ReadableStream | ArrayBuffer): Promise<void>;
+  get(key: string, type: 'stream'): Promise<ReadableStream | null>;
   delete(key: string): Promise<void>;
 }
 export interface FilesEnv {
@@ -25,16 +20,16 @@ export interface StoredFile {
   type: string;
   size: number;
   created: number;
-  r2?: true;
+  kv?: true;
 }
 
 const MAX_D1 = 8 * 1024 * 1024; // whole in memory, and in the study's database
-const MAX_R2 = 100_000_000; // Cloudflare refuses requests over 100 MB (Free and Pro)
+const MAX_KV = 25 * 1024 * 1024; // the largest value KV takes
 const PART = 700_000; // base64 characters per D1 row
 
-export const bucketOf = (env: FilesEnv): R2Bucket | null => (env.JOURNAL_FILES as R2Bucket | undefined) ?? null;
-export const maxFile = (env: FilesEnv) => (bucketOf(env) ? MAX_R2 : MAX_D1);
-export const sizeLabel = (n: number) => (n === MAX_R2 ? '100 MB' : `${Math.round(n / 1024 / 1024)} MB`);
+const kvOf = (env: FilesEnv): KVNamespace | null => (env.JOURNAL_FILES as KVNamespace | undefined) ?? null;
+export const maxFile = (env: FilesEnv) => (kvOf(env) ? MAX_KV : MAX_D1);
+export const sizeLabel = (n: number) => `${Math.round(n / 1024 / 1024)} MB`;
 
 function toBase64(bytes: Uint8Array): string {
   let bin = '';
@@ -42,13 +37,13 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
-// stores the request's body, returns what the file's record needs to know
-export async function saveFile(db: D1Database, env: FilesEnv, id: string, request: Request): Promise<{ size: number; r2?: true }> {
-  const bucket = bucketOf(env);
-  if (bucket) {
-    const done = await bucket.put(id, request.body!);
-    if (!done) throw new Error('the file was not stored');
-    return { size: done.size, r2: true };
+// stores the request's body (length bytes, its Content-Length), returns what
+// the file's record needs to know
+export async function saveFile(db: D1Database, env: FilesEnv, id: string, request: Request, length: number): Promise<{ size: number; kv?: true }> {
+  const kv = kvOf(env);
+  if (kv) {
+    await kv.put(id, request.body!);
+    return { size: length, kv: true };
   }
   const bytes = new Uint8Array(await request.arrayBuffer());
   const data = toBase64(bytes);
@@ -58,18 +53,18 @@ export async function saveFile(db: D1Database, env: FilesEnv, id: string, reques
 
 // the file's content, or null when it is gone
 export async function readFile(db: D1Database, env: FilesEnv, meta: StoredFile): Promise<ReadableStream | Uint8Array<ArrayBuffer> | null> {
-  if (meta.r2) return (await bucketOf(env)?.get(meta.id))?.body ?? null;
+  if (meta.kv) return (await kvOf(env)?.get(meta.id, 'stream')) ?? null;
   const { results } = await db.prepare('SELECT data FROM journal_files WHERE id = ? ORDER BY part').bind(meta.id).all<{ data: string }>();
   if (!results.length) return null;
   return Uint8Array.from(atob(results.map((r) => r.data).join('')), (c) => c.charCodeAt(0));
 }
 
-export async function removeFile(db: D1Database, env: FilesEnv, id: string, r2: boolean): Promise<void> {
-  if (!r2) {
+export async function removeFile(db: D1Database, env: FilesEnv, id: string, inKv: boolean): Promise<void> {
+  if (!inKv) {
     await db.prepare('DELETE FROM journal_files WHERE id = ?').bind(id).run();
     return;
   }
-  const bucket = bucketOf(env);
-  if (!bucket) throw new Error('the file storage is not connected');
-  await bucket.delete(id);
+  const kv = kvOf(env);
+  if (!kv) throw new Error('the file storage is not connected');
+  await kv.delete(id);
 }

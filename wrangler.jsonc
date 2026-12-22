@@ -34,10 +34,11 @@
       "database_id": "72bd1cbb-1ff4-44e0-849f-1ba7c3bd5e6d"
     }
 	],
-	// The journal's uploaded files, up to 100 MB each (docs/Journal-Files.md).
-	// Keep this binding: without it the files in the bucket cannot be opened.
-	"r2_buckets": [
-		{ "binding": "JOURNAL_FILES", "bucket_name": "asciia-journal-files" }
+	// The journal's uploaded files, up to 25 MB each: the KV namespace
+	// asciia-journal-files, stored in the EU (docs/Journal-Files.md).
+	// Keep this binding: without it the files in it cannot be opened.
+	"kv_namespaces": [
+		{ "binding": "JOURNAL_FILES", "id": "75931a43d12e44ff9a6c35dda493071b" }
 	],
 	// Worker Previews (feature branches): `npx wrangler preview`, run by the
 	// dashboard's Previews build (docs/Preview-Deploy.md). A Preview is a
@@ -69,9 +70,9 @@
 				"database_id": "74ec9467-8b30-4a86-b676-6c523d4102bc"
 			}
 		],
-		// the Previews' own bucket, never production's (docs/Journal-Files.md)
-		"r2_buckets": [
-			{ "binding": "JOURNAL_FILES", "bucket_name": "asciia-journal-files-preview" }
+		// the Previews' own namespace, asciia-journal-files-preview, never production's (docs/Journal-Files.md)
+		"kv_namespaces": [
+			{ "binding": "JOURNAL_FILES", "id": "e2c73fe825be4d3880df0d1a30a540fc" }
 		],
 		"observability": {
 			"enabled": true

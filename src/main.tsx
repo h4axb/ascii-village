@@ -89,7 +89,7 @@ function shown() {
   return new Promise<void>((res) => {
     const t0 = performance.now();
     const check = () => {
-      if (document.querySelector('.landing, .player-rig, .cin-root') || performance.now() - t0 > 8000)
+      if (document.querySelector('.landing, .player-rig, .cin-root, [data-introa-cursor], .invite-block') || performance.now() - t0 > 8000)
         requestAnimationFrame(() => requestAnimationFrame(() => res()));
       else requestAnimationFrame(check);
     };

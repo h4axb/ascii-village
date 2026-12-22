@@ -20,7 +20,7 @@
 :root {
   /* the ground of every loading / in-between screen (never black; the intro
      film keeps its own): the loading screen's beige (gardenLoader.json bg) */
-  --screen-bg: #ede8d7;
+  --screen-bg: #f4ead9;
   --screen-ink: #3b3326;
   --ui-bg: #262b1c;
   --ui-bg-raise: #2f3521;

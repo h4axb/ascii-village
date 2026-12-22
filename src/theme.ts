@@ -201,8 +201,8 @@ export const SWATCH_GROUPS: { title: string; swatches: [string, string][] }[] = 
       ['flower.petal', 'flower petals'],
       ['flower.centre', 'flower centre'],
       ['flower.whitePetal', 'white flower petals'],
-      ['flower.purplePetal', 'purple flower petals'],
-      ['flower.orangePetal', 'orange flower petals'],
+      ['flower.purplePetal', 'periwinkle flower petals'],
+      ['flower.orangePetal', 'light blue flower petals'],
     ],
   },
 ];
@@ -231,9 +231,9 @@ const NEW_DESIGN_SWATCHES: Record<string, string> = NEW_DESIGN
       'palm.date': '#f5c451',
       'palm.dateLit': '#ffda6e',
       'palm.stem': '#b08a48',
-      'grassTuft.tip': '#76a24e',
-      'grassTuft.mid': '#689446',
-      'grassTuft.base': '#5a843d',
+      'grassTuft.tip': '#80a15a',
+      'grassTuft.mid': '#709151',
+      'grassTuft.base': '#628349',
     }
   : {};
 

@@ -5,12 +5,12 @@
    until the game has drawn its first screen under it (main.tsx) */
 html,
 body {
-  background: #ede8d7;
+  background: #f4ead9;
 }
 .font-gate.loading {
   position: fixed;
   inset: 0;
-  background: #ede8d7;
+  background: #f4ead9;
 }
 .font-gate.loading .gate-loader {
   opacity: 0;

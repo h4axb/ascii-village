@@ -545,11 +545,12 @@ pre {
   height: 34px;
 }
 
-/* equipped item shown in the hand slot instead of the hand icon */
-.hud-orbit-btn pre {
-  font-size: 6px;
-  line-height: 1.1;
-  white-space: pre;
+/* equipped item shown in the hand slot instead of the hand icon: the box is
+   the square inside the disc (1/√2 of it), so the corners stay in the circle */
+.hud-orbit-btn .hud-orbit-fit {
+  flex: none;
+  width: 68%;
+  height: 68%;
 }
 
 .hud-orbit-label {

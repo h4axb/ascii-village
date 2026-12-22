@@ -429,6 +429,9 @@ export const fenceUpright = (seed = 0): FenceArt =>
 export const fenceStake = (seed = 0): FenceArt =>
   cached(`stake${seed}`, () => {
     const g = new Grid(TILE_W, TILE_H + FOOT);
+    // the grass first: a tuft at the foot stands behind the wood, or its blades
+    // would cut the stick's bottom corner off
+    grass(g, 2, 9, seed);
     for (let y = 0; y < TILE_H; y++) {
       g.put(5, y, FENCE_DESIGN === 'rustic' ? (y % 2 ? '‖' : '|') : '|', 'b');
       g.put(6, y, '|', 'c');
@@ -442,7 +445,6 @@ export const fenceStake = (seed = 0): FenceArt =>
     // the left column first, so the post's own top rows draw over it
     for (let y = 0; y < TILE_H; y++) g.put(4, y, grain(seed, 4, y, 'l'), 'e', 'a');
     post(g, 4, 0, seed, 0, 3);
-    grass(g, 2, 9, seed);
     g.block(0, TILE_H - 1);
     return g.art();
   });

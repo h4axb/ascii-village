@@ -6,12 +6,16 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-52 commits, 29 merged pull requests, 8 days.
+53 commits, 32 merged pull requests, 8 days.
 
 ## 2026-12-22
 
 | Time | Commit | Change |
 |---|---|---|
+| 13:42 | `b8565e0` | Journal: uploads in Cloudflare KV instead of R2, up to 25 MB |
+| 13:10 | `be73495` | **PR #84** merged (h4axb/claude/exciting-clarke-bm4ivz): Merge pull request #83 from h4axb/main |
+| 13:07 | `06cc603` | **PR #83** merged (h4axb/main): Merge pull request #82 from h4axb/claude/exciting-clarke-bm4ivz |
+| 13:07 | `f3516b3` | **PR #82** merged (h4axb/claude/exciting-clarke-bm4ivz): Claude/exciting clarke bm4ivz |
 | 13:02 | `a4c3959` | Journal: connect the R2 buckets (uploads up to 100 MB) |
 | 13:01 | `3a7691f` | Journal: uploads in R2, up to 100 MB (8 MB until the bucket is connected) |
 | 12:48 | `f9fa58d` | **PR #81** merged (h4axb/claude/serene-cray-xpves9): Editor: all cloud shadow parameters, live |

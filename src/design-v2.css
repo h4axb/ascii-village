@@ -223,12 +223,15 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 /* a stack of three: the middle sheet peeks out a little under the card (tilted down to the right),
    the bottom one a bit further and the other way, each with its own tone and a soft shadow */
 .qn-page { position: absolute; left: -10px; top: 40px; border-radius: 0 24px 24px 0; border-bottom: 1.5px solid rgba(138, 106, 36, .28); box-shadow: 0 2px 4px rgba(110, 78, 30, .14); transform-origin: 0 100%; }
-.qn-p1 { width: calc(var(--cw) + 5px); bottom: -10px; background: #ece0c2; z-index: 1; transform: rotate(.55deg); }
+.qn-p1 { width: calc(var(--cw) + 5px); bottom: -10px; background: #ece0c2; z-index: 1; transform: rotate(.25deg); }
 .qn-p2 { width: calc(var(--cw) + 10px); bottom: -19px; background: #dcc9a0; border-bottom-width: 2px; border-bottom-color: rgba(138, 106, 36, .32); box-shadow: 0 3px 7px rgba(110, 78, 30, .2); z-index: 0; transform: rotate(-.45deg); }
 /* the card grows with its step (title, task, keys) up to the screen's room; the bookmark always keeps
    the same gap (padding-right: the 24 px the picked one covers + 32 px); the subtext and the head
    title wrap / clip inside it instead of widening it (contain: inline-size) */
-.qn-card { position: relative; z-index: 2; width: max-content; min-width: 314px; max-width: min(560px, calc(100vw - 90px)); min-height: 204px; padding-bottom: 24px; background: var(--n-cream); border-bottom: 2px solid #e2d2ae; border-radius: 0 24px 24px 0; color: var(--n-ink); pointer-events: auto; overflow: hidden; }
+.qn-card { position: relative; z-index: 2; width: max-content; min-width: 314px; max-width: min(560px, calc(100vw - 90px)); min-height: 204px; padding-bottom: 24px; background: var(--n-cream); border-bottom: 2px solid #e2d2ae; border-radius: 0 24px 5px 0; color: var(--n-ink); pointer-events: auto; overflow: hidden;
+  -webkit-mask: linear-gradient(315deg, transparent 15.5px, #000 16px); mask: linear-gradient(315deg, transparent 15.5px, #000 16px); }
+/* a subtle dog-ear: the bottom-right corner is cut off (mask above) and folded back onto the card */
+.qn-card::after { content: ''; position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; border-top-left-radius: 5px; background: linear-gradient(315deg, transparent 15px, #dfcca3 15.3px, #eee2c6 26px); filter: drop-shadow(-1px -1px 1.5px rgba(110, 78, 30, .22)); pointer-events: none; }
 .qn-head { contain: inline-size; height: 62px; background: var(--n-tag); border-radius: 0 24px 0 0; padding: 22px 60px 0 24px; }
 .qn-title { display: block; font-weight: 600; font-size: 14px; line-height: 17px; letter-spacing: .3px; color: #fff; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qn-tear { margin-top: 8px; border-top: 1px dashed #d2b481; }

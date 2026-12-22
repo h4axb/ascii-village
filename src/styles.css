@@ -5707,9 +5707,10 @@ html.ds-v2 .ent.flowerplus span {
   color: #f3c060;
 }
 
-/* drifting cloud shadows (src/CloudShadows.tsx): one pixel texture on the
-   ground's block grid, multiplied over terrain and objects alike, above every
-   entity, below the editor's layers and the HUD; never takes a click */
+/* drifting cloud shadows (src/CloudShadows.tsx): one small pixel canvas per
+   cloud in world space (a canvas pixel = a ground block), multiplied as one
+   group over terrain and objects alike, above every entity, below the
+   editor's layers and the HUD; never takes a click */
 .cloud-shadows {
   position: absolute;
   left: 0;
@@ -5717,7 +5718,11 @@ html.ds-v2 .ent.flowerplus span {
   z-index: 5000;
   pointer-events: none;
   mix-blend-mode: multiply;
-  background-repeat: repeat;
+}
+.cloud-shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
   image-rendering: pixelated;
   will-change: transform;
 }

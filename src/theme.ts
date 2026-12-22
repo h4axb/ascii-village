@@ -47,13 +47,13 @@ export interface ThemePreset {
 export interface CloudLook {
   on: boolean;
   colour: string; // the shade's colour (multiplied over everything)
-  strength: number; // 1 = as designed (about 20 % in a cloud's core)
-  size: number; // 1 = ~24 x 15 ground blocks (3x the player's width)
-  density: number; // 1 = 1-3 on screen at a time
+  strength: number; // 1 = as designed (about 14 % in a cloud's core)
+  size: number; // 1 = ~28 ground blocks wide on average (4x the player's width)
+  density: number; // 1 = ~1 on screen on average (0-2, sometimes 3)
   speed: number; // 1 = a gentle drift
   direction: number; // degrees, 0 = toward the east, 90 = toward the south
 }
-export const CLOUD_DEFAULT: CloudLook = { on: true, colour: '#3f6b4c', strength: 1, size: 1, density: 1, speed: 1, direction: 24 };
+export const CLOUD_DEFAULT: CloudLook = { on: true, colour: '#5b6b35', strength: 1, size: 1, density: 1, speed: 1, direction: 15 };
 export interface PondLook {
   saturation: number;
   brightness: number;

@@ -13,7 +13,6 @@ import {
   GROUND_H,
   isWater,
   isOpenWater,
-  isCliffTile,
   STRUCT_ENTS,
   setLiveStructEnts,
   buildStructEnts,
@@ -44,7 +43,6 @@ import {
   nearestIsland,
   spriteTiles,
   PALM_SCALE,
-  GARDEN_BED_SCALE,
 } from './world';
 import TerrainCanvas from './TerrainCanvas';
 import { resetTerrainStructs, rectOverWater } from './terrain';
@@ -63,9 +61,7 @@ import type { Category, ShopItem, OwnedItem } from './llm';
 import type { TextureModifier } from './craft';
 import { isCosmetic, type ItemFunction } from './craft/functions';
 import {
-  GARDEN_HOME,
-  gardenAt,
-  gardenBlocks,
+  gardenFromPlaced,
   inGarden,
   createCrop,
   seedCrop,
@@ -73,14 +69,13 @@ import {
   advanceStage,
   cropLook,
   CROP_ART,
-  GARDEN_BASE_SCALE,
   waterLevel,
   isFillCrop,
   POUR_FILL_MS,
   DRY_MS,
   tileDist,
   NO_EFFECT,
-  EMPTY_SLOT,
+  slotsOf,
   PLANTABLE_BASE,
 } from './farm';
 import type { PlantedCrop, Doors, DoorId, SlotEffect, GardenPlot } from './farm';
@@ -131,7 +126,8 @@ import {
   type TestSession,
 } from './quest/session';
 import { groundBare, showGround, type GroundDoc } from './ground';
-import { elevationOn, elevStepBlocked, elevTileBlocked, elevTileControlled, showElevation } from './elevation';
+import { elevationOn, elevStepBlocked, showElevation } from './elevation';
+import { pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
 import { Sheet, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
@@ -139,6 +135,7 @@ import { getMarkerPosition } from './sceneMarkers';
 import { useWorldEditor } from './editor';
 import { EditorPanel } from './editor/EditorPanel';
 import { EditorWorldLayers } from './editor/EditorLayers';
+import { CollisionOverlay } from './editor/CollisionOverlay';
 import DialogueBox from './DialogueBox';
 import type { DialogueLine } from './DialogueBox';
 import NameEntryPanel from './NameEntryPanel';
@@ -1105,7 +1102,7 @@ function entPlacement(e: Ent): React.CSSProperties {
           // FURTHEST-forward thing in the village (its base is
           // ~9 tiles below the house's) and would paint right
           // over the building it's supposed to be underneath.
-          e.kind === 'cliff'
+          e.kind === 'cliff' || e.kind === 'gardenslot'
           ? 1
           : e.kind === 'grasshalm'
             ? // 2, not 1: ground tufts still lose to every
@@ -2166,16 +2163,15 @@ function Game() {
   const colliderBoxes = useMemo(() => placedBoxes(editor.doc, structEnts), [editor.doc, structEnts]);
   const colliderBoxesRef = useRef(colliderBoxes);
   colliderBoxesRef.current = colliderBoxes;
-  const gardenEnt = structEnts.find((e) => e.id === 'garden-bed');
-
-  // The garden travels as ONE thing. Its fence art, its collider, its gate and
-  // its six planting beds all resolve against whichever corner the bed entity
-  // currently sits on, so moving it in the editor moves the whole plot
-  // instead of sliding the picture off its own collider.
-  const gardenX = gardenEnt?.x ?? GARDEN_HOME.x;
-  const gardenY = gardenEnt?.y ?? GARDEN_HOME.y;
-  const gardenScale = gardenEnt?.scale ?? GARDEN_BED_SCALE;
-  const plot: GardenPlot = useMemo(() => gardenAt(gardenX, gardenY, gardenScale), [gardenX, gardenY, gardenScale]);
+  // collision on/off per asset type and per object (the editor; src/collision.ts)
+  const collisionDocRef = useRef(editor.doc.collision);
+  collisionDocRef.current = editor.doc.collision;
+  // The garden is what is placed: its fence pieces and its slots (the world
+  // editor's live copy in dev), so moving them in the editor moves the plot.
+  const livePlaced = useMemo(() => structEnts.filter((e) => !removed.has(e.id)), [structEnts, removed]);
+  // the planting spots: the garden slots placed with the world editor
+  const slots = useMemo(() => slotsOf(livePlaced), [livePlaced]);
+  const plot: GardenPlot = useMemo(() => gardenFromPlaced(livePlaced, slots), [livePlaced, slots]);
   const plotRef = useRef(plot);
   plotRef.current = plot;
 
@@ -2466,70 +2462,40 @@ function Game() {
   const stepFromRef = useRef<{ x: number; y: number } | null>(null);
   function blocked(nx: number, ny: number, excludeId?: string, landing = false): boolean {
     if (nx < 0 || ny < 0 || nx + PLAYER_T.wT > MAP_W || ny + PLAYER_T.hT > MAP_H) return true;
-    // any entity's SOLID box (buildings are solid throughout; the palm only at
-    // its trunk and hanging dates, so you can walk through its crown — see
-    // collisionBox/entityBlocksTile and Ent.solidMask in world.ts)
+    // the player's whole tile box (the map edge, water, Mitchy, hand-drawn walls)
     const pbox = { x0: nx, y0: ny, x1: nx + PLAYER_T.wT - 1, y1: ny + PLAYER_T.hT - 1 };
-    // The player's FEET only — the bottom-most row of their footprint. Used
-    // for the house's own collision (see the 'house' branch below): its deck
-    // is something you stand ON, so only where your feet actually land
-    // matters, not whether the rest of your (taller) sprite visually
-    // overlaps the wall above it — that's normal, expected depth, the same
-    // way your character always visually overlaps whatever's behind it.
-    // Testing the whole body there is what used to shove the player back off
-    // the deck as soon as their head reached the wall.
+    // the bottom tile row of that box (Mitchy, the painted map tiles and boxes)
     const feetY = ny + PLAYER_T.hT - 1;
+    // Pixel-precise (src/collision.ts): the player's small feet box, swept
+    // over the step being taken, against every solid pixel of every object
+    // whose collision is on, and every rock pixel of the cliffs. The rest of
+    // the (taller) body never collides: overlapping art above the feet is
+    // depth, drawn in front or behind by the row sort.
     for (const e of entsRef.current) {
       if (e.id === excludeId) continue;
-      // 'hotspot': an invisible interaction zone painted over another sprite
-      // (the front door) — never an obstacle. Skip
-      // it entirely rather than give it a blank solidMask, which would also
-      // defeat hover/click hit-testing (that reuses entityBlocksTile against
-      // the hotspot's REAL sprite shape).
-      if (e.kind === 'hotspot') continue;
-      // sailing: stones in the water don't stop the boat
-      if (e.kind === 'boulder' && ridingRef.current) continue;
-      // collisionBox() is only the RECTANGLE — the same full-sprite box for
-      // every kind, no per-kind exceptions. It's a cheap broad-phase reject;
-      // the narrowing below is what actually decides solidity, from whatever
-      // glyph (if any) is really drawn at each overlapping tile.
-      const cbox = collisionBox(e);
-      if (!tileBoxesOverlap(pbox, cbox)) continue;
-      // 'house' and 'cliff': feet-only, one row tall, full player width — see
-      // the comment on feetY above. The cliff is here for exactly the same
-      // reason as the house's deck: its grass crown is a surface you stand ON,
-      // so what decides whether a step is legal is where the feet land, not
-      // whether the rest of the (taller) player sprite overlaps the rock face
-      // drawn below them. Testing the whole body would stop you a body-height
-      // short of the brink instead of at it. 'shop': the same, against its
-      // drawn glyphs (S.SHOP_SOLID), so you can walk up to the storefront and
-      // the empty space around it never blocks. 'boulder' (the editor's
-      // stones): the same — feet against the stone's drawn glyphs, so you
-      // walk right up to it and pass behind it.
       // 'cat': Mitchy collides like the player does — feet against feet, so
       // you can pass in front of or behind him (depth sorting draws the
       // right one on top) but never stand on the spot where he stands.
       if (e.kind === 'cat') {
+        if (!tileBoxesOverlap(pbox, collisionBox(e))) continue;
         const f = footprint(e);
         if (feetY === f.row && pbox.x0 <= f.x1 && pbox.x1 >= f.x0) return true;
         continue;
       }
-      const tbox =
-        e.kind === 'house' || e.kind === 'cliff' || e.kind === 'shop' || e.kind === 'boulder'
-          ? { x0: pbox.x0, x1: pbox.x1, y0: feetY, y1: feetY }
-          : pbox;
-      const ox0 = Math.max(tbox.x0, cbox.x0), ox1 = Math.min(tbox.x1, cbox.x1);
-      const oy0 = Math.max(tbox.y0, cbox.y0), oy1 = Math.min(tbox.y1, cbox.y1);
-      for (let ty = oy0; ty <= oy1; ty++) {
-        for (let tx = ox0; tx <= ox1; tx++) {
-          if (entityBlocksTile(e, tx, ty)) return true;
-        }
+      // 'blocker': an invisible wall drawn by hand (the house's deck edges),
+      // not art — it keeps stopping the whole body, tile by tile, as before.
+      if (e.kind === 'blocker') {
+        const cbox = collisionBox(e);
+        if (!tileBoxesOverlap(pbox, cbox)) continue;
+        for (let ty = Math.max(pbox.y0, cbox.y0); ty <= Math.min(pbox.y1, cbox.y1); ty++)
+          for (let tx = Math.max(pbox.x0, cbox.x0); tx <= Math.min(pbox.x1, cbox.x1); tx++) if (entityBlocksTile(e, tx, ty)) return true;
       }
     }
-    // the island's cliff faces: the terraces' rock faces where the main island
-    // has levels (elevation.ts), else the baked map's (world.ts): walls for the feet
-    for (let tx = pbox.x0; tx <= pbox.x1; tx++)
-      if (elevTileControlled(tx, feetY) ? elevTileBlocked(tx, feetY) : isCliffTile(tx, feetY)) return true;
+    // every other object's solid pixels (where its collision is on) and the
+    // cliffs' rock (the terraces' faces, else the baked map's), against the
+    // feet swept over this step
+    const feet = sweptFeet(stepFromRef.current, nx, ny);
+    if (pixelBlocked(entsRef.current, collisionDocRef.current, feet, { excludeId, riding: ridingRef.current })) return true;
     if (elevationOn()) {
       // up or down a level only by stairs or a slope (the step from where the
       // move starts, see stepFrom; at the middle of the feet)
@@ -2548,8 +2514,6 @@ function Game() {
       for (const b of colliderBoxesRef.current)
         for (let tx = pbox.x0; tx <= pbox.x1; tx++) if (boxBlocksTile(b, tx, feetY)) return true;
     }
-    // the garden fence blocks movement except through open doors
-    if (gardenBlocks(nx, ny, PLAYER_T.wT, PLAYER_T.hT, doorsRef.current, plotRef.current)) return true;
     // sailing the quest's boat: only open water (landing goes through
     // questLand, which tests the shore spot with `landing`)
     if (ridingRef.current && !landing) {
@@ -4485,6 +4449,8 @@ function Game() {
         playerRef.current = { x, y };
         setPlayer({ x, y });
       },
+      // (tests) is the player blocked at this spot (a headless browser moves no keys)
+      blocked: (x: number, y: number) => blocked(x, y),
       place: (ownedId: string) => {
         const o = bag.find((b) => b.ownedId === ownedId);
         if (o) startPlacement(o);
@@ -5673,23 +5639,6 @@ function Game() {
       if (gap > 1) continue;
       const dist = Math.hypot(s.x + 0.5 - pcx, s.y + 1 - pcy);
       if (!best || gap < best.gap || (gap === best.gap && dist < best.dist)) best = { ref: { kind: 'crop', slot: c.slot }, gap, dist };
-    }
-    // the garden gate in reach: open or close it
-    {
-      const { c0, c1 } = plot.door;
-      const gy = plot.rect.y1;
-      // from outside (the top of the player just below the rail: the closed
-      // rail stops the body there, so the feet are a whole body below), or
-      // from inside only right at it: feet on the row next to the rail and
-      // standing in the gateway, and a plant just as near wins (in a small
-      // bed the bottom plants are right by the gate)
-      const inside = feetY < gy;
-      const gx = Math.max(0, c0 - (player.x + PLAYER_T.wT - 1), player.x - c1);
-      const dy = inside ? gy - feetY - 1 : Math.max(0, player.y - gy - 1);
-      const gap = inside ? 0.5 : Math.max(gx, dy);
-      const dist = Math.hypot((c0 + c1 + 1) / 2 - pcx, gy + 1 - pcy);
-      if ((inside ? dy === 0 && gx === 0 : gap <= 1) && (!best || gap < best.gap || (gap === best.gap && dist < best.dist)))
-        best = { ref: { kind: 'door', door: 'gate' }, gap, dist };
     }
     return best;
   })();
@@ -7304,65 +7253,9 @@ function Game() {
               />
 
 
-              {/* garden: the baked bed (picket fence + soil), then a sprite per
-                  slot. The gate is part of that one picture, so opening it
-                  swaps in the variant with the opening cleared rather than
-                  redrawing a fence. Same offset/scale maths as the entity map
-                  below: .garden-bed scales about its bottom-centre, so the
-                  offsets put the scaled top-left back on the plot's corner —
-                  wherever the layout tool has dragged that corner to. */}
-              {gardenEnt &&
-                (() => {
-                const open = doors.gate;
-                const bed = open ? S.GARDEN_BED : S.GARDEN_BED_SHUT;
-                const bedColors = open ? S.GARDEN_BED_COLORS : S.GARDEN_BED_SHUT_COLORS;
-                const k = gardenScale;
-                const cw = Math.max(...bed.map((l) => l.length));
-                const offX = ((1 - k) * cw) / 2;
-                const offY = (1 - k) * bed.length;
-                return (
-                  <EntSprite
-                    kind="gardenbed"
-                    charW={dims.charW}
-                    lineH={dims.lineH}
-                    res={dims.scale * zoom * k * (window.devicePixelRatio || 1)}
-                    className="garden-bed"
-                    style={{
-                      left: `${plot.rect.x0 * TILE_CH - offX}ch`,
-                      top: `${plot.rect.y0 * TILE_LN - offY}em`,
-                      // the plot's TOP row, not its bottom: crop slots sit at
-                      // `slot.y + 1`, so anything higher here would paint the
-                      // bed over the plants growing in it
-                      zIndex: plot.rect.y0,
-                      scale: `${k}`,
-                    }}
-                    sprite={bed}
-                    colors={bedColors}
-                    palette={S.GARDEN_BED_PALETTE}
-                    // same density-ramp glyphs as the house (†·¤‡¬§Ø…), several
-                    // of which the font renders double-width — pin one per cell
-                    perCell
-                    // same per-cell occlusion as the house — see .garden-bed's
-                    // own CSS comment for why the old rectangular
-                    // background: var(--sky-bg) is no longer needed
-                    solidCells
-                  />
-                );
-              })()}
-              {/* Invisible hit-area over the gate — the bed above is one baked
-                  sprite with no DOM node of its own for the gate, so hover and
-                  click need their own small overlay. */}
-              <div
-                className="door-hitbox"
-                style={{
-                  left: `${plot.door.c0 * TILE_CH}ch`,
-                  top: `${plot.rect.y1 * TILE_LN}em`,
-                  width: `${(plot.door.c1 - plot.door.c0 + 1) * TILE_CH}ch`,
-                  height: `${TILE_LN}em`,
-                  zIndex: plot.rect.y1 + 1,
-                }}
-                onClick={() => setModal({ t: 'interact', ref: { kind: 'door', door: 'gate' }, sel: 1 })}
-              />
+              {/* garden: the fence is placed piece by piece (assets
+                  'garden-fence-*', drawn with the other objects), the slots
+                  too; here only what grows on them */}
               {plot.slots.map((s, i) => {
                 const c = crops.find((cr) => cr.slot === i);
                 // the pixel-art stages (the sprout, the strawberry plant, the
@@ -7371,7 +7264,7 @@ function Game() {
                 if (c && look?.palette) {
                   const cols = Math.max(...look.sprite.map((l) => l.length));
                   const rows = look.sprite.length;
-                  const wide = (look === CROP_ART.sprout ? 1 : 1.75) * (gardenScale / GARDEN_BASE_SCALE);
+                  const wide = (look === CROP_ART.sprout ? 1 : 1.75);
                   const k = (wide * TILE_CH) / cols;
                   // in reach: its outline and F (an asset per growth look: crop-<art>)
                   const iaA = iaNearSlot === i ? `crop-${Object.keys(CROP_ART).find((n) => CROP_ART[n as keyof typeof CROP_ART] === look) ?? c.stage}` : null;
@@ -7401,7 +7294,9 @@ function Game() {
                     </Fragment>
                   );
                 }
-                const spr = look ? look.sprite : EMPTY_SLOT;
+                // an empty slot: its soil is the placed garden slot itself
+                if (!look) return null;
+                const spr = look.sprite;
                 const thirsty = c && c.stage === 'growing' && cropStatus(c, wt, fxFor(i)).thirsty;
                 return (
                   <pre
@@ -7674,6 +7569,12 @@ function Game() {
                   pan/zoom with everything they point at. */}
               {import.meta.env.DEV && editor.open && (
                 <EditorWorldLayers ed={editor} ents={structEnts} startUi={startUi} />
+              )}
+              {/* every collidable pixel (the Colliders tab, or its "show"
+                  switch): the live entities, so an open gate or a crop shows
+                  as it collides right now */}
+              {import.meta.env.DEV && editor.open && (editor.showColliders || editor.tab === 'colliders') && (
+                <CollisionOverlay ents={ents} doc={editor.doc.collision} player={player} />
               )}
 
               {pickupMenuId &&
@@ -9776,7 +9677,7 @@ function PlacedItemView({
 // editor's solid assets (stones, bushes, the glyph ponds) — hundreds of cells
 // each, so a canvas too. 'grasshalm': the grass tuft, filled like them (still
 // walked through: its collision mask is blank).
-const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
+const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'gardenslot', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
 function EntSprite({
   kind,
   asset,

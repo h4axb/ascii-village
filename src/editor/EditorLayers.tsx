@@ -221,8 +221,10 @@ export function EditorWorldLayers({ ed, ents, startUi }: { ed: WorldEditor; ents
       {/* every collider: in the Colliders tab, or with "show every collider" */}
       {(ed.showColliders || ed.tab === 'colliders') && (
         <>
+          {/* objects collide by their pixels: App.tsx draws those
+              (CollisionOverlay); here only the hand-drawn walls */}
           {ents
-            .filter((e) => isEditable(e) || e.kind === 'blocker')
+            .filter((e) => e.kind === 'blocker')
             .map((e) => (
               <Colliders key={e.id} e={e} withEmpty={false} />
             ))}
@@ -259,7 +261,6 @@ export function EditorWorldLayers({ ed, ents, startUi }: { ed: WorldEditor; ents
           })}
         </>
       )}
-      {sel && ed.tab === 'colliders' && <Colliders e={sel} withEmpty />}
 
       {sel &&
         (() => {

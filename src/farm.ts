@@ -30,69 +30,99 @@ export const GARDEN_HOME: { readonly x: number; readonly y: number } = gardenMov
   ? { x: gardenMoved.x, y: gardenMoved.y }
   : GARDEN_DEFAULT;
 
-// NOT a free parameter: the size traces the baked bed picture (GARDEN_BED,
-// from garden-fence.svg). At GARDEN_BED_SCALE the art measures 10.91 x 7.99
-// tiles and its own fence ring lands exactly on this rectangle's edges — left
-// posts on the first column, right posts on the last, far rail on the first
-// row, near rail on the last. Change one without re-deriving the other and the
-// collider stops matching the fence you can see.
-export const GARDEN_SIZE = { w: 11, h: 8 } as const;
+// The fence is built from the light picket-fence pieces (fence.ts
+// gardenFence) at the fence's own scale, one piece per tile, so its size is
+// whole tiles by construction: 9 x 6, rails on the first and last row, one
+// upright per tile down the first and last column. Change it here and the
+// picture (sprites.ts GARDEN_BED) follows.
+export const GARDEN_SIZE = { w: 9, h: 6 } as const;
 
-// The gate: a single opening in the NEAR (bottom) rail, centred — that is
-// where the reference art draws it, between posts at doubled sprite columns
-// 118-127 and 186-195, which land three tiles wide at this offset from the
-// plot's left edge. The far rail has no opening at all, so this is the only
-// way in.
-const GATE_OFF = { c0: 4, c1: 6 } as const;
+// The entrances: the same opening in the far (top) and the near (bottom) rail,
+// three tiles wide (the player is two), with a post either side. Open for
+// good: there is no gate any more.
+const GATE_OFF = { c0: 3, c1: 5 } as const;
 
-// Six planting spots, three in each side bed, as offsets from the plot corner.
-// The gate corridor is deliberately left clear from the opening all the way to
-// the far rail, so a plant is never standing in the doorway and plant/gate
-// hit-areas never overlap. Interior soil is inset one tile all round; these sit
-// centred in the left bed and the right bed.
-const BED_OFF = [
-  { x: 2, y: 2 }, { x: 8, y: 2 },
-  { x: 2, y: 4 }, { x: 8, y: 4 },
-  { x: 2, y: 6 }, { x: 8, y: 6 },
-] as const;
+// The planting spots are the garden slots placed with the world editor
+// (asset 'garden-slot', src/gardenSlot.ts): each one is a square of dug soil a
+// crop grows on. Sorted top to bottom, left to right, so a slot's index (what
+// a saved crop refers to) only changes when slots are added or removed.
+export type Slot = { x: number; y: number };
+const SLOT_ASSET = 'garden-slot';
+export function slotsOf(placed: { asset?: string; x: number; y: number }[]): Slot[] {
+  return placed
+    .filter((a) => a.asset === SLOT_ASSET)
+    .map((a) => ({ x: Math.round(a.x), y: Math.round(a.y) }))
+    .sort((p, q) => p.y - q.y || p.x - q.x);
+}
+const WORLD_SLOTS = slotsOf((worldDoc as { added?: { asset: string; x: number; y: number; startOnly?: boolean }[] }).added?.filter((a) => !a.startOnly) ?? []);
 
-// One gate now, not the old top/bottom pair. Kept as a named id rather than a
-// bare boolean so the hover/click plumbing in interact.ts (which addresses
-// things by ref) needs no special case.
+// One gate id kept for the save format and the interaction plumbing
+// (interact.ts); the entrances themselves are always open.
 export type DoorId = 'gate';
 export type Doors = { gate: boolean }; // true = open
 
 export interface GardenPlot {
   rect: { x0: number; y0: number; x1: number; y1: number };
   door: { c0: number; c1: number };
-  slots: { x: number; y: number }[];
+  slots: Slot[];
 }
 
-// The bed picture's own scale (world.ts GARDEN_BED_SCALE): the sizes above are
-// at this scale, and a bed scaled in the editor scales them with it.
-export const GARDEN_BASE_SCALE = 0.5;
+// The fence is drawn at the fence pieces' fixed scale (fence.ts FENCE_SCALE):
+// a garden scaled in the editor would no longer sit on whole tiles, so its
+// saved scale is ignored, the way a fence piece's is.
+export const GARDEN_BASE_SCALE = 1 / 3;
 
-// The whole plot resolved against a corner (and the bed's scale). Everything
-// that needs to know where the garden IS goes through here, so a dragged or
-// scaled bed moves its fence, its gate and its beds together or not at all.
-// The plot keeps to whole tiles (its fence collides tile by tile), so a
-// corner between tiles is rounded to the nearest one.
-export function gardenAt(x: number, y: number, scale = GARDEN_BASE_SCALE): GardenPlot {
-  const r = scale / GARDEN_BASE_SCALE;
+// The whole plot resolved against a corner. Everything that needs to know
+// where the garden IS goes through here, so a dragged bed moves its fence and
+// its entrances together. The plot keeps to whole tiles (its fence collides
+// tile by tile), so a corner between tiles is rounded to the nearest one.
+export function gardenAt(x: number, y: number, _scale?: number, slots: Slot[] = WORLD_SLOTS): GardenPlot {
   const X = Math.round(x), Y = Math.round(y);
-  const w = Math.max(5, Math.round(GARDEN_SIZE.w * r));
-  const h = Math.max(4, Math.round(GARDEN_SIZE.h * r));
-  // the gate: at least three tiles wide (the player is two), inside the rail
-  const c0 = Math.min(w - 4, Math.round(GATE_OFF.c0 * r));
-  const c1 = Math.min(w - 2, Math.max(c0 + 2, Math.round(GATE_OFF.c1 * r)));
+  const { w, h } = GARDEN_SIZE;
   return {
     rect: { x0: X, y0: Y, x1: X + w - 1, y1: Y + h - 1 },
-    door: { c0: X + c0, c1: X + c1 },
-    slots: BED_OFF.map((b) => ({ x: X + Math.round(b.x * r), y: Y + Math.round(b.y * r) })),
+    door: { c0: X + GATE_OFF.c0, c1: X + GATE_OFF.c1 },
+    slots,
   };
 }
 
-export const GARDEN_PLOT: GardenPlot = gardenAt(GARDEN_HOME.x, GARDEN_HOME.y, gardenMoved?.scale);
+// The plot from what is placed: the bounding box of the garden fence pieces
+// (assets 'garden-fence-*'), so moving or adding pieces in the editor moves
+// the garden with them; the entrance is the widest run of tiles in its near
+// (bottom) row without a piece. No pieces: the slots' box, one tile round
+// them; nothing at all: the saved corner.
+export const GARDEN_PIECE_PREFIX = 'garden-fence-';
+export function gardenFromPlaced(placed: { asset?: string; x: number; y: number }[], slots: Slot[]): GardenPlot {
+  const pieces = placed.filter((a) => a.asset?.startsWith(GARDEN_PIECE_PREFIX)).map((a) => ({ x: Math.round(a.x), y: Math.round(a.y) }));
+  if (!pieces.length) {
+    if (!slots.length) return gardenAt(GARDEN_HOME.x, GARDEN_HOME.y, undefined, slots);
+    const xs = slots.map((p) => p.x), ys = slots.map((p) => p.y);
+    const rect = { x0: Math.min(...xs) - 1, y0: Math.min(...ys) - 1, x1: Math.max(...xs) + 1, y1: Math.max(...ys) + 1 };
+    const mid = Math.round((rect.x0 + rect.x1) / 2);
+    return { rect, door: { c0: mid, c1: mid }, slots };
+  }
+  const xs = pieces.map((p) => p.x), ys = pieces.map((p) => p.y);
+  const rect = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  const near = new Set(pieces.filter((p) => p.y === rect.y1).map((p) => p.x));
+  let best = { c0: rect.x0 + GATE_OFF.c0, c1: rect.x0 + GATE_OFF.c1 };
+  let bestLen = 0;
+  for (let x = rect.x0; x <= rect.x1; x++) {
+    if (near.has(x)) continue;
+    let e = x;
+    while (e + 1 <= rect.x1 && !near.has(e + 1)) e++;
+    if (e - x + 1 > bestLen) {
+      bestLen = e - x + 1;
+      best = { c0: x, c1: e };
+    }
+    x = e;
+  }
+  return { rect, door: best, slots };
+}
+
+export const GARDEN_PLOT: GardenPlot = gardenFromPlaced(
+  (worldDoc as { added?: { asset: string; x: number; y: number; startOnly?: boolean }[] }).added?.filter((a) => !a.startOnly) ?? [],
+  WORLD_SLOTS,
+);
 export const GARDEN = GARDEN_PLOT.rect;
 export const DOOR_TILES = GARDEN_PLOT.door;
 export const SLOTS = GARDEN_PLOT.slots;
@@ -101,34 +131,9 @@ export const TILE_CH = 4;
 export const TILE_LN = 2;
 
 // ---- collision ------------------------------------------------------------
-// Is tile (tx,ty) a solid fence cell given the current door state?
-function solidFence(tx: number, ty: number, doors: Doors, plot: GardenPlot): boolean {
-  const { x0, y0, x1, y1 } = plot.rect;
-  const onTop = ty === y0 && tx >= x0 && tx <= x1;
-  const onBottom = ty === y1 && tx >= x0 && tx <= x1;
-  const onLeft = tx === x0 && ty >= y0 && ty <= y1;
-  const onRight = tx === x1 && ty >= y0 && ty <= y1;
-  if (!(onTop || onBottom || onLeft || onRight)) return false;
-  // Only the near rail has an opening, and only while the gate is swung open —
-  // the far rail is solid pickets end to end in the art, so it never yields.
-  const inDoorCols = tx >= plot.door.c0 && tx <= plot.door.c1;
-  if (onBottom && inDoorCols && doors.gate) return false;
-  return true;
-}
-
-// Would a player whose top-left is (nx,ny), sized (pw,ph) tiles, overlap a
-// solid fence cell? Used to block movement through the fence.
-export function gardenBlocks(
-  nx: number, ny: number, pw: number, ph: number, doors: Doors,
-  plot: GardenPlot = GARDEN_PLOT,
-): boolean {
-  for (let ty = ny; ty < ny + ph; ty++) {
-    for (let tx = nx; tx < nx + pw; tx++) {
-      if (solidFence(tx, ty, doors, plot)) return true;
-    }
-  }
-  return false;
-}
+// The garden fence is laid out from single pieces (fence.ts gardenFencePiece,
+// assets 'garden-fence-*'); each collides by its own drawn wood like any
+// object (collision.ts), so the garden has no collider of its own.
 
 // ---- interaction targets --------------------------------------------------
 // Chebyshev distance from the player box to a tile box.

@@ -49,7 +49,7 @@ const SKIP_KINDS = new Set(['hotspot', 'blocker', 'cat', 'ghost']);
 // solidCells): zoomed out, such a cell reads as its backing with a bit of
 // glyph colour, so the map mixes the two instead of using the bright glyph
 // colour (else palms and the like come out far brighter than in game)
-const BACKED_KINDS = new Set(['gardenbed', 'house', 'bridge', 'shop', 'palm', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
+const BACKED_KINDS = new Set(['gardenbed', 'gardenslot', 'house', 'bridge', 'shop', 'palm', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
 const GLYPH_SHARE = 0.4; // how much of a cell its glyph covers
 function backed(hex: string): string {
   const a = parseInt(darken(hex, 0.55).slice(1), 16), b = parseInt(hex.slice(1), 16);

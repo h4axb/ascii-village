@@ -66,6 +66,9 @@ export type EntityKind =
   | 'gate'
   // furniture to sit on (the bench): F sits down on its seat (src/seats.ts)
   | 'bench'
+  // a garden slot (src/gardenSlot.ts): a square of dug soil, level with the
+  // ground, that a crop grows on; never blocks
+  | 'gardenslot'
   | 'placed'; // a player-placed decoration/furniture entity (see placement.ts)
 
 // ---------------------------------------------------------------------------
@@ -522,6 +525,8 @@ export interface Ent {
   // The registry slug it draws (src/assets.ts) — set on everything the world
   // editor knows about, so a collider painted for an asset reaches every copy.
   asset?: string;
+  // palette keys that are decoration, never collision (assets.ts AssetDef.deco)
+  deco?: string;
 }
 
 // Tile footprint of a sprite. `scale` is the CSS scale it is DRAWN at (see
@@ -776,14 +781,10 @@ export const SHOP_SCALE = 0.36;
 // bed's decorative border lattice) any better than one glyph per ~2.9 source
 // cells.
 //
-// GARDEN_BED_SCALE 0.5, not 1: the garden bed's sprite is now baked at
-// DOUBLE that grid (88x32, ~1.4 source cells per glyph — see gardenBed.json's
-// own "note") and drawn at half size, so the ON-SCREEN footprint is
-// identical (88*0.5=44, 32*0.5=16) while showing roughly 2x the source
-// detail. Cost: ~2,536 spans (checked against gardenBed.json directly) —
-// still a small fraction of the ~30,000 that caused the original lag, so
-// this has real headroom left if more detail is ever wanted again.
-export const GARDEN_BED_SCALE = 0.5;
+// GARDEN_BED_SCALE: the fence pieces' own scale (fence.ts FENCE_SCALE, one
+// tile = 12 glyphs x 6 rows): the garden fence is built from those pieces
+// (sprites.ts GARDEN_BED), so it lands on whole tiles only at this scale.
+export const GARDEN_BED_SCALE = 1 / 3;
 
 // The cliff is drawn at FULL SIZE — one sprite cell per character cell — so
 // 74x19 chars is 74/4 = 18.5 by 19/2 = 9.5 tiles. That footprint is sized
@@ -902,6 +903,7 @@ const STRUCT_ENTS_BASE: Ent[] = [
     y: GARDEN.y0,
     sprite: S.GARDEN_BED,
     colors: S.GARDEN_BED_COLORS,
+    bg: S.GARDEN_BED_BG,
     palette: S.GARDEN_BED_PALETTE,
     scale: GARDEN_BED_SCALE,
     interactable: false,
@@ -1356,6 +1358,8 @@ export interface WorldDoc {
   // objects grouped in the editor (Ctrl+G): a click selects the whole group,
   // a drag moves it together. Editor-only; the game ignores it.
   groups?: WorldGroup[];
+  // collision on/off per asset type and per object (src/collision.ts)
+  collision?: import('./collision').CollisionDoc;
 }
 export interface WorldGroup {
   id: string;
@@ -1411,6 +1415,19 @@ function colliderFor(doc: WorldDoc, asset: string | undefined, sprite: string[])
   return fitMask(m, sprite);
 }
 
+// A placement's own art (a fence piece's variant for where it stands, a
+// sign's boards as set) is the same for the same inputs: kept, so a rebuild
+// of the world (every editor change) hands out the same arrays, and what is
+// derived from them (the collision masks, src/collision.ts) isn't redone.
+const ART_MEMO = new Map<string, unknown>();
+function memoArt<T>(key: string, make: () => T): T {
+  if (ART_MEMO.has(key)) return ART_MEMO.get(key) as T;
+  const v = make();
+  if (ART_MEMO.size > 4000) ART_MEMO.clear();
+  ART_MEMO.set(key, v);
+  return v;
+}
+
 // which: 'world' = what the game has (no start-screen-only objects), 'start'
 // = only those, 'all' = both (the editor, while it's open)
 export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' = 'world'): Ent[] {
@@ -1447,13 +1464,13 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
     if (which === 'world' ? a.startOnly : which === 'start' && !a.startOnly) continue;
     const def = assetOf(a.asset);
     // a sign of parts: drawn for this placement's settings
-    const art = def?.layers && a.sign ? signArt(def.layers, a.sign) : null;
+    const art = def?.layers && a.sign ? memoArt(`sign:${def.slug}:${JSON.stringify(a.sign)}`, () => signArt(def.layers!, a.sign)) : null;
     if (!def) {
       if (import.meta.env.DEV) console.warn(`[world] "${a.id}" uses unknown asset "${a.asset}" — skipped`);
       continue;
     }
     // a fence piece: its own variant for where it stands (src/fence.ts)
-    const v = def.variant ? def.variant(a.x, a.y) : null;
+    const v = def.variant ? memoArt(`variant:${def.slug}@${a.x},${a.y}`, () => def.variant!(a.x, a.y)) : null;
     out.push({
       id: a.id,
       kind: a.kind ?? def.kind,
@@ -1468,6 +1485,7 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
       sway: def.sway,
       blend: def.blend,
       ...(def.footRows ? { foot: def.footRows } : {}),
+      ...(def.deco ? { deco: def.deco } : {}),
       scale: def.fixedScale ? def.scale : (a.scale ?? def.scale),
       rotation: a.rotation,
       interactable: a.interactable ?? def.interactable,

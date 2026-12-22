@@ -20,6 +20,7 @@
 // ---------------------------------------------------------------------------
 import * as S from './sprites';
 import * as F from './fence';
+import { GARDEN_SLOT, GARDEN_SLOT_PALETTE, gardenSlotArt, gardenSlotSeed } from './gardenSlot';
 import type { EntityKind } from './world';
 import type { SignLayers } from './wayfinder';
 import metaData from './data/assets.meta.json';
@@ -70,6 +71,10 @@ export interface AssetDef {
   // block and don't count for its size (placing, rows of it)
   variant?: (x: number, y: number) => { sprite: string[]; colors: string[]; bg: string[]; solid: string[] };
   fixedScale?: boolean;
+  // palette keys that are decoration, never collision (src/collision.ts): the
+  // grass painted round its foot (a file's `generated.grass`), the grass at a
+  // stone's foot
+  deco?: string;
   footRows?: number;
 }
 
@@ -123,6 +128,21 @@ const fenceAssets = (): AssetDef[] => {
     interactable: kind === 'gate',
     ...(variant ? { variant: (x: number, y: number) => variant(F.fenceSeed(x, y)) } : {}),
   });
+  // the garden fence, piece by piece (fence.ts gardenFencePiece): the garden's
+  // warm brown wood; only the wood blocks, never its grass and ground shade
+  const GARDEN_LABELS: Record<F.GardenPiece, string> = {
+    rail: 'Garden fence: pickets',
+    'rail-post-left': 'Garden fence: pickets, post left',
+    'rail-post-right': 'Garden fence: pickets, post right',
+    'side-left': 'Garden fence: side (left)',
+    'side-right': 'Garden fence: side (right)',
+  };
+  for (const t of F.GARDEN_PIECES)
+    out.push({
+      ...piece(`garden-fence-${t}`, GARDEN_LABELS[t], F.gardenFencePiece(t), 'light', (sd) => F.gardenFencePiece(t, sd)),
+      palette: S.GARDEN_BED_PALETTE,
+      deco: F.GARDEN_DECO,
+    });
   for (const wood of ['red', 'light'] as const) {
     const w = `(${wood} wood)`;
     out.push(
@@ -161,6 +181,24 @@ const CODE_ASSETS: AssetDef[] = [
   { slug: 'cactus', label: 'Cactus (collectable)', kind: 'cactus', group: 'Items', sprite: S.CACTUS, scale: 1, interactable: true },
   { slug: 'fern', label: 'Fern (collectable)', kind: 'fern', group: 'Items', sprite: S.FERN, scale: 1, interactable: true },
   ...fenceAssets(),
+  // a square of dug soil for one crop (src/gardenSlot.ts): placed tile by
+  // tile, each its own variant for where it lies; every placed slot is a
+  // planting spot (farm.ts slotsOf)
+  {
+    slug: 'garden-slot',
+    label: 'Garden slot (dirt)',
+    kind: 'gardenslot',
+    group: 'Buildings',
+    sprite: GARDEN_SLOT.sprite,
+    colors: GARDEN_SLOT.colors,
+    bg: GARDEN_SLOT.bg,
+    palette: GARDEN_SLOT_PALETTE,
+    solid: GARDEN_SLOT.solid,
+    scale: F.FENCE_SCALE,
+    fixedScale: true,
+    interactable: false,
+    variant: (x: number, y: number) => gardenSlotArt(gardenSlotSeed(x, y)),
+  },
   { slug: 'iceflower', label: 'Ice flower (collectable)', kind: 'iceflower', group: 'Items', sprite: S.ICEFLOWER, scale: 1, interactable: true },
   { slug: 'date', label: 'Dates (collectable)', kind: 'date', group: 'Items', sprite: S.DATE_FRUIT, colors: S.DATE_COLORS, palette: S.DATE_PALETTE, scale: 1, interactable: true },
 ];
@@ -169,7 +207,7 @@ const CODE_ASSETS: AssetDef[] = [
 // but registered so their collider can be painted like any other asset.
 export const FIXED_ASSETS: AssetDef[] = [
   { slug: 'mitchy', label: 'Mitchy', kind: 'cat', group: 'Buildings', sprite: S.MITCHY, colors: S.MITCHY_COLORS, palette: S.MITCHY_PALETTE, scale: 1, interactable: true },
-  { slug: 'garden-bed', label: 'Garden', kind: 'gardenbed', group: 'Buildings', sprite: S.GARDEN_BED, colors: S.GARDEN_BED_COLORS, palette: S.GARDEN_BED_PALETTE, solid: blank(S.GARDEN_BED), scale: 0.5, interactable: false },
+  { slug: 'garden-bed', label: 'Garden', kind: 'gardenbed', group: 'Buildings', sprite: S.GARDEN_BED, colors: S.GARDEN_BED_COLORS, bg: S.GARDEN_BED_BG, palette: S.GARDEN_BED_PALETTE, solid: blank(S.GARDEN_BED), scale: F.FENCE_SCALE, interactable: false },
 ];
 
 interface AssetFile extends AssetMeta {
@@ -185,6 +223,7 @@ interface AssetFile extends AssetMeta {
   layers?: SignLayers;
   group?: AssetDef['group'];
   open?: AssetDef['open'];
+  generated?: { grass?: unknown };
 }
 const FILES = import.meta.glob<{ default: AssetFile }>('./data/assets/*.json', { eager: true });
 
@@ -200,6 +239,18 @@ function waterKeys(palette: Record<string, string>): string | undefined {
   return keys || undefined;
 }
 
+// A stone's grass at its foot: the light greens of its palette (the same
+// test as stoneKind below, which can't be called yet at this point)
+function stoneGrassKeys(palette: Record<string, string>): string {
+  return Object.entries(palette)
+    .filter(([, h]) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+      return g > r + 12 && g >= b - 8 && 0.299 * r + 0.587 * g + 0.114 * b >= 130;
+    })
+    .map(([k]) => k)
+    .join('');
+}
+
 function fileAssets(): AssetDef[] {
   const out: AssetDef[] = [];
   for (const [path, mod] of Object.entries(FILES)) {
@@ -207,6 +258,9 @@ function fileAssets(): AssetDef[] {
     if (!Array.isArray(d.sprite) || d.sprite.length === 0) continue;
     const file = path.slice(path.lastIndexOf('/') + 1);
     const slug = file.replace(/\.json$/, '');
+    const deco =
+      (typeof d.generated?.grass === 'string' ? d.generated.grass : '') +
+      (/^(standing-)?stone-/.test(slug) && d.palette ? stoneGrassKeys(d.palette) : '');
     out.push({
       slug,
       // a file may carry its own defaults; assets.meta.json still wins
@@ -228,6 +282,7 @@ function fileAssets(): AssetDef[] {
       blend: d.blend,
       layers: d.layers,
       open: d.open,
+      ...(deco ? { deco } : {}),
     });
   }
   return out;

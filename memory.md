@@ -6,13 +6,26 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-64 commits, 30 merged pull requests, 9 days.
+69 commits, 33 merged pull requests, 10 days.
 
-## 2026-12-22
+## 2026-12-21
 
 | Time | Commit | Change |
 |---|---|---|
-| 00:35 | `4c620b5` | Mitchy: new vest look with the reference's proportions and ears |
+| 13:30 | `b05f42f` | Collision Mask Editor: Auto / Custom / Off, brush, eraser, rect, zoom and pan |
+| 13:11 | `fe01706` | Collision Mask Editor: paint an asset's collision mask pixel by pixel without touching its sprite |
+| 13:10 | `4a11478` | Garden: fence as single pieces, dirt slots movable in the editor |
+| 12:55 | `ec2efcf` | **PR #71** merged (h4axb/claude/pixel-collision-1797856299): Claude/pixel collision 1797856299 |
+| 12:53 | `f1cf5e1` | Pixel-precise collision: masks from sprite pixels, feet collider, cliff rock cells, editor switches and overlay |
+
+## 2026-12-20
+
+| Time | Commit | Change |
+|---|---|---|
+| 12:25 | `89b7fc3` | **PR #70** merged (h4axb/claude/garden-dirt-1797767838): Garden: brown picket fence open top and bottom, placeable dirt slots |
+| 12:23 | `dbdde85` | **PR #69** merged (h4axb/claude/house-ground-1797622126): Style guide §0a, refined bench, house/shop shadows, house ground |
+| 12:15 | `9086fa5` | Garden slots: rounded squares with square pixel details, grass-only transition |
+| 12:04 | `53779ee` | Garden: brown picket fence open top and bottom, placeable dirt slots |
 
 ## 2026-12-18
 

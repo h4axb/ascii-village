@@ -30,10 +30,7 @@ import {
   buildStructEnts,
   spriteTiles,
   footprint,
-  entityBlocksTile,
-  collisionBox,
   setLiveStructEnts,
-  fitMask,
   applyMitchyLook,
   startScreenOf,
   startFrame,
@@ -49,6 +46,8 @@ import type { Ent, EntityKind, WorldDoc, WorldPose, WorldAdded, StartScreen, Col
 import type { SignSettings } from '../wayfinder';
 import { RAW_ASSETS, FIXED_ASSETS, ASSET_META, assetOf } from '../assets';
 import type { AssetDef, AssetMeta } from '../assets';
+import type { CustomMask, MaskMode } from '../collision';
+
 import { resetTerrainStructs } from '../terrain';
 import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit, onLandEdit } from '../ground';
 import { beginElevationStroke, elevationStrokeTo, endElevationStroke } from '../elevation';
@@ -59,6 +58,9 @@ import type { CamSnapshot } from '../coords';
 import { docHash } from './docHash';
 import { START_EDITOR, START_MAP_CHANNEL } from '../mapSource';
 import { NEW_DESIGN } from '../design';
+
+// what a custom mask belongs to: one object, or every copy of an asset
+export type MaskTarget = { object: string } | { group: string };
 
 // the islands by index (world.ts ISLANDS), for the Islands tab
 export const ISLAND_NAMES = ['Main island', 'Shop island', 'East islet', 'South-east islet', 'South island'];
@@ -169,8 +171,21 @@ export interface WorldEditor {
   pointerAt: { wx: number; wy: number } | null;
   showIds: boolean;
   setShowIds(v: boolean): void;
+  // the collision overlay (every collidable pixel) outside the Colliders tab too
   showColliders: boolean;
   setShowColliders(v: boolean): void;
+  // collision on/off: some objects' own override (null = follow the group
+  // again), or whole groups (asset types)
+  setCollision(ids: string[], on: boolean | null): void;
+  setGroupCollision(groups: string[], on: boolean): void;
+  // the Collision Mask Editor: hand edits on a group's automatic mask
+  // (null = back to automatic); `record` false merges into the last undo step
+  // custom masks: one object's own, or its asset type's (null removes it);
+  // `record` false merges into the last undo step (a stroke being painted)
+  setCustomMask(t: MaskTarget, cm: CustomMask | null, record?: boolean): void;
+  setMaskMode(t: MaskTarget, mode: MaskMode, opts: { groupOn: boolean; init?: CustomMask }): void;
+  maskEditFor: string | null; // the object open in the Collision Mask Editor
+  setMaskEditFor(id: string | null): void;
 
   setPose(id: string, patch: Partial<WorldPose>): void;
   setAdded(id: string, patch: Partial<Pick<WorldAdded, 'kind' | 'interactable' | 'asset'>>): void;
@@ -297,14 +312,15 @@ function nextId(slug: string, doc: WorldDoc): string {
 function stackOf(e: Ent): number {
   const row = Math.round(footprint(e).row);
   if (e.kind === 'bridge') return row + 1000;
-  if (e.kind === 'cliff') return 1;
+  if (e.kind === 'cliff' || e.kind === 'gardenslot') return 1;
   if (e.kind === 'gardenbed') return e.y;
   if (e.kind === 'grasshalm') return Math.max(2, row - 500);
   if (e.kind === 'cat') return row + 200;
   return row;
 }
 
-// Is world point (wx ch, wy em) on a drawn glyph of `e`? Within one cell, so
+// Is world point (wx ch, wy em) on a drawn cell of `e` (a glyph or a fill of
+// its own)? Within one cell, so
 // thin sprites (a grass blade) are still easy to grab.
 function hitsGlyph(e: Ent, wx: number, wy: number): boolean {
   const k = e.scale ?? 1;
@@ -319,9 +335,13 @@ function hitsGlyph(e: Ent, wx: number, wy: number): boolean {
   for (let y = row - 1; y <= row + 1; y++) {
     const line = e.sprite[y];
     if (!line) continue;
+    const fill = e.bg?.[y];
     for (let x = col - 1; x <= col + 1; x++) {
       const ch = line[x];
       if (ch !== undefined && ch !== ' ') return true;
+      // a cell drawn by its own fill colour only (a garden slot's soil)
+      const k = fill?.[x];
+      if (k !== undefined && k !== '.' && k !== ' ') return true;
     }
   }
   return false;
@@ -465,6 +485,7 @@ export function useWorldEditor(opts: {
   const [cursor, setCursor] = useState<{ x: number; y: number; wx: number; wy: number } | null>(null);
   const [showIds, setShowIds] = useState(false);
   const [showColliders, setShowColliders] = useState(false);
+  const [maskEditFor, setMaskEditFor] = useState<string | null>(null);
   const [colliderMode, setColliderMode] = useState<'boxes' | 'tiles'>('boxes');
   const [selBox, setSelBox] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -948,83 +969,102 @@ export function useWorldEditor(opts: {
   }
 
   // ---- colliders ----
-  // Can this object's collider be painted? Mitchy collides by his feet, not
-  // his drawn shape, and a rotated object blocks its whole box.
-  const paintable = (e: Ent) => !!e.asset && e.kind !== 'cat' && (e.rotation ?? 0) === 0 && assetMap.has(e.asset);
-
-  // Set one tile of an object's collider (stored per asset, so every copy
-  // changes) — inside a doc update.
-  function paintObjectTile(d: WorldDoc, e: Ent, tx: number, ty: number, solid: boolean) {
-    const k = e.scale ?? 1;
-    // tile-local -> the sprite cells that tile covers at this object's scale
-    const lx = tx - e.x;
-    const ly = ty - e.y;
-    const c0 = Math.max(0, Math.floor((lx * TILE_CH) / k));
-    const c1 = Math.ceil(((lx + 1) * TILE_CH) / k);
-    const r0 = Math.max(0, Math.floor((ly * TILE_LN) / k));
-    const r1 = Math.ceil(((ly + 1) * TILE_LN) / k);
-    const slug = e.asset!;
-    // always in the sprite's exact shape, or world.ts's colliderFor would
-    // discard it (some baked masks are narrower than their art)
-    const start = d.colliders[slug] ?? (e.solidMask ?? e.sprite).map((row) => row.replace(/[^ ]/g, '#'));
-    const rows = fitMask(start, e.sprite).map((row) => row.split(''));
-    for (let y = r0; y < r1 && y < rows.length; y++) {
-      for (let x = c0; x < c1 && x < rows[y].length; x++) rows[y][x] = solid ? '#' : ' ';
-    }
-    d.colliders[slug] = rows.map((r) => r.join(''));
-  }
-
-  // What blocks tile (tx,ty) right now: a painted map tile, and/or objects.
-  function blockersAt(tx: number, ty: number) {
-    const wall = (stateRef.current.doc.blockedTiles ?? []).includes(`${tx},${ty}`);
-    const objects = structRef.current.filter((e) => e.kind !== 'hotspot' && entityBlocksTile(e, tx, ty));
-    return { wall, objects };
-  }
-
-  // The Colliders tab's click: a tile that blocks stops blocking, an empty
-  // one starts. Turning a tile ON paints the SELECTED object's collider when
-  // the tile is inside it (so the shape travels with the object), otherwise
-  // it becomes a map tile of its own. Turning one OFF clears whatever
-  // blocks it: the map tile, and the collider of every object there.
+  // The Colliders tab's tiles: invisible walls on the map, nothing else. An
+  // object collides by its own pixels (src/collision.ts); whether it does is
+  // its collision switch (setCollision / setGroupCollision below).
   function toggleTile(tx: number, ty: number, solid: boolean, record: boolean) {
-    const { wall, objects } = blockersAt(tx, ty);
-    if (solid === (wall || objects.length > 0)) return; // already that way
     const key = `${tx},${ty}`;
-    const sel = selected && !selected.startsWith('marker:') ? entOf(selected) : undefined;
-    const notes: string[] = [];
+    const wall = (stateRef.current.doc.blockedTiles ?? []).includes(key);
+    if (solid === wall) return; // already that way
     updateDoc((d) => {
       const tiles = new Set(d.blockedTiles ?? []);
-      if (solid) {
-        const box = sel ? collisionBox(sel) : null;
-        // an object that normally blocks here (its default collider) gets
-        // the tile back, so off-then-on returns to where it started
-        const owner = structRef.current.find(
-          (e) => paintable(e) && entityBlocksTile({ ...e, solidMask: assetMap.get(e.asset!)?.solid }, tx, ty),
-        );
-        if (sel && box && paintable(sel) && tx >= box.x0 && tx <= box.x1 && ty >= box.y0 && ty <= box.y1) {
-          paintObjectTile(d, sel, tx, ty, true);
-        } else if (owner) {
-          paintObjectTile(d, owner, tx, ty, true);
-        } else tiles.add(key);
-      } else {
-        tiles.delete(key);
-        for (const e of objects) {
-          if (paintable(e)) {
-            paintObjectTile(d, e, tx, ty, false);
-            notes.push(e.asset!);
-          } else notes.push(`!${e.id}`);
-        }
-      }
+      if (solid) tiles.add(key);
+      else tiles.delete(key);
       if (tiles.size) d.blockedTiles = [...tiles].sort();
       else delete d.blockedTiles;
     }, record);
-    const stuck = notes.filter((n) => n.startsWith('!')).map((n) => n.slice(1));
-    const assets = [...new Set(notes.filter((n) => !n.startsWith('!')))];
-    if (stuck.length) {
-      setStatus({ kind: 'info', text: `${stuck.join(', ')} still blocks here (${stuck.includes('cat') ? 'Mitchy blocks by his feet' : 'rotated objects block as a whole'}).` });
-    } else if (assets.length && record) {
-      setStatus({ kind: 'info', text: `Changed the collider of every ${assets.join(', ')} — reset it in this tab if that's not what you wanted.` });
-    }
+  }
+
+  // ---- collision switches (src/collision.ts) ----
+  // on/off for some objects (their own override), or null: back to their group
+  function setCollision(ids: string[], on: boolean | null) {
+    if (!ids.length) return;
+    updateDoc((d) => {
+      const c = (d.collision ??= {});
+      const objects = { ...(c.objects ?? {}) };
+      for (const id of ids) {
+        if (on === null) delete objects[id];
+        else objects[id] = on;
+      }
+      if (Object.keys(objects).length) c.objects = objects;
+      else delete c.objects;
+      if (!c.groups && !c.objects) delete d.collision;
+    });
+  }
+  // on/off for a whole group (every copy of an asset); objects with their own
+  // override keep it
+  function setGroupCollision(groups: string[], on: boolean) {
+    if (!groups.length) return;
+    updateDoc((d) => {
+      const c = (d.collision ??= {});
+      c.groups = { ...(c.groups ?? {}) };
+      for (const g of groups) c.groups[g] = on;
+    });
+  }
+
+  // ---- custom collision masks (the Collision Mask Editor) ----
+  // write one custom mask (null removes it) for one object or a whole asset type
+  function putMask(d: WorldDoc, t: MaskTarget, cm: CustomMask | null) {
+    const c = (d.collision ??= {});
+    const key = 'object' in t ? 'objectMasks' : 'masks';
+    const id = 'object' in t ? t.object : t.group;
+    const map = { ...(c[key] ?? {}) };
+    if (cm) map[id] = cm;
+    else delete map[id];
+    if (Object.keys(map).length) c[key] = map;
+    else delete c[key];
+  }
+  function tidyCollision(d: WorldDoc) {
+    const c = d.collision;
+    if (c && !c.groups && !c.objects && !c.masks && !c.objectMasks) delete d.collision;
+  }
+  function setCustomMask(t: MaskTarget, cm: CustomMask | null, record = true) {
+    const c = stateRef.current.doc.collision;
+    const cur = 'object' in t ? c?.objectMasks?.[t.object] : c?.masks?.[t.group];
+    if (!cur && !cm) return;
+    updateDoc((d) => {
+      putMask(d, t, cm);
+      tidyCollision(d);
+    }, record);
+  }
+  // Auto / Custom / Off for one object or a whole asset type, in one undo
+  // step. Auto and Custom switch collision on (Off is the existing switch);
+  // Custom starts from `init` (the mask in force) the first time.
+  function setMaskMode(t: MaskTarget, mode: MaskMode, opts: { groupOn: boolean; init?: CustomMask }) {
+    updateDoc((d) => {
+      const c = (d.collision ??= {});
+      if ('object' in t) {
+        const objects = { ...(c.objects ?? {}) };
+        if (mode === 'off') objects[t.object] = false;
+        else if (objects[t.object] === false) {
+          if (opts.groupOn) delete objects[t.object];
+          else objects[t.object] = true;
+        } else if (!opts.groupOn && objects[t.object] === undefined) objects[t.object] = true;
+        if (Object.keys(objects).length) c.objects = objects;
+        else delete c.objects;
+        if (mode === 'auto') putMask(d, t, null);
+        if (mode === 'custom' && !c.objectMasks?.[t.object] && opts.init) putMask(d, t, opts.init);
+      } else {
+        const groups = { ...(c.groups ?? {}) };
+        if (mode === 'off') groups[t.group] = false;
+        else if (!opts.groupOn) groups[t.group] = true;
+        if (Object.keys(groups).length) c.groups = groups;
+        else delete c.groups;
+        if (mode === 'auto') putMask(d, t, null);
+        if (mode === 'custom' && !c.masks?.[t.group] && opts.init) putMask(d, t, opts.init);
+      }
+      tidyCollision(d);
+    });
   }
 
   // ---- collider boxes (Colliders tab) ----
@@ -1492,8 +1532,7 @@ export function useWorldEditor(opts: {
       }
       // Colliders tab: every click toggles the tile under it
       if (tab === 'colliders') {
-        const { wall, objects } = blockersAt(tx, ty);
-        const solid = !(wall || objects.length > 0);
+        const solid = !(stateRef.current.doc.blockedTiles ?? []).includes(`${tx},${ty}`);
         dragRef.current = { type: 'paint', solid, done: new Set([`${tx},${ty}`]) };
         toggleTile(tx, ty, solid, true);
         return;
@@ -1830,6 +1869,12 @@ export function useWorldEditor(opts: {
     setShowIds,
     showColliders,
     setShowColliders,
+    setCollision,
+    setGroupCollision,
+    setCustomMask,
+    setMaskMode,
+    maskEditFor,
+    setMaskEditFor,
     setPose: (id, patch) => setPose(id, { ...patch }),
     setAdded,
     resetPose,

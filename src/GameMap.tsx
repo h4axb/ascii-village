@@ -119,7 +119,7 @@ function paintMap(c: HTMLCanvasElement, cw: number, font: string, ents: Ent[], s
   }
 
   // entities, back to front like the game's z-index
-  const z = (e: Ent) => (e.kind === 'cliff' ? -1 : e.kind === 'bridge' ? 1e6 : footprint(e).row);
+  const z = (e: Ent) => (e.kind === 'cliff' ? -1 : e.kind === 'bridge' ? 0 : footprint(e).row);
   const list = ents.filter((e) => !SKIP_KINDS.has(e.kind)).sort((a, b) => z(a) - z(b));
   for (const e of list) {
     // a sprite drawn at scale k covers (cols*k x rows*k) cells from its

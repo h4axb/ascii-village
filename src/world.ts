@@ -3,6 +3,7 @@ import { GARDEN } from './farm';
 import worldDocData from './data/world.json';
 import { START_EDITOR_MAP } from './mapSource';
 import mainIslandData from './data/mainIsland.json';
+import pierBeach from './data/pierBeach.json';
 import shopIslandData from './data/shopIsland.json';
 import { assetOf, ASSET_OF_KIND } from './assets';
 import { signArt, type SignSettings } from './wayfinder';
@@ -131,7 +132,25 @@ const boundsOf = (g: IslandGrid): IslandDef => ({
   ry: g.rows / TILE_LN / 2,
 });
 // by island index: 0 the main island, 1 the shop island; the rest are ellipses
-const BAKED: Baked[] = [bakedOf(mainIslandData as IslandGrid), bakedOf(shopIslandData as IslandGrid)];
+// The game's main island has its own beach at the pier (data/pierBeach.json): a
+// sandy point ending under the first boards. The start map, which paints its
+// own shape onto the island, keeps the picture's coast (setPaintedLand).
+const MAIN_PICTURE = mainIslandData as IslandGrid;
+const MAIN_GAME: IslandGrid = {
+  ...MAIN_PICTURE,
+  grid: MAIN_PICTURE.grid.map((row, r) => {
+    const sea = (pierBeach.coast as Record<string, number>)[r + MAIN_PICTURE.y0];
+    if (sea === undefined) return row;
+    return [...row]
+      .map((k, c) => {
+        const x = c + MAIN_PICTURE.x0;
+        if (x < pierBeach.west || x >= pierBeach.east) return k;
+        return x >= sea ? '.' : k === '.' || x >= 214 || x >= sea - 6 ? 's' : k;
+      })
+      .join('');
+  }),
+};
+const BAKED: Baked[] = [bakedOf(MAIN_GAME), bakedOf(shopIslandData as IslandGrid)];
 
 // A baked island's class at a ground cell (world ch, lines): '.' water,
 // 'g' grass, 's' sand, 'c' cliff face, 'r' a stone in the water; null off
@@ -317,6 +336,7 @@ export function setPaintedLand(cells: Uint8Array | null): void {
   PAINTED = cells;
   PAINT_FIELD = null;
   PAINT_ISL = null;
+  BAKED[0].g = cells ? MAIN_PICTURE : MAIN_GAME;
   for (const b of BAKED) b.field = null;
   if (!cells) return;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

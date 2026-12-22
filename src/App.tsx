@@ -47,6 +47,8 @@ import {
 import TerrainCanvas from './TerrainCanvas';
 import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
+import { feetOnPier, pierHitsRect, piersOf } from './pier';
+import type { Hull } from './waterRipples';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
 import { SHADOW, SHADOW_SHAPES, shadowShapeOf, shadowRects } from './shadows';
@@ -128,7 +130,7 @@ import {
 } from './quest/session';
 import { groundBare, showGround, type GroundDoc } from './ground';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
-import { pixelBlocked, sweptFeet } from './collision';
+import { feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
 import { Sheet, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
@@ -549,8 +551,8 @@ const COLLECT_AS: Partial<Record<EntityKind, ItemType>> = { flowerplus: 'flower'
 // bridge's own `+ 1000` bump) — the player should never be tucked BEHIND a
 // tree, building or bridge it's standing in front of just because that
 // entity's footprint row happens to be numerically later. Comfortably above
-// the bridge's own max (`row + 1000`, and MAP_H tops out well under 1000
-// rows anyway), so nothing in the world can ever out-rank it.
+// any footprint row (MAP_H tops out well under 1000), so nothing in the
+// world can ever out-rank it.
 const PLAYER_Z_INDEX = 100000;
 
 // Held-key movement: one tile step per interval while a direction is held.
@@ -1113,7 +1115,8 @@ function entPlacement(e: Ent): React.CSSProperties {
     // still wins the click over the house picture it covers.
     zIndex:
       e.kind === 'bridge'
-        ? Math.round(footprint(e).row) + 1000
+        ? // a pier lies flat: whoever walks on it, and a boat beside it, draws over it
+          1
         : // The cliff is LANDSCAPE, not an object standing in
           // it: everything on the bluff — the cottage above,
           // any decor on the grass crown, the player — has to
@@ -2558,11 +2561,19 @@ function Game() {
       const cy0 = box.y0 * TILE_LN;
       const cx1 = cx0 + k * Math.max(...box.b.sprite.map((l) => l.length));
       const cy1 = cy0 + k * box.b.sprite.length;
+      // nor through a pier (a boat already lying against one may still sail off)
+      const now = sailingBoatBox(playerRef.current.x, playerRef.current.y)!;
+      if (
+        pierHitsRect(entsRef.current, { x0: cx0, y0: cy0, x1: cx1, y1: cy1 }) &&
+        !pierHitsRect(entsRef.current, { x0: now.x0 * TILE_CH, y0: now.y0 * TILE_LN, x1: now.x0 * TILE_CH + cx1 - cx0, y1: now.y0 * TILE_LN + cy1 - cy0 })
+      )
+        return true;
       return !rectOverWater(cx0 - BOAT_SHORE_GAP.ch, cy0 - BOAT_SHORE_GAP.em, cx1 + BOAT_SHORE_GAP.ch, cy1 + BOAT_SHORE_GAP.em);
     }
-    // ocean blocks movement unless riding something that floats (a boat)
+    // ocean blocks movement unless riding something that floats (a boat), or
+    // the feet are on a pier's boards (the body then reaches over the water)
     const floating = equippedRef.current?.equip?.mode === 'vehicle' && !!equippedRef.current.equip.float;
-    if (!floating) {
+    if (!floating && !feetOnPier(entsRef.current, feetRect(nx, ny))) {
       for (let ty = ny; ty < ny + PLAYER_T.hT; ty++) {
         for (let tx = nx; tx < nx + PLAYER_T.wT; tx++) {
           if (isWater(tx, ty)) return true;
@@ -3995,7 +4006,8 @@ function Game() {
     const bb = boatBox(b, x, y);
     for (let ty = bb.y0; ty <= bb.y1; ty++)
       for (let tx = bb.x0; tx <= bb.x1; tx++) if (!isOpenWater(tx, ty)) return false;
-    return true;
+    // (nor over a pier)
+    return !pierHitsRect(entsRef.current, { x0: bb.x0 * TILE_CH, y0: bb.y0 * TILE_LN, x1: (bb.x1 + 1) * TILE_CH, y1: (bb.y1 + 1) * TILE_LN });
   }
   // The nearest spot to `near` where the whole boat floats
   function boatSpotNear(b: PlacedItem, near: Pt): Pt {
@@ -4195,6 +4207,25 @@ function Game() {
   ridingRef.current = riding;
   const rideBoat = riding ? placedItems.find((p) => p.id === quest!.boat!.id) ?? null : null;
   const rideBoatT = rideBoat ? spriteTiles(rideBoat.sprite, rideBoat.scale, rideBoat.rotation) : { wT: 0, hT: 0 };
+
+  // The boats on the water as they are drawn right now (the sailed one glides
+  // with the player), for the water round their hulls (waterRipples.ts)
+  const floatingBoats = useCallback((): Hull[] => {
+    const out: Hull[] = [];
+    for (const p of placedItemsRef.current) {
+      const { wT, hT } = spriteTiles(p.sprite, p.scale, p.rotation);
+      let { x, y } = p;
+      if (ridingRef.current && p.id === questRef.current?.boat?.id) {
+        const a = stepAnimRef.current;
+        const k = a.durMs > 0 ? Math.min(1, (performance.now() - a.t0) / a.durMs) : 1;
+        x = a.fromX + (a.toX - a.fromX) * k + Math.round(PLAYER_T.wT / 2 - wT / 2);
+        y = a.fromY + (a.toY - a.fromY) * k + Math.round(PLAYER_T.hT / 2 - hT / 2);
+      } else if (p.rotation || !isOpenWater(Math.floor(x + wT / 2), Math.floor(y + hT / 2))) continue;
+      out.push({ id: p.id, x: x * TILE_CH, y: y * TILE_LN, scale: p.scale ?? 1, sprite: p.sprite, bg: p.bg });
+    }
+    return out;
+  }, []);
+  const piers = useMemo(() => piersOf(ents), [ents]);
 
   // Put back in inventory: the boat leaves the water
   function questStowBoat(id: string) {
@@ -7362,6 +7393,8 @@ function Game() {
                 charW={dims.charW}
                 lineH={dims.lineH}
                 growthWindow={growthWindow}
+                piers={piers}
+                boats={floatingBoats}
               />
 
 

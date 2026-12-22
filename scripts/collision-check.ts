@@ -26,6 +26,7 @@ import {
 } from '../src/collision';
 import { STRUCT_ENTS, WORLD_DOC, buildStructEnts, isCliffTile, PLAYER_T, TILE_CH, TILE_LN, type Ent, type WorldDoc } from '../src/world';
 import { showElevation, elevTileBlocked, elevTileControlled } from '../src/elevation';
+import { feetOnPier, pierHitsRect, piersOf } from '../src/pier';
 import { gardenFromPlaced, slotsOf } from '../src/farm';
 
 let failed = 0;
@@ -497,6 +498,19 @@ export async function run(): Promise<number> {
     check('garden: a piece\'s grass foot never collides', !pixelBlocked([rail], undefined, { x0: rail.x * TILE_CH + 0.1, y0: fy + 0.05, x1: (rail.x + 1) * TILE_CH - 0.1, y1: fy + 0.6 }));
     const s0 = slots[0];
     check('garden: a slot is walkable', !!s0 && !pixelBlocked(slots, WORLD_DOC.collision, feetRect(s0.x - mid, s0.y - PLAYER_T.hT + 1)));
+  }
+
+  // the pier: its boards carry the player over the water, its art never blocks
+  {
+    const pier = STRUCT_ENTS.find((e) => piersOf([e]).length)!;
+    const { deck, legs } = piersOf([pier])[0];
+    const midY = Math.round(((deck.y0 + deck.y1) / 2 - PLAYER_FEET.y1) / TILE_LN);
+    const xs = Array.from({ length: Math.floor((deck.x1 - deck.x0) / TILE_CH) - 1 }, (_, i) => Math.ceil(deck.x0 / TILE_CH) + i);
+    check('pier: walkable from the beach to its end', xs.every((x) => feetOnPier(STRUCT_ENTS, feetRect(x, midY)) && !pixelBlocked(STRUCT_ENTS, WORLD_DOC.collision, feetRect(x, midY))));
+    const end = Math.ceil(deck.x1 / TILE_CH);
+    check('pier: no walking off its end into the sea', !feetOnPier(STRUCT_ENTS, feetRect(end, midY)));
+    check('pier: its posts are within its picture', legs.length === 6 && legs.every((l) => l.x > deck.x0 && l.x < deck.x1));
+    check('pier: a boat cannot pass through it', pierHitsRect(STRUCT_ENTS, deck) && !pierHitsRect(STRUCT_ENTS, { ...deck, x0: deck.x1 + 8, x1: deck.x1 + 20 }));
   }
 
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nall checks passed');

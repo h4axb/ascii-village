@@ -76,6 +76,10 @@ export interface AssetDef {
   // stone's foot
   deco?: string;
   footRows?: number;
+  // a pier (src/pier.ts), in sprite cells: the boards that carry a walker over
+  // the water [c0, r0, c1, r1], and where its posts stand in it [c, r]
+  deck?: [number, number, number, number];
+  legs?: [number, number][];
 }
 
 export interface AssetMeta {
@@ -223,6 +227,9 @@ interface AssetFile extends AssetMeta {
   layers?: SignLayers;
   group?: AssetDef['group'];
   open?: AssetDef['open'];
+  fixedScale?: boolean;
+  deck?: AssetDef['deck'];
+  legs?: AssetDef['legs'];
   generated?: { grass?: unknown };
 }
 const FILES = import.meta.glob<{ default: AssetFile }>('./data/assets/*.json', { eager: true });
@@ -282,6 +289,9 @@ function fileAssets(): AssetDef[] {
       blend: d.blend,
       layers: d.layers,
       open: d.open,
+      ...(d.fixedScale ? { fixedScale: true } : {}),
+      ...(d.deck ? { deck: d.deck } : {}),
+      ...(d.legs ? { legs: d.legs } : {}),
       ...(deco ? { deco } : {}),
     });
   }

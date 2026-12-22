@@ -311,8 +311,7 @@ function nextId(slug: string, doc: WorldDoc): string {
 // what's drawn on top.
 function stackOf(e: Ent): number {
   const row = Math.round(footprint(e).row);
-  if (e.kind === 'bridge') return row + 1000;
-  if (e.kind === 'cliff' || e.kind === 'gardenslot') return 1;
+  if (e.kind === 'bridge' || e.kind === 'cliff' || e.kind === 'gardenslot') return 1;
   if (e.kind === 'gardenbed') return e.y;
   if (e.kind === 'grasshalm') return Math.max(2, row - 500);
   if (e.kind === 'cat') return row + 200;

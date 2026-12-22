@@ -24,6 +24,8 @@ import {
   CAUSTIC_ALPHA,
 } from './terrain';
 import { SHORE_WATER, stepShore, drawShore } from './shoreWater';
+import { drawRipples, type Hull } from './waterRipples';
+import type { Pier } from './pier';
 import { themeColor } from './theme';
 
 const TW = 64; // tile width, chars
@@ -74,6 +76,9 @@ interface Props {
   // Bumped by the world editor after it moves structures: the ground glyphs
   // around them are repainted (see resetTerrainStructs in terrain.ts).
   structKey?: number;
+  // what stands and floats in the sea: the water moves round it
+  piers?: Pier[];
+  boats?: () => Hull[]; // asked every frame, where they are drawn
 }
 
 export default function TerrainCanvas(props: Props) {
@@ -351,6 +356,7 @@ export default function TerrainCanvas(props: Props) {
       if (!s.farView) {
         stepShore(t, dt, x0, y0, x1, y1);
         drawShore(ctx, t, x0, y0, x1, y1, charW, lineH);
+        drawRipples(ctx, t, dt, x0, y0, x1, y1, charW, lineH, s.props.piers ?? [], s.props.boats?.() ?? []);
       }
       ctx.globalAlpha = 1;
     };

@@ -338,6 +338,23 @@ function edgeAt(C: Coast, x: number, y: number, t: number, dl: number): number {
 const tauOf = (depth: number) => Math.pow(Math.max(0, depth), P.slowdown);
 const crestPhase = (t: number, dl: number, depth: number) => warp(t) - dl - tauOf(depth) / P.lambda;
 
+// The swell at a spot in the sea (cells), for things standing or floating in
+// it (waterRipples.ts): which wave is there, how long until the next one
+// (periods) and how high it is, and the direction it comes from (a unit
+// vector, screen-square units).
+export function swellAt(x: number, y: number, t: number): { n: number; until: number; amp: number; dx: number; dy: number } {
+  const C = coast();
+  const cx = clamp(Math.floor(x), 3, GROUND_W - 4),
+    cy = clamp(Math.floor(y), 3, GROUND_H - 4);
+  const at = (ax: number, ay: number) => C.field.ndv[ay * GROUND_W + ax];
+  const ph = crestPhase(t, delay(C, cx + 0.5, cy + 0.5), at(cx, cy) - WL);
+  const n = Math.floor(ph);
+  const gx = (at(cx + 3, cy) - at(cx - 3, cy)) * ASPECT_Y,
+    gy = at(cx, cy + 3) - at(cx, cy - 3);
+  const gl = Math.hypot(gx, gy);
+  return { n, until: n + 1 - ph, amp: waveAmp(n + 1) * P.height, dx: gl > 1e-6 ? gx / gl : 1, dy: gl > 1e-6 ? gy / gl : 0 };
+}
+
 // ---- per-cell state ---------------------------------------------------------
 const F = new Float32Array(N); // foam amount
 const WET = new Float32Array(N); // wetness of the sand

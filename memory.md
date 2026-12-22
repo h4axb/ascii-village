@@ -6,12 +6,14 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-53 commits, 32 merged pull requests, 8 days.
+48 commits, 29 merged pull requests, 8 days.
 
 ## 2026-12-22
 
 | Time | Commit | Change |
 |---|---|---|
+| 14:01 | `6bf06fa` | Hand slot fits the item, companion keeps clear of the player, sticks fully rectangular |
+| 13:45 | `f45df02` | **PR #85** merged (h4axb/claude/exciting-clarke-bm4ivz): Journal: uploads in Cloudflare KV instead of R2, up to 25 MB |
 | 13:42 | `b8565e0` | Journal: uploads in Cloudflare KV instead of R2, up to 25 MB |
 | 13:10 | `be73495` | **PR #84** merged (h4axb/claude/exciting-clarke-bm4ivz): Merge pull request #83 from h4axb/main |
 | 13:07 | `06cc603` | **PR #83** merged (h4axb/main): Merge pull request #82 from h4axb/claude/exciting-clarke-bm4ivz |
@@ -106,17 +108,14 @@ always matches the history: to go back to any state, use its hash
 | Time | Commit | Change |
 |---|---|---|
 | 22:58 | `fe30848` | Journal: Files sub page under Project Log (every file by month, grid/list, type filter, search, a link to where each is used) |
-| 21:34 | `9b19d4a` | Start screen: no flash of the finished title on load; the page opens from black |
-| 21:30 | `fa45a8d` | Merge branch 'claude/loving-maxwell-qzacpq' of https://github.com/h4axb/ascii-village into claude/loving-maxwell-qzacpq |
 | 17:43 | `ff2a656` | **PR #61** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 17:39 | `c74b65a` | Start screen: the title emerges pixel by pixel like the intro's door, then keeps boiling on a loop; the menu fades in after it |
 | 17:36 | `81bfeba` | **PR #60** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 17:31 | `36c7e34` | memory.md: every change briefly, generated from git (scripts/update-memory.mjs); CLAUDE.md rule to refresh it with every push |
-| 17:14 | `73f72b2` | Docs: the in-game UI/UX design system |
-| 16:56 | `d6fd808` | **PR #59** merged (h4axb/main): Merge pull request #58 from h4axb/claude/loving-maxwell-qzacpq |
+| 17:15 | `1ab2b60` | Merge branch 'claude/loving-maxwell-qzacpq' of https://github.com/h4axb/ascii-village into claude/loving-maxwell-qzacpq |
 | 16:53 | `d5ff66a` | **PR #58** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 16:52 | `22e14f8` | Editor: a movable window, a save history, a Wasser tab and an intro editor with player |
-| 16:23 | `0b791db` | **PR #57** merged (h4axb/main): Merge pull request #56 from h4axb/claude/loving-maxwell-qzacpq |
+| 16:23 | `0b791db` | **PR #57** merged (h4axb/main) |
 | 16:22 | `4e9610c` | **PR #56** merged (h4axb/claude/loving-maxwell-qzacpq): Water: one wave field for swell crests, swash, foam and wet sand (Was… |
 | 16:21 | `26d8878` | Water: one wave field for swell crests, swash, foam and wet sand (Wasser-Labor values) |
 
@@ -124,11 +123,4 @@ always matches the history: to go back to any state, use its hash
 
 | Time | Commit | Change |
 |---|---|---|
-| 23:32 | `fce680b` | **PR #55** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 23:31 | `f6a8549` | Side walk: the frames painted in the Sprite-Werkstatt (side-view straw hat), frames 2/3 repeat 0/1; right eye zone one cell wider |
-| 22:47 | `60e0c8c` | **PR #54** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 22:43 | `117c673` | Walk down: sprinting (Shift) uses the frames with the lifted leg cut off completely, walking keeps the peeking grey sole |
-| 22:13 | `92cfcf2` | Walk down: two grey sole pixels centred under the three (frames 1 and 3) |
-| 21:47 | `89b663e` | **PR #53** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 21:46 | `01c8ba1` | Craft Lab: api.ts header punctuation |
-| 21:37 | `288b433` | **PR #52** merged (h4axb/claude/loving-maxwell-qzacpq) |
+| 23:32 | `fce680b` | **PR #55** merged (h4axb/claude/loving-maxwell-qzacpq) |

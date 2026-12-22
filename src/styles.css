@@ -130,10 +130,6 @@ button {
   cursor: pointer;
 }
 
-button:hover {
-  background: #1c1c1c;
-}
-
 pre {
   font-family: inherit;
 }
@@ -1647,17 +1643,16 @@ pre {
 }
 
 .falling {
-  animation: fall 0.7s cubic-bezier(0.45, 0.05, 0.9, 0.6);
+  /* one constant pace from the crown to the ground (App.tsx dropFruit) */
+  animation: fall var(--fall-ms, 1.3s) linear;
 }
 
 @keyframes fall {
   from {
     transform: translateY(var(--fall-from, -5em));
-    opacity: 0.5;
   }
   to {
     transform: translateY(0);
-    opacity: 1;
   }
 }
 

@@ -194,6 +194,27 @@ export function deleteSave() {
   }
 }
 
+// This tab is in the game: a refresh goes straight back into it, not to the
+// start screen. sessionStorage lives as long as the tab, so a closed and
+// reopened tab starts at the start screen again. Per path, so opening another
+// link in the same tab shows that link's start screen.
+const TAB_KEY = storeKey('asciia-in-game');
+export function tabInGame(): boolean {
+  try {
+    return sessionStorage.getItem(TAB_KEY) === window.location.pathname;
+  } catch {
+    return false;
+  }
+}
+export function setTabInGame(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(TAB_KEY, window.location.pathname);
+    else sessionStorage.removeItem(TAB_KEY);
+  } catch {
+    // storage blocked: a refresh shows the start screen
+  }
+}
+
 // Safari's ITP wipes script-writable storage (localStorage included) after 7
 // days of Safari use with no interaction on the site — for a fully
 // client-side game (no backend) this download is the recovery path: the

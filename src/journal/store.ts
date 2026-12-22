@@ -66,6 +66,7 @@ export function useJournal(): JournalStore {
   const [state, setState] = useState<JournalStore['state']>('loading');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(0);
+  const maxFile = useRef(8 * 1024 * 1024); // bytes, as the server says on loading
   const pass = useRef(sessionStorage.getItem(PASS_KEY) ?? '');
   const headers = (json = false): HeadersInit => ({ ...(pass.current ? { Authorization: `Bearer ${pass.current}` } : {}), ...(json ? { 'Content-Type': 'application/json' } : {}) });
 
@@ -79,6 +80,7 @@ export function useJournal(): JournalStore {
         return;
       }
       if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+      maxFile.current = Number(r.headers.get('X-Max-File')) || maxFile.current;
       const d = { ...EMPTY, ...((await r.json()) as Partial<JournalDocs>) };
       d.zotero = zoteroItems(d.zotero ?? {});
       // first visit: the Overview's sections and the example milestones, all editable
@@ -167,14 +169,10 @@ export function useJournal(): JournalStore {
   };
 
   const upload = async (f: File) => {
-    if (f.size > 8 * 1024 * 1024) throw new Error(`${f.name} is larger than 8 MB`);
-    const data = await new Promise<string>((res, rej) => {
-      const rd = new FileReader();
-      rd.onload = () => res(String(rd.result));
-      rd.onerror = () => rej(rd.error);
-      rd.readAsDataURL(f);
-    });
-    const r = await fetch('/api/journal/files', { method: 'POST', headers: headers(true), body: JSON.stringify({ name: f.name, type: f.type || 'application/octet-stream', data }) });
+    if (f.size > maxFile.current) throw new Error(`larger than ${maxFile.current >= 100_000_000 ? '100 MB' : `${Math.round(maxFile.current / 1024 / 1024)} MB`}`);
+    if (!f.size) throw new Error('the file is empty');
+    const q = new URLSearchParams({ name: f.name, type: f.type || 'application/octet-stream' });
+    const r = await fetch(`/api/journal/files?${q}`, { method: 'POST', headers: { ...headers(), 'Content-Type': 'application/octet-stream' }, body: f });
     if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? String(r.status));
     const meta = (await r.json()) as FileMeta;
     setDocs((d) => ({ ...d, files: { ...d.files, [meta.id]: meta } }));

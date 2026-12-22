@@ -34,6 +34,12 @@
       "database_id": "72bd1cbb-1ff4-44e0-849f-1ba7c3bd5e6d"
     }
 	],
+	// The journal's uploaded files, up to 100 MB each (docs/Journal-Files.md).
+	// Commented out until the bucket exists: a binding to a missing bucket can
+	// fail the deploy. Until then files stay in FEEDBACK_DB, up to 8 MB each.
+	// "r2_buckets": [
+	//   { "binding": "JOURNAL_FILES", "bucket_name": "asciia-journal-files" }
+	// ],
 	// Worker Previews (feature branches): `npx wrangler preview`, run by the
 	// dashboard's Previews build (docs/Preview-Deploy.md). A Preview is a
 	// branch of this Worker that never takes production traffic. Its bindings
@@ -64,6 +70,10 @@
 				"database_id": "74ec9467-8b30-4a86-b676-6c523d4102bc"
 			}
 		],
+		// the Previews' own bucket, never production's (docs/Journal-Files.md)
+		// "r2_buckets": [
+		//   { "binding": "JOURNAL_FILES", "bucket_name": "asciia-journal-files-preview" }
+		// ],
 		"observability": {
 			"enabled": true
 		}

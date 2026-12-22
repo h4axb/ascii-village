@@ -45,7 +45,8 @@ is carried over.
 |---|---|---|
 | Static files | `ASSETS` → `dist/` | `ASSETS` → `dist/` |
 | D1 `FEEDBACK_DB` | `asciia-feedback` (production data) | `asciia-feedback-preview` (`74ec9467-8b30-4a86-b676-6c523d4102bc`), the isolated **test** database |
-| Other storage (KV, R2, …) | none | none |
+| R2 `JOURNAL_FILES` (once connected, [Journal-Files.md](Journal-Files.md)) | `asciia-journal-files` | `asciia-journal-files-preview`, its own **test** bucket |
+| Other storage (KV, …) | none | none |
 | Vars | dashboard vars (`keep_vars`) | `DEPLOY_ENV=preview`, `PREVIEW_OWN_DB=1`, `STUDY_FAKE_AI=1`, `ZOTERO_FAKE=1` |
 | Secrets | production secrets | the Preview base config's secrets only, see below |
 

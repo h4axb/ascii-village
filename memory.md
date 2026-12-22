@@ -6,12 +6,16 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-49 commits, 30 merged pull requests, 8 days.
+46 commits, 27 merged pull requests, 7 days.
 
 ## 2026-12-22
 
 | Time | Commit | Change |
 |---|---|---|
+| 14:54 | `e090d62` | Beach: creamy sand, softer cloud shadows, sand and grass run into each other |
+| 14:49 | `94fbbac` | Pier: redrawn in the bench's style, walkable, on a sandy point; ripples round its posts and round boats |
+| 14:27 | `d264afc` | adjusted f btn position + cloud amount |
+| 14:20 | `ac70ea7` | **PR #87** merged (h4axb/claude/sweet-lamport-vj4nmo): World colours: gentle coastal palette, new flower colours |
 | 14:14 | `8b9086d` | World colours: gentle coastal palette, new flower colours |
 | 14:09 | `6739947` | **PR #86** merged (h4axb/claude/admiring-albattani-9laz3q): Hand slot fits the item, companion keeps clear of the player, sticks fully rectangular |
 | 14:01 | `6bf06fa` | Hand slot fits the item, companion keeps clear of the player, sticks fully rectangular |
@@ -109,20 +113,5 @@ always matches the history: to go back to any state, use its hash
 
 | Time | Commit | Change |
 |---|---|---|
-| 22:58 | `fe30848` | Journal: Files sub page under Project Log (every file by month, grid/list, type filter, search, a link to where each is used) |
 | 17:43 | `ff2a656` | **PR #61** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 17:39 | `c74b65a` | Start screen: the title emerges pixel by pixel like the intro's door, then keeps boiling on a loop; the menu fades in after it |
-| 17:36 | `81bfeba` | **PR #60** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 17:31 | `36c7e34` | memory.md: every change briefly, generated from git (scripts/update-memory.mjs); CLAUDE.md rule to refresh it with every push |
-| 17:15 | `1ab2b60` | Merge branch 'claude/loving-maxwell-qzacpq' of https://github.com/h4axb/ascii-village into claude/loving-maxwell-qzacpq |
-| 16:53 | `d5ff66a` | **PR #58** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 16:52 | `22e14f8` | Editor: a movable window, a save history, a Wasser tab and an intro editor with player |
-| 16:23 | `0b791db` | **PR #57** merged (h4axb/main) |
-| 16:22 | `4e9610c` | **PR #56** merged (h4axb/claude/loving-maxwell-qzacpq): Water: one wave field for swell crests, swash, foam and wet sand (Was… |
-| 16:21 | `26d8878` | Water: one wave field for swell crests, swash, foam and wet sand (Wasser-Labor values) |
-
-## 2026-12-13
-
-| Time | Commit | Change |
-|---|---|---|
-| 23:32 | `fce680b` | **PR #55** merged (h4axb/claude/loving-maxwell-qzacpq) |
+| 17:36 | `81bfeba` | **PR #60** merged (h4axb/claude/loving-maxwell-qzacpq) |

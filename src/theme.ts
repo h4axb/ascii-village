@@ -41,7 +41,19 @@ export interface ThemePreset {
   // the ponds (src/data/assets/pond-*.json): saturation, brightness, a tint
   // and how fast their water moves
   pond?: PondLook;
+  // drifting cloud shadows over the world (src/CloudShadows.tsx)
+  clouds?: CloudLook;
 }
+export interface CloudLook {
+  on: boolean;
+  colour: string; // the shade's colour (multiplied over everything)
+  strength: number; // 1 = as designed (about 20 % in a cloud's core)
+  size: number; // 1 = ~24 x 15 ground blocks (3x the player's width)
+  density: number; // 1 = 1-3 on screen at a time
+  speed: number; // 1 = a gentle drift
+  direction: number; // degrees, 0 = toward the east, 90 = toward the south
+}
+export const CLOUD_DEFAULT: CloudLook = { on: true, colour: '#3f6b4c', strength: 1, size: 1, density: 1, speed: 1, direction: 24 };
 export interface PondLook {
   saturation: number;
   brightness: number;
@@ -236,6 +248,7 @@ function presetOf(d: ThemeDoc, name: string): ThemePreset {
     stones: { saturation: 1, brightness: 1, ...p.stones },
     groundShadow: p.groundShadow ?? 1,
     pond: { ...POND_DEFAULT, ...p.pond },
+    clouds: { ...CLOUD_DEFAULT, ...p.clouds },
   };
 }
 
@@ -291,6 +304,12 @@ export const groundShadow = (): number => cur.groundShadow ?? 1;
 export const pondLook = (): PondLook => ({ ...POND_DEFAULT, ...cur.pond });
 export function setPondLook(patch: Partial<PondLook>) {
   cur.pond = { ...POND_DEFAULT, ...cur.pond, ...patch };
+  doc.presets[doc.active] = cur;
+  changed();
+}
+export const cloudLook = (): CloudLook => ({ ...CLOUD_DEFAULT, ...cur.clouds });
+export function setCloudLook(patch: Partial<CloudLook>) {
+  cur.clouds = { ...CLOUD_DEFAULT, ...cur.clouds, ...patch };
   doc.presets[doc.active] = cur;
   changed();
 }

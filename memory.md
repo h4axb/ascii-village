@@ -6,13 +6,14 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-70 commits, 34 merged pull requests, 10 days.
+71 commits, 34 merged pull requests, 10 days.
 
 ## 2026-12-21
 
 | Time | Commit | Change |
 |---|---|---|
 | 13:54 | `dd89020` | Gliding along a collider: no more back-and-forth, slower, straight to the edge |
+| 13:39 | `28b1d33` | house collision change |
 | 13:32 | `be285e8` | **PR #72** merged (h4axb/claude/collision-mask-editor-1797858315): Claude/collision mask editor 1797858315 |
 | 13:30 | `b05f42f` | Collision Mask Editor: Auto / Custom / Off, brush, eraser, rect, zoom and pan |
 | 13:11 | `fe01706` | Collision Mask Editor: paint an asset's collision mask pixel by pixel without touching its sprite |

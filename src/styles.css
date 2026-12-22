@@ -5711,3 +5711,18 @@ html.ds-v2 .ent.flowerplus span {
 .wed-warn-text {
   color: #f3c060;
 }
+
+/* drifting cloud shadows (src/CloudShadows.tsx): one pixel texture on the
+   ground's block grid, multiplied over terrain and objects alike, above every
+   entity, below the editor's layers and the HUD; never takes a click */
+.cloud-shadows {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5000;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  background-repeat: repeat;
+  image-rendering: pixelated;
+  will-change: transform;
+}

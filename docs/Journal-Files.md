@@ -23,8 +23,8 @@ Images over 8 MB can be kept in the journal, but not sent to Zotero as a figure.
    (it may ask for a payment method; see R2's pricing for the free allowance).
 2. Create two buckets, both private (no public access):
    `asciia-journal-files` and `asciia-journal-files-preview`.
-3. In `wrangler.jsonc` remove the comment marks from both `r2_buckets` blocks
-   (production, and `previews`), then deploy.
+3. Deploy with both `r2_buckets` blocks in `wrangler.jsonc` (production, and
+   `previews`). They are switched on since 22 December 2026.
 
 Do step 3 only after step 2: a deploy that names a missing bucket can fail.
 

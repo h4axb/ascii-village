@@ -6,12 +6,14 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-61 commits, 32 merged pull requests, 8 days.
+51 commits, 29 merged pull requests, 8 days.
 
 ## 2026-12-22
 
 | Time | Commit | Change |
 |---|---|---|
+| 13:01 | `3a7691f` | Journal: uploads in R2, up to 100 MB (8 MB until the bucket is connected) |
+| 12:48 | `f9fa58d` | **PR #81** merged (h4axb/claude/serene-cray-xpves9): Editor: all cloud shadow parameters, live |
 | 12:44 | `f83753e` | Editor: all cloud shadow parameters, live |
 | 12:31 | `dc30972` | **PR #80** merged (h4axb/claude/cloud-shadows-1797940448): Cloud shadows: single drifting clouds |
 | 12:23 | `6f4a989` | **PR #79** merged (h4axb/claude/serene-cray-xpves9): No black button hover, smooth coconut fall, refresh stays in the game |
@@ -100,8 +102,7 @@ always matches the history: to go back to any state, use its hash
 |---|---|---|
 | 22:58 | `fe30848` | Journal: Files sub page under Project Log (every file by month, grid/list, type filter, search, a link to where each is used) |
 | 21:34 | `9b19d4a` | Start screen: no flash of the finished title on load; the page opens from black |
-| 21:30 | `165068f` | Water: waves at the grey stones - foam round a stone as soon as a slanted wave touches it, spray, a trail behind, drips as it falls back |
-| 21:16 | `597d29a` | **PR #62** merged (h4axb/main): Merge pull request #61 from h4axb/claude/loving-maxwell-qzacpq |
+| 21:30 | `fa45a8d` | Merge branch 'claude/loving-maxwell-qzacpq' of https://github.com/h4axb/ascii-village into claude/loving-maxwell-qzacpq |
 | 17:43 | `ff2a656` | **PR #61** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 17:39 | `c74b65a` | Start screen: the title emerges pixel by pixel like the intro's door, then keeps boiling on a loop; the menu fades in after it |
 | 17:36 | `81bfeba` | **PR #60** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
@@ -123,20 +124,6 @@ always matches the history: to go back to any state, use its hash
 | 22:47 | `60e0c8c` | **PR #54** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 22:43 | `117c673` | Walk down: sprinting (Shift) uses the frames with the lifted leg cut off completely, walking keeps the peeking grey sole |
 | 22:13 | `92cfcf2` | Walk down: two grey sole pixels centred under the three (frames 1 and 3) |
-| 22:10 | `e54b0f2` | Walk down: the peeking shoe row is the grey sole instead of the white |
-| 22:09 | `fabe892` | Walk down: a row of the lifted shoe's white peeks out under the shorts (frames 1 and 3) |
-| 22:06 | `5f0b718` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
 | 21:47 | `89b663e` | **PR #53** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 21:46 | `01c8ba1` | Craft Lab: api.ts header punctuation |
-| 21:46 | `87e52ae` | Craft Lab: tidy the api.ts header comment |
-| 21:46 | `ddb3523` | Remove references to the deleted crafting-generator docs |
-| 21:45 | `d3b6309` | Docs: remove the outdated crafting-generator analysis and proposals (they predate the /1b image crafting) |
-| 21:37 | `288b433` | **PR #52** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 21:33 | `4aac2f1` | Craft Lab: post-processing of a model picture (cleanRaster: outer outline, inner lines, holes, specks) |
-| 21:29 | `1de3253` | Companion follows the player's path from the same rAF loop as the player: smooth at walking and dash speed, shadow in the same frame |
-| 21:18 | `2a3a157` | **PR #51** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 21:14 | `2d6a0c9` | Paint workshop: write the save right after saving a painted item, so a reload keeps the paint |
-| 21:04 | `2efc366` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
-| 20:50 | `a804207` | **PR #50** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
-| 20:41 | `c8b80f4` | Merge remote-tracking branch 'origin/main' into claude/loving-maxwell-qzacpq |
-| 18:35 | `104b5b0` | **PR #49** merged (h4axb/claude/loving-maxwell-qzacpq) |
+| 21:37 | `288b433` | **PR #52** merged (h4axb/claude/loving-maxwell-qzacpq) |

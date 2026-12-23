@@ -48,7 +48,7 @@ import TerrainCanvas from './TerrainCanvas';
 import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
 import { pierFront, pierHitsRect, piersOf } from './pier';
-import { footSpot, footWalk } from './footing';
+import { footClear, footPress, footSpot, footWalk, type Nudge } from './footing';
 import type { Hull } from './waterRipples';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
@@ -2735,8 +2735,12 @@ function Game() {
       return false;
     }
     const p = playerRef.current;
+    // the next step is refused: first use up the room there still is, until
+    // the shoes touch what is in the way (then glide along it, as before)
+    if (!slideRef.current && pressOn(p, dx, dy)) return true;
     const n = resolveMove(p, dx, dy);
     const moved = n.x !== p.x || n.y !== p.y;
+    if (moved) standAt(p, n, dx, dy);
     if (moved) {
       // YOUR FIRST STEPS: done after walking a little
       const q0 = questRef.current;
@@ -2937,10 +2941,67 @@ function Game() {
   // worldTransition's comment) — this only ever drives the plain walking
   // glide, never fights the tween for ownership of the transform.
   const nudgeRef = useRef({ t0: -1, fromX: 0, fromY: 0, x: 0, y: 0 });
-  function playerNudge(x: number, y: number) {
-    const floating = ridingRef.current || (equippedRef.current?.equip?.mode === 'vehicle' && !!equippedRef.current.equip.float);
+  // Where the shoes stand off their tile's grid, once they walked up to
+  // something (footing.ts footPress); any other tile: footSpot's
+  const footOffRef = useRef<{ x: number; y: number; off: Nudge } | null>(null);
+  function onFoot() {
+    return !ridingRef.current && !(equippedRef.current?.equip?.mode === 'vehicle' && equippedRef.current.equip.float);
+  }
+  // Pushing (dx, dy) from tile p: on each axis that is refused, up to the edge
+  // of what refuses it. Returns whether that moved the player.
+  function pressOn(p: { x: number; y: number }, dx: number, dy: number): boolean {
+    if (!onFoot() || !stepBlocked(p, p.x + dx, p.y + dy)) return false;
+    // diagonally along something: closed on the way (standAt)
+    if (dx && dy && !(stepBlocked(p, p.x + dx, p.y) && stepBlocked(p, p.x, p.y + dy))) return false;
+    const ents = entsRef.current;
+    const doc = collisionDocRef.current;
+    const old = playerNudge(p.x, p.y);
+    let off = old;
+    if (dx && stepBlocked(p, p.x + dx, p.y)) off = footPress(ents, doc, p.x, p.y, off, dx, 0);
+    if (dy && stepBlocked(p, p.x, p.y + dy)) off = footPress(ents, doc, p.x, p.y, off, 0, dy);
+    const way = Math.max(Math.abs(off.x - old.x) / TILE_CH, Math.abs(off.y - old.y) / TILE_LN);
+    if (way < 0.02) return false;
+    footOffRef.current = { x: p.x, y: p.y, off };
+    // the same tile, a new glide: the time it takes by how far it is
+    const anim = stepAnimRef.current;
+    const now = performance.now();
+    const pr = anim.durMs > 0 ? Math.min(1, (now - anim.t0) / anim.durMs) : 1;
+    const cont = anim.toX === p.x && anim.toY === p.y;
+    stepAnimRef.current = {
+      fromX: cont ? anim.fromX + (anim.toX - anim.fromX) * pr : p.x,
+      fromY: cont ? anim.fromY + (anim.toY - anim.fromY) * pr : p.y,
+      toX: p.x,
+      toY: p.y,
+      t0: now,
+      durMs: (dashRef.current ? DASH_MS : WALK_MS) * Math.max(0.4, way) + 25,
+    };
+    setPlayer({ x: p.x, y: p.y });
+    setLastDelta([dx, dy]);
+    return true;
+  }
+  // A step from p to n: across the walking direction (and along a glide) the
+  // shoes keep the offset they had if nothing is in the way there, so walking
+  // past an object doesn't swing them back onto the grid
+  function standAt(p: { x: number; y: number }, n: { x: number; y: number; glide: boolean }, dx: number, dy: number) {
+    const from = playerNudge(p.x, p.y);
+    footOffRef.current = null;
+    if (!onFoot()) return;
+    const spot = playerNudge(n.x, n.y);
+    const off = { x: n.x === p.x ? from.x : spot.x, y: n.y === p.y ? from.y : spot.y };
+    const ents = entsRef.current;
+    const doc = collisionDocRef.current;
+    const fits = (o: Nudge) => (o.x !== spot.x || o.y !== spot.y) && footClear(ents, doc, { ...p, off: from }, { ...n, off: o });
+    const base = fits(off) ? off : spot;
+    // diagonally along something: up to it on the axis it refuses
+    const close = dx && dy && n.glide ? (n.x === p.x ? stepBlocked(n, n.x + dx, n.y) && footPress(ents, doc, n.x, n.y, base, dx, 0) : stepBlocked(n, n.x, n.y + dy) && footPress(ents, doc, n.x, n.y, base, 0, dy)) : null;
+    const best = close && fits(close) ? close : base;
+    if (best !== spot) footOffRef.current = { x: n.x, y: n.y, off: best };
+  }
+  function playerNudge(x: number, y: number): Nudge {
     const whole = Number.isInteger(x) && Number.isInteger(y); // mid-ride spots are not steps
-    return (!floating && whole && footSpot(entsRef.current, collisionDocRef.current, x, y)) || { x: 0, y: 0 };
+    const own = footOffRef.current;
+    if (own && own.x === x && own.y === y && onFoot()) return own.off;
+    return (onFoot() && whole && footSpot(entsRef.current, collisionDocRef.current, x, y)) || { x: 0, y: 0 };
   }
   function applyWalkTransform(now: number, force = false) {
     if (camTweenRef.current) return;
@@ -4582,6 +4643,8 @@ function Game() {
       },
       // (tests) is the player blocked at this spot (a headless browser moves no keys)
       blocked: (x: number, y: number) => blocked(x, y),
+      // (tests) where the shoes stand off the player's tile (ch, lines)
+      foot: () => ({ ...playerRef.current, off: playerNudge(playerRef.current.x, playerRef.current.y) }),
       place: (ownedId: string) => {
         const o = bag.find((b) => b.ownedId === ownedId);
         if (o) startPlacement(o);

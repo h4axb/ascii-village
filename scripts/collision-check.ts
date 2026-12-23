@@ -28,7 +28,7 @@ import { PLAYER } from '../src/sprites';
 import { PLAYER_SCALE, GROUND_H, STRUCT_ENTS, WORLD_DOC, buildStructEnts, isCliffTile, PLAYER_T, TILE_CH, TILE_LN, type Ent, type WorldDoc } from '../src/world';
 import { showElevation, elevTileBlocked, elevTileControlled } from '../src/elevation';
 import { pierFront, pierHitsRect, piersOf } from '../src/pier';
-import { footNudge } from '../src/footing';
+import { footNudge, footSpot, footWalk } from '../src/footing';
 import { terrainField, KIND_SAND } from '../src/terrain';
 import { gardenFromPlaced, slotsOf } from '../src/farm';
 
@@ -528,6 +528,26 @@ export async function run(): Promise<number> {
     check('pier: its front posts are cut out to draw over the player', (pierFront(pier)?.bg ?? []).filter((l) => /[^.]/.test(l)).length === 27);
     check('pier: its posts are within its picture', legs.length === 6 && legs.every((l) => l.x > deck.x0 && l.x < deck.x1));
     check('pier: a boat cannot pass through it', pierHitsRect(STRUCT_ENTS, deck) && !pierHitsRect(STRUCT_ENTS, { ...deck, x0: deck.x1 + 8, x1: deck.x1 + 20 }));
+  }
+
+  // the house's front steps: the shoes reach the post on either side
+  {
+    const house = STRUCT_ENTS.find((e) => e.kind === 'house')!;
+    const k = house.scale ?? 1;
+    const bottom = house.y * TILE_LN + house.sprite.length * k;
+    const row = Math.floor((bottom - 0.3 - PLAYER_FEET.y0) / TILE_LN);
+    const doc = WORLD_DOC.collision;
+    const mid = Math.round((house.x * TILE_CH + (house.sprite[0].length * k) / 2) / TILE_CH) - 1;
+    const end = (dir: number) => {
+      let x = mid;
+      while (footWalk(STRUCT_ENTS, doc, { x, y: row }, x + dir, row)) x += dir;
+      const n = footSpot(STRUCT_ENTS, doc, x, row)!;
+      const f = feetRect(x, row);
+      return { x0: f.x0 + n.x, x1: f.x1 + n.x, y0: f.y0 + n.y, y1: f.y1 + n.y };
+    };
+    const l = end(-1), r = end(1);
+    const touches = (f: Rect, d: number) => pixelBlocked([house], doc, { ...f, x0: f.x0 + Math.min(0, d), x1: f.x1 + Math.max(0, d) });
+    check('house: its steps are walkable up to the post on both sides', r.x0 > l.x1 && touches(l, -0.6) && touches(r, 0.6), `shoes from ${l.x0.toFixed(2)} to ${r.x1.toFixed(2)} ch`);
   }
 
   // the beach: the feet reach the sand's last squares, and never the water

@@ -48,7 +48,7 @@ import TerrainCanvas from './TerrainCanvas';
 import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
 import { pierFront, pierHitsRect, piersOf } from './pier';
-import { footNudge, footStep } from './footing';
+import { footSpot, footWalk } from './footing';
 import type { Hull } from './waterRipples';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
@@ -2546,8 +2546,11 @@ function Game() {
     // every other object's solid pixels (where its collision is on) and the
     // cliffs' rock (the terraces' faces, else the baked map's), against the
     // feet swept over this step
+    // (on foot: from where the shoes stand to where they come to stand, right
+    // beside a solid object if need be, footing.ts footWalk, below)
+    const floating = equippedRef.current?.equip?.mode === 'vehicle' && !!equippedRef.current.equip.float;
     const feet = sweptFeet(stepFromRef.current, nx, ny);
-    if (pixelBlocked(entsRef.current, collisionDocRef.current, feet, { excludeId, riding: ridingRef.current })) return true;
+    if ((floating || ridingRef.current) && pixelBlocked(entsRef.current, collisionDocRef.current, feet, { excludeId, riding: ridingRef.current })) return true;
     if (elevationOn()) {
       // up or down a level only by stairs or a slope (the step from where the
       // move starts, see stepFrom; at the middle of the feet)
@@ -2595,8 +2598,7 @@ function Game() {
     // the sea blocks unless riding something that floats (a boat): the feet
     // stand on any pixel drawn as land or on a pier's boards (footing.ts); the
     // body may reach over the water
-    const floating = equippedRef.current?.equip?.mode === 'vehicle' && !!equippedRef.current.equip.float;
-    if (!floating && !footStep(entsRef.current, stepFromRef.current, nx, ny)) return true;
+    if (!floating && !footWalk(entsRef.current, collisionDocRef.current, stepFromRef.current, nx, ny, excludeId)) return true;
     return false;
   }
 
@@ -2938,7 +2940,7 @@ function Game() {
   function playerNudge(x: number, y: number) {
     const floating = ridingRef.current || (equippedRef.current?.equip?.mode === 'vehicle' && !!equippedRef.current.equip.float);
     const whole = Number.isInteger(x) && Number.isInteger(y); // mid-ride spots are not steps
-    return (!floating && whole && footNudge(entsRef.current, x, y)) || { x: 0, y: 0 };
+    return (!floating && whole && footSpot(entsRef.current, collisionDocRef.current, x, y)) || { x: 0, y: 0 };
   }
   function applyWalkTransform(now: number, force = false) {
     if (camTweenRef.current) return;
@@ -7774,7 +7776,7 @@ function Game() {
                   switch): the live entities, so an open gate or a crop shows
                   as it collides right now */}
               {import.meta.env.DEV && editor.open && (editor.showColliders || editor.tab === 'colliders') && (
-                <CollisionOverlay ents={ents} doc={editor.doc.collision} player={player} />
+                <CollisionOverlay ents={ents} doc={editor.doc.collision} player={{ x: player.x + rigNudge.x / TILE_CH, y: player.y + rigNudge.y / TILE_LN }} />
               )}
 
               {pickupMenuId &&

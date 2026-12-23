@@ -120,12 +120,10 @@ for (const y0 of [9, 56]) {
   }
 }
 
-// ---- a few cushions of moss, where the old pier had them
+// ---- a little moss low on the posts, by the water (none on the boards)
 const moss = (mx, my, rows) => rows.forEach(([o, n], i) => {
   rect(mx + o, my + i, mx + o + n - 1, my + i, i ? 'L' : 'M');
 });
-moss(33, 14, [[1, 5], [0, 7], [0, 5], [1, 3], [1, 2]]);
-moss(59, 58, [[2, 4], [0, 8], [1, 6], [1, 5], [2, 3], [2, 2]]);
 moss(23, 70, [[0, 4], [0, 5], [0, 3], [1, 2]]);
 moss(113, 72, [[2, 4], [1, 5], [3, 3]]);
 

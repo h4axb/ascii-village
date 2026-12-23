@@ -453,7 +453,7 @@ export function pixelBlocked(
   ents: readonly Ent[],
   doc: CollisionDoc | undefined,
   feet: Rect,
-  opts: { excludeId?: string; riding?: boolean } = {},
+  opts: { excludeId?: string; riding?: boolean; rock?: boolean } = {}, // rock: false leaves the cliffs out
 ): boolean {
   for (const e of ents) {
     if (e.id === opts.excludeId) continue;
@@ -462,5 +462,5 @@ export function pixelBlocked(
     if (!collides(e, doc)) continue;
     if (maskHitsRect(e, entMask(e, doc), feet.x0, feet.y0, feet.x1, feet.y1)) return true;
   }
-  return cliffHitsRect(feet);
+  return opts.rock !== false && cliffHitsRect(feet);
 }

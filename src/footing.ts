@@ -30,7 +30,7 @@ const far = (n: Nudge) => Math.hypot(n.x * CH_EM, n.y);
 SHIFTS.sort((a, b) => far(a) - far(b));
 
 // Is every bit of the feet on land or on a pier's boards?
-function carried(r: Rect, piers: readonly Pier[], noRock: boolean): boolean {
+export function carried(r: Rect, piers: readonly Pier[], noRock: boolean): boolean {
   const f = terrainField();
   const k = f.bgH / GROUND_H; // squares per line
   const E = 1e-6;
@@ -121,38 +121,4 @@ export function footWalk(
   const b = moved(feetRect(px, py), n);
   const a = moved(feetRect(from.x, from.y), footSpot(ents, doc, from.x, from.y, excludeId) ?? NONE);
   return !pixelBlocked(ents, doc, { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) }, { excludeId });
-}
-
-// ---- the rest of a step that is refused ----
-const FINE = { x: 0.05, y: 0.03 }; // ch, lines: a third of a pixel of the player's art
-const REACH = { x: TILE_CH * 0.85, y: TILE_LN * 0.85 }; // less than the step itself
-// Pushed from tile (px, py), its shoes standing at offset `from`, towards
-// (dx, 0) or (0, dy) where the next tile is refused: the offset at which the
-// shoes come to touch what is in the way (or the water's edge)
-export function footPress(ents: readonly Ent[], doc: CollisionDoc | undefined, px: number, py: number, from: Nudge, dx: number, dy: number): Nudge {
-  const r = moved(feetRect(px, py), from);
-  const ax = dx ? 'x' : 'y';
-  const d = dx || dy;
-  const room = REACH[ax] - d * from[ax];
-  if (room <= 0) return from;
-  const at = (v: number): Nudge => ({ ...from, [ax]: from[ax] + d * v });
-  const reach = moved(feetRect(px, py), at(room));
-  const all = { x0: Math.min(r.x0, reach.x0), y0: Math.min(r.y0, reach.y0), x1: Math.max(r.x1, reach.x1), y1: Math.max(r.y1, reach.y1) };
-  const near = ents.filter((e) => pixelBlocked([e], doc, all));
-  const piers = piersOf(ents);
-  let v = 0;
-  for (let t = FINE[ax]; t <= room; t += FINE[ax]) {
-    const n = moved(feetRect(px, py), at(t));
-    if (pixelBlocked(near, doc, n) || !carried(n, piers, true)) break;
-    v = t;
-  }
-  return v ? at(v) : from;
-}
-// Can the shoes go straight from one offset to another (each at its own tile)?
-export function footClear(ents: readonly Ent[], doc: CollisionDoc | undefined, a: { x: number; y: number; off: Nudge }, b: { x: number; y: number; off: Nudge }): boolean {
-  if (Math.abs(b.off.x) > REACH.x || Math.abs(b.off.y) > REACH.y) return false;
-  const p = moved(feetRect(a.x, a.y), a.off);
-  const q = moved(feetRect(b.x, b.y), b.off);
-  const hull = { x0: Math.min(p.x0, q.x0), y0: Math.min(p.y0, q.y0), x1: Math.max(p.x1, q.x1), y1: Math.max(p.y1, q.y1) };
-  return !pixelBlocked(ents, doc, hull) && carried(hull, piersOf(ents), true);
 }

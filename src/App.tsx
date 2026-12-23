@@ -48,7 +48,8 @@ import TerrainCanvas from './TerrainCanvas';
 import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
 import { pierFront, pierHitsRect, piersOf } from './pier';
-import { footClear, footPress, footSpot, footWalk, type Nudge } from './footing';
+import { footSpot, footWalk, type Nudge } from './footing';
+import { canStand, lengthOf, touches, walkStep, type Ground, type Hold, type Pos } from './walk';
 import type { Hull } from './waterRipples';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
@@ -131,7 +132,7 @@ import {
 } from './quest/session';
 import { groundBare, showGround, type GroundDoc } from './ground';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
-import { feetRect, pixelBlocked, sweptFeet } from './collision';
+import { PLAYER_FEET, feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
 import { Sheet, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
@@ -1795,7 +1796,9 @@ function Game() {
   // instead of relying on a CSS transition to smooth the discrete jump.
   // Zero-duration at start: with fromX===toX===spawn, progress is 1
   // immediately, so the very first render is just the settled spawn point.
-  const stepAnimRef = useRef({
+  // `path` (on foot): the corners of the way the feet take, in world ch /
+  // lines, instead of the straight line from tile to tile.
+  const stepAnimRef = useRef<{ fromX: number; fromY: number; toX: number; toY: number; t0: number; durMs: number; path?: Pos[] }>({
     fromX: player.x,
     fromY: player.y,
     toX: player.x,
@@ -2612,8 +2615,16 @@ function Game() {
   function findPushTarget(p: { x: number; y: number }, dx: number, dy: number) {
     const nx = p.x + dx;
     const ny = p.y + dy;
+    if (onFoot()) {
+      // on foot: the item the shoes stand against
+      const at = footPos(p);
+      const g = footGround(p);
+      const item = placedItemsRef.current.find((i) => touches(g, at, dx, dy, i.id));
+      if (!item || !placementFits({ ...item, x: item.x + dx, y: item.y + dy }, entsRef.current, item.id, plotRef.current)) return null;
+      return { item, toX: item.x + dx, toY: item.y + dy };
+    }
     if (!blocked(nx, ny)) return null; // nothing in the way at all
-    for (const item of placedItems) {
+    for (const item of placedItemsRef.current) {
       if (blocked(nx, ny, item.id)) continue; // excluding this item didn't unblock — not the blocker
       const toX = item.x + dx;
       const toY = item.y + dy;
@@ -2735,20 +2746,11 @@ function Game() {
       return false;
     }
     const p = playerRef.current;
-    // the next step is refused: first use up the room there still is, until
-    // the shoes touch what is in the way (then glide along it, as before)
-    if (!slideRef.current && pressOn(p, dx, dy)) return true;
+    if (onFoot()) return walkOn(p, dx, dy);
     const n = resolveMove(p, dx, dy);
     const moved = n.x !== p.x || n.y !== p.y;
-    if (moved) standAt(p, n, dx, dy);
     if (moved) {
-      // YOUR FIRST STEPS: done after walking a little
-      const q0 = questRef.current;
-      if (q0 && isStep(q0, 'explore')) {
-        const walked = (q0.walked ?? 0) + 1;
-        if (walked >= EXPLORE_TILES) questDone('explore', { walked });
-        else setQuest({ ...q0, walked });
-      }
+      countStep();
       // Arm this step's visual interpolation window BEFORE setPlayer: the
       // rAF loop applies it imperatively (see applyWalkTransform) in this
       // same tick, synchronously — it doesn't wait for React's own re-render
@@ -2790,6 +2792,126 @@ function Game() {
       setLastDelta([n.x - p.x, n.y - p.y]);
     }
     return moved;
+  }
+
+  // YOUR FIRST STEPS: done after walking a little
+  function countStep() {
+    const q0 = questRef.current;
+    if (!q0 || !isStep(q0, 'explore')) return;
+    const walked = (q0.walked ?? 0) + 1;
+    if (walked >= EXPLORE_TILES) questDone('explore', { walked });
+    else setQuest({ ...q0, walked });
+  }
+
+  // ---- on foot (src/walk.ts): the shoes' own steps, off the tile grid ----
+  // The player's tile (interactions, quests, the save) is the one nearest to
+  // the shoes; how far they stand off it is footOffRef.
+  const holdRef = useRef<Hold | null>(null);
+  function footGround(p: { x: number; y: number }, excludeId?: string): Ground {
+    const mid = Math.floor(PLAYER_T.wT / 2);
+    const low = PLAYER_T.hT - 1;
+    const over = (f: { x0: number; y0: number; x1: number; y1: number }, x0: number, y0: number, x1: number, y1: number) =>
+      f.x1 > x0 * TILE_CH && f.x0 < x1 * TILE_CH && f.y1 > y0 * TILE_LN && f.y0 < y1 * TILE_LN;
+    // Mitchy (the row he stands on) and hand-drawn walls
+    const boxes: [number, number, number, number][] = colliderBoxesRef.current.map((b) => [b.x, b.y, b.x + b.w, b.y + b.h]);
+    for (const e of entsRef.current) {
+      if (e.id === excludeId) continue;
+      if (e.kind === 'cat') {
+        const f = footprint(e);
+        boxes.push([f.x0, f.row, f.x1 + 1, f.row + 1]);
+      } else if (e.kind === 'blocker') {
+        const c = collisionBox(e);
+        for (let ty = c.y0; ty <= c.y1; ty++) for (let tx = c.x0; tx <= c.x1; tx++) if (entityBlocksTile(e, tx, ty)) boxes.push([tx, ty, tx + 1, ty + 1]);
+      }
+    }
+    return {
+      ents: entsRef.current,
+      doc: collisionDocRef.current,
+      excludeId,
+      wall: (feet) => {
+        // (a tile's row is where the feet stand in it: their upper edge, from
+        // the row's top on)
+        const drop = low * TILE_LN - PLAYER_FEET.y0;
+        const f = { ...feet, y0: feet.y0 + drop, y1: feet.y1 + drop };
+        const x = f.x0 / TILE_CH - PLAYER_FEET.x0 / TILE_CH;
+        const y = feet.y0 / TILE_LN - PLAYER_FEET.y0 / TILE_LN;
+        if (x < 0 || y < 0 || x + PLAYER_T.wT > MAP_W || y + PLAYER_T.hT > MAP_H) return true;
+        for (let ty = Math.floor(f.y0 / TILE_LN); ty * TILE_LN < f.y1; ty++)
+          for (let tx = Math.floor(f.x0 / TILE_CH); tx * TILE_CH < f.x1; tx++) if (blockedTilesRef.current.has(`${tx},${ty}`)) return true;
+        if (boxes.some((b) => over(f, ...b))) return true;
+        // a level up or down only by stairs or a slope
+        const tx = Math.round(x);
+        const ty = Math.round(y);
+        return elevationOn() && (tx !== p.x || ty !== p.y) && elevStepBlocked(p.x + mid, p.y + low, tx + mid, ty + low);
+      },
+    };
+  }
+  // where the player is (world ch / lines): the tile and the shoes' offset
+  function footPos(p: { x: number; y: number }): Pos {
+    const off = playerNudge(p.x, p.y);
+    return { x: p.x * TILE_CH + off.x, y: p.y * TILE_LN + off.y };
+  }
+  // the tile for a place: the nearest one with room for the shoes
+  function tileAt(q: Pos): { x: number; y: number } {
+    const fx = q.x / TILE_CH;
+    const fy = q.y / TILE_LN;
+    const near = [Math.floor(fx), Math.ceil(fx)]
+      .flatMap((x) => [Math.floor(fy), Math.ceil(fy)].map((y) => ({ x, y })))
+      .sort((a, b) => Math.hypot(a.x - fx, a.y - fy) - Math.hypot(b.x - fx, b.y - fy));
+    return near.find((t) => !blocked(t.x, t.y)) ?? near[0];
+  }
+  function walkOn(p: { x: number; y: number }, dx: number, dy: number): boolean {
+    if (!holdRef.current || holdRef.current.dx !== dx || holdRef.current.dy !== dy) holdRef.current = { dx, dy, side: 0, axis: null };
+    const from = footPos(p);
+    const g = footGround(p);
+    let path: Pos[];
+    let length: number;
+    if (canStand(g, from)) {
+      ({ path, length } = walkStep(g, from, dx, dy, holdRef.current));
+    } else {
+      // something came to stand on the player (an object placed, a gate
+      // closed): out of it, onto the next tile with room
+      const t = [
+        { x: p.x + dx, y: p.y + dy },
+        { x: p.x + dx, y: p.y },
+        { x: p.x, y: p.y + dy },
+      ].find((q) => (q.x !== p.x || q.y !== p.y) && !blocked(q.x, q.y));
+      footOffRef.current = null;
+      path = t ? [footPos(t)] : [];
+      length = t ? lengthOf(from, path[0]) : 0;
+    }
+    if (length < 0.005) return false;
+    const end = path[path.length - 1];
+    const tile = tileAt(end);
+    const eq = equippedRef.current;
+    const mult = eq?.equip?.mode === 'vehicle' ? (eq.equip.speedMult ?? 1) : 1;
+    // go on from where the player is DRAWN right now (each glide runs a little
+    // past the step cadence), round the corners it hasn't passed yet
+    const now = performance.now();
+    const prev = stepAnimRef.current;
+    const drawn = drawnRef.current;
+    const cont = !!drawn && prev.toX === p.x && prev.toY === p.y && lengthOf(drawn, from) < 2;
+    const ahead = cont && prev.path ? pathRest(prev, now) : [];
+    const way = [cont ? drawn : from, ...(ahead.length ? ahead : [from]), ...path];
+    footOffRef.current = { x: tile.x, y: tile.y, off: { x: end.x - tile.x * TILE_CH, y: end.y - tile.y * TILE_LN } };
+    stepAnimRef.current = {
+      fromX: p.x,
+      fromY: p.y,
+      toX: tile.x,
+      toY: tile.y,
+      t0: now,
+      // (a whole step up or down is shorter to the eye: spread over the cadence,
+      // so the feet never pause between steps)
+      durMs: (dashRef.current ? DASH_MS : WALK_MS) * mult * (length > 0.8 ? Math.max(1, length) : length) + 25,
+      path: way,
+    };
+    if (tile.x !== p.x || tile.y !== p.y) countStep();
+    playerRef.current = tile;
+    setPlayer({ ...tile });
+    if (slidingRef.current) setSliding(false);
+    slidingRef.current = false;
+    setLastDelta([dx, dy]);
+    return true;
   }
 
   const entsRef = useRef(ents);
@@ -2869,6 +2991,7 @@ function Game() {
     if (h.has(k)) return;
     h.add(k);
     slideRef.current = null; // a new press picks its glide side afresh
+    holdRef.current = null;
     const [dx, dy] = heldDelta();
     // Starting fresh from a standstill (no walk cycle already playing): don't
     // take the usual instant step. The walk animation still starts at once
@@ -2941,61 +3064,11 @@ function Game() {
   // worldTransition's comment) — this only ever drives the plain walking
   // glide, never fights the tween for ownership of the transform.
   const nudgeRef = useRef({ t0: -1, fromX: 0, fromY: 0, x: 0, y: 0 });
-  // Where the shoes stand off their tile's grid, once they walked up to
-  // something (footing.ts footPress); any other tile: footSpot's
+  // Where the shoes stand off the player's tile (walkOn); a tile come to some
+  // other way (a teleport, a cinematic): footSpot's
   const footOffRef = useRef<{ x: number; y: number; off: Nudge } | null>(null);
   function onFoot() {
     return !ridingRef.current && !(equippedRef.current?.equip?.mode === 'vehicle' && equippedRef.current.equip.float);
-  }
-  // Pushing (dx, dy) from tile p: on each axis that is refused, up to the edge
-  // of what refuses it. Returns whether that moved the player.
-  function pressOn(p: { x: number; y: number }, dx: number, dy: number): boolean {
-    if (!onFoot() || !stepBlocked(p, p.x + dx, p.y + dy)) return false;
-    // diagonally along something: closed on the way (standAt)
-    if (dx && dy && !(stepBlocked(p, p.x + dx, p.y) && stepBlocked(p, p.x, p.y + dy))) return false;
-    const ents = entsRef.current;
-    const doc = collisionDocRef.current;
-    const old = playerNudge(p.x, p.y);
-    let off = old;
-    if (dx && stepBlocked(p, p.x + dx, p.y)) off = footPress(ents, doc, p.x, p.y, off, dx, 0);
-    if (dy && stepBlocked(p, p.x, p.y + dy)) off = footPress(ents, doc, p.x, p.y, off, 0, dy);
-    const way = Math.max(Math.abs(off.x - old.x) / TILE_CH, Math.abs(off.y - old.y) / TILE_LN);
-    if (way < 0.02) return false;
-    footOffRef.current = { x: p.x, y: p.y, off };
-    // the same tile, a new glide: the time it takes by how far it is
-    const anim = stepAnimRef.current;
-    const now = performance.now();
-    const pr = anim.durMs > 0 ? Math.min(1, (now - anim.t0) / anim.durMs) : 1;
-    const cont = anim.toX === p.x && anim.toY === p.y;
-    stepAnimRef.current = {
-      fromX: cont ? anim.fromX + (anim.toX - anim.fromX) * pr : p.x,
-      fromY: cont ? anim.fromY + (anim.toY - anim.fromY) * pr : p.y,
-      toX: p.x,
-      toY: p.y,
-      t0: now,
-      durMs: (dashRef.current ? DASH_MS : WALK_MS) * Math.max(0.4, way) + 25,
-    };
-    setPlayer({ x: p.x, y: p.y });
-    setLastDelta([dx, dy]);
-    return true;
-  }
-  // A step from p to n: across the walking direction (and along a glide) the
-  // shoes keep the offset they had if nothing is in the way there, so walking
-  // past an object doesn't swing them back onto the grid
-  function standAt(p: { x: number; y: number }, n: { x: number; y: number; glide: boolean }, dx: number, dy: number) {
-    const from = playerNudge(p.x, p.y);
-    footOffRef.current = null;
-    if (!onFoot()) return;
-    const spot = playerNudge(n.x, n.y);
-    const off = { x: n.x === p.x ? from.x : spot.x, y: n.y === p.y ? from.y : spot.y };
-    const ents = entsRef.current;
-    const doc = collisionDocRef.current;
-    const fits = (o: Nudge) => (o.x !== spot.x || o.y !== spot.y) && footClear(ents, doc, { ...p, off: from }, { ...n, off: o });
-    const base = fits(off) ? off : spot;
-    // diagonally along something: up to it on the axis it refuses
-    const close = dx && dy && n.glide ? (n.x === p.x ? stepBlocked(n, n.x + dx, n.y) && footPress(ents, doc, n.x, n.y, base, dx, 0) : stepBlocked(n, n.x, n.y + dy) && footPress(ents, doc, n.x, n.y, base, 0, dy)) : null;
-    const best = close && fits(close) ? close : base;
-    if (best !== spot) footOffRef.current = { x: n.x, y: n.y, off: best };
   }
   function playerNudge(x: number, y: number): Nudge {
     const whole = Number.isInteger(x) && Number.isInteger(y); // mid-ride spots are not steps
@@ -3003,26 +3076,53 @@ function Game() {
     if (own && own.x === x && own.y === y && onFoot()) return own.off;
     return (onFoot() && whole && footSpot(entsRef.current, collisionDocRef.current, x, y)) || { x: 0, y: 0 };
   }
-  function applyWalkTransform(now: number, force = false) {
-    if (camTweenRef.current) return;
+  // a path's point at `now`, and the corners after it
+  function pathAt(a: { t0: number; durMs: number; path?: Pos[] }, now: number): { at: Pos; next: number } {
+    const w = a.path!;
+    const total = w.reduce((l, q, i) => l + (i ? lengthOf(w[i - 1], q) : 0), 0);
+    let l = (a.durMs > 0 ? Math.min(1, (now - a.t0) / a.durMs) : 1) * total;
+    for (let i = 1; i < w.length; i++) {
+      const d = lengthOf(w[i - 1], w[i]);
+      if (l < d) return { at: { x: w[i - 1].x + ((w[i].x - w[i - 1].x) * l) / d, y: w[i - 1].y + ((w[i].y - w[i - 1].y) * l) / d }, next: i };
+      l -= d;
+    }
+    return { at: w[w.length - 1], next: w.length };
+  }
+  const pathRest = (a: { t0: number; durMs: number; path?: Pos[] }, now: number) => a.path!.slice(pathAt(a, now).next);
+  // where the player is drawn this frame, world ch / lines
+  const drawnRef = useRef<Pos | null>(null);
+  function drawPlayer(now: number): Pos {
     const anim = stepAnimRef.current;
+    if (anim.path) {
+      const { at } = pathAt(anim, now);
+      const x = at.x - anim.toX * TILE_CH;
+      const y = at.y - anim.toY * TILE_LN;
+      nudgeRef.current = { t0: anim.t0, fromX: x, fromY: y, x, y };
+      return (drawnRef.current = at);
+    }
     const progress = anim.durMs > 0 ? Math.min(1, (now - anim.t0) / anim.durMs) : 1;
-    const visX = anim.fromX + (anim.toX - anim.fromX) * progress;
-    const visY = anim.fromY + (anim.toY - anim.fromY) * progress;
-    const c = camRef.current;
-    const pcxVis = (visX + PLAYER_T.wT / 2) * TILE_CH;
-    const pcyVis = (visY + PLAYER_T.hT / 2) * TILE_LN;
-    const camXVis = clampCam(pcxVis + c.panX, c.dims.viewW / c.zoom, GROUND_W);
-    const camYVis = clampCam(pcyVis + c.panY, c.dims.viewH / c.zoom, GROUND_H);
-    setMotion(worldRef.current, `translate3d(${-camXVis * c.zoom}ch, ${-camYVis * c.zoom}em, 0) scale(${c.zoom})`, force);
-    // at a coast's or a pier's edge the feet are drawn moved onto its last pixels
+    // at a coast's or an object's edge the feet are drawn moved right beside it
     const to = playerNudge(anim.toX, anim.toY);
     const last = nudgeRef.current;
     if (last.t0 !== anim.t0) nudgeRef.current = { t0: anim.t0, fromX: last.x, fromY: last.y, x: last.x, y: last.y };
     const nu = nudgeRef.current;
     nu.x = nu.fromX + (to.x - nu.fromX) * progress;
     nu.y = nu.fromY + (to.y - nu.fromY) * progress;
-    setMotion(rigRef.current, `translate3d(${visX * TILE_CH + nu.x}ch, ${visY * TILE_LN + nu.y}em, 0)`, force);
+    return (drawnRef.current = {
+      x: (anim.fromX + (anim.toX - anim.fromX) * progress) * TILE_CH + nu.x,
+      y: (anim.fromY + (anim.toY - anim.fromY) * progress) * TILE_LN + nu.y,
+    });
+  }
+  function applyWalkTransform(now: number, force = false) {
+    const at = drawPlayer(now);
+    if (camTweenRef.current) return;
+    const c = camRef.current;
+    const pcxVis = at.x + (PLAYER_T.wT / 2) * TILE_CH;
+    const pcyVis = at.y + (PLAYER_T.hT / 2) * TILE_LN;
+    const camXVis = clampCam(pcxVis + c.panX, c.dims.viewW / c.zoom, GROUND_W);
+    const camYVis = clampCam(pcyVis + c.panY, c.dims.viewH / c.zoom, GROUND_H);
+    setMotion(worldRef.current, `translate3d(${-camXVis * c.zoom}ch, ${-camYVis * c.zoom}em, 0) scale(${c.zoom})`, force);
+    setMotion(rigRef.current, `translate3d(${at.x}ch, ${at.y}em, 0)`, force);
   }
 
   // Writes only what changed. Re-writing `transition` (or an identical
@@ -3052,11 +3152,10 @@ function Game() {
   // the companion on the player's visual place this frame (also during a camera tween)
   const petT0Ref = useRef(0);
   function petTick(now: number, force = false) {
-    const anim = stepAnimRef.current;
-    const progress = anim.durMs > 0 ? Math.min(1, (now - anim.t0) / anim.durMs) : 1;
+    const at = drawPlayer(now);
     const dt = petT0Ref.current ? Math.min(0.1, (now - petT0Ref.current) / 1000) : 0.016;
     petT0Ref.current = now;
-    updatePet(anim.fromX + (anim.toX - anim.fromX) * progress, anim.fromY + (anim.toY - anim.fromY) * progress, dt, force);
+    updatePet(at.x / TILE_CH, at.y / TILE_LN, dt, force);
   }
 
   useEffect(() => {
@@ -6962,8 +7061,8 @@ function Game() {
   // ---- camera: follows the player, clamped to the map edges ----
   const viewW = dims.viewW / zoom; // world chars visible (measured, not fixed)
   const viewH = dims.viewH / zoom; // world lines visible
-  const pcx = (player.x + PLAYER_T.wT / 2) * TILE_CH;
-  const pcy = (player.y + PLAYER_T.hT / 2) * TILE_LN;
+  const pcx = (player.x + PLAYER_T.wT / 2) * TILE_CH + rigNudge.x;
+  const pcy = (player.y + PLAYER_T.hT / 2) * TILE_LN + rigNudge.y;
   // The camera follows the player, plus whatever pan the zoom introduced. The
   // pan is free (the player may be off screen); only the map edges clamp it.
   const panX = pan.x;

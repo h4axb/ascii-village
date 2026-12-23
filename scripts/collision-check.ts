@@ -28,7 +28,8 @@ import { PLAYER } from '../src/sprites';
 import { PLAYER_SCALE, GROUND_H, STRUCT_ENTS, WORLD_DOC, buildStructEnts, isCliffTile, PLAYER_T, TILE_CH, TILE_LN, type Ent, type WorldDoc } from '../src/world';
 import { showElevation, elevTileBlocked, elevTileControlled } from '../src/elevation';
 import { pierFront, pierHitsRect, piersOf } from '../src/pier';
-import { footNudge, footSpot, footWalk } from '../src/footing';
+import { footNudge } from '../src/footing';
+import { canStand, walkStep, type Ground, type Hold, type Pos } from '../src/walk';
 import { terrainField, KIND_SAND } from '../src/terrain';
 import { gardenFromPlaced, slotsOf } from '../src/farm';
 
@@ -530,24 +531,45 @@ export async function run(): Promise<number> {
     check('pier: a boat cannot pass through it', pierHitsRect(STRUCT_ENTS, deck) && !pierHitsRect(STRUCT_ENTS, { ...deck, x0: deck.x1 + 8, x1: deck.x1 + 20 }));
   }
 
-  // the house's front steps: the shoes reach the post on either side
+  // walking (src/walk.ts): the game's own steps, on the real map
   {
-    const house = STRUCT_ENTS.find((e) => e.kind === 'house')!;
-    const k = house.scale ?? 1;
-    const bottom = house.y * TILE_LN + house.sprite.length * k;
-    const row = Math.floor((bottom - 0.3 - PLAYER_FEET.y0) / TILE_LN);
-    const doc = WORLD_DOC.collision;
-    const mid = Math.round((house.x * TILE_CH + (house.sprite[0].length * k) / 2) / TILE_CH) - 1;
-    const end = (dir: number) => {
-      let x = mid;
-      while (footWalk(STRUCT_ENTS, doc, { x, y: row }, x + dir, row)) x += dir;
-      const n = footSpot(STRUCT_ENTS, doc, x, row)!;
-      const f = feetRect(x, row);
-      return { x0: f.x0 + n.x, x1: f.x1 + n.x, y0: f.y0 + n.y, y1: f.y1 + n.y };
+    const g: Ground = { ents: STRUCT_ENTS, doc: WORLD_DOC.collision, wall: () => false };
+    const walk = (p: Pos, dx: number, dy: number, n: number) => {
+      const hold: Hold = { dx, dy, side: 0, axis: null };
+      const way = [p];
+      for (let i = 0; i < n; i++) way.push(...walkStep(g, way[way.length - 1], dx, dy, hold).path);
+      return way;
     };
-    const l = end(-1), r = end(1);
-    const touches = (f: Rect, d: number) => pixelBlocked([house], doc, { ...f, x0: f.x0 + Math.min(0, d), x1: f.x1 + Math.max(0, d) });
-    check('house: its steps are walkable up to the post on both sides', r.x0 > l.x1 && touches(l, -0.6) && touches(r, 0.6), `shoes from ${l.x0.toFixed(2)} to ${r.x1.toFixed(2)} ch`);
+    const last = (w: Pos[]) => w[w.length - 1];
+    const near = (p: Pos, dx: number, dy: number) => !canStand(g, { x: p.x + dx * 0.1, y: p.y + dy * 0.06 });
+    const free = walk({ x: 200, y: 100 }, 1, 0, 1);
+    check('walk: a free step is one tile long', Math.abs(last(free).x - 200 - TILE_CH) < 1e-6 && last(free).y === 100);
+    // the house's steps
+    const house = STRUCT_ENTS.find((e) => e.kind === 'house')!;
+    const step0 = { x: Math.round(house.x + 3.1) * TILE_CH, y: 24 };
+    const r = last(walk(step0, 1, 0, 6)), l = last(walk(step0, -1, 0, 6));
+    check('walk: up to the post on both sides of the house steps, and still there', near(r, 1, 0) && near(l, -1, 0) && r.y === step0.y && l.y === step0.y, `shoes ${(l.x + PLAYER_FEET.x0).toFixed(2)} to ${(r.x + PLAYER_FEET.x1).toFixed(2)} ch`);
+    const up = last(walk(r, 1, -1, 8));
+    check('walk: right and up from there leads along the post onto the terrace', up.y < r.y - 2 && near(up, 0, -1), `lines ${r.y} to ${up.y.toFixed(2)}`);
+    // the beach, one key held: down the squares of the water's edge, always at it
+    const beach = walk(last(walk({ x: 188, y: 92 }, 1, 0, 3)), 1, 0, 10);
+    const inside = beach.every((p) => canStand(g, p));
+    const at = beach.filter((p) => near(p, 1, 0) || near(p, 0, -1) || near(p, 1, -1)).length;
+    check('walk: along the beach the shoes follow its pixel squares', inside && last(beach).x > beach[0].x + 12 && last(beach).y > beach[0].y + 4 && at > beach.length * 0.8, `${at} of ${beach.length} corners at the water, ${beach[0].x.toFixed(1)},${beach[0].y.toFixed(1)} to ${last(beach).x.toFixed(1)},${last(beach).y.toFixed(1)}`);
+    // anywhere: never into anything
+    let seed = 5, bad = 0, steps = 0;
+    const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
+    for (const s of [{ x: 200, y: 100 }, { x: 136, y: 28 }, { x: 120, y: 60 }, { x: 76, y: 84 }, { x: 248, y: 104 }]) {
+      let p: Pos = s;
+      for (let i = 0; i < 60; i++) {
+        const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]][rnd(8)];
+        const w = walk(p, dx, dy, 4);
+        steps += 4;
+        if (canStand(g, p)) bad += w.filter((q) => !canStand(g, q)).length;
+        p = last(w);
+      }
+    }
+    check('walk: never into an object or the water', !bad, `${steps} steps`);
   }
 
   // the beach: the feet reach the sand's last squares, and never the water

@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-57 commits, 27 merged pull requests, 8 days.
+58 commits, 27 merged pull requests, 8 days.
 
 ## 2026-12-23
 
 | Time | Commit | Change |
 |---|---|---|
+| 15:24 | `7786663` | Walking counts from the shoes and follows every outline pixel by pixel |
 | 14:30 | `833e68d` | A refused step still brings the shoes right up to what is in the way |
 | 14:19 | `638b0e0` | slowed the steg water ripples vfx |
 | 13:32 | `777cb29` | Walk right up to solid objects from every side: the house's steps reach both posts |

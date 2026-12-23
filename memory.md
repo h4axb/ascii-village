@@ -6,12 +6,15 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-49 commits, 27 merged pull requests, 8 days.
+52 commits, 27 merged pull requests, 8 days.
 
 ## 2026-12-23
 
 | Time | Commit | Change |
 |---|---|---|
+| 13:01 | `6310662` | Walk by the pixel: all of the Steg's boards and all of the sand, the shoes as collider, behind the front posts |
+| 13:01 | `ee511ea` | World editor: sliders for the ripples round the Steg's posts and the boat |
+| 13:01 | `df7bf2f` | Quest panel: the sheets under it end in one line with its orange head |
 | 00:42 | `7314b08` | Pier: no moss on the boards |
 
 ## 2026-12-22

@@ -80,6 +80,27 @@ export const SHORE_WATER_DEFAULTS = {
   rLee: 0.6, // calmer crests behind the stone
   rWet: 0.25, // the stone darkens where it gets wet
   rDecay: 1, // s for the foam to fade
+  // the ripples round a pier's posts (waterRipples.ts); 1 = as designed unless noted
+  pRing: 1, // rings running out from a post
+  pReach: 1, // how far they run
+  pEvery: 2.1, // s between two quiet rings
+  pLife: 2.6, // s one ring lives
+  pCollar: 1, // water lapping at the post
+  pHit: 1, // foam when a wave strikes
+  pSpray: 1, // spray when a wave strikes
+  pSunk: 0.72, // how much of the post shows under the surface (opacity)
+  pSway: 1, // how much that part sways
+  pShade: 0.3, // the pier's shade on the water (opacity)
+  // and round a boat
+  bRing: 1, // rings round the hull
+  bReach: 1, // how far they run
+  bCollar: 1, // foam along the hull
+  bHit: 1, // foam when a wave strikes
+  bSpray: 1, // spray when a wave strikes
+  bBow: 1, // the bow wave while sailing
+  bWake: 1, // how much foam the wake leaves
+  bSpread: 1, // how wide it spreads
+  bWakeLife: 1, // how long it stays (× time)
 };
 export type ShoreWaterParams = typeof SHORE_WATER_DEFAULTS;
 // live: the editor's sliders change this object in place

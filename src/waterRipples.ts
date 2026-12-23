@@ -33,7 +33,6 @@ export interface Hull {
 const PX = 0.5; // ch; as many em tall
 const PY = PX * CH_EM; // lines
 const FLAT = 0.5; // a circle on the water, seen from above at an angle
-const RING_LIFE = 2.6; // s
 const MAX_BITS = 1100;
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
@@ -145,20 +144,21 @@ function stepBody(b: Body, t: number, dt: number, cx: number, cy: number, rx: nu
     b.rings.push({ t0: t, amp: ringAmp, seed: Math.random() * 99 });
     b.next = t + every * (0.8 + Math.random() * 0.4);
   }
-  b.rings = b.rings.filter((r) => t - r.t0 < RING_LIFE);
+  b.rings = b.rings.filter((r) => t - r.t0 < W.pLife);
   b.hits = b.hits.filter((h) => t - h.t0 < 1.8);
   b.seen = t;
   return { until: sw.until, amp: sw.amp, ang };
 }
-function drawBody(b: Body, t: number, cx: number, cy: number, rx: number, ry: number, reach: number, collar: number) {
+// ring, collar, hit: how strong each is (the editor's Wasser tab)
+function drawBody(b: Body, t: number, cx: number, cy: number, rx: number, ry: number, reach: number, ring: number, collar: number, hit: number) {
   // the rings: broken into pieces, thinning out as they grow
   for (const r of b.rings) {
-    const k = (t - r.t0) / RING_LIFE;
+    const k = (t - r.t0) / W.pLife;
     if (k <= 0) continue;
     const d = 0.3 + reach * (1 - (1 - k) * (1 - k));
     ellipse(cx, cy, rx + d, ry + d * FLAT, (a) => {
       const gap = vnoise(Math.cos(a) * 1.7 + r.seed, Math.sin(a) * 1.7 + r.seed * 0.7, 41);
-      return gap > 0.32 + k * 0.25 ? r.amp * 0.8 * Math.min(1, k * 8) * (1 - k) : 0;
+      return gap > 0.32 + k * 0.25 ? ring * r.amp * 0.8 * Math.min(1, k * 8) * (1 - k) : 0;
     });
   }
   // the collar: water lapping at the waterline, and a wave's foam running
@@ -169,7 +169,7 @@ function drawBody(b: Body, t: number, cx: number, cy: number, rx: number, ry: nu
       let v = lap > 0.42 + d * 0.3 ? collar * (0.45 + 0.6 * lap) : 0;
       for (const h of b.hits) {
         const at = t - h.t0 - (angDist(a, h.ang) / Math.PI) * 0.7;
-        if (at > 0) v = Math.max(v, h.amp * Math.exp(-at / 0.55) * (lap > 0.25 ? 1 : 0.4));
+        if (at > 0) v = Math.max(v, hit * h.amp * Math.exp(-at / 0.55) * (lap > 0.25 ? 1 : 0.4));
       }
       return v;
     });
@@ -188,9 +188,9 @@ function sunkPost(ctx: CanvasRenderingContext2D, t: number, x: number, y: number
     const block = Math.floor((wy * f.bgH) / GROUND_H) * f.bgW + Math.floor(x);
     if (!f.blockWater[block]) return;
     const k = i / DEPTH;
-    const sway = Math.round(Math.sin(t * 1.6 + i * 0.75 + x) * (0.4 + k * 1.4)) * (PX / 2);
+    const sway = Math.round(Math.sin(t * 1.6 + i * 0.75 + x) * (0.4 + k * 1.4) * W.pSway) * (PX / 2);
     const w = POST_W * (1 - k * 0.25);
-    ctx.globalAlpha = 0.72 * (1 - k) ** 1.3;
+    ctx.globalAlpha = W.pSunk * (1 - k) ** 1.3;
     ctx.fillRect((x - w / 2 + sway) * charW, wy * lineH, w * charW, row * lineH);
   }
 }
@@ -242,7 +242,7 @@ function stepBoat(h: Hull, t: number, dt: number) {
   b.y = cy;
   const speed = Math.hypot(b.vx, b.vy);
   const sail = clamp((speed - 1) / 6, 0, 1);
-  const wave = stepBody(b, t, dt, cx, cy, rx, ry, 1.9 - sail * 0.9, clamp(rx * 2.4, 14, 60), 0.8);
+  const wave = stepBody(b, t, dt, cx, cy, rx, ry, 1.9 - sail * 0.9, clamp(rx * 2.4, 14, 60) * W.bSpray, 0.8);
   // the wave rolling in: a broken line closing on the hull's sea side
   if (wave.until < 0.2) {
     const d = (wave.until / 0.2) * 9;
@@ -251,7 +251,7 @@ function stepBoat(h: Hull, t: number, dt: number) {
       return off < 1 && vnoise(a * 6 + b.n, 3, 23) > 0.3 ? (1 - wave.until / 0.2) * (1 - off * 0.7) * 0.9 : 0;
     });
   }
-  drawBody(b, t, cx, cy, rx, ry, 3.6, 0.8 + sail * 0.2);
+  drawBody(b, t, cx, cy, rx, ry, 3.6 * W.bReach, W.bRing, (0.8 + sail * 0.2) * W.bCollar, W.bHit);
   if (sail <= 0) return;
   const ux = b.vx / speed,
     uy = b.vy / speed;
@@ -260,12 +260,12 @@ function stepBoat(h: Hull, t: number, dt: number) {
   for (const d of [0.3, 0.8, 1.3, 1.8, 2.3])
     ellipse(cx, cy, rx + d, ry + d * 0.8, (a) => {
       const off = angDist(a, head);
-      return off < 1.1 && vnoise(a * 5 + t * 2.5, d * 4 + t, 71) > 0.3 + d * 0.1 ? sail * (1 - off * 0.6) : 0;
+      return off < 1.1 && vnoise(a * 5 + t * 2.5, d * 4 + t, 71) > 0.3 + d * 0.1 ? W.bBow * sail * (1 - off * 0.6) : 0;
     });
   if (dt <= 0) return;
   // the wake: foam left behind, spreading to both sides (the two arms of the
   // V, from the bow's shoulders) and churning at the stern
-  b.spill += sail * clamp(rx * 7, 40, 170) * dt;
+  b.spill += sail * clamp(rx * 7, 40, 170) * W.bWake * dt;
   while (b.spill >= 1) {
     b.spill -= 1;
     const arm = Math.random() < 0.7;
@@ -275,7 +275,7 @@ function stepBoat(h: Hull, t: number, dt: number) {
     const half = Math.abs(uy) * rx + Math.abs(ux) * ry;
     const along = arm ? len * (0.5 - Math.random() * 0.9) : -len * (0.85 + Math.random() * 0.3);
     const across = arm ? side * half : side * half * Math.random() * 0.8;
-    const out = arm ? 1.8 + sail * 2.2 * (0.6 + Math.random() * 0.4) : 0.4;
+    const out = (arm ? 1.8 + sail * 2.2 * (0.6 + Math.random() * 0.4) : 0.4) * W.bSpread;
     addBit({
       x: cx + ux * along - uy * across,
       y: cy + (uy * along + ux * across) * CH_EM,
@@ -284,7 +284,7 @@ function stepBoat(h: Hull, t: number, dt: number) {
       z: 0,
       vz: 0,
       age: 0,
-      life: (arm ? 3 : 2.2) * (0.7 + Math.random() * 0.6),
+      life: W.bWakeLife * (arm ? 3 : 2.2) * (0.7 + Math.random() * 0.6),
       a: arm ? 1 : 0.85,
       wide: 2 + Math.floor(Math.random() * 3),
     });
@@ -318,7 +318,7 @@ export function drawRipples(
   }
   if (layer.size) {
     ctx.fillStyle = themeColor('water.deepest');
-    ctx.globalAlpha = 0.3;
+    ctx.globalAlpha = W.pShade;
     for (const key of layer.keys()) ctx.fillRect((key % COLS) * PX * charW, Math.floor(key / COLS) * PY * lineH, PX * charW, PY * lineH);
     layer.clear();
   }
@@ -328,8 +328,8 @@ export function drawRipples(
       if (!inView(l.x, l.y)) return;
       const b = bodyAt(`leg:${p.id}:${i}`, l.x, l.y, t);
       sunkPost(ctx, t, l.x, l.y, charW, lineH);
-      stepBody(b, t, dt, l.x, l.y, 1, 0.5, 2.1, 7, 0.8);
-      drawBody(b, t, l.x, l.y, 1, 0.5, 2.9, 0.95);
+      stepBody(b, t, dt, l.x, l.y, 1, 0.5, W.pEvery, 7 * W.pSpray, 0.8);
+      drawBody(b, t, l.x, l.y, 1, 0.5, 2.9 * W.pReach, W.pRing, 0.95 * W.pCollar, W.pHit);
     });
   for (const h of boats) if (inView(h.x, h.y) || inView(h.x + 20, h.y + 10)) stepBoat(h, t, dt);
 

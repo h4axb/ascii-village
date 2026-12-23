@@ -76,6 +76,35 @@ const GROUPS: [string, [Key, string, number, number, number][]][] = [
     ],
   ],
   [
+    'Steg: Wellenringe um die Pfähle',
+    [
+      ['pRing', 'Wellenringe um die Pfähle', 0, 2, 0.05],
+      ['pReach', 'Wie weit die Ringe laufen', 0.3, 2.5, 0.05],
+      ['pEvery', 'Neuer Ring alle (s)', 0.5, 8, 0.1],
+      ['pLife', 'Ein Ring lebt (s)', 0.8, 6, 0.1],
+      ['pCollar', 'Schwappen direkt am Pfahl', 0, 2, 0.05],
+      ['pHit', 'Schaum, wenn eine Welle anschlägt', 0, 2, 0.05],
+      ['pSpray', 'Spritzer beim Anschlagen', 0, 3, 0.05],
+      ['pSunk', 'Pfahl unter Wasser sichtbar', 0, 1, 0.02],
+      ['pSway', 'Pfahl schwankt unter Wasser', 0, 3, 0.1],
+      ['pShade', 'Schatten des Stegs auf dem Wasser', 0, 0.8, 0.02],
+    ],
+  ],
+  [
+    'Boot: Wellenringe und Kielwasser',
+    [
+      ['bRing', 'Wellenringe um das Boot', 0, 2, 0.05],
+      ['bReach', 'Wie weit die Ringe laufen', 0.3, 2.5, 0.05],
+      ['bCollar', 'Schaum am Rumpf', 0, 2, 0.05],
+      ['bHit', 'Schaum, wenn eine Welle anschlägt', 0, 2, 0.05],
+      ['bSpray', 'Spritzer beim Anschlagen', 0, 3, 0.05],
+      ['bBow', 'Bugwelle beim Fahren', 0, 2, 0.05],
+      ['bWake', 'Kielwasser: Menge', 0, 3, 0.05],
+      ['bSpread', 'Kielwasser: Breite', 0.2, 2.5, 0.05],
+      ['bWakeLife', 'Kielwasser: bleibt (× Zeit)', 0.3, 3, 0.05],
+    ],
+  ],
+  [
     'Kämme draußen',
     [
       ['crest', 'Breite der Kämme', 0.02, 0.3, 0.01],

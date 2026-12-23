@@ -10,6 +10,8 @@
   "scale": 0.45,
   "interactable": false,
   "sway": "012",
+  "over": "WXxy",
+  "afloat": "QRSTU",
   "blend": "3ajw",
   "palette": {
     "A": "#3b93b2",

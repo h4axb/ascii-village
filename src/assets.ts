@@ -79,6 +79,10 @@ export interface AssetDef {
   // a pier (src/pier.ts), in sprite cells: the boards that carry a walker over
   // the water [c0, r0, c1, r1], and where its posts stand in it [c, r]
   deck?: [number, number, number, number];
+  // a pond (src/pondOutline.ts): bg keys of what rises over its water's edge,
+  // and of what floats on it
+  over?: string;
+  afloat?: string;
   legs?: [number, number][];
   // its posts in front, which cover whoever stands behind them [c0, r0, c1, r1]
   front?: [number, number, number, number][];
@@ -231,6 +235,8 @@ interface AssetFile extends AssetMeta {
   open?: AssetDef['open'];
   fixedScale?: boolean;
   deck?: AssetDef['deck'];
+  over?: string;
+  afloat?: string;
   legs?: AssetDef['legs'];
   front?: AssetDef['front'];
   generated?: { grass?: unknown };
@@ -293,6 +299,8 @@ function fileAssets(): AssetDef[] {
       layers: d.layers,
       open: d.open,
       ...(d.fixedScale ? { fixedScale: true } : {}),
+      ...(d.over ? { over: d.over } : {}),
+      ...(d.afloat ? { afloat: d.afloat } : {}),
       ...(d.deck ? { deck: d.deck } : {}),
       ...(d.legs ? { legs: d.legs } : {}),
       ...(d.front ? { front: d.front } : {}),

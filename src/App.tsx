@@ -200,6 +200,7 @@ import { ownedToPlaced, placedToOwned, placedToEnt, placementFits, waterPlacemen
 import type { PlacedItem } from './placement';
 import { palmFrame, bundleLandingX, fruitLanded, FRUIT_MS_PER_ROW, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
 import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
+import { pondOutline } from './pondOutline';
 import CraftModal from './CraftModal';
 import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } from './feedback/client';
 import { CraftPrefsSettings } from './CraftFeedback';
@@ -472,6 +473,23 @@ function iaDoorEl(key: string, host: Ent, rects: [number, number, number, number
       {rects.map(([c, r, w, h]) => (
         <i key={`${c}-${r}`} style={{ left: `${c}ch`, top: `${r}em`, width: `${w + 0.02}ch`, height: `${h + 0.02}em` }} />
       ))}
+    </div>
+  );
+}
+// a pond's ring: along the edge of its water, over the bank (src/pondOutline.ts)
+function iaPondEl(key: string, e: Ent, place: React.CSSProperties, col: IaFilt[], kEff?: number) {
+  const o = pondOutline(e);
+  if (!o) return null;
+  return (
+    <div key={key} className="ia-door" style={{ transformOrigin: '50% 100%', ...place, width: `${o.w}ch`, height: `${o.h}em`, clipPath: o.clip }} aria-hidden>
+      <svg
+        viewBox={`0 0 ${o.w} ${o.h}`}
+        preserveAspectRatio="none"
+        shapeRendering="crispEdges"
+        style={{ display: 'block', width: '100%', height: '100%', overflow: 'visible', filter: iaFilterUrl(col, 'pond', kEff ?? e.scale ?? 1, true) }}
+      >
+        <path d={o.water} />
+      </svg>
     </div>
   );
 }
@@ -6751,7 +6769,7 @@ function Game() {
               <EntSprite
                 kind={e.kind}
                 className={'ent ' + e.kind}
-                style={{ ...entPlacement(e), zIndex: 1, ...(door ? {} : { filter: iaFilterUrl(col, id, kEff(k)) }) }}
+                style={{ ...entPlacement(e), zIndex: 1, ...(door || pondOutline(e) ? {} : { filter: iaFilterUrl(col, id, kEff(k)) }) }}
                 sprite={e.sprite}
                 colors={e.colors}
                 palette={themedPalette(e.palette)}
@@ -6763,6 +6781,7 @@ function Game() {
                 lineH={dims.lineH}
                 res={dims.scale * k * (window.devicePixelRatio || 1)}
               />
+              {iaPondEl('pond', e, { ...entPlacement(e), zIndex: 2 }, col, kEff(k))}
               {door && iaDoorEl('door', door.host, door.rects, id, 2, col, kEff(k))}
             </div>
           </div>
@@ -7580,7 +7599,7 @@ function Game() {
                     }
                     style={{
                       ...place,
-                      ...(iaOutlined.has(e.id) && !IA_DOORS.has(iaAsset(e) ?? '') ? { filter: iaFilterUrl(iaCol, iaAsset(e)!, k) } : {}),
+                      ...(iaOutlined.has(e.id) && !IA_DOORS.has(iaAsset(e) ?? '') && !pondOutline(e) ? { filter: iaFilterUrl(iaCol, iaAsset(e)!, k) } : {}),
                       ...(e.fallFrom
                         ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${e.fallFrom * FRUIT_MS_PER_ROW}ms` } as React.CSSProperties)
                         : {}),
@@ -7658,6 +7677,7 @@ function Game() {
                     onMouseEnter={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt(e.id) : undefined}
                     onMouseLeave={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
                   />
+                  {iaOutlined.has(e.id) && iaPondEl('ia-pond', e, place, iaCol)}
                   {(() => {
                     // a pier's front posts again, over the player standing behind them
                     const front = pierFront(e);

@@ -221,10 +221,11 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 /* the paper: card, the two pages under it, the effects, the hint's ring - folds off to the left together */
 .qn-paper { position: relative; width: max-content; z-index: 3; }
 /* a stack of three: the middle sheet peeks out a little under the card (tilted down to the right), flush with its right edge,
-   the bottom one a bit further and the other way, each with its own tone and a soft shadow */
-.qn-page { position: absolute; left: -10px; top: 40px; border-radius: 0 24px 24px 0; border-bottom: 1.5px solid rgba(138, 106, 36, .28); box-shadow: 0 2px 4px rgba(110, 78, 30, .14); transform-origin: 0 100%; }
-.qn-p1 { width: calc(var(--cw) + 10px); bottom: -10px; background: #ece0c2; z-index: 1; transform: rotate(.25deg); }
-.qn-p2 { width: calc(var(--cw) + 10px); bottom: -19px; background: #dcc9a0; border-bottom-width: 2px; border-bottom-color: rgba(138, 106, 36, .32); box-shadow: 0 3px 7px rgba(110, 78, 30, .2); z-index: 0; transform: rotate(-.45deg); }
+   the bottom one a bit further and the other way, each with its own tone and a soft shadow; tilted by a skew, not a
+   turn, so their right edges stay upright, in one line with the orange head's (nothing sticks out beside the card) */
+.qn-page { position: absolute; left: -10px; top: 40px; border-radius: 0 24px 24px 0; border-bottom: 1.5px solid rgba(138, 106, 36, .28); box-shadow: 0 6px 4px -4px rgba(110, 78, 30, .2); transform-origin: 0 100%; }
+.qn-p1 { right: 0; bottom: -10px; background: #ece0c2; z-index: 1; transform: skewY(.25deg); }
+.qn-p2 { right: 0; bottom: -19px; background: #dcc9a0; border-bottom-width: 2px; border-bottom-color: rgba(138, 106, 36, .32); box-shadow: 0 10px 7px -7px rgba(110, 78, 30, .28); z-index: 0; transform: skewY(-.45deg); }
 /* the card grows with its step (title, task, keys) up to the screen's room; the bookmark always keeps
    the same gap (padding-right: the 24 px the picked one covers + 32 px); the subtext and the head
    title wrap / clip inside it instead of widening it (contain: inline-size) */

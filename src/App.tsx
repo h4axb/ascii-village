@@ -47,7 +47,8 @@ import {
 import TerrainCanvas from './TerrainCanvas';
 import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
-import { feetOnPier, pierHitsRect, piersOf } from './pier';
+import { pierFront, pierHitsRect, piersOf } from './pier';
+import { footNudge, footStep } from './footing';
 import type { Hull } from './waterRipples';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
@@ -2570,16 +2571,11 @@ function Game() {
         return true;
       return !rectOverWater(cx0 - BOAT_SHORE_GAP.ch, cy0 - BOAT_SHORE_GAP.em, cx1 + BOAT_SHORE_GAP.ch, cy1 + BOAT_SHORE_GAP.em);
     }
-    // ocean blocks movement unless riding something that floats (a boat), or
-    // the feet are on a pier's boards (the body then reaches over the water)
+    // the sea blocks unless riding something that floats (a boat): the feet
+    // stand on any pixel drawn as land or on a pier's boards (footing.ts); the
+    // body may reach over the water
     const floating = equippedRef.current?.equip?.mode === 'vehicle' && !!equippedRef.current.equip.float;
-    if (!floating && !feetOnPier(entsRef.current, feetRect(nx, ny))) {
-      for (let ty = ny; ty < ny + PLAYER_T.hT; ty++) {
-        for (let tx = nx; tx < nx + PLAYER_T.wT; tx++) {
-          if (isWater(tx, ty)) return true;
-        }
-      }
-    }
+    if (!floating && !footStep(entsRef.current, stepFromRef.current, nx, ny)) return true;
     return false;
   }
 
@@ -2917,6 +2913,12 @@ function Game() {
   // and the rig and camera must stay on that SAME curve (see
   // worldTransition's comment) — this only ever drives the plain walking
   // glide, never fights the tween for ownership of the transform.
+  const nudgeRef = useRef({ t0: -1, fromX: 0, fromY: 0, x: 0, y: 0 });
+  function playerNudge(x: number, y: number) {
+    const floating = ridingRef.current || (equippedRef.current?.equip?.mode === 'vehicle' && !!equippedRef.current.equip.float);
+    const whole = Number.isInteger(x) && Number.isInteger(y); // mid-ride spots are not steps
+    return (!floating && whole && footNudge(entsRef.current, x, y)) || { x: 0, y: 0 };
+  }
   function applyWalkTransform(now: number, force = false) {
     if (camTweenRef.current) return;
     const anim = stepAnimRef.current;
@@ -2929,7 +2931,14 @@ function Game() {
     const camXVis = clampCam(pcxVis + c.panX, c.dims.viewW / c.zoom, GROUND_W);
     const camYVis = clampCam(pcyVis + c.panY, c.dims.viewH / c.zoom, GROUND_H);
     setMotion(worldRef.current, `translate3d(${-camXVis * c.zoom}ch, ${-camYVis * c.zoom}em, 0) scale(${c.zoom})`, force);
-    setMotion(rigRef.current, `translate3d(${visX * TILE_CH}ch, ${visY * TILE_LN}em, 0)`, force);
+    // at a coast's or a pier's edge the feet are drawn moved onto its last pixels
+    const to = playerNudge(anim.toX, anim.toY);
+    const last = nudgeRef.current;
+    if (last.t0 !== anim.t0) nudgeRef.current = { t0: anim.t0, fromX: last.x, fromY: last.y, x: last.x, y: last.y };
+    const nu = nudgeRef.current;
+    nu.x = nu.fromX + (to.x - nu.fromX) * progress;
+    nu.y = nu.fromY + (to.y - nu.fromY) * progress;
+    setMotion(rigRef.current, `translate3d(${visX * TILE_CH + nu.x}ch, ${visY * TILE_LN + nu.y}em, 0)`, force);
   }
 
   // Writes only what changed. Re-writing `transition` (or an identical
@@ -4226,6 +4235,7 @@ function Game() {
     return out;
   }, []);
   const piers = useMemo(() => piersOf(ents), [ents]);
+  const rigNudge = playerNudge(player.x, player.y);
 
   // Put back in inventory: the boat leaves the water
   function questStowBoat(id: string) {
@@ -7649,6 +7659,27 @@ function Game() {
                     onMouseLeave={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
                   />
                   {(() => {
+                    // a pier's front posts again, over the player standing behind them
+                    const front = pierFront(e);
+                    const pier = front && piersOf([e])[0];
+                    if (!front || !pier || feetRect(player.x, player.y).y1 + rigNudge.y > pier.foot) return null;
+                    return (
+                      <EntSprite
+                        kind={e.kind}
+                        charW={dims.charW}
+                        lineH={dims.lineH}
+                        res={dims.scale * zoom * k * (window.devicePixelRatio || 1)}
+                        className="ent bridge"
+                        style={{ ...place, zIndex: PLAYER_Z_INDEX + 1, pointerEvents: 'none' }}
+                        sprite={front.sprite}
+                        colors={front.colors}
+                        bg={front.bg}
+                        palette={themedPalette(e.palette)}
+                        solidCells
+                      />
+                    );
+                  })()}
+                  {(() => {
                     // a door on a building (the house's, the shop's): a ring round the door only, over the building
                     const a = iaOutlined.has(e.id) ? iaAsset(e) : null;
                     const door = a && IA_DOORS.has(a) ? iaDoorOf(e, a) : null;
@@ -7819,7 +7850,7 @@ function Game() {
                   // lockstep with the camera instead of janking behind it —
                   // same fix as the .world camera. ch/em translate is proven
                   // here (the camera uses it too).
-                  transform: `translate3d(${player.x * TILE_CH}ch, ${player.y * TILE_LN}em, 0)`,
+                  transform: `translate3d(${player.x * TILE_CH + rigNudge.x}ch, ${player.y * TILE_LN + rigNudge.y}em, 0)`,
                   zIndex: PLAYER_Z_INDEX,
                   transition: worldTransition,
                 }}
@@ -7869,7 +7900,7 @@ function Game() {
                 {/* a small pixel shadow on the ground under the feet, on the
                     ground's own squares (not while on the boat) */}
                 {!rideBoat && (
-                  <PlayerShadow x={player.x} y={player.y} cx={(playerK * playerW) / 2} footEm={playerK * displaySprite.length} />
+                  <PlayerShadow x={player.x + rigNudge.x / TILE_CH} y={player.y + rigNudge.y / TILE_LN} cx={(playerK * playerW) / 2} footEm={playerK * displaySprite.length} />
                 )}
                 {/* a held item: in the hand by its handle, behind the player so
                     the hand shows on top of it, every item fitted into the same

@@ -147,6 +147,12 @@ const cell = (mx, my) => [2 * (H - my), mx]; // map point -> sprite (column, row
 const [c1, r0] = cell(DECK.x0, DECK.y0);
 const [c0, r1] = cell(DECK.x1 + 1, DECK.y1 + 1);
 const legs = POSTS.flatMap((p) => [cell(p + PW / 2, 18), cell(p + PW / 2, 80)]);
+// the front posts, down to their feet (src/pier.ts pierFront)
+const front = POSTS.map((p) => {
+  const [fc1, fr0] = cell(p, 48);
+  const [fc0, fr1] = cell(p + PW, 81);
+  return [fc0, fr0, fc1, fr1];
+});
 
 const out = {
   generated: {
@@ -160,6 +166,7 @@ const out = {
   fixedScale: true,
   deck: [c0, r0, c1, r1],
   legs,
+  front,
   palette: PALETTE,
   sprite,
   colors,

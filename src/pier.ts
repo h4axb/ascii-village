@@ -5,13 +5,14 @@
 import { assetOf } from './assets';
 import { CH_EM } from './font';
 import { spriteBounds, type Rect } from './collision';
-import { TILE_CH, TILE_LN, isWater, type Ent } from './world';
+import type { Ent } from './world';
 
 export interface Pier {
   id: string;
   deck: Rect;
   bounds: Rect; // all of it, posts included
   legs: { x: number; y: number }[]; // where each post meets the water
+  foot: number; // the front posts' waterline: feet above it are behind them
 }
 
 const CACHE = new WeakMap<Ent, Pier | null>();
@@ -35,11 +36,13 @@ function pierOf(e: Ent): Pier | null {
     };
     const a = at(def.deck[0], def.deck[1]);
     const b = at(def.deck[2], def.deck[3]);
+    const legs = (def.legs ?? []).map(([c, r]) => at(c, r));
     pier = {
       id: e.id,
       deck: { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) },
       bounds,
-      legs: (def.legs ?? []).map(([c, r]) => at(c, r)),
+      legs,
+      foot: Math.max(-Infinity, ...legs.map((l) => l.y)),
     };
   }
   CACHE.set(e, pier);
@@ -55,21 +58,28 @@ export function piersOf(ents: readonly Ent[]): Pier[] {
   return out;
 }
 
-// Do the feet stand on a pier (or a step from it), every part of them on its
-// boards or on dry land? A step away counts so the beach right at its foot is
-// no snag, where only the head would reach over the water.
-export function feetOnPier(ents: readonly Ent[], feet: Rect): boolean {
-  for (const { deck } of piersOf(ents)) {
-    if (feet.x1 <= deck.x0 - TILE_CH || feet.x0 >= deck.x1 + TILE_CH || feet.y1 <= deck.y0 - TILE_LN || feet.y0 >= deck.y1 + TILE_LN) continue;
-    const carried = (x: number, y: number) =>
-      (x >= deck.x0 && x <= deck.x1 && y >= deck.y0 && y <= deck.y1) || !isWater(Math.floor(x / TILE_CH), Math.floor(y / TILE_LN));
-    const E = 1e-6;
-    if ([feet.x0 + E, feet.x1 - E].every((x) => [feet.y0 + E, feet.y1 - E].every((y) => carried(x, y)))) return true;
-  }
-  return false;
-}
-
 // Does a rect (a boat) run into a pier, posts included?
 export function pierHitsRect(ents: readonly Ent[], r: Rect): boolean {
   return piersOf(ents).some(({ bounds: b }) => r.x1 > b.x0 && r.x0 < b.x1 && r.y1 > b.y0 && r.y0 < b.y1);
+}
+
+// The posts in front, on their own (the asset's `front` rects cut out of its
+// art): drawn a second time over whoever stands on the boards behind them
+export interface PierFront {
+  sprite: string[];
+  colors?: string[];
+  bg?: string[];
+}
+const FRONTS = new WeakMap<string[], PierFront | null>();
+export function pierFront(e: Ent): PierFront | null {
+  const rects = e.kind === 'bridge' ? assetOf(e.asset)?.front : undefined;
+  if (!rects) return null;
+  let f = FRONTS.get(e.sprite);
+  if (!f) {
+    const cut = (rows: string[], blank: string) =>
+      rows.map((l, r) => [...l].map((ch, c) => (rects.some(([c0, r0, c1, r1]) => c >= c0 && c < c1 && r >= r0 && r < r1) ? ch : blank)).join(''));
+    f = { sprite: cut(e.sprite, ' '), colors: e.colors && cut(e.colors, '.'), bg: e.bg && cut(e.bg, '.') };
+    FRONTS.set(e.sprite, f);
+  }
+  return f;
 }

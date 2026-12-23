@@ -371,13 +371,11 @@ export function collisionState(e: GroupEnt & { id: string }, doc: CollisionDoc |
 export const collides = (e: GroupEnt & { id: string }, doc: CollisionDoc | undefined) => collisionState(e, doc).on;
 
 // ---- the player's feet -----------------------------------------------------------
-// From the player's own art: the bottom rows of the idle sprite, where the
-// shoes are, as drawn at PLAYER_SCALE (the rig's top-left is the player's
-// tile x/y; the art is bottom-anchored there, see App.tsx playerOffX/Y).
-// Widened to at least FEET_MIN_W so a one-cell sliver can't slip between
-// the shoes, and centred on them.
-const FEET_ROWS = 4;
-const FEET_MIN_W = 3; // ch
+// Exactly the shoes: the player's own art, the three bottom rows of the idle
+// sprite, as drawn at PLAYER_SCALE (the rig's top-left is the player's tile
+// x/y; the art is bottom-anchored there, see App.tsx playerOffX/Y). The two
+// shoes stand side by side without a gap, so their box is filled to its edges.
+const FEET_ROWS = 3;
 export const PLAYER_FEET = (() => {
   const spr = S.PLAYER;
   const rows = spr.length;
@@ -396,9 +394,7 @@ export const PLAYER_FEET = (() => {
     c1 = Math.max(...spr.map((l) => l.length));
   }
   const k = PLAYER_SCALE;
-  const mid = ((c0 + c1) / 2) * k;
-  const w = Math.max(FEET_MIN_W, (c1 - c0) * k);
-  return { x0: mid - w / 2, x1: mid + w / 2, y0: (rows - FEET_ROWS) * k, y1: rows * k }; // relative to the rig, ch / lines
+  return { x0: c0 * k, x1: c1 * k, y0: (rows - FEET_ROWS) * k, y1: rows * k }; // relative to the rig, ch / lines
 })();
 
 export interface Rect {

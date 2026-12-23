@@ -24,9 +24,12 @@ import {
   type CollisionDoc,
   type Rect,
 } from '../src/collision';
-import { STRUCT_ENTS, WORLD_DOC, buildStructEnts, isCliffTile, PLAYER_T, TILE_CH, TILE_LN, type Ent, type WorldDoc } from '../src/world';
+import { PLAYER } from '../src/sprites';
+import { PLAYER_SCALE, GROUND_H, STRUCT_ENTS, WORLD_DOC, buildStructEnts, isCliffTile, PLAYER_T, TILE_CH, TILE_LN, type Ent, type WorldDoc } from '../src/world';
 import { showElevation, elevTileBlocked, elevTileControlled } from '../src/elevation';
-import { feetOnPier, pierHitsRect, piersOf } from '../src/pier';
+import { pierFront, pierHitsRect, piersOf } from '../src/pier';
+import { footNudge } from '../src/footing';
+import { terrainField, KIND_SAND } from '../src/terrain';
 import { gardenFromPlaced, slotsOf } from '../src/farm';
 
 let failed = 0;
@@ -119,6 +122,12 @@ export async function run(): Promise<number> {
   showElevation(true);
   ({ tx: BX, ty: BY } = findClearArea());
   console.log(`synthetic objects at tile ${BX},${BY} and beyond (no cliffs there)`);
+  {
+    // the shoes: 12 x 3 pixels of the idle sprite, every one of them drawn
+    const rows = PLAYER.slice(-3).map((l) => l.trimEnd());
+    const c0 = PLAYER_FEET.x0 / PLAYER_SCALE, c1 = PLAYER_FEET.x1 / PLAYER_SCALE;
+    check('player: the collider is exactly the shoes', rows.every((l) => l.length === Math.round(c1) && l.search(/\S/) === Math.round(c0) && !/\s/.test(l.trim())) && Math.abs((PLAYER_FEET.y1 - PLAYER_FEET.y0) / PLAYER_SCALE - 3) < 1e-6);
+  }
   console.log(`player feet: ${(PLAYER_FEET.x1 - PLAYER_FEET.x0).toFixed(2)}ch x ${(PLAYER_FEET.y1 - PLAYER_FEET.y0).toFixed(2)} lines, tile box ${PLAYER_T.wT}x${PLAYER_T.hT}`);
 
   // ---- 1. irregular silhouettes ---------------------------------------------
@@ -504,13 +513,42 @@ export async function run(): Promise<number> {
   {
     const pier = STRUCT_ENTS.find((e) => piersOf([e]).length)!;
     const { deck, legs } = piersOf([pier])[0];
-    const midY = Math.round(((deck.y0 + deck.y1) / 2 - PLAYER_FEET.y1) / TILE_LN);
-    const xs = Array.from({ length: Math.floor((deck.x1 - deck.x0) / TILE_CH) - 1 }, (_, i) => Math.ceil(deck.x0 / TILE_CH) + i);
-    check('pier: walkable from the beach to its end', xs.every((x) => feetOnPier(STRUCT_ENTS, feetRect(x, midY)) && !pixelBlocked(STRUCT_ENTS, WORLD_DOC.collision, feetRect(x, midY))));
-    const end = Math.ceil(deck.x1 / TILE_CH);
-    check('pier: no walking off its end into the sea', !feetOnPier(STRUCT_ENTS, feetRect(end, midY)));
+    // where the feet come to stand, for every tile round the pier
+    const spots: Rect[] = [];
+    for (let y = Math.floor(deck.y0 / TILE_LN) - 5; y <= deck.y1 / TILE_LN + 2; y++)
+      for (let x = Math.floor(deck.x0 / TILE_CH) - 2; x <= deck.x1 / TILE_CH + 3; x++) {
+        const n = footNudge(STRUCT_ENTS, x, y);
+        const f = feetRect(x, y);
+        if (n && !pixelBlocked(STRUCT_ENTS, WORLD_DOC.collision, f)) spots.push({ x0: f.x0 + n.x, x1: f.x1 + n.x, y0: f.y0 + n.y, y1: f.y1 + n.y });
+      }
+    const on = spots.filter((r) => r.x1 > deck.x0 + 5 && r.y1 > deck.y0 && r.y0 < deck.y1);
+    const edge = (v: number, want: number, eps: number) => Math.abs(v - want) <= eps;
+    check('pier: its boards are walkable to their very edges', edge(Math.max(...on.map((r) => r.x1)), deck.x1, 0.5) && edge(Math.min(...on.map((r) => r.y0)), deck.y0, 0.1) && edge(Math.max(...on.map((r) => r.y1)), deck.y1, 0.1));
+    check('pier: no walking off it into the sea', on.length > 20 && on.every((r) => r.x1 <= deck.x1 + 1e-3 && r.y0 >= deck.y0 - 1e-3 && r.y1 <= deck.y1 + 1e-3));
+    check('pier: its front posts are cut out to draw over the player', (pierFront(pier)?.bg ?? []).filter((l) => /[^.]/.test(l)).length === 27);
     check('pier: its posts are within its picture', legs.length === 6 && legs.every((l) => l.x > deck.x0 && l.x < deck.x1));
     check('pier: a boat cannot pass through it', pierHitsRect(STRUCT_ENTS, deck) && !pierHitsRect(STRUCT_ENTS, { ...deck, x0: deck.x1 + 8, x1: deck.x1 + 20 }));
+  }
+
+  // the beach: the feet reach the sand's last squares, and never the water
+  {
+    const f = terrainField();
+    let dry = true, stand = 0, edge = 0;
+    for (let y = 40; y < 62; y++)
+      for (let x = 44; x < 60; x++) {
+        const n = footNudge([], x, y);
+        if (!n) continue;
+        stand++;
+        const r = feetRect(x, y);
+        const k = f.bgH / GROUND_H;
+        for (let by = Math.floor((r.y0 + n.y) * k + 1e-6); by <= Math.ceil((r.y1 + n.y) * k - 1e-6) - 1; by++)
+          for (let bx = Math.floor(r.x0 + n.x + 1e-6); bx <= Math.ceil(r.x1 + n.x - 1e-6) - 1; bx++) {
+            if (f.blockWater[by * f.bgW + bx]) dry = false;
+            if (f.blockWater[by * f.bgW + bx + 1] && !f.blockWater[by * f.bgW + bx]) edge++;
+          }
+      }
+    check('beach: the feet never stand in the water', dry && stand > 100, `${stand} spots`);
+    check('beach: they reach the last square before it', edge > 5 && f.kind.includes(KIND_SAND), `${edge} at the edge`);
   }
 
   console.log(failed ? `\n${failed} check(s) FAILED` : '\nall checks passed');

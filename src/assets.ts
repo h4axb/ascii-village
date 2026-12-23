@@ -80,6 +80,8 @@ export interface AssetDef {
   // the water [c0, r0, c1, r1], and where its posts stand in it [c, r]
   deck?: [number, number, number, number];
   legs?: [number, number][];
+  // its posts in front, which cover whoever stands behind them [c0, r0, c1, r1]
+  front?: [number, number, number, number][];
 }
 
 export interface AssetMeta {
@@ -230,6 +232,7 @@ interface AssetFile extends AssetMeta {
   fixedScale?: boolean;
   deck?: AssetDef['deck'];
   legs?: AssetDef['legs'];
+  front?: AssetDef['front'];
   generated?: { grass?: unknown };
 }
 const FILES = import.meta.glob<{ default: AssetFile }>('./data/assets/*.json', { eager: true });
@@ -292,6 +295,7 @@ function fileAssets(): AssetDef[] {
       ...(d.fixedScale ? { fixedScale: true } : {}),
       ...(d.deck ? { deck: d.deck } : {}),
       ...(d.legs ? { legs: d.legs } : {}),
+      ...(d.front ? { front: d.front } : {}),
       ...(deco ? { deco } : {}),
     });
   }

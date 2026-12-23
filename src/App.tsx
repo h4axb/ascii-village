@@ -354,7 +354,7 @@ const IA_SKIP_KINDS = new Set(['house', 'player', 'pet', 'bridge', 'grasshalm'])
 // the assets whose outline is a ring round a door drawn on a building (not the building's shape)
 const IA_DOORS = new Set(['house-door', 'shop-door']);
 type IaFilt = { id: string; asset: string; k: number; ring: boolean };
-type IaBox = { x: number; y: number; w: number; h: number }; // ch, em
+type IaBox = { x: number; y: number; w: number; h: number; on?: boolean }; // ch, em (on: the F in its middle, not above it)
 // a filter for this asset at this scale (one per pair), collected and drawn by iaDefs
 function iaFilterUrl(col: IaFilt[], asset: string, k: number, ring = false) {
   const id = `ia-${asset}-${Math.round(k * 1000)}${ring ? '-r' : ''}`;
@@ -422,7 +422,7 @@ function iaBadgeEl(key: string, box: IaBox, asset: string, z: React.CSSPropertie
       className={'ia-badge' + (drag ? ' drag' : '')}
       style={{
         left: `calc(${box.x + box.w / 2}ch + ${dx * px}px)`,
-        top: `calc(${box.y}em - ${(g.fY - dy) * px}px)`,
+        top: box.on ? `calc(${box.y + box.h / 2}em + ${dy * px}px)` : `calc(${box.y}em - ${(g.fY - dy) * px}px)`,
         zIndex: z,
         width: d,
         height: d,
@@ -441,6 +441,9 @@ function iaBadgeEl(key: string, box: IaBox, asset: string, z: React.CSSPropertie
 // what an object draws (its sprite's non-blank cells), in ch / em from where it is placed
 function iaEntBox(e: Ent): IaBox {
   const k = e.scale ?? 1;
+  // a pond with a tree on it: the F in the middle of the crown
+  const crown = pondOutline(e)?.crown;
+  if (crown) return { x: e.x * TILE_CH + k * crown.x, y: e.y * TILE_LN + k * crown.y, w: k * crown.w, h: k * crown.h, on: true };
   const rows = e.sprite.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
   let x0 = 0, x1 = Math.max(...e.sprite.map((l) => l.length)), y0 = 0, y1 = e.sprite.length;
   if (!e.rotation) {
@@ -6786,8 +6789,8 @@ function Game() {
             </div>
           </div>
         ),
-        box: { x: box.x - view.x, y: box.y - view.y, w: box.w, h: box.h },
-      }), door ? 2 : 0); // a door's F lies over the building, as in the game
+        box: { ...box, x: box.x - view.x, y: box.y - view.y },
+      }), box.on ? 3 : door ? 2 : 0); // a door's F lies over the building, as in the game
     };
     const first = (pred: (e: Ent) => boolean) => ents.find(pred) ?? structEnts.find(pred);
     entCell('flowerplus', first((e) => e.kind === 'flowerplus'));
@@ -7579,7 +7582,8 @@ function Game() {
                   {(() => {
                     // in reach: its F, under it (a door on a building: see below)
                     const a = iaNearId === e.id ? iaAsset(e) : null;
-                    return a && !IA_DOORS.has(a) ? iaBadgeEl('ia-f', iaEntBox(e), a, place.zIndex) : null;
+                    const box = iaEntBox(e);
+                    return a && !IA_DOORS.has(a) && !box.on ? iaBadgeEl('ia-f', box, a, place.zIndex) : null;
                   })()}
                   <EntSprite
                     key={e.id}
@@ -7678,6 +7682,7 @@ function Game() {
                     onMouseLeave={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
                   />
                   {iaOutlined.has(e.id) && iaPondEl('ia-pond', e, place, iaCol)}
+                  {iaNearId === e.id && pondOutline(e)?.crown && iaBadgeEl('ia-f', iaEntBox(e), 'pond', place.zIndex)}
                   {(() => {
                     // a pier's front posts again, over the player standing behind them
                     const front = pierFront(e);

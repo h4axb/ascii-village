@@ -35,8 +35,9 @@ const PALETTE = {
   w: '#6f6058', // wet wood
   v: '#6b7270', // wet wood taking the water's colour
   u: '#6a8a8c', // wood just under the surface
-  L: '#7f9a62', // moss
-  M: '#93ab72', // moss, lit
+  M: '#a9c069', // moss, lit (the island grass's greens)
+  L: '#86a558', // moss
+  K: '#64864f', // moss, in shade
 };
 
 const px = Array.from({ length: H }, () => Array(W).fill('.'));
@@ -136,11 +137,12 @@ for (const y of [4, 28]) {
   rect(p + 4, y, p + 4, y + 2, 'B');
 }
 
-// ---- a little moss low on the posts, by the water (none on the boards)
-rect(12, 35, 13, 35, 'M');
-rect(12, 36, 12, 36, 'L');
-rect(58, 36, 59, 36, 'M');
-set(59, 37, 'L');
+// ---- small cushions of moss low on the posts, by the water (none on the
+// boards): lit on top, hanging down in uneven strands
+const moss = (x, y, rows) => rows.forEach((l, r) => [...l].forEach((k, c) => k !== '.' && set(x + c, y + r, k)));
+moss(11, 34, ['.MM..', 'MMLL.', 'LLKL.', '.K.K.', '.K...']);
+moss(33, 36, ['...ML', '...LK', '....K']);
+moss(56, 34, ['..MM.', '.MLLM', '.LKLL', '..K.K', '....K']);
 
 // ---- written out turned back into the sprite's own grid
 const sprite = [], colors = [], bg = [];

@@ -526,7 +526,7 @@ export async function run(): Promise<number> {
     const edge = (v: number, want: number, eps: number) => Math.abs(v - want) <= eps;
     check('pier: its boards are walkable to their very edges', edge(Math.max(...on.map((r) => r.x1)), deck.x1, 0.5) && edge(Math.min(...on.map((r) => r.y0)), deck.y0, 0.1) && edge(Math.max(...on.map((r) => r.y1)), deck.y1, 0.1));
     check('pier: no walking off it into the sea', on.length > 20 && on.every((r) => r.x1 <= deck.x1 + 1e-3 && r.y0 >= deck.y0 - 1e-3 && r.y1 <= deck.y1 + 1e-3));
-    check('pier: its front posts are cut out to draw over the player', (pierFront(pier)?.bg ?? []).filter((l) => /[^.]/.test(l)).length === 27);
+    check('pier: its front posts are cut out to draw over the player', (pierFront(pier)?.bg ?? []).filter((l) => /[^.]/.test(l)).length === 30); // 3 posts x 10 px
     check('pier: its posts are within its picture', legs.length === 6 && legs.every((l) => l.x > deck.x0 && l.x < deck.x1));
     check('pier: a boat cannot pass through it', pierHitsRect(STRUCT_ENTS, deck) && !pierHitsRect(STRUCT_ENTS, { ...deck, x0: deck.x1 + 8, x1: deck.x1 + 20 }));
   }

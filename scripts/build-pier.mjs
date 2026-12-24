@@ -1,7 +1,9 @@
 // The pier (src/data/assets/boardwalk-tiles.json), drawn in the refined style
-// (docs/ArtStyleGuide.md §0a) with the bench's wood tones and pixel size:
-// calm planks, one tone each, lit from the upper left, on posts that stand in
-// the water. Run: node scripts/build-pier.mjs
+// (docs/ArtStyleGuide.md §0a) as old, sun-bleached wood that belongs to the
+// beach: a pixel twice the sprite's own (nearer the sand's and the water's),
+// quiet broken seams instead of ruled lines, tones that lie close together.
+// It stays a landmark: darker than the sand, warm against the water.
+// Run: node scripts/build-pier.mjs
 //
 // Drawn here the way it is seen on the map (W x H pixels, planks running up
 // and down). The world places it turned by 270° (world.json, unchanged), so it
@@ -17,115 +19,129 @@ const H = 88;
 const SCALE = 0.125; // 0.5 before, with a quarter of the cells: the same size on the map
 
 const PALETTE = {
-  A: '#ffe9d6', // rope, lit (the bench blanket's cream)
-  B: '#d9b48f', // rope, shade
-  I: '#e0a576', // wood, lit edge
-  D: '#cd976b', // plank, light
-  G: '#c28b62', // plank
-  c: '#b47e58', // plank, darker
-  F: '#9e6f4e', // wood in shade
-  J: '#82593f', // seams, undersides
-  H: '#6e4b38', // deepest tone
-  w: '#6b5145', // wet wood
-  v: '#66625a', // wet wood taking the water's colour
-  u: '#62787a', // wood just under the surface
-  L: '#739c50', // moss
-  M: '#8fb662', // moss, lit
+  A: '#ecd9bb', // rope, lit
+  B: '#d0b28e', // rope, shade
+  I: '#d9b083', // wood, bleached by the sun
+  D: '#c79d73', // plank, light
+  G: '#ba8f68', // plank
+  c: '#ad835f', // plank, darker
+  F: '#997251', // seams, wood in shade
+  J: '#81604a', // undersides
+  H: '#705548', // deepest tone
+  w: '#6f6058', // wet wood
+  v: '#6b7270', // wet wood taking the water's colour
+  u: '#6a8a8c', // wood just under the surface
+  L: '#7f9a62', // moss
+  M: '#93ab72', // moss, lit
 };
 
 const px = Array.from({ length: H }, () => Array(W).fill('.'));
-const gl = Array.from({ length: H }, () => Array(W).fill(null)); // [glyph, colour]
-const set = (x, y, k) => x >= 0 && y >= 0 && x < W && y < H && (px[y][x] = k);
+// Everything is drawn in units of U x U pixels
+const U = 2;
+const set = (x, y, k) => {
+  for (let j = 0; j < U; j++) for (let i = 0; i < U; i++) if (px[y * U + j]?.[x * U + i] !== undefined) px[y * U + j][x * U + i] = k;
+};
 const rect = (x0, y0, x1, y1, k) => {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, k);
 };
+// the same scatter on every run
+const rnd = (a, b, n = 0) => {
+  let h = Math.imul(a + 11, 374761393) ^ Math.imul(b + 7, 668265263) ^ Math.imul(n + 3, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+};
 
-const DECK = { x0: 2, x1: 119, y0: 14, y1: 62 };
-const POSTS = [24, 67, 110]; // left edge of each pair
-const PW = 9; // post width
+const DECK = { x0: 2, x1: 119, y0: 14, y1: 62 }; // the boards, in pixels
+const POSTS = [24, 66, 110]; // left edge of each pair, in pixels
+const PW = 10; // post width, in pixels
+const D = { x0: DECK.x0 / U, x1: (DECK.x1 - 1) / U, y0: DECK.y0 / U, y1: DECK.y1 / U }; // the boards, in units
 
-// ---- the posts behind (their feet are hidden under the deck)
+// ---- a post: lit on the left, in shade on the right, a worn top
 const post = (x, top, bottom, front) => {
-  rect(x, top, x + PW - 1, bottom, 'F');
-  rect(x, top, x + 1, bottom, 'G');
-  rect(x + PW - 2, top, x + PW - 1, bottom, 'J');
-  // the cut top, a flat lit face with stepped corners
-  rect(x, top, x + PW - 1, top + 3, 'I');
-  rect(x + 3, top + 1, x + 5, top + 2, 'D');
+  rect(x, top, x + 4, bottom, 'c');
+  rect(x, top, x, bottom, 'G');
+  rect(x + 4, top, x + 4, bottom, 'F');
+  rect(x, top, x + 4, top + 1, 'D');
+  rect(x + 1, top, x + 3, top, 'I');
   if (!front) {
     set(x, top, '.');
-    set(x + PW - 1, top, '.');
+    set(x + 4, top, '.');
   }
-  rect(x + 1, top + 4, x + PW - 1, top + 4, 'J');
+  rect(x + 1, top + 2, x + 4, top + 2, 'F');
   if (front) {
     // into the water: wet, then more and more of the water's colour, each step
     // with an uneven edge; the rest of the post goes on below the surface,
     // drawn in the water itself (src/waterRipples.ts)
     ['J', 'w', 'v', 'u'].forEach((k, i) => {
-      const y = bottom - 11 + i * 3;
-      for (let c = 0; c < PW; c++) rect(x + c, y + [1, 0, 0, 1, 1, 0, 1, 0, 1][(c + i * 2) % PW], x + c, bottom, k);
+      const y = bottom - 5 + [0, 2, 3, 5][i];
+      for (let c = 0; c < 5; c++) rect(x + c, Math.min(bottom, y + (i < 3 ? [0, 1, 0, 0, 1][(c + i * 2) % 5] : 0)), x + c, bottom, k);
     });
-    rect(x, bottom - 11, x + 1, bottom - 9, 'F');
   }
 };
-for (const x of POSTS) post(x, 3, DECK.y0 + 2, false);
+// the posts behind (their feet are hidden under the deck)
+for (const p of POSTS) post(p / U, 1, D.y0 + 1, false);
 
 // ---- the beam under the front edge
-rect(16, 60, DECK.x1 - 2, 69, 'J');
-rect(16, 69, DECK.x1 - 2, 70, 'H');
+rect(8, 32, D.x1 - 1, 34, 'J');
+for (let x = 8; x < D.x1; x++) if (rnd(x >> 1, 0, 5) < 0.6) set(x, 34, 'H');
 
-// ---- the planks: one tone each, a lit left edge, a dark seam; uneven ends
-const TONES = ['G', 'D', 'G', 'c', 'G', 'D', 'c', 'G', 'D', 'G', 'c', 'D', 'G'];
-const WIDTHS = [9, 9, 10, 9, 9, 8, 10, 9, 9, 9, 10, 9, 8];
-const TOP = [1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1];
-const BOT = [1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0];
-let x = DECK.x0;
+// ---- the planks: one tone each with a few broad worn patches, a seam that
+// fades here and there, uneven ends
+const TONES = ['G', 'D', 'G', 'c', 'G', 'D', 'G', 'c', 'D', 'G', 'c', 'D', 'G'];
+const WIDTHS = [5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5, 4, 5];
+const TOP = [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0];
+const BOT = [0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0];
+const RAMP = ['I', 'D', 'G', 'c', 'F'];
+const step = (k, n) => RAMP[Math.max(0, Math.min(RAMP.length - 1, RAMP.indexOf(k) + n))];
+let left = D.x0;
 WIDTHS.forEach((w, i) => {
-  const x1 = Math.min(DECK.x1, x + w - 1);
-  const y0 = DECK.y0 + TOP[i];
-  const y1 = DECK.y1 - BOT[i];
-  rect(x, y0, x1, y1, TONES[i]);
-  rect(x, y0, x, y1, 'I');
-  rect(x1, y0, x1, y1, 'J');
-  rect(x, y0, x1 - 1, y0, 'I'); // the back end catches the light
-  // the front end: the boards' thickness, then their shadow side
-  rect(x, y1 + 1, x1, y1 + 2, 'F');
-  rect(x, y1 + 3, x1, y1 + 3, 'J');
-  // two nails on each beam
-  for (const ny of [21, 55]) {
-    set(x + 3, ny, 'J');
-    set(x1 - 3, ny, 'J');
+  const x1 = left + w - 1;
+  const y0 = D.y0 + TOP[i];
+  const y1 = D.y1 - BOT[i];
+  const tone = TONES[i];
+  rect(left, y0, x1, y1, tone);
+  // worn by feet and sun: a long patch, a tone lighter, at its own height;
+  // some boards stay plain
+  const wy = D.y0 + 5 + Math.floor(rnd(i, 1) * 9);
+  const wn = 5 + Math.floor(rnd(i, 2) * 6);
+  if (rnd(i, 9) < 0.6) {
+    rect(left, wy, left + 1, wy + wn, step(tone, -1));
+    rect(left + 2, wy + 2, left + 2, wy + wn - 2, step(tone, -1));
   }
-  // a little grain: short strokes in small groups, not on every board
-  if (i % 3 !== 1) {
-    const gy = 27 + ((i * 11) % 17);
-    const tone = TONES[i] === 'c' ? 'F' : 'c';
-    for (const [dx, dy, n] of [[3, 0, 5], [5, 3, 4]]) for (let k = 0; k < n; k++) gl[gy + dy + k][x + dx] = ['—', TONES[i] === 'c' ? 'F' : tone === 'c' ? 'F' : tone];
-  }
-  x = x1 + 1;
+  // damp towards the water, on some boards
+  if (rnd(i, 3) < 0.5) rect(left + 1, y1 - 2 - Math.floor(rnd(i, 4) * 3), x1 - 1, y1, step(tone, 1));
+  // the seam, in runs: mostly in shade, faint where the boards touch
+  for (let y = y0; y <= y1; y++) set(x1, y, rnd(i, Math.floor((y + i * 2) / 4), 6) < 0.72 ? 'F' : step(tone, 1));
+  rect(left, y0, x1 - 1, y0, step(tone, -1)); // the back end catches the light
+  // the front end: the boards' thickness
+  rect(left, y1 + 1, x1, D.y1 + 1, 'F');
+  // one nail on each beam, not on every board any more
+  for (const [n, ny] of [10, 27].entries()) if (rnd(i, n, 8) < 0.7) set(left + 1 + (i % 2), ny, 'F');
+  left = x1 + 1;
 });
-// the shore end: worn boards, the sand comes through
-[3, 5, 2, 0, 1, 0, 0, 2, 4, 1, 0, 0, 1, 3, 2].forEach((n, i) => rect(DECK.x0, DECK.y0 + i * 3 + 2, DECK.x0 + n - 1, DECK.y0 + i * 3 + 4, '.'));
+// the shore end: worn boards, the sand comes through in broad steps
+[0, 0, 1, 1, 1, 0, 0, 0, 2, 2, 2, 1, 1, 0, 0, 1, 1, 2, 2, 0, 0, 0, 1, 1, 2, 2].forEach((n, i) => n && rect(D.x0, D.y0 + i, D.x0 + n - 1, D.y0 + i, '.'));
 
 // ---- the posts in front
-for (const p of POSTS) post(p, 48, 80, true);
+for (const p of POSTS) {
+  // their soft shade on the boards keeps them apart from the planks
+  if (p / U + 5 <= D.x1) rect(p / U + 5, 26, p / U + 5, D.y1, 'F');
+  post(p / U, 24, 40, true);
+}
 
 // ---- a mooring rope round the two posts at the sea end
-for (const y0 of [9, 56]) {
-  const p = POSTS[2];
-  for (let k = 0; k < 3; k++) {
-    const y = y0 + k * 2;
-    rect(p, y, p + PW - 1, y, 'A');
-    rect(p, y + 1, p + PW - 1, y + 1, 'B');
-  }
+for (const y of [4, 28]) {
+  const p = POSTS[2] / U;
+  rect(p, y, p + 4, y + 2, 'A');
+  rect(p, y + 1, p + 4, y + 1, 'B');
+  rect(p + 4, y, p + 4, y + 2, 'B');
 }
 
 // ---- a little moss low on the posts, by the water (none on the boards)
-const moss = (mx, my, rows) => rows.forEach(([o, n], i) => {
-  rect(mx + o, my + i, mx + o + n - 1, my + i, i ? 'L' : 'M');
-});
-moss(23, 70, [[0, 4], [0, 5], [0, 3], [1, 2]]);
-moss(113, 72, [[2, 4], [1, 5], [3, 3]]);
+rect(12, 35, 13, 35, 'M');
+rect(12, 36, 12, 36, 'L');
+rect(58, 36, 59, 36, 'M');
+set(59, 37, 'L');
 
 // ---- written out turned back into the sprite's own grid
 const sprite = [], colors = [], bg = [];
@@ -134,10 +150,9 @@ for (let r = 0; r < W; r++) {
   for (let p = 0; p < H; p++) {
     const y = H - 1 - p;
     const k = px[y][r];
-    const g = k !== '.' && 'GDc'.includes(k) ? gl[y][r] : null;
     b += k + k;
-    s += g ? g[0] + g[0] : '  ';
-    c += g ? g[1] + g[1] : '..';
+    s += '  '; // no glyphs: the tones carry it
+    c += '..';
   }
   sprite.push(s);
   colors.push(c);
@@ -150,7 +165,7 @@ const legs = POSTS.flatMap((p) => [cell(p + PW / 2, 18), cell(p + PW / 2, 80)]);
 // the front posts, down to their feet (src/pier.ts pierFront)
 const front = POSTS.map((p) => {
   const [fc1, fr0] = cell(p, 48);
-  const [fc0, fr1] = cell(p + PW, 81);
+  const [fc0, fr1] = cell(p + PW, 82);
   return [fc0, fr0, fc1, fr1];
 });
 
@@ -158,7 +173,7 @@ const out = {
   generated: {
     source: 'scripts/build-pier.mjs',
     note:
-      "The pier, redrawn in the refined style (ArtStyleGuide §0a) with the bench's wood tones and pixel size: calm planks lit from the upper left, posts standing in the water. Same footprint as the old boardwalk-tiles.svg art; its own scale (fixedScale), so the scale saved with the placement is ignored.",
+      'The pier as old, sun-bleached wood (ArtStyleGuide §0a): a coarser pixel, close tones, broken seams, worn patches, posts standing in the water. Same footprint as the old boardwalk-tiles.svg art; its own scale (fixedScale), so the scale saved with the placement is ignored.',
   },
   label: 'Pier',
   kind: 'bridge',

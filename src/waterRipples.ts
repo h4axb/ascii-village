@@ -177,7 +177,7 @@ function drawBody(b: Body, t: number, cx: number, cy: number, rx: number, ry: nu
 
 // A post below the surface: its wood in the water's colour, fading with depth,
 // each row shifted a little by the moving water
-const POST_W = 1.9; // ch, as drawn (scripts/build-pier.mjs)
+const POST_W = 2.1; // ch, as drawn (scripts/build-pier.mjs)
 const DEPTH = 9; // rows of half a pixel
 function sunkPost(ctx: CanvasRenderingContext2D, t: number, x: number, y: number, charW: number, lineH: number) {
   const f = terrainField();

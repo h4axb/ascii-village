@@ -27,10 +27,11 @@ const PALETTE = {
   c: '#b08763', // plank, darker
   F: '#a07958', // seams, wood in shade
   J: '#81604a', // undersides
-  H: '#705548', // deepest tone
   p: '#926b4e', // posts: a tone below the boards, so they stand out
   q: '#a67c5a', // posts, lit side
-  r: '#7d5c47', // posts, shaded side, and their shade on the boards
+  r: '#7d5c47', // posts, shaded side
+  s: '#835f47', // the boards' front ends
+  t: '#674b3d', // the beam in the dark under them
   w: '#6f6058', // wet wood
   v: '#6b7270', // wet wood taking the water's colour
   u: '#6a8a8c', // wood just under the surface
@@ -85,8 +86,7 @@ const post = (x, top, bottom, front) => {
 for (const p of POSTS) post(p / U, 1, D.y0 + 1, false);
 
 // ---- the beam under the front edge
-rect(8, 32, D.x1 - 1, 34, 'J');
-for (let x = 8; x < D.x1; x++) if (rnd(x >> 1, 0, 5) < 0.6) set(x, 34, 'H');
+rect(8, 32, D.x1 - 1, 34, 't');
 
 // ---- the planks: one tone each with a few broad worn patches, a seam that
 // fades here and there, uneven ends
@@ -117,7 +117,7 @@ WIDTHS.forEach((w, i) => {
   for (let y = y0; y <= y1; y++) set(x1, y, rnd(i, Math.floor((y + i * 2) / 4), 6) < 0.72 ? 'F' : step(tone, 1));
   rect(left, y0, x1 - 1, y0, step(tone, -1)); // the back end catches the light
   // the front end: the boards' thickness
-  rect(left, y1 + 1, x1, D.y1 + 1, 'F');
+  rect(left, y1 + 1, x1, D.y1 + 1, 's');
   // one nail on each beam, not on every board any more
   for (const [n, ny] of [10, 27].entries()) if (rnd(i, n, 8) < 0.7) set(left + 1 + (i % 2), ny, 'F');
   left = x1 + 1;
@@ -126,11 +126,7 @@ WIDTHS.forEach((w, i) => {
 [0, 0, 1, 1, 1, 0, 0, 0, 2, 2, 2, 1, 1, 0, 0, 1, 1, 2, 2, 0, 0, 0, 1, 1, 2, 2].forEach((n, i) => n && rect(D.x0, D.y0 + i, D.x0 + n - 1, D.y0 + i, '.'));
 
 // ---- the posts in front
-for (const p of POSTS) {
-  // their soft shade on the boards keeps them apart from the planks
-  if (p / U + 5 <= D.x1) rect(p / U + 5, 26, p / U + 5, D.y1, 'J');
-  post(p / U, 24, 40, true);
-}
+for (const p of POSTS) post(p / U, 24, 40, true);
 
 // ---- a mooring rope round the two posts at the sea end
 for (const y of [4, 28]) {

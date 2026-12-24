@@ -21,13 +21,16 @@ const SCALE = 0.125; // 0.5 before, with a quarter of the cells: the same size o
 const PALETTE = {
   A: '#ecd9bb', // rope, lit
   B: '#d0b28e', // rope, shade
-  I: '#d9b083', // wood, bleached by the sun
-  D: '#c79d73', // plank, light
+  I: '#d2ab80', // wood, bleached by the sun
+  D: '#c49b73', // plank, light
   G: '#ba8f68', // plank
-  c: '#ad835f', // plank, darker
-  F: '#997251', // seams, wood in shade
+  c: '#b08763', // plank, darker
+  F: '#a07958', // seams, wood in shade
   J: '#81604a', // undersides
   H: '#705548', // deepest tone
+  p: '#926b4e', // posts: a tone below the boards, so they stand out
+  q: '#a67c5a', // posts, lit side
+  r: '#7d5c47', // posts, shaded side, and their shade on the boards
   w: '#6f6058', // wet wood
   v: '#6b7270', // wet wood taking the water's colour
   u: '#6a8a8c', // wood just under the surface
@@ -58,16 +61,16 @@ const D = { x0: DECK.x0 / U, x1: (DECK.x1 - 1) / U, y0: DECK.y0 / U, y1: DECK.y1
 
 // ---- a post: lit on the left, in shade on the right, a worn top
 const post = (x, top, bottom, front) => {
-  rect(x, top, x + 4, bottom, 'c');
-  rect(x, top, x, bottom, 'G');
-  rect(x + 4, top, x + 4, bottom, 'F');
+  rect(x, top, x + 4, bottom, 'p');
+  rect(x, top, x, bottom, 'q');
+  rect(x + 4, top, x + 4, bottom, 'r');
   rect(x, top, x + 4, top + 1, 'D');
   rect(x + 1, top, x + 3, top, 'I');
   if (!front) {
     set(x, top, '.');
     set(x + 4, top, '.');
   }
-  rect(x + 1, top + 2, x + 4, top + 2, 'F');
+  rect(x, top + 2, x + 4, top + 2, 'r');
   if (front) {
     // into the water: wet, then more and more of the water's colour, each step
     // with an uneven edge; the rest of the post goes on below the surface,
@@ -125,7 +128,7 @@ WIDTHS.forEach((w, i) => {
 // ---- the posts in front
 for (const p of POSTS) {
   // their soft shade on the boards keeps them apart from the planks
-  if (p / U + 5 <= D.x1) rect(p / U + 5, 26, p / U + 5, D.y1, 'F');
+  if (p / U + 5 <= D.x1) rect(p / U + 5, 26, p / U + 5, D.y1, 'J');
   post(p / U, 24, 40, true);
 }
 

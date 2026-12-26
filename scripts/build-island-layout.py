@@ -185,18 +185,35 @@ def cells(m):             # a sketch-px picture, read at every ground cell
 xx, yy = gx_, gy_ - UP
 blob = lambda x, y, rx, ry: np.exp(-(((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2))
 n1, n2, n3 = field(26), field(15), field(12)
-# light meadow: round the pond, on the flower hill and in the yard, feathering out into loose patches elsewhere
-ring = np.exp(-((np.hypot((xx - PDX) / 135, (yy - PDY) / 125) - 1) / .24) ** 2)
-lay(MEADOW, cells(np.clip(.2 + .48 * n1 + .22 * n2 + .45 * ring + .55 * blob(735, 292, 110, 60) + .35 * blob(462, 60, 170, 70)
-                          + .3 * blob(1320, 250, 60, 110), 0, 1)))
-# sand blown a little way into the grass from the beaches
-nearsand = np.exp(-ndi.distance_transform_edt(~(sand | ~land)) / 24.)
-lay(4, cells(np.clip(nearsand * .6 + .4 * n3 + .2 * n2 - .17, 0, 1) * ~hill))
 WAYS = [([(462, 138), (470, 165), (473, 192)], 1.75), ([(458, 154), (432, 164), (404, 182), (385, 200)], 1.5),
         ([(196, 262), (208, 238), (232, 224), (262, 224)], 1.5), ([(222, 400), (212, 366), (194, 335), (186, 300), (192, 268)], 1.5),
         ([(473, 290), (488, 318), (506, 360), (498, 402), (470, 440), (456, 476), (455, 500)], 1.75),
         ([(470, 520), (520, 520), (572, 545), (622, 596), (676, 652), (738, 712), (776, 745), (792, 780)], 1.6),
         ([(1326, 306), (1318, 345), (1290, 385), (1262, 408)], 1.5)]      # where nothing may grow (the paths below)
+# ---- the habitat map: how fertile every spot is, 0..1. The ground's colour AND the plants follow it,
+# so lush ground is where things grow and bare ground is left alone
+from scipy.interpolate import splprep, splev
+way_px = Image.new('L', (W, H), 0); _d = ImageDraw.Draw(way_px)
+for pts, w in WAYS:
+    a = np.array(pts, float); t, _ = splprep(a.T, s=0, k=min(3, len(a) - 1)); q = w * PX / 2 * .85
+    for x, y in np.array(splev(np.linspace(0, 1, 300), t)).T: _d.ellipse([x - q, UP + y - q, x + q, UP + y + q], fill=255)
+room = ndi.distance_transform_edt(~(np.asarray(way_px) > 0))      # sketch px to the nearest path
+faces = np.zeros_like(hill)
+for k in range(1, int(FACE) + 1): faces[k:] |= hill[:-k]
+faces &= ~hill
+cliff = ndi.distance_transform_edt(~faces)                          # ... to the nearest rock face
+bank = np.maximum(np.hypot((xx - PDX) / 128, (yy - PDY) / 116) - 1, 0) * 120       # ... to the pond
+turf = land & ~sand
+beach = ndi.distance_transform_edt(turf)                            # ... to the sand
+_l = field(46) + .55 * field(22) + .3 * field(10)                   # patches in patches
+_l = ndi.map_coordinates(_l, [gy_ + field(24) * 34, gx_ + field(24) * 34], order=1, mode='nearest')      # bent out of round
+fert = (_l + .75 * np.exp(-bank / 34) + .55 * np.exp(-cliff / 20) + .3 * np.exp(-((room - 13) / 9) ** 2)      # moist, sheltered, along paths
+        + .5 * blob(735, 292, 105, 58) - .5 * np.exp(-beach / 9) - .35 * blob(560, 470, 60, 40))               # the hill's soil; dry by the sand, trodden by the cat
+_v = np.sort(fert[turf]); fert = np.searchsorted(_v, fert) / len(_v)      # as ranks: .7 = more fertile than 70 % of the island
+lay(MEADOW, cells(np.clip(.5 + (fert - .62) * 1.7 + .12 * n3, 0, 1)))
+# sand blown a little way into the grass from the beaches
+nearsand = np.exp(-ndi.distance_transform_edt(~(sand | ~land)) / 24.)
+lay(4, cells(np.clip(nearsand * .6 + .4 * n3 + .2 * n2 - .17, 0, 1) * ~hill))
 lay(DIRT, poly([(250, 202), (266, 188), (372, 176), (396, 184), (396, 232), (374, 262), (320, 274), (266, 272), (252, 258)]))  # Beet
 lay(DIRT, path([(462, 138), (470, 165), (473, 192)], 1.75))                              # house - bridge
 lay(DIRT, path([(458, 154), (432, 164), (404, 182), (385, 200)], 1.5))                   # house - bed
@@ -311,23 +328,13 @@ for r in range(3):
 
 # ---- the planting: uneven drifts, each part of the island with its own flowers. Nothing grows on
 # paths, rock faces, sand (but for the beach grass), water, or under another plant
-from scipy.interpolate import splprep, splev
-way_px = Image.new('L', (W, H), 0); _d = ImageDraw.Draw(way_px)
-for pts, w in WAYS:
-    a = np.array(pts, float); t, _ = splprep(a.T, s=0, k=min(3, len(a) - 1)); q = w * PX / 2 * .85
-    for x, y in np.array(splev(np.linspace(0, 1, 300), t)).T: _d.ellipse([x - q, UP + y - q, x + q, UP + y + q], fill=255)
-room = ndi.distance_transform_edt(~(np.asarray(way_px) > 0))      # sketch px to the nearest path
-faces = np.zeros_like(hill)
-for k in range(1, int(FACE) + 1): faces[k:] |= hill[:-k]
-faces &= ~hill
-cliff = ndi.distance_transform_edt(~faces)
 soil = land & ~sand & (room > 0) & (cliff > 4)
 soil &= np.hypot((xx - PDX) / 128, (yy - PDY) / 116) > 1
 for x0, y0, x1, y1 in [(392, 20, 540, 168), (240, 160, 402, 286), (412, 466, 498, 516), (536, 292, 578, 362), (1262, 190, 1392, 318), (438, 160, 508, 292)]:
     soil[max(0, UP + y0):UP + y1, x0:x1] = False              # house, bed, bench, sign, shop, stairs
 for a in added:                                                # trunks and rocks
-    if a['asset'].startswith(('palm', 'stone')):
-        w, h = size_of(a['asset'], a['scale']); x, y = (a['x'] + w / 2 - OX) * PX, (a['y'] + h - OY) * PY
+    if a['asset'].startswith(('palm', 'stone', 'fence')):
+        w, h = (1, 1.4) if a['asset'].startswith('fence') else size_of(a['asset'], a['scale']); x, y = (a['x'] + w / 2 - OX) * PX, (a['y'] + h - OY) * PY
         if x < 1100: soil[max(0, int(UP + y - 14)):int(UP + y + 5), max(0, int(x - 12)):int(x + 12)] = False
 taken = []
 def free(x, y, gap, ground):
@@ -336,58 +343,78 @@ def free(x, y, gap, ground):
 def put_at(x, y, put, gap, ground):
     if not free(x, y, gap, ground): return 0
     taken.append((x, y, gap)); put(x, y); return 1
-def drift(x, y, n, sx, sy, turn, put, gap, ground=None):
-    ground = soil if ground is None else ground; k = 0
-    for _ in range(n * 25):
-        if k >= n: break
-        a, b = random.gauss(0, sx), random.gauss(0, sy)
-        k += put_at(x + a * math.cos(turn) - b * math.sin(turn), y + a * math.sin(turn) + b * math.cos(turn), put, gap, ground)
 Y_, P2, B_, V_ = 'flowerplus-white', 'flowerplus', 'flowerplus-orange', 'flowerplus-purple'
-def bloom(*kinds): return lambda x, y: tile(kinds[0] if random.random() < .72 else random.choice(kinds), x, y, .75, .75, .5)
-def tuft(x, y): stand(random.choice(['grass-new-meadow-a', 'grass-new-meadow-b', 'grass-new-meadow-c']), x, y + 5, random.choice([.34, .425, .425, .5]))
-def bush(x, y): stand('bush-simple', x, y + 4, random.choice([.2, .24, .27, .32]))
-def rock(x, y): stand('stone-mossy-' + random.choice(['3', '7', '9', '10']), x, y, random.choice([.2, .25]))
+TUFTS = ['grass-new-meadow-a', 'grass-new-meadow-b', 'grass-new-meadow-c']
+def tuft(big): return lambda x, y: stand(random.choice(TUFTS), x, y + 5, big)
+def bloom(kind): return lambda x, y: tile(kind, x, y, .75, .75, .5)
+def at(m, x, y): return m[int(np.clip(UP + y, 0, H - 1)), int(np.clip(x, 0, W - 1))]
+def spots(weight, gap, n):    # up to n places at least `gap` apart, likelier where the weight is high
+    p = np.clip(weight, 0, None).ravel(); out = []
+    for i in _n.choice(p.size, size=n * 40, p=p / p.sum()):
+        y, x = divmod(int(i), W); y -= UP
+        k = SHOP_K if x > 1100 else 1
+        if len(out) < n and all(math.hypot(x - a, y - b) > gap / k for a, b in out): out.append((x, y))
+    return out
+def colony(x, y, n, put, gap, lean, ground, minor=None):
+    """A plant and its offspring: each new one roots next to one that is already there, and rather along `lean` than across. So colonies come out as tongues and
+    crescents with a dense heart, not as round clouds."""
+    got = [(x, y)] if put_at(x, y, put, gap, ground) else []
+    for _ in range(n * 12):
+        if not got or len(got) >= n: break
+        a, b = got[int(len(got) * random.random() ** 1.25)]
+        turn = random.gauss(lean, .75) + (math.pi if random.random() < .35 else 0)
+        far = gap * (1.02 + random.expovariate(3.2))                # nearly all close by, a few further out
+        q = a + far * math.cos(turn), b + far * .85 * math.sin(turn)
+        if random.random() > .25 + at(fert, *q): continue           # poor ground stops it
+        if put_at(*q, minor if minor and random.random() < .12 else put, gap, ground): got.append(q)
+    return got
+lean_f = field(60)                                                  # neighbours lean the same way
+lean = lambda x, y: at(lean_f, x, y) * 1.6
 
-# bushes in loose groups of different sizes, where a coast or a cliff's foot ends the view
-wide = soil & (room > 30) & (cliff > 10)
-for x, y, n, sx, sy, t in [(330, 425, 5, 32, 10, .3), (320, 150, 4, 20, 14, -.5), (602, 62, 4, 14, 26, -.3), (440, -16, 4, 56, 7, 0),
-                           (612, 372, 2, 12, 8, 0), (700, 404, 3, 26, 8, .1), (298, 790, 4, 15, 22, .3), (700, 780, 3, 20, 12, -.4),
-                           (596, 966, 3, 18, 10, .1), (402, 932, 2, 14, 10, .1), (572, 800, 2, 12, 9, .4), (290, 560, 2, 8, 22, 0), (742, 640, 2, 12, 14, 0),
-                           (1290, 350, 2, 14, 8, 0), (1360, 372, 3, 9, 18, 0), (1282, 130, 2, 10, 18, 0)]:
-    drift(x, y, n, sx, sy, t, bush, 24, wide)
-# the flower hill: pink sweeps, yellow toward its crest, blue and violet in the hollows
-drift(676, 268, 15, 28, 14, .4, bloom(P2, P2, Y_), 12)
-drift(748, 300, 11, 34, 12, -.2, bloom(P2, Y_, V_), 12)
-drift(802, 288, 11, 20, 18, .5, bloom(Y_, Y_, P2), 12)
-drift(716, 332, 6, 22, 7, .1, bloom(B_, V_), 12)
-drift(594, 336, 6, 12, 18, .6, bloom(P2, Y_), 13)              # spilling down toward the path
-# round the pond: pale flowers and high grass in uneven stretches of the bank
-for a0, n in ((.5, 5), (1.9, 4), (2.9, 4), (4.0, 5), (5.5, 3)):
-    drift(PDX + 146 * math.cos(a0), PDY + 132 * math.sin(a0), n, 18, 11, a0 + 1.57, bloom(Y_, B_, V_), 12)
-    drift(PDX + 142 * math.cos(a0 + .4), PDY + 129 * math.sin(a0 + .4), 6, 20, 8, a0 + 1.97, tuft, 9)
-# the small groups elsewhere
-drift(284, 512, 6, 11, 18, .3, bloom(Y_, V_), 13); drift(664, 478, 5, 18, 14, -.5, bloom(P2, V_), 13)
-drift(420, 884, 6, 24, 10, .3, bloom(Y_, B_), 13); drift(610, 876, 6, 22, 10, -.4, bloom(P2, V_), 13)
-drift(520, 955, 6, 24, 10, 0, bloom(V_, V_, B_), 12); drift(384, 98, 5, 11, 14, .6, bloom(V_, P2), 13)
-drift(552, 98, 4, 8, 14, -.4, bloom(P2, Y_), 13); drift(1290, 376, 5, 16, 10, .4, bloom(Y_, P2), 13)
-drift(1318, 120, 4, 14, 10, 0, bloom(P2, V_), 13); drift(462, 806, 7, 30, 13, -.2, bloom(Y_, Y_, V_), 13); drift(400, 410, 5, 26, 10, .2, bloom(V_, Y_), 13)
-# high grass: thick in drifts, thin between
-for x, y, n, sx, sy, t in [(370, 390, 9, 40, 14, -.2), (560, 440, 7, 26, 20, 0), (640, 400, 5, 20, 12, 0), (300, 620, 8, 11, 46, 0), (700, 740, 9, 28, 24, .3),
-                           (330, 830, 8, 20, 32, 0), (480, 820, 8, 60, 14, 0), (590, 968, 8, 56, 13, 0), (440, 950, 6, 44, 12, 0), (300, 110, 7, 24, 30, 0),
-                           (560, 30, 6, 44, 24, .3), (1320, 230, 6, 34, 50, 0), (1330, 400, 7, 28, 36, 0), (1330, 130, 5, 24, 22, 0), (700, 590, 6, 24, 26, .5)]:
-    drift(x, y, n, sx, sy, t, tuft, 11)
-# what gathers by itself along the paths' edges and at the cliffs' feet: thick in places, nothing between
-nb = field(30)
-def along(d, lo, hi, n, put, gap, th):
-    ys, xs = np.nonzero((d > lo) & (d < hi) & soil & (nb > th)); k = 0
-    for q in random.sample(range(len(ys)), min(len(ys), n * 12)):
-        if k < n: k += put_at(int(xs[q]), int(ys[q]) - UP, put, gap, soil)
-along(room, 3, 10, 48, tuft, 9, -.1)
-along(room, 5, 14, 14, bloom(Y_, Y_, P2, V_), 14, .15)
-along(cliff, 5, 16, 44, tuft, 9, -.3)
-along(cliff, 6, 20, 10, bloom(V_, B_, Y_), 14, .1)
-along(np.where(room > 18, cliff, 0), 9, 22, 7, rock, 28, -.2)
-drift(180, 640, 6, 40, 150, 0, tuft, 34, land & sand & (ndi.distance_transform_edt(land) > 26) & (room > 0))      # beach grass
+# 1 · bushes: one big one with smaller ones pressed against it, in shelter and where grass meets beach
+wide = soil & (room > 26) & (cliff > 9)
+hem = np.exp(-((beach - 20) / 12) ** 2)
+bushes = []
+for x, y in spots(wide * (hem + 1.2 * np.exp(-((cliff - 16) / 10) ** 2)) * (.15 + fert ** 2) * (bank > 25), 74, 24):
+    if not put_at(x, y, lambda x, y: stand('bush-simple', x, y + 4, random.choice([.27, .3, .34])), 24, wide): continue
+    bushes.append((x, y)); side = random.choice([-1, 1])
+    for k in range(random.choice([0, 1, 1, 2, 2, 3])):
+        q = x + side * random.uniform(15, 24) * (1 + .45 * k), y + random.uniform(-7, 9)
+        if put_at(*q, lambda x, y: stand('bush-simple', x, y + 4, random.choice([.17, .2, .22])), 13, wide): bushes.append(q)
+        if random.random() < .35: side = -side
+# 2 · a few stones at the cliffs' feet
+for x, y in spots(soil * (room > 18) * np.exp(-((cliff - 13) / 5) ** 2), 90, 7):
+    put_at(x, y, lambda x, y: stand('stone-mossy-' + random.choice(['3', '7', '9', '10']), x, y, random.choice([.2, .25])), 24, soil)
+
+# 3 · flowers: every kind has its own ground, so one kind rules an area and they mix only where areas meet
+gauss = lambda v, m, w: np.exp(-((v - m) / w) ** 2)
+hillside = blob(700, 275, 90, 60)
+NICHE = {P2: 1.5 * hillside + .5 * field(50), Y_: .7 * np.exp(-bank / 40) + .9 * blob(812, 290, 34, 50) + .05 + .6 * field(50),
+         V_: .9 * np.exp(-cliff / 26) + .3 * hem + .15 + .6 * field(50), B_: .75 * np.exp(-bank / 24) + .9 * blob(716, 335, 40, 16) + .1 + .6 * field(50)}
+kinds = list(NICHE); rule = np.argsort(-np.stack([NICHE[k] for k in kinds]), axis=0)
+sunny = soil & (room > 4)
+for q in bushes: sunny[max(0, int(UP + q[1] - 20)):int(UP + q[1] + 6), max(0, int(q[0] - 17)):int(q[0] + 17)] = False
+want = sunny * np.clip(fert - .45, 0, 1) * (1 + 2.2 * hillside + .8 * blob(1320, 230, 60, 150))
+for x, y in spots(want, 40, 46):
+    f, h = at(fert, x, y), at(hillside, x, y)
+    n = min(int(random.paretovariate(1.15) * (1 + 2.2 * f * f + 5 * h)), 9 + int(16 * h))      # many small, few big
+    main, other = (kinds[at(rule[i], x, y)] for i in (0, 1))
+    got = colony(x, y, n, bloom(main), 11.5, lean(x, y), sunny, bloom(other))
+    for a, b in got:                                                # grass grows up between them
+        if random.random() < .4: put_at(a + random.uniform(-11, 11), b + random.uniform(-3, 9), tuft(.34), 5, soil)
+
+# 4 · high grass: its spacing follows the ground, from thick to none; tall in the thick, low at its hem
+for a, b in bushes:                                                 # and round the bushes' feet
+    for _ in range(random.choice([0, 1, 2])): put_at(a + random.choice([-1, 1]) * random.uniform(12, 20), b + random.uniform(0, 8), tuft(random.choice([.34, .425])), 6, soil)
+thick = np.clip((fert - .6) / .4, 0, 1)
+ys, xs = np.nonzero(soil & (thick > 0))
+for i in _n.permutation(len(ys))[:9000]:
+    x, y = int(xs[i]), int(ys[i]) - UP; t = thick[ys[i], xs[i]]
+    if random.random() > t ** 1.3: continue
+    put_at(x, y, tuft(.5 if t > .75 and random.random() < .5 else .425 if t > .35 else .34), 9 + 30 * (1 - t) ** 1.5, soil)
+dune = land & sand & (ndi.distance_transform_edt(land) > 24) & (room > 6)
+for x, y in spots(dune * (field(34) > .1) * (.2 + np.exp(-ndi.distance_transform_edt(~turf) / 22)), 46, 13):       # beach grass, near the turf
+    colony(x, y, random.choice([1, 1, 2, 3]), tuft(random.choice([.34, .425])), 10, lean(x, y), dune)
 old = {a['id']: a for a in doc['added']}
 sign = dict(old['wayfinder-v4-1']); a, b = T(556, 352); sign.update(x=round(a, 2), y=round(b - 3, 2)); added.append(sign)
 doc['added'] = added

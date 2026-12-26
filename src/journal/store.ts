@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DEFAULT_MILESTONES, DEFAULT_OVERVIEW, OVERVIEW_V2, type Coll, type FileMeta, type JournalDocs, type OverviewSection, type ZoteroItem, type ZoteroState } from './types';
 
 const PASS_KEY = 'asciia-feedback-pass'; // shared with /feedback
-const EMPTY: JournalDocs = { entries: {}, milestones: {}, deadlines: {}, pages: {}, overview: {}, settings: {}, days: {}, weeks: {}, files: {}, zotero: {}, methods: {}, phases: {} };
+const EMPTY: JournalDocs = { entries: {}, milestones: {}, deadlines: {}, pages: {}, overview: {}, settings: {}, days: {}, weeks: {}, files: {}, zotero: {}, methods: {}, phases: {}, cases: {} };
 
 export interface Put {
   coll: Coll;
@@ -137,6 +137,8 @@ export function useJournal(): JournalStore {
     await load();
   };
 
+  // one after the other: a later change to a document never arrives before an earlier one
+  const sending = useRef<Promise<unknown>>(Promise.resolve());
   // shown at once, stored in the background; a failure is reported and the stored state reloaded
   const commit = async (put: Put[], del: Del[] = []) => {
     setDocs((d) => {
@@ -151,7 +153,9 @@ export function useJournal(): JournalStore {
     });
     setPending((n) => n + 1);
     try {
-      const r = await fetch('/api/journal/batch', { method: 'POST', headers: headers(true), body: JSON.stringify({ put, del }) });
+      const sent = sending.current.then(() => fetch('/api/journal/batch', { method: 'POST', headers: headers(true), body: JSON.stringify({ put, del }) }));
+      sending.current = sent.catch(() => undefined);
+      const r = await sent;
       if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? String(r.status));
       setError(null);
     } catch (e) {

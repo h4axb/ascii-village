@@ -247,6 +247,35 @@ export interface Week {
   updated: number;
 }
 
+// a case study of the portfolio research: the spreadsheet's columns, and what
+// was seen in it. A company's heart is kept once for all its case studies, in
+// settings/caseFavorites.
+export interface CasePoint {
+  id: string;
+  kind: 'strength' | 'weakness';
+  text: string;
+  file?: string; // a screenshot, by file id
+  url?: string;
+}
+export interface CaseInsight {
+  id: string;
+  category: string; // one of INSIGHT_CATEGORIES, or empty
+  essence: string;
+  takeaway: string;
+  points: CasePoint[];
+}
+export interface CaseStudy {
+  id: string;
+  country: string;
+  company: string;
+  title: string;
+  url: string;
+  category: string; // the product category
+  shortlist: boolean;
+  order: number;
+  insights: CaseInsight[];
+}
+
 export interface JournalDocs {
   entries: Record<string, Entry>;
   milestones: Record<string, Milestone>;
@@ -260,6 +289,7 @@ export interface JournalDocs {
   zotero: Record<string, ZoteroItem>; // by item key (stored in buckets, see store.ts)
   methods: Record<string, Method>; // the methods catalogue (micro level)
   phases: Record<string, MethodPhase>; // the project phases (macro) with their areas (meso)
+  cases: Record<string, CaseStudy>; // the portfolio research (cases.tsx)
 }
 
 // ---- the methodical process model: macro (phase) → meso (area) → micro (method) ----
@@ -321,6 +351,8 @@ export const PAGES: { id: string; path: string; title: string; description: stri
   { id: 'personal', path: 'personal', title: 'Personal Development', description: 'What I learned and how my way of working changed.', section: true },
   { id: 'design', path: 'design', title: 'Design Process', description: 'Iterations, explorations and design work.', section: true },
   { id: 'research', path: 'research', title: 'Research & Findings', description: 'Sources, user test findings and results.', section: true },
+  { id: 'cases', path: 'case-studies', title: 'Case studies', description: '', section: false },
+  { id: 'summary', path: 'research-summary', title: 'Research summary', description: '', section: false },
 ];
 export const SECTIONS = PAGES.filter((p) => p.section);
 

@@ -6,12 +6,19 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-49 commits, 23 merged pull requests, 7 days.
+49 commits, 24 merged pull requests, 7 days.
+
+## 2026-12-26
+
+| Time | Commit | Change |
+|---|---|---|
+| 03:03 | `2c87d74` | Journal: Case studies and Research summary |
 
 ## 2026-12-24
 
 | Time | Commit | Change |
 |---|---|---|
+| 20:51 | `e91aba7` | **PR #88** merged (h4axb/claude/youthful-wozniak-g14z3n): Claude/youthful wozniak g14z3n |
 | 16:02 | `66c92ce` | Pier: moss small again, in the meadow grass's greens |
 | 16:00 | `1bacfdc` | Pier: moss as small cushions in the island's greens |
 | 13:54 | `1afa324` | Pier: darker underside below the boards, no shade line beside the posts |
@@ -108,9 +115,3 @@ always matches the history: to go back to any state, use its hash
 | 14:13 | `095dedf` | new island elevation |
 | 14:01 | `30ec7f4` | **PR #65** merged (h4axb/claude/loving-maxwell-qzacpq): Claude/loving maxwell qzacpq |
 | 13:57 | `fdf4b1b` | Elevation tab: paint levels on any island, cliffs by hand, erase levels |
-
-## 2026-12-16
-
-| Time | Commit | Change |
-|---|---|---|
-| 14:16 | `68fb27a` | Loading screens: the reload screen plays the looping signs video too (the script-driven signs froze after their first stroke) and fades out over the game's first screen; the iris shows the signs at once and opens while they fade (no beige-only moment) |

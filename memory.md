@@ -6,12 +6,15 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1027 commits, 86 merged pull requests, 75 days.
+1029 commits, 87 merged pull requests, 75 days.
 
 ## 2026-12-26
 
 | Time | Commit | Change |
 |---|---|---|
+| 21:51 | `60bb7ff` | Island: house and bed on one plateau, a smaller fence round the house |
+| 21:48 | `15fa962` | Island: new layout from the sketch, as a preview |
+| 03:24 | `41f15a1` | **PR #90** merged (h4axb/claude/quirky-keller-fl2byt): Journal: export the case studies for Google Sheets and as PDF |
 | 03:21 | `652008a` | Journal: export the case studies for Google Sheets and as PDF |
 | 03:06 | `5c837a0` | **PR #89** merged (h4axb/claude/quirky-keller-fl2byt): Journal: Case studies and Research summary |
 | 03:03 | `2c87d74` | Journal: Case studies and Research summary |

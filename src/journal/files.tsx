@@ -76,7 +76,7 @@ async function openFile(meta: FileMeta) {
   setTimeout(() => URL.revokeObjectURL(u), 60_000);
 }
 
-export function FilesPage({ store, openEntry, go }: { store: JournalStore; openEntry: (id: string, task?: string) => void; go: (path: string) => void }) {
+export function FilesPage({ store, openEntry, go }: { store: JournalStore; openEntry: (id: string, task?: string) => void; go: (path: string, search?: string) => void }) {
   const d = store.docs;
   const items = useMemo(() => {
     const by = new Map<string, Origin[]>();
@@ -92,13 +92,14 @@ export function FilesPage({ store, openEntry, go }: { store: JournalStore; openE
         figures.add(fg.file);
         add(fg.file, { label: m.name || 'Method', sub: fg.title ? `Figure · ${fg.title}` : 'Figure' });
       }
+    for (const c of Object.values(d.cases)) for (const i of c.insights) for (const p of i.points) if (p.file) add(p.file, { label: c.company || 'Case study', sub: 'Case study', open: () => go('/journal/case-studies', `?case=${encodeURIComponent(c.id)}`) });
     const out: Item[] = Object.values(d.files).map((meta) => ({
       meta,
       origins: by.get(meta.id) ?? [],
       kind: figures.has(meta.id) ? 'figure' : /^image\//.test(meta.type) ? 'image' : /pdf$/.test(meta.type) ? 'pdf' : 'other',
     }));
     return out.sort((a, b) => b.meta.created - a.meta.created);
-  }, [d.entries, d.overview, d.methods, d.files, openEntry, go]);
+  }, [d.entries, d.overview, d.methods, d.cases, d.files, openEntry, go]);
 
   const [kind, setKind] = useState<Kind | 'all'>('all');
   const [q, setQ] = useState('');

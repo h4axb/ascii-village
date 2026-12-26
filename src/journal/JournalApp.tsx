@@ -14,6 +14,8 @@ import { Icon, IconBtn } from './ui';
 import { TimerProvider } from './timer';
 import { CoachingPage } from './coaching';
 import { FilesPage } from './files';
+import { CasesPage } from './cases';
+import { CaseSummary } from './caseSummary';
 
 const BASE = '/journal';
 const pageOfPath = (p: string) => {
@@ -154,6 +156,10 @@ export default function JournalApp() {
           <CoachingPage store={store} openEntry={openEntry} />
         ) : page === 'files' ? (
           <FilesPage store={store} openEntry={openEntry} go={go} />
+        ) : page === 'cases' ? (
+          <CasesPage store={store} title={title} openId={params.get('case')} open={(id) => go(loc.path, `?case=${encodeURIComponent(id)}`)} close={closeEntry} />
+        ) : page === 'summary' ? (
+          <CaseSummary store={store} title={title} openCase={(id) => go(pathOf('cases'), `?case=${encodeURIComponent(id)}`)} toCases={() => go(pathOf('cases'))} />
         ) : (
           <LogList key={page} store={store} page={page} selected={entryId} selectedTask={taskId} openEntry={openEntry} newEntry={(s) => setAdding({ section: s })} />
         )}

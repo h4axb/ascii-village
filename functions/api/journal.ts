@@ -21,8 +21,9 @@ import { maxFile, readFile, removeFile, saveFile, sizeLabel, type FilesEnv, type
 import { handleZotero, type ZoteroEnv } from './zotero';
 
 // zotero: the copies of the Zotero library's items, written by a sync only;
-// methods / phases: the methods catalogue and the process model's phases
-export const JOURNAL_COLLS = ['entries', 'milestones', 'deadlines', 'pages', 'overview', 'settings', 'days', 'weeks', 'files', 'zotero', 'methods', 'phases'] as const;
+// methods / phases: the methods catalogue and the process model's phases;
+// cases: the case studies of the portfolio research, with their insights
+export const JOURNAL_COLLS = ['entries', 'milestones', 'deadlines', 'pages', 'overview', 'settings', 'days', 'weeks', 'files', 'zotero', 'methods', 'phases', 'cases'] as const;
 type Coll = (typeof JOURNAL_COLLS)[number];
 const isColl = (c: string): c is Coll => (JOURNAL_COLLS as readonly string[]).includes(c);
 

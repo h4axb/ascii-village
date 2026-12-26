@@ -7,7 +7,7 @@ import { fileBlobUrl, type JournalStore } from './store';
 import type { FileMeta, Source, Visibility } from './types';
 import { itemUrl, ZoteroPicker, ZoteroSource } from './zotero';
 
-export type IconName = 'user' | 'edit' | 'up' | 'down' | 'trash' | 'eye' | 'eyeoff' | 'plus' | 'x' | 'menu' | 'lock' | 'globe' | 'clip' | 'link' | 'history' | 'minus' | 'check' | 'calendar' | 'target' | 'hourglass' | 'flag' | 'layers' | 'sprout' | 'doc' | 'flask' | 'branch' | 'scale' | 'chat' | 'list' | 'grid' | 'filter' | 'more' | 'expand' | 'search' | 'note' | 'left' | 'right' | 'refresh' | 'book' | 'heart' | 'sliders' | 'image';
+export type IconName = 'user' | 'edit' | 'up' | 'down' | 'trash' | 'eye' | 'eyeoff' | 'plus' | 'x' | 'menu' | 'lock' | 'globe' | 'clip' | 'link' | 'history' | 'minus' | 'check' | 'calendar' | 'target' | 'hourglass' | 'flag' | 'layers' | 'sprout' | 'doc' | 'flask' | 'branch' | 'scale' | 'chat' | 'list' | 'grid' | 'filter' | 'more' | 'expand' | 'search' | 'note' | 'left' | 'right' | 'refresh' | 'book' | 'heart' | 'sliders' | 'image' | 'download';
 export function Icon({ name }: { name: IconName }) {
   const d: Record<string, string> = {
     edit: 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4',
@@ -49,6 +49,7 @@ export function Icon({ name }: { name: IconName }) {
     refresh: 'M20 11a8 8 0 10-2.3 5.7M20 4v7h-7',
     heart: 'M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7.2a4.3 4.3 0 017.5 2.6C19.5 15.4 12 20 12 20z',
     sliders: 'M4 7h9.5M18.5 7H20M4 17h1.5M10.5 17H20M16 9.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM8 19.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+    download: 'M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14',
     image: 'M6 5h12a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2zM9 11.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM4 16l5-4 4 3 3-2 4 3',
     book: 'M5 5a2 2 0 012-2h11v15H7a2 2 0 00-2 2zM5 20a2 2 0 002 1h11v-3M9 7h6',
     sprout: 'M12 21v-8M12 13c0-4 3-7 8-7 0 4-3 7-8 7zM12 13c0-3-2-5-6-5 0 3 2 5 6 5z',

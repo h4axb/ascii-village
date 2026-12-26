@@ -82,8 +82,17 @@ HILLS = {
     'south': [(398, 846), (450, 852), (510, 836), (575, 846), (630, 832), (682, 850), (668, 884), (640, 902), (606, 934), (572, 930), (540, 908), (500, 916), (468, 904), (440, 882), (412, 872)],
     'shop': [(1290, 108), (1340, 86), (1370, 110), (1362, 170), (1376, 240), (1384, 300), (1370, 326), (1318, 331), (1264, 322), (1258, 250), (1264, 190)],
 }
+_n = np.random.default_rng(11)
+def field(sig):           # smooth noise over the sketch, about -1..1
+    a = ndi.gaussian_filter(_n.standard_normal((H, W)), sig); return np.clip(a / (2 * a.std()), -1, 1)
+gy_, gx_ = np.mgrid[0:H, 0:W].astype(float)
+wx, wy = field(13), field(13)
+def wander(m, k):         # the same shape with an edge that swings in and out by up to k px
+    return ndi.map_coordinates(m.astype(float), [gy_ + wy * k, gx_ + wx * k], order=1, mode='nearest') > .5
 hill = np.zeros_like(land)
-for q in HILLS.values(): hill |= shape(lambda d: d.polygon([(x, UP + y) for x, y in q], fill=255))
+for name, q in HILLS.items():
+    hill |= wander(shape(lambda d: d.polygon([(x, UP + y) for x, y in q], fill=255)), {'house': 5, 'shop': 5}.get(name, 13))
+hill = ndi.binary_opening(hill, iterations=5)
 hill &= land
 FACE = 5 * PY / 2
 def on_face(x, y):        # a point on a hill's rock face, or on its very edge
@@ -164,12 +173,30 @@ def lay(m, a):
     mat[keep] = m; wgt[keep] = np.clip(a[keep] * 255, 0, 255)
 DIRT, MEADOW = 1, 2
 PDX, PDY = 455, 632        # the pond's middle: the middle of the island
-lay(MEADOW, poly([(PDX + x, PDY + y) for x, y in [(0, -172), (80, -160), (128, -100), (172, -20), (150, 72), (88, 140), (5, 158),
-                  (-80, 136), (-150, 74), (-176, -8), (-140, -90), (-78, -150)]]))          # round the pond
-lay(MEADOW, poly([(626, 235), (680, 215), (745, 225), (800, 225), (850, 290), (850, 345), (800, 385),
-                  (745, 380), (690, 358), (640, 345), (608, 305)]))                      # the flower meadow
-lay(MEADOW, poly([(300, 78), (345, 18), (420, -14), (530, -10), (600, 30), (622, 90), (590, 132), (400, 145), (320, 130)]))  # the yard
-lay(MEADOW, poly([(1290, 100), (1350, 90), (1360, 170), (1370, 330), (1330, 380), (1270, 330), (1265, 190)]))
+def cells(m):             # a sketch-px picture, read at every ground cell
+    out = np.zeros((GH, GW), m.dtype)
+    for cy in range(GH):
+        for cx in range(GW):
+            x, y = ((cx + .5) / 4 - OX) * PX, ((cy + .5) / 2 - OY) * PY
+            if x > 1100: x, y = SHOP_C[0] + (x - SHOP_C[0]) / SHOP_K, SHOP_C[1] + (y - SHOP_C[1]) / SHOP_K
+            x, y = int(x), int(y) + UP
+            if 0 <= x < W and 0 <= y < H: out[cy, cx] = m[y, x]
+    return out
+xx, yy = gx_, gy_ - UP
+blob = lambda x, y, rx, ry: np.exp(-(((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2))
+n1, n2, n3 = field(26), field(15), field(12)
+# light meadow: round the pond, on the flower hill and in the yard, feathering out into loose patches elsewhere
+ring = np.exp(-((np.hypot((xx - PDX) / 135, (yy - PDY) / 125) - 1) / .24) ** 2)
+lay(MEADOW, cells(np.clip(.2 + .48 * n1 + .22 * n2 + .45 * ring + .55 * blob(735, 292, 110, 60) + .35 * blob(462, 60, 170, 70)
+                          + .3 * blob(1320, 250, 60, 110), 0, 1)))
+# sand blown a little way into the grass from the beaches
+nearsand = np.exp(-ndi.distance_transform_edt(~(sand | ~land)) / 24.)
+lay(4, cells(np.clip(nearsand * .6 + .4 * n3 + .2 * n2 - .17, 0, 1) * ~hill))
+WAYS = [([(462, 138), (470, 165), (473, 192)], 1.75), ([(458, 154), (432, 164), (404, 182), (385, 200)], 1.5),
+        ([(196, 262), (208, 238), (232, 224), (262, 224)], 1.5), ([(222, 400), (212, 366), (194, 335), (186, 300), (192, 268)], 1.5),
+        ([(473, 290), (488, 318), (506, 360), (498, 402), (470, 440), (456, 476), (455, 500)], 1.75),
+        ([(470, 520), (520, 520), (572, 545), (622, 596), (676, 652), (738, 712), (776, 745), (792, 780)], 1.6),
+        ([(1326, 306), (1318, 345), (1290, 385), (1262, 408)], 1.5)]      # where nothing may grow (the paths below)
 lay(DIRT, poly([(250, 202), (266, 188), (372, 176), (396, 184), (396, 232), (374, 262), (320, 274), (266, 272), (252, 258)]))  # Beet
 lay(DIRT, path([(462, 138), (470, 165), (473, 192)], 1.75))                              # house - bridge
 lay(DIRT, path([(458, 154), (432, 164), (404, 182), (385, 200)], 1.5))                   # house - bed
@@ -187,15 +214,6 @@ def runs(vals):
     return base64.b64encode(bytes(out)).decode()
 json.dump({'version': 1, 'w': GW, 'h': GH, 'cells': runs([(int(a), int(b)) for a, b in zip(mat.ravel(), wgt.ravel())]), 'stones': []},
           open(D + 'ground.json', 'w'))
-def cells(m):             # a sketch-px mask, read at every ground cell
-    out = np.zeros((GH, GW), bool)
-    for cy in range(GH):
-        for cx in range(GW):
-            x, y = ((cx + .5) / 4 - OX) * PX, ((cy + .5) / 2 - OY) * PY
-            if x > 1100: x, y = SHOP_C[0] + (x - SHOP_C[0]) / SHOP_K, SHOP_C[1] + (y - SHOP_C[1]) / SHOP_K
-            x, y = int(x), int(y) + UP
-            if 0 <= x < W and 0 <= y < H: out[cy, cx] = m[y, x]
-    return out
 L1, L2, STAIRS, SLOPE = 2, 3, 1, 2
 hc = cells(hill)
 lev = np.where(hc, L2, np.where(cells(land & ~sand), L1, 0))
@@ -291,44 +309,85 @@ for r in range(3):
         if (r, c) in ((0, 0),): continue          # the bed's slanted corner
         add('garden-slot', gx + c * 2, gy + r * 2, scale=.3333)
 
-# flowers: drifts of one or two colours that thin out, no even spacing, no repeated motif
-from matplotlib.path import Path as Shape
-meadow = Shape([(632, 240), (680, 222), (745, 232), (800, 236), (842, 292), (840, 340), (798, 375), (745, 370), (690, 348), (640, 335), (614, 305)])
+# ---- the planting: uneven drifts, each part of the island with its own flowers. Nothing grows on
+# paths, rock faces, sand (but for the beach grass), water, or under another plant
+from scipy.interpolate import splprep, splev
+way_px = Image.new('L', (W, H), 0); _d = ImageDraw.Draw(way_px)
+for pts, w in WAYS:
+    a = np.array(pts, float); t, _ = splprep(a.T, s=0, k=min(3, len(a) - 1)); q = w * PX / 2 * .85
+    for x, y in np.array(splev(np.linspace(0, 1, 300), t)).T: _d.ellipse([x - q, UP + y - q, x + q, UP + y + q], fill=255)
+room = ndi.distance_transform_edt(~(np.asarray(way_px) > 0))      # sketch px to the nearest path
+faces = np.zeros_like(hill)
+for k in range(1, int(FACE) + 1): faces[k:] |= hill[:-k]
+faces &= ~hill
+cliff = ndi.distance_transform_edt(~faces)
+soil = land & ~sand & (room > 0) & (cliff > 4)
+soil &= np.hypot((xx - PDX) / 128, (yy - PDY) / 116) > 1
+for x0, y0, x1, y1 in [(392, 20, 540, 168), (240, 160, 402, 286), (412, 466, 498, 516), (536, 292, 578, 362), (1262, 190, 1392, 318), (438, 160, 508, 292)]:
+    soil[max(0, UP + y0):UP + y1, x0:x1] = False              # house, bed, bench, sign, shop, stairs
+for a in added:                                                # trunks and rocks
+    if a['asset'].startswith(('palm', 'stone')):
+        w, h = size_of(a['asset'], a['scale']); x, y = (a['x'] + w / 2 - OX) * PX, (a['y'] + h - OY) * PY
+        if x < 1100: soil[max(0, int(UP + y - 14)):int(UP + y + 5), max(0, int(x - 12)):int(x + 12)] = False
 taken = []
-def flower(kind, x, y, gap=12):
-    if on_face(x, y): return False
-    if any(math.hypot(x - a, (y - b)) < gap for a, b in taken): return False
-    taken.append((x, y)); tile(kind, x, y, .75, .75, .5); return True
-Y_, P2, B_, V_ = 'flowerplus-white', 'flowerplus', 'flowerplus-orange', 'flowerplus-purple'
-def drift(x, y, n, sx, sy, turn, kinds, inside=None):
-    k = 0
-    for _ in range(n * 30):
+def free(x, y, gap, ground):
+    if not (0 <= x < W and 0 <= UP + y < H and ground[int(UP + y), int(x)]): return False
+    return all(math.hypot(x - u, y - v) >= (gap + g) / 2 for u, v, g in taken)
+def put_at(x, y, put, gap, ground):
+    if not free(x, y, gap, ground): return 0
+    taken.append((x, y, gap)); put(x, y); return 1
+def drift(x, y, n, sx, sy, turn, put, gap, ground=None):
+    ground = soil if ground is None else ground; k = 0
+    for _ in range(n * 25):
         if k >= n: break
         a, b = random.gauss(0, sx), random.gauss(0, sy)
-        px, py = x + a * math.cos(turn) - b * math.sin(turn), y + a * math.sin(turn) + b * math.cos(turn)
-        if inside and not inside.contains_point((px, py)): continue
-        k += flower(kinds[0] if random.random() < .75 else random.choice(kinds), px, py)
-drift(675, 262, 13, 26, 11, .5, [P2, P2, Y_], meadow)       # the big pink drift
-drift(792, 322, 10, 24, 13, -.7, [Y_, P2, V_], meadow)
-drift(748, 262, 5, 15, 7, .2, [V_, B_], meadow)
-drift(716, 340, 4, 13, 6, .3, [B_, V_], meadow)
-flower(Y_, 822, 262); flower(P2, 640, 318)                   # two strays
-drift(588, 350, 5, 17, 7, 1.0, [P2, Y_])                     # spilling out toward the path
-drift(284, 512, 6, 9, 17, .3, [Y_, V_])                      # elsewhere: a few loose groups of different sizes
-drift(668, 498, 3, 14, 7, -.5, [P2])
-drift(368, 878, 7, 24, 9, .35, [Y_, B_])
-drift(622, 884, 4, 12, 9, -.8, [P2, V_])
-drift(384, 98, 4, 11, 9, .6, [V_, P2])                       # in the yard
-drift(540, 98, 3, 7, 9, -.4, [P2, Y_])
-drift(1284, 384, 3, 12, 7, .4, [Y_, P2])
-flower(P2, 300, 668); flower(Y_, 547, 812); flower(V_, 420, 404)
-gr = ['grass-new-meadow-a', 'grass-new-meadow-b', 'grass-new-meadow-c']
-for i, (x, y) in enumerate([(272, 160), (207, 211), (165, 252), (155, 520), (121, 622), (206, 825), (332, 440), (462, 436), (393, 490),
-        (345, 540), (570, 466), (600, 384), (656, 416), (674, 545), (715, 603), (773, 663), (421, 597), (373, 724), (337, 778),
-        (434, 801), (571, 818), (643, 751), (419, 902), (380, 953), (457, 963), (527, 933), (577, 971), (652, 278), (690, 233),
-        (738, 262), (798, 274), (720, 333), (567, 283), (1257, 181), (1295, 218), (1357, 335), (390, 405), (300, 505), (640, 900)]):
-    if ((x - PDX) / 118) ** 2 + ((y - PDY) / 118) ** 2 > 1 and not on_face(x, y): stand(gr[i % 3], x, y + 6, .425)
-for x, y in [(588, 460), (318, 590), (575, 895), (735, 640)]: stand('bush-simple', x, y, .3)
+        k += put_at(x + a * math.cos(turn) - b * math.sin(turn), y + a * math.sin(turn) + b * math.cos(turn), put, gap, ground)
+Y_, P2, B_, V_ = 'flowerplus-white', 'flowerplus', 'flowerplus-orange', 'flowerplus-purple'
+def bloom(*kinds): return lambda x, y: tile(kinds[0] if random.random() < .72 else random.choice(kinds), x, y, .75, .75, .5)
+def tuft(x, y): stand(random.choice(['grass-new-meadow-a', 'grass-new-meadow-b', 'grass-new-meadow-c']), x, y + 5, random.choice([.34, .425, .425, .5]))
+def bush(x, y): stand('bush-simple', x, y + 4, random.choice([.2, .24, .27, .32]))
+def rock(x, y): stand('stone-mossy-' + random.choice(['3', '7', '9', '10']), x, y, random.choice([.2, .25]))
+
+# bushes in loose groups of different sizes, where a coast or a cliff's foot ends the view
+wide = soil & (room > 30) & (cliff > 10)
+for x, y, n, sx, sy, t in [(330, 425, 5, 32, 10, .3), (320, 150, 4, 20, 14, -.5), (602, 62, 4, 14, 26, -.3), (440, -16, 4, 56, 7, 0),
+                           (612, 372, 2, 12, 8, 0), (700, 404, 3, 26, 8, .1), (298, 790, 4, 15, 22, .3), (700, 780, 3, 20, 12, -.4),
+                           (596, 966, 3, 18, 10, .1), (402, 932, 2, 14, 10, .1), (572, 800, 2, 12, 9, .4), (290, 560, 2, 8, 22, 0), (742, 640, 2, 12, 14, 0),
+                           (1290, 350, 2, 14, 8, 0), (1360, 372, 3, 9, 18, 0), (1282, 130, 2, 10, 18, 0)]:
+    drift(x, y, n, sx, sy, t, bush, 24, wide)
+# the flower hill: pink sweeps, yellow toward its crest, blue and violet in the hollows
+drift(676, 268, 15, 28, 14, .4, bloom(P2, P2, Y_), 12)
+drift(748, 300, 11, 34, 12, -.2, bloom(P2, Y_, V_), 12)
+drift(802, 288, 11, 20, 18, .5, bloom(Y_, Y_, P2), 12)
+drift(716, 332, 6, 22, 7, .1, bloom(B_, V_), 12)
+drift(594, 336, 6, 12, 18, .6, bloom(P2, Y_), 13)              # spilling down toward the path
+# round the pond: pale flowers and high grass in uneven stretches of the bank
+for a0, n in ((.5, 5), (1.9, 4), (2.9, 4), (4.0, 5), (5.5, 3)):
+    drift(PDX + 146 * math.cos(a0), PDY + 132 * math.sin(a0), n, 18, 11, a0 + 1.57, bloom(Y_, B_, V_), 12)
+    drift(PDX + 142 * math.cos(a0 + .4), PDY + 129 * math.sin(a0 + .4), 6, 20, 8, a0 + 1.97, tuft, 9)
+# the small groups elsewhere
+drift(284, 512, 6, 11, 18, .3, bloom(Y_, V_), 13); drift(664, 478, 5, 18, 14, -.5, bloom(P2, V_), 13)
+drift(420, 884, 6, 24, 10, .3, bloom(Y_, B_), 13); drift(610, 876, 6, 22, 10, -.4, bloom(P2, V_), 13)
+drift(520, 955, 6, 24, 10, 0, bloom(V_, V_, B_), 12); drift(384, 98, 5, 11, 14, .6, bloom(V_, P2), 13)
+drift(552, 98, 4, 8, 14, -.4, bloom(P2, Y_), 13); drift(1290, 376, 5, 16, 10, .4, bloom(Y_, P2), 13)
+drift(1318, 120, 4, 14, 10, 0, bloom(P2, V_), 13); drift(462, 806, 7, 30, 13, -.2, bloom(Y_, Y_, V_), 13); drift(400, 410, 5, 26, 10, .2, bloom(V_, Y_), 13)
+# high grass: thick in drifts, thin between
+for x, y, n, sx, sy, t in [(370, 390, 9, 40, 14, -.2), (560, 440, 7, 26, 20, 0), (640, 400, 5, 20, 12, 0), (300, 620, 8, 11, 46, 0), (700, 740, 9, 28, 24, .3),
+                           (330, 830, 8, 20, 32, 0), (480, 820, 8, 60, 14, 0), (590, 968, 8, 56, 13, 0), (440, 950, 6, 44, 12, 0), (300, 110, 7, 24, 30, 0),
+                           (560, 30, 6, 44, 24, .3), (1320, 230, 6, 34, 50, 0), (1330, 400, 7, 28, 36, 0), (1330, 130, 5, 24, 22, 0), (700, 590, 6, 24, 26, .5)]:
+    drift(x, y, n, sx, sy, t, tuft, 11)
+# what gathers by itself along the paths' edges and at the cliffs' feet: thick in places, nothing between
+nb = field(30)
+def along(d, lo, hi, n, put, gap, th):
+    ys, xs = np.nonzero((d > lo) & (d < hi) & soil & (nb > th)); k = 0
+    for q in random.sample(range(len(ys)), min(len(ys), n * 12)):
+        if k < n: k += put_at(int(xs[q]), int(ys[q]) - UP, put, gap, soil)
+along(room, 3, 10, 48, tuft, 9, -.1)
+along(room, 5, 14, 14, bloom(Y_, Y_, P2, V_), 14, .15)
+along(cliff, 5, 16, 44, tuft, 9, -.3)
+along(cliff, 6, 20, 10, bloom(V_, B_, Y_), 14, .1)
+along(np.where(room > 18, cliff, 0), 9, 22, 7, rock, 28, -.2)
+drift(180, 640, 6, 40, 150, 0, tuft, 34, land & sand & (ndi.distance_transform_edt(land) > 26) & (room > 0))      # beach grass
 old = {a['id']: a for a in doc['added']}
 sign = dict(old['wayfinder-v4-1']); a, b = T(556, 352); sign.update(x=round(a, 2), y=round(b - 3, 2)); added.append(sign)
 doc['added'] = added

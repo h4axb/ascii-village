@@ -774,760 +774,2937 @@
       "scale": 0.3333
     },
     {
+      "id": "bush-simple-l1",
+      "asset": "bush-simple",
+      "x": 22.22,
+      "y": 38.16,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l2",
+      "asset": "bush-simple",
+      "x": 24.54,
+      "y": 38.73,
+      "scale": 0.27
+    },
+    {
+      "id": "bush-simple-l3",
+      "asset": "bush-simple",
+      "x": 19.51,
+      "y": 37.75,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l4",
+      "asset": "bush-simple",
+      "x": 25.14,
+      "y": 36.71,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l5",
+      "asset": "bush-simple",
+      "x": 26.2,
+      "y": 39.17,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l6",
+      "asset": "bush-simple",
+      "x": 21.71,
+      "y": 16.72,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l7",
+      "asset": "bush-simple",
+      "x": 20.29,
+      "y": 17.62,
+      "scale": 0.27
+    },
+    {
+      "id": "bush-simple-l8",
+      "asset": "bush-simple",
+      "x": 23.6,
+      "y": 15.89,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l9",
+      "asset": "bush-simple",
+      "x": 20.99,
+      "y": 15.12,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l10",
+      "asset": "bush-simple",
+      "x": 39.79,
+      "y": 9.69,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l11",
+      "asset": "bush-simple",
+      "x": 39.53,
+      "y": 13.23,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l12",
+      "asset": "bush-simple",
+      "x": 38.43,
+      "y": 10.91,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l13",
+      "asset": "bush-simple",
+      "x": 39.34,
+      "y": 7.08,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l14",
+      "asset": "bush-simple",
+      "x": 30.94,
+      "y": 5.48,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l15",
+      "asset": "bush-simple",
+      "x": 35.35,
+      "y": 4.12,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l16",
+      "asset": "bush-simple",
+      "x": 29.08,
+      "y": 5.28,
+      "scale": 0.27
+    },
+    {
+      "id": "bush-simple-l17",
+      "asset": "bush-simple",
+      "x": 27.21,
+      "y": 4.53,
+      "scale": 0.27
+    },
+    {
+      "id": "bush-simple-l18",
+      "asset": "bush-simple",
+      "x": 41.48,
+      "y": 34.03,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l19",
+      "asset": "bush-simple",
+      "x": 39.22,
+      "y": 34.23,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l20",
+      "asset": "bush-simple",
+      "x": 45.63,
+      "y": 35.78,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l21",
+      "asset": "bush-simple",
+      "x": 43.11,
+      "y": 35.59,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l22",
+      "asset": "bush-simple",
+      "x": 19.35,
+      "y": 67.24,
+      "scale": 0.27
+    },
+    {
+      "id": "bush-simple-l23",
+      "asset": "bush-simple",
+      "x": 21.64,
+      "y": 65.72,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l24",
+      "asset": "bush-simple",
+      "x": 23.24,
+      "y": 65.75,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l25",
+      "asset": "bush-simple",
+      "x": 18.24,
+      "y": 68.49,
+      "scale": 0.27
+    },
+    {
+      "id": "bush-simple-l26",
+      "asset": "bush-simple",
+      "x": 46.56,
+      "y": 63.31,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l27",
+      "asset": "bush-simple",
+      "x": 45.15,
+      "y": 65.18,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l28",
+      "asset": "bush-simple",
+      "x": 43.38,
+      "y": 65.82,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l29",
+      "asset": "bush-simple",
+      "x": 36.07,
+      "y": 79.87,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l30",
+      "asset": "bush-simple",
+      "x": 38.5,
+      "y": 79.23,
+      "scale": 0.27
+    },
+    {
+      "id": "bush-simple-l31",
+      "asset": "bush-simple",
+      "x": 27.45,
+      "y": 76.49,
+      "scale": 0.27
+    },
+    {
+      "id": "bush-simple-l32",
+      "asset": "bush-simple",
+      "x": 25.21,
+      "y": 74.42,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l33",
+      "asset": "bush-simple",
+      "x": 36.67,
+      "y": 66.12,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l34",
+      "asset": "bush-simple",
+      "x": 38.08,
+      "y": 66.13,
+      "scale": 0.27
+    },
+    {
+      "id": "bush-simple-l35",
+      "asset": "bush-simple",
+      "x": 20.55,
+      "y": 49.25,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l36",
+      "asset": "bush-simple",
+      "x": 20.65,
+      "y": 43.88,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l37",
+      "asset": "bush-simple",
+      "x": 49.21,
+      "y": 53.71,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l38",
+      "asset": "bush-simple",
+      "x": 47.75,
+      "y": 54.33,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l39",
+      "asset": "bush-simple",
+      "x": 86.84,
+      "y": 37.63,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l40",
+      "asset": "bush-simple",
+      "x": 88.06,
+      "y": 35.48,
+      "scale": 0.32
+    },
+    {
+      "id": "bush-simple-l41",
+      "asset": "bush-simple",
+      "x": 82.33,
+      "y": 12.91,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l42",
+      "asset": "bush-simple",
+      "x": 82.14,
+      "y": 14.85,
+      "scale": 0.32
+    },
+    {
       "id": "flowerplus-l1",
       "asset": "flowerplus",
-      "x": 44.28,
-      "y": 26.41,
+      "x": 46.53,
+      "y": 28.41,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l2",
       "asset": "flowerplus",
-      "x": 46.22,
-      "y": 27.71,
+      "x": 43.98,
+      "y": 26.25,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l3",
       "asset": "flowerplus",
-      "x": 42.15,
-      "y": 25.34,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l1",
-      "asset": "flowerplus-white",
-      "x": 44.69,
-      "y": 27.5,
+      "x": 47.13,
+      "y": 25.07,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l4",
       "asset": "flowerplus",
-      "x": 43.13,
-      "y": 24.86,
+      "x": 46.99,
+      "y": 29.75,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l5",
       "asset": "flowerplus",
-      "x": 45.06,
-      "y": 26.05,
+      "x": 43.58,
+      "y": 27.5,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l6",
       "asset": "flowerplus",
-      "x": 46.04,
-      "y": 25.4,
+      "x": 44.25,
+      "y": 24.19,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l7",
       "asset": "flowerplus",
-      "x": 43.52,
-      "y": 26.32,
+      "x": 46.64,
+      "y": 26.38,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l8",
       "asset": "flowerplus",
-      "x": 47.32,
-      "y": 26.01,
+      "x": 45.12,
+      "y": 28.06,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l9",
       "asset": "flowerplus",
-      "x": 42.41,
-      "y": 26.21,
+      "x": 48.34,
+      "y": 29.18,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l10",
       "asset": "flowerplus",
-      "x": 45.43,
-      "y": 26.95,
+      "x": 47.9,
+      "y": 27.88,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l11",
       "asset": "flowerplus",
-      "x": 47.45,
-      "y": 28.14,
+      "x": 47.62,
+      "y": 26.66,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l12",
       "asset": "flowerplus",
-      "x": 44.03,
-      "y": 25.24,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l2",
-      "asset": "flowerplus-white",
-      "x": 52.91,
-      "y": 27.56,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-purple-l1",
-      "asset": "flowerplus-purple",
-      "x": 51.47,
-      "y": 30.04,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l3",
-      "asset": "flowerplus-white",
-      "x": 53.87,
-      "y": 30.11,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l4",
-      "asset": "flowerplus-white",
-      "x": 52.99,
-      "y": 30.26,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l5",
-      "asset": "flowerplus-white",
-      "x": 52.07,
-      "y": 31.19,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l6",
-      "asset": "flowerplus-white",
-      "x": 54.6,
-      "y": 28.69,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l7",
-      "asset": "flowerplus-white",
-      "x": 51.2,
-      "y": 31.85,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l8",
-      "asset": "flowerplus-white",
-      "x": 53.33,
-      "y": 28.45,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l9",
-      "asset": "flowerplus-white",
-      "x": 49.99,
-      "y": 31.46,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l10",
-      "asset": "flowerplus-white",
-      "x": 51.95,
-      "y": 28.74,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-purple-l2",
-      "asset": "flowerplus-purple",
-      "x": 49.43,
-      "y": 26.93,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-purple-l3",
-      "asset": "flowerplus-purple",
-      "x": 50.03,
-      "y": 25.63,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-purple-l4",
-      "asset": "flowerplus-purple",
-      "x": 48.54,
-      "y": 26.16,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-purple-l5",
-      "asset": "flowerplus-purple",
-      "x": 50.64,
-      "y": 26.52,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-orange-l1",
-      "asset": "flowerplus-orange",
-      "x": 49.28,
-      "y": 25.91,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-purple-l6",
-      "asset": "flowerplus-purple",
-      "x": 47.64,
-      "y": 31.81,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-orange-l2",
-      "asset": "flowerplus-orange",
-      "x": 46.09,
-      "y": 31.83,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-orange-l3",
-      "asset": "flowerplus-orange",
-      "x": 48.54,
-      "y": 31.12,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-orange-l4",
-      "asset": "flowerplus-orange",
-      "x": 46.84,
-      "y": 31.37,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l11",
-      "asset": "flowerplus-white",
-      "x": 54.0,
-      "y": 26.27,
+      "x": 44.91,
+      "y": 26.83,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l13",
       "asset": "flowerplus",
-      "x": 41.17,
-      "y": 34.57,
+      "x": 45.58,
+      "y": 25.84,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l14",
       "asset": "flowerplus",
-      "x": 39.21,
-      "y": 33.24,
+      "x": 45.17,
+      "y": 24.91,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l15",
       "asset": "flowerplus",
-      "x": 40.46,
-      "y": 33.84,
+      "x": 41.45,
+      "y": 26.93,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l16",
       "asset": "flowerplus",
-      "x": 41.07,
-      "y": 35.85,
+      "x": 53.31,
+      "y": 25.77,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l17",
       "asset": "flowerplus",
-      "x": 39.97,
-      "y": 34.67,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-purple-l7",
-      "asset": "flowerplus-purple",
-      "x": 20.38,
-      "y": 45.51,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l12",
-      "asset": "flowerplus-white",
-      "x": 19.98,
-      "y": 43.69,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l13",
-      "asset": "flowerplus-white",
-      "x": 19.61,
-      "y": 48.2,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l14",
-      "asset": "flowerplus-white",
-      "x": 19.69,
-      "y": 45.02,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l15",
-      "asset": "flowerplus-white",
-      "x": 20.95,
-      "y": 43.12,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l16",
-      "asset": "flowerplus-white",
-      "x": 19.79,
-      "y": 46.62,
+      "x": 51.81,
+      "y": 30.97,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l18",
       "asset": "flowerplus",
-      "x": 44.63,
-      "y": 42.96,
+      "x": 53.75,
+      "y": 27.51,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l19",
       "asset": "flowerplus",
-      "x": 43.44,
-      "y": 44.99,
+      "x": 50.19,
+      "y": 26.87,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l20",
       "asset": "flowerplus",
-      "x": 44.39,
-      "y": 43.86,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l17",
-      "asset": "flowerplus-white",
-      "x": 26.57,
-      "y": 71.81,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l18",
-      "asset": "flowerplus-white",
-      "x": 25.95,
-      "y": 72.72,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l19",
-      "asset": "flowerplus-white",
-      "x": 27.0,
-      "y": 72.9,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l20",
-      "asset": "flowerplus-white",
-      "x": 23.47,
-      "y": 71.67,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l21",
-      "asset": "flowerplus-white",
-      "x": 24.87,
-      "y": 71.17,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l22",
-      "asset": "flowerplus-white",
-      "x": 24.97,
-      "y": 73.03,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l23",
-      "asset": "flowerplus-white",
-      "x": 27.42,
-      "y": 73.9,
+      "x": 47.5,
+      "y": 30.82,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l21",
       "asset": "flowerplus",
-      "x": 41.47,
-      "y": 73.98,
+      "x": 50.63,
+      "y": 28.37,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l22",
       "asset": "flowerplus",
-      "x": 40.44,
-      "y": 74.26,
+      "x": 49.62,
+      "y": 31.44,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l23",
       "asset": "flowerplus",
-      "x": 43.02,
-      "y": 73.04,
+      "x": 49.68,
+      "y": 29.93,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l1",
+      "asset": "flowerplus-white",
+      "x": 53.39,
+      "y": 28.69,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l24",
       "asset": "flowerplus",
-      "x": 41.72,
-      "y": 72.41,
+      "x": 52.3,
+      "y": 28.36,
       "scale": 0.5
     },
     {
-      "id": "flowerplus-purple-l8",
+      "id": "flowerplus-purple-l1",
       "asset": "flowerplus-purple",
-      "x": 26.84,
-      "y": 13.53,
+      "x": 49.75,
+      "y": 28.35,
       "scale": 0.5
     },
     {
-      "id": "flowerplus-purple-l9",
-      "asset": "flowerplus-purple",
-      "x": 25.33,
-      "y": 13.97,
+      "id": "flowerplus-white-l2",
+      "asset": "flowerplus-white",
+      "x": 52.96,
+      "y": 29.46,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l3",
+      "asset": "flowerplus-white",
+      "x": 52.2,
+      "y": 29.97,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l4",
+      "asset": "flowerplus-white",
+      "x": 51.92,
+      "y": 24.28,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l5",
+      "asset": "flowerplus-white",
+      "x": 52.66,
+      "y": 27.02,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l6",
+      "asset": "flowerplus-white",
+      "x": 53.51,
+      "y": 31.43,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l7",
+      "asset": "flowerplus-white",
+      "x": 52.15,
+      "y": 25.45,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l25",
       "asset": "flowerplus",
-      "x": 27.72,
-      "y": 14.25,
+      "x": 54.31,
+      "y": 30.24,
       "scale": 0.5
     },
     {
-      "id": "flowerplus-purple-l10",
-      "asset": "flowerplus-purple",
-      "x": 27.13,
-      "y": 15.31,
+      "id": "flowerplus-white-l8",
+      "asset": "flowerplus-white",
+      "x": 54.73,
+      "y": 28.56,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l9",
+      "asset": "flowerplus-white",
+      "x": 51.76,
+      "y": 27.27,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l10",
+      "asset": "flowerplus-white",
+      "x": 54.08,
+      "y": 29.25,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l11",
+      "asset": "flowerplus-white",
+      "x": 52.8,
+      "y": 32.89,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l1",
+      "asset": "flowerplus-orange",
+      "x": 48.39,
+      "y": 31.5,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l2",
+      "asset": "flowerplus-orange",
+      "x": 46.07,
+      "y": 30.77,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l3",
+      "asset": "flowerplus-orange",
+      "x": 50.61,
+      "y": 31.21,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l4",
+      "asset": "flowerplus-orange",
+      "x": 46.59,
+      "y": 31.69,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l5",
+      "asset": "flowerplus-orange",
+      "x": 48.76,
+      "y": 30.55,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l6",
+      "asset": "flowerplus-orange",
+      "x": 45.61,
+      "y": 31.67,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l26",
       "asset": "flowerplus",
-      "x": 36.59,
-      "y": 13.65,
+      "x": 38.9,
+      "y": 32.76,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l27",
       "asset": "flowerplus",
-      "x": 36.93,
-      "y": 12.79,
+      "x": 39.85,
+      "y": 29.04,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l28",
       "asset": "flowerplus",
-      "x": 35.84,
-      "y": 14.62,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l24",
-      "asset": "flowerplus-white",
-      "x": 82.23,
-      "y": 37.61,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l25",
-      "asset": "flowerplus-white",
-      "x": 83.15,
-      "y": 38.23,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-white-l26",
-      "asset": "flowerplus-white",
-      "x": 81.06,
-      "y": 37.58,
+      "x": 39.51,
+      "y": 30.23,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l29",
       "asset": "flowerplus",
-      "x": 21.38,
-      "y": 56.72,
+      "x": 40.37,
+      "y": 32.79,
       "scale": 0.5
     },
     {
-      "id": "flowerplus-white-l27",
-      "asset": "flowerplus-white",
-      "x": 36.81,
-      "y": 67.53,
+      "id": "flowerplus-l30",
+      "asset": "flowerplus",
+      "x": 40.72,
+      "y": 31.3,
       "scale": 0.5
     },
     {
-      "id": "flowerplus-purple-l11",
+      "id": "flowerplus-l31",
+      "asset": "flowerplus",
+      "x": 39.29,
+      "y": 31.38,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l2",
       "asset": "flowerplus-purple",
-      "x": 28.88,
-      "y": 36.92,
+      "x": 40.93,
+      "y": 59.29,
       "scale": 0.5
     },
     {
-      "id": "grass-new-meadow-a-l1",
-      "asset": "grass-new-meadow-a",
-      "x": 19.63,
-      "y": 18.18,
+      "id": "flowerplus-white-l12",
+      "asset": "flowerplus-white",
+      "x": 39.44,
+      "y": 58.11,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l13",
+      "asset": "flowerplus-white",
+      "x": 38.89,
+      "y": 59.35,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l7",
+      "asset": "flowerplus-orange",
+      "x": 38.23,
+      "y": 60.94,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l14",
+      "asset": "flowerplus-white",
+      "x": 40.05,
+      "y": 58.8,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l1",
+      "asset": "grass-new-meadow-c",
+      "x": 36.03,
+      "y": 62.86,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l1",
       "asset": "grass-new-meadow-b",
-      "x": 15.67,
-      "y": 22.42,
-      "scale": 0.425
+      "x": 37.64,
+      "y": 61.39,
+      "scale": 0.5
     },
     {
-      "id": "grass-new-meadow-c-l1",
-      "asset": "grass-new-meadow-c",
-      "x": 12.83,
-      "y": 25.5,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l2",
+      "id": "grass-new-meadow-a-l1",
       "asset": "grass-new-meadow-a",
-      "x": 12.32,
-      "y": 45.17,
+      "x": 36.64,
+      "y": 59.74,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l2",
+      "asset": "grass-new-meadow-c",
+      "x": 36.11,
+      "y": 61.07,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l2",
       "asset": "grass-new-meadow-b",
-      "x": 10.3,
-      "y": 53.25,
+      "x": 37.88,
+      "y": 60.07,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l2",
+      "id": "grass-new-meadow-a-l2",
+      "asset": "grass-new-meadow-a",
+      "x": 34.77,
+      "y": 63.03,
+      "scale": 0.34
+    },
+    {
+      "id": "flowerplus-white-l15",
+      "asset": "flowerplus-white",
+      "x": 28.27,
+      "y": 62.85,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l16",
+      "asset": "flowerplus-white",
+      "x": 27.39,
+      "y": 63.27,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l17",
+      "asset": "flowerplus-white",
+      "x": 26.27,
+      "y": 62.49,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l18",
+      "asset": "flowerplus-white",
+      "x": 29.38,
+      "y": 62.72,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l3",
       "asset": "grass-new-meadow-c",
-      "x": 15.4,
-      "y": 68.47,
-      "scale": 0.425
+      "x": 24.54,
+      "y": 60.69,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l4",
+      "asset": "grass-new-meadow-c",
+      "x": 24.85,
+      "y": 62.1,
+      "scale": 0.34
     },
     {
       "id": "grass-new-meadow-a-l3",
       "asset": "grass-new-meadow-a",
-      "x": 23.38,
-      "y": 39.17,
+      "x": 25.57,
+      "y": 60.55,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l5",
+      "asset": "grass-new-meadow-c",
+      "x": 23.54,
+      "y": 58.71,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l3",
       "asset": "grass-new-meadow-b",
-      "x": 31.61,
-      "y": 39.3,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l3",
-      "asset": "grass-new-meadow-c",
-      "x": 27.08,
-      "y": 43.35,
-      "scale": 0.425
+      "x": 25.53,
+      "y": 61.51,
+      "scale": 0.5
     },
     {
       "id": "grass-new-meadow-a-l4",
       "asset": "grass-new-meadow-a",
-      "x": 24.19,
-      "y": 46.67,
-      "scale": 0.425
+      "x": 23.88,
+      "y": 59.56,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l19",
+      "asset": "flowerplus-white",
+      "x": 22.45,
+      "y": 57.13,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l20",
+      "asset": "flowerplus-white",
+      "x": 21.18,
+      "y": 55.98,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l21",
+      "asset": "flowerplus-white",
+      "x": 21.82,
+      "y": 55.24,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l22",
+      "asset": "flowerplus-white",
+      "x": 21.79,
+      "y": 54.29,
+      "scale": 0.5
     },
     {
       "id": "grass-new-meadow-b-l4",
       "asset": "grass-new-meadow-b",
-      "x": 38.36,
-      "y": 41.55,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l4",
-      "asset": "grass-new-meadow-c",
-      "x": 40.02,
-      "y": 35.4,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l5",
-      "asset": "grass-new-meadow-a",
-      "x": 43.63,
-      "y": 37.38,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l5",
-      "asset": "grass-new-meadow-c",
-      "x": 47.21,
-      "y": 51.82,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l6",
-      "asset": "grass-new-meadow-a",
-      "x": 50.94,
-      "y": 55.9,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l6",
-      "asset": "grass-new-meadow-c",
-      "x": 25.83,
-      "y": 60.9,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l7",
-      "asset": "grass-new-meadow-a",
-      "x": 23.69,
-      "y": 64.52,
-      "scale": 0.425
+      "x": 22.78,
+      "y": 52.29,
+      "scale": 0.5
     },
     {
       "id": "grass-new-meadow-b-l5",
       "asset": "grass-new-meadow-b",
-      "x": 29.86,
-      "y": 66.68,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l7",
-      "asset": "grass-new-meadow-c",
-      "x": 38.21,
-      "y": 67.95,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l8",
-      "asset": "grass-new-meadow-a",
-      "x": 42.82,
-      "y": 62.5,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l8",
-      "asset": "grass-new-meadow-c",
-      "x": 26.27,
-      "y": 78.08,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l9",
-      "asset": "grass-new-meadow-a",
-      "x": 31.19,
-      "y": 78.4,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l9",
-      "asset": "grass-new-meadow-c",
-      "x": 38.58,
-      "y": 79.42,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l10",
-      "asset": "grass-new-meadow-a",
-      "x": 43.38,
-      "y": 27.03,
-      "scale": 0.425
+      "x": 21.87,
+      "y": 52.93,
+      "scale": 0.5
     },
     {
       "id": "grass-new-meadow-b-l6",
       "asset": "grass-new-meadow-b",
-      "x": 45.86,
-      "y": 24.07,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l10",
-      "asset": "grass-new-meadow-c",
-      "x": 48.65,
-      "y": 26.25,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l11",
-      "asset": "grass-new-meadow-a",
-      "x": 52.5,
-      "y": 26.73,
+      "x": 23.08,
+      "y": 49.86,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l7",
       "asset": "grass-new-meadow-b",
-      "x": 47.73,
-      "y": 31.57,
+      "x": 22.11,
+      "y": 52.12,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l11",
+      "id": "grass-new-meadow-c-l6",
       "asset": "grass-new-meadow-c",
-      "x": 37.96,
-      "y": 27.82,
+      "x": 22.04,
+      "y": 50.81,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-a-l12",
+      "id": "grass-new-meadow-c-l7",
+      "asset": "grass-new-meadow-c",
+      "x": 23.11,
+      "y": 51.97,
+      "scale": 0.34
+    },
+    {
+      "id": "flowerplus-purple-l3",
+      "asset": "flowerplus-purple",
+      "x": 24.57,
+      "y": 45.91,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l8",
+      "asset": "flowerplus-orange",
+      "x": 26.07,
+      "y": 46.3,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l23",
+      "asset": "flowerplus-white",
+      "x": 24.81,
+      "y": 46.85,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l24",
+      "asset": "flowerplus-white",
+      "x": 24.04,
+      "y": 47.64,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l25",
+      "asset": "flowerplus-white",
+      "x": 24.81,
+      "y": 48.04,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l5",
       "asset": "grass-new-meadow-a",
-      "x": 80.25,
-      "y": 18.08,
+      "x": 28.22,
+      "y": 43.74,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l8",
+      "asset": "grass-new-meadow-c",
+      "x": 27.37,
+      "y": 44.65,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l9",
+      "asset": "grass-new-meadow-c",
+      "x": 27.34,
+      "y": 45.99,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l8",
       "asset": "grass-new-meadow-b",
-      "x": 83.33,
-      "y": 21.97,
+      "x": 28.4,
+      "y": 45.49,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l9",
+      "asset": "grass-new-meadow-b",
+      "x": 27.03,
+      "y": 44.35,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l10",
+      "asset": "grass-new-meadow-c",
+      "x": 27.59,
+      "y": 43.88,
+      "scale": 0.34
+    },
+    {
+      "id": "flowerplus-white-l26",
+      "asset": "flowerplus-white",
+      "x": 38.68,
+      "y": 49.05,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l27",
+      "asset": "flowerplus-white",
+      "x": 37.63,
+      "y": 45.58,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l28",
+      "asset": "flowerplus-white",
+      "x": 37.1,
+      "y": 48.21,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l6",
+      "asset": "grass-new-meadow-a",
+      "x": 39.6,
+      "y": 50.09,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l11",
+      "asset": "grass-new-meadow-c",
+      "x": 39.0,
+      "y": 49.96,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l12",
+      "asset": "grass-new-meadow-c",
+      "x": 39.16,
+      "y": 52.3,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l10",
+      "asset": "grass-new-meadow-b",
+      "x": 41.07,
+      "y": 53.53,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l7",
+      "asset": "grass-new-meadow-a",
+      "x": 39.95,
+      "y": 51.97,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l8",
+      "asset": "grass-new-meadow-a",
+      "x": 38.66,
+      "y": 50.61,
+      "scale": 0.34
+    },
+    {
+      "id": "flowerplus-white-l29",
+      "asset": "flowerplus-white",
+      "x": 19.24,
+      "y": 46.35,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l30",
+      "asset": "flowerplus-white",
+      "x": 20.61,
+      "y": 47.0,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l31",
+      "asset": "flowerplus-white",
+      "x": 19.79,
+      "y": 44.22,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l32",
+      "asset": "flowerplus-white",
+      "x": 21.38,
+      "y": 46.49,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l33",
+      "asset": "flowerplus-white",
+      "x": 19.27,
+      "y": 45.26,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l34",
+      "asset": "flowerplus-white",
+      "x": 20.14,
+      "y": 45.76,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l32",
+      "asset": "flowerplus",
+      "x": 44.22,
+      "y": 43.05,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l4",
+      "asset": "flowerplus-purple",
+      "x": 44.65,
+      "y": 44.44,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l33",
+      "asset": "flowerplus",
+      "x": 42.21,
+      "y": 43.02,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l34",
+      "asset": "flowerplus",
+      "x": 43.16,
+      "y": 40.34,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l35",
+      "asset": "flowerplus",
+      "x": 43.96,
+      "y": 41.3,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l35",
+      "asset": "flowerplus-white",
+      "x": 30.03,
+      "y": 72.09,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l9",
+      "asset": "flowerplus-orange",
+      "x": 26.38,
+      "y": 71.2,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l36",
+      "asset": "flowerplus-white",
+      "x": 26.95,
+      "y": 72.36,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l37",
+      "asset": "flowerplus-white",
+      "x": 28.08,
+      "y": 72.58,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l38",
+      "asset": "flowerplus-white",
+      "x": 29.17,
+      "y": 72.59,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l39",
+      "asset": "flowerplus-white",
+      "x": 28.37,
+      "y": 74.1,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l36",
+      "asset": "flowerplus",
+      "x": 42.65,
+      "y": 70.9,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l37",
+      "asset": "flowerplus",
+      "x": 40.81,
+      "y": 72.52,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l5",
+      "asset": "flowerplus-purple",
+      "x": 42.38,
+      "y": 71.82,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l6",
+      "asset": "flowerplus-purple",
+      "x": 38.35,
+      "y": 73.67,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l38",
+      "asset": "flowerplus",
+      "x": 42.19,
+      "y": 73.04,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l39",
+      "asset": "flowerplus",
+      "x": 41.33,
+      "y": 73.33,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l7",
+      "asset": "flowerplus-purple",
+      "x": 36.9,
+      "y": 78.6,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l8",
+      "asset": "flowerplus-purple",
+      "x": 36.14,
+      "y": 77.97,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l9",
+      "asset": "flowerplus-purple",
+      "x": 34.44,
+      "y": 78.29,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l10",
+      "asset": "flowerplus-purple",
+      "x": 33.09,
+      "y": 78.64,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l11",
+      "asset": "flowerplus-purple",
+      "x": 31.88,
+      "y": 78.58,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l12",
+      "asset": "flowerplus-purple",
+      "x": 33.63,
+      "y": 79.43,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l13",
+      "asset": "flowerplus-purple",
+      "x": 26.6,
+      "y": 13.45,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l14",
+      "asset": "flowerplus-purple",
+      "x": 25.54,
+      "y": 15.5,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l15",
+      "asset": "flowerplus-purple",
+      "x": 26.45,
+      "y": 15.12,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l16",
+      "asset": "flowerplus-purple",
+      "x": 25.05,
+      "y": 13.79,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l17",
+      "asset": "flowerplus-purple",
+      "x": 26.22,
+      "y": 12.26,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l40",
+      "asset": "flowerplus-white",
+      "x": 38.11,
+      "y": 15.3,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l40",
+      "asset": "flowerplus",
+      "x": 36.48,
+      "y": 12.86,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l41",
+      "asset": "flowerplus",
+      "x": 38.52,
+      "y": 13.95,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l41",
+      "asset": "flowerplus-white",
+      "x": 37.08,
+      "y": 14.87,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l42",
+      "asset": "flowerplus-white",
+      "x": 81.4,
+      "y": 36.74,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l43",
+      "asset": "flowerplus-white",
+      "x": 83.51,
+      "y": 38.27,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l44",
+      "asset": "flowerplus-white",
+      "x": 86.0,
+      "y": 37.97,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l45",
+      "asset": "flowerplus-white",
+      "x": 85.2,
+      "y": 36.41,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l46",
+      "asset": "flowerplus-white",
+      "x": 80.64,
+      "y": 35.85,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l42",
+      "asset": "flowerplus",
+      "x": 84.66,
+      "y": 13.22,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l43",
+      "asset": "flowerplus",
+      "x": 86.09,
+      "y": 12.52,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l18",
+      "asset": "flowerplus-purple",
+      "x": 84.89,
+      "y": 11.16,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l44",
+      "asset": "flowerplus",
+      "x": 83.86,
+      "y": 11.62,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l47",
+      "asset": "flowerplus-white",
+      "x": 33.1,
+      "y": 67.3,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l48",
+      "asset": "flowerplus-white",
+      "x": 32.27,
+      "y": 66.24,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l49",
+      "asset": "flowerplus-white",
+      "x": 34.45,
+      "y": 67.6,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l50",
+      "asset": "flowerplus-white",
+      "x": 31.24,
+      "y": 68.04,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l51",
+      "asset": "flowerplus-white",
+      "x": 29.03,
+      "y": 67.46,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l52",
+      "asset": "flowerplus-white",
+      "x": 34.55,
+      "y": 66.4,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l53",
+      "asset": "flowerplus-white",
+      "x": 30.43,
+      "y": 67.55,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l19",
+      "asset": "flowerplus-purple",
+      "x": 28.77,
+      "y": 38.45,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l20",
+      "asset": "flowerplus-purple",
+      "x": 30.53,
+      "y": 38.98,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l21",
+      "asset": "flowerplus-purple",
+      "x": 29.51,
+      "y": 36.62,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l22",
+      "asset": "flowerplus-purple",
+      "x": 30.97,
+      "y": 37.91,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l54",
+      "asset": "flowerplus-white",
+      "x": 24.04,
+      "y": 36.53,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l13",
+      "asset": "grass-new-meadow-c",
+      "x": 22.6,
+      "y": 36.2,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l11",
+      "asset": "grass-new-meadow-b",
+      "x": 30.96,
+      "y": 34.4,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l12",
+      "asset": "grass-new-meadow-b",
+      "x": 27.57,
+      "y": 37.54,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l9",
+      "asset": "grass-new-meadow-a",
+      "x": 28.77,
+      "y": 35.13,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l10",
+      "asset": "grass-new-meadow-a",
+      "x": 27.03,
+      "y": 36.42,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l11",
+      "asset": "grass-new-meadow-a",
+      "x": 26.0,
+      "y": 36.05,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l13",
+      "asset": "grass-new-meadow-b",
+      "x": 24.12,
+      "y": 38.3,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l14",
+      "asset": "grass-new-meadow-c",
+      "x": 22.93,
+      "y": 37.28,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l12",
+      "asset": "grass-new-meadow-a",
+      "x": 25.13,
+      "y": 36.67,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l15",
+      "asset": "grass-new-meadow-c",
+      "x": 39.06,
+      "y": 37.78,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l14",
+      "asset": "grass-new-meadow-b",
+      "x": 36.29,
+      "y": 38.61,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-a-l13",
       "asset": "grass-new-meadow-a",
-      "x": 27.0,
-      "y": 36.55,
-      "scale": 0.425
+      "x": 36.1,
+      "y": 40.37,
+      "scale": 0.34
     },
     {
-      "id": "grass-new-meadow-b-l9",
+      "id": "grass-new-meadow-b-l15",
       "asset": "grass-new-meadow-b",
-      "x": 21.48,
-      "y": 44.47,
+      "x": 37.38,
+      "y": 38.78,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l14",
+      "asset": "grass-new-meadow-a",
+      "x": 40.17,
+      "y": 39.53,
       "scale": 0.425
     },
     {
-      "id": "bush-simple-l1",
-      "asset": "bush-simple",
-      "x": 38.51,
-      "y": 39.7,
-      "scale": 0.3
+      "id": "grass-new-meadow-a-l15",
+      "asset": "grass-new-meadow-a",
+      "x": 36.67,
+      "y": 36.66,
+      "scale": 0.425
     },
     {
-      "id": "bush-simple-l2",
-      "asset": "bush-simple",
-      "x": 21.64,
-      "y": 49.45,
-      "scale": 0.3
+      "id": "grass-new-meadow-a-l16",
+      "asset": "grass-new-meadow-a",
+      "x": 38.92,
+      "y": 42.03,
+      "scale": 0.425
     },
     {
-      "id": "bush-simple-l3",
-      "asset": "bush-simple",
-      "x": 37.7,
-      "y": 72.33,
-      "scale": 0.3
+      "id": "grass-new-meadow-a-l17",
+      "asset": "grass-new-meadow-a",
+      "x": 43.33,
+      "y": 37.44,
+      "scale": 0.425
     },
     {
-      "id": "bush-simple-l4",
-      "asset": "bush-simple",
-      "x": 47.7,
-      "y": 53.2,
-      "scale": 0.3
+      "id": "grass-new-meadow-b-l16",
+      "asset": "grass-new-meadow-b",
+      "x": 42.18,
+      "y": 38.13,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l17",
+      "asset": "grass-new-meadow-b",
+      "x": 41.25,
+      "y": 37.89,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l18",
+      "asset": "grass-new-meadow-a",
+      "x": 40.42,
+      "y": 37.25,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l16",
+      "asset": "grass-new-meadow-c",
+      "x": 42.27,
+      "y": 37.22,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l19",
+      "asset": "grass-new-meadow-a",
+      "x": 21.33,
+      "y": 51.64,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l20",
+      "asset": "grass-new-meadow-a",
+      "x": 20.26,
+      "y": 54.82,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l18",
+      "asset": "grass-new-meadow-b",
+      "x": 20.65,
+      "y": 53.08,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l21",
+      "asset": "grass-new-meadow-a",
+      "x": 21.54,
+      "y": 47.84,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l17",
+      "asset": "grass-new-meadow-c",
+      "x": 21.18,
+      "y": 40.82,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l18",
+      "asset": "grass-new-meadow-c",
+      "x": 21.21,
+      "y": 57.35,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l19",
+      "asset": "grass-new-meadow-b",
+      "x": 21.09,
+      "y": 54.24,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l22",
+      "asset": "grass-new-meadow-a",
+      "x": 20.32,
+      "y": 54.28,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l20",
+      "asset": "grass-new-meadow-b",
+      "x": 46.45,
+      "y": 61.74,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l21",
+      "asset": "grass-new-meadow-b",
+      "x": 45.97,
+      "y": 62.56,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l22",
+      "asset": "grass-new-meadow-b",
+      "x": 47.46,
+      "y": 62.0,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l19",
+      "asset": "grass-new-meadow-c",
+      "x": 45.27,
+      "y": 61.13,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l23",
+      "asset": "grass-new-meadow-b",
+      "x": 48.2,
+      "y": 63.41,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l20",
+      "asset": "grass-new-meadow-c",
+      "x": 46.64,
+      "y": 60.47,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l21",
+      "asset": "grass-new-meadow-c",
+      "x": 45.16,
+      "y": 62.1,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l22",
+      "asset": "grass-new-meadow-c",
+      "x": 45.32,
+      "y": 59.58,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l23",
+      "asset": "grass-new-meadow-c",
+      "x": 42.55,
+      "y": 64.2,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l24",
+      "asset": "grass-new-meadow-b",
+      "x": 24.95,
+      "y": 71.06,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l23",
+      "asset": "grass-new-meadow-a",
+      "x": 22.69,
+      "y": 69.71,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l24",
+      "asset": "grass-new-meadow-c",
+      "x": 23.62,
+      "y": 69.03,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l25",
+      "asset": "grass-new-meadow-b",
+      "x": 25.8,
+      "y": 65.38,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l26",
+      "asset": "grass-new-meadow-b",
+      "x": 22.68,
+      "y": 68.95,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l24",
+      "asset": "grass-new-meadow-a",
+      "x": 23.75,
+      "y": 69.47,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l27",
+      "asset": "grass-new-meadow-b",
+      "x": 25.78,
+      "y": 68.16,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l25",
+      "asset": "grass-new-meadow-a",
+      "x": 23.43,
+      "y": 70.4,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l26",
+      "asset": "grass-new-meadow-a",
+      "x": 33.46,
+      "y": 67.69,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l27",
+      "asset": "grass-new-meadow-a",
+      "x": 41.99,
+      "y": 67.75,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l25",
+      "asset": "grass-new-meadow-c",
+      "x": 32.27,
+      "y": 68.09,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l28",
+      "asset": "grass-new-meadow-b",
+      "x": 28.37,
+      "y": 67.69,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l28",
+      "asset": "grass-new-meadow-a",
+      "x": 27.63,
+      "y": 66.29,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l29",
+      "asset": "grass-new-meadow-b",
+      "x": 27.36,
+      "y": 68.21,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l26",
+      "asset": "grass-new-meadow-c",
+      "x": 35.41,
+      "y": 68.98,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l29",
+      "asset": "grass-new-meadow-a",
+      "x": 29.91,
+      "y": 67.89,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l30",
+      "asset": "grass-new-meadow-a",
+      "x": 42.15,
+      "y": 77.5,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l27",
+      "asset": "grass-new-meadow-c",
+      "x": 35.27,
+      "y": 79.61,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l28",
+      "asset": "grass-new-meadow-c",
+      "x": 34.24,
+      "y": 79.49,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l30",
+      "asset": "grass-new-meadow-b",
+      "x": 38.13,
+      "y": 79.36,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l29",
+      "asset": "grass-new-meadow-c",
+      "x": 42.93,
+      "y": 77.82,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l31",
+      "asset": "grass-new-meadow-b",
+      "x": 44.29,
+      "y": 78.46,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l32",
+      "asset": "grass-new-meadow-b",
+      "x": 38.28,
+      "y": 80.56,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l30",
+      "asset": "grass-new-meadow-c",
+      "x": 44.37,
+      "y": 76.85,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l31",
+      "asset": "grass-new-meadow-c",
+      "x": 25.74,
+      "y": 79.08,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l33",
+      "asset": "grass-new-meadow-b",
+      "x": 28.07,
+      "y": 78.62,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l31",
+      "asset": "grass-new-meadow-a",
+      "x": 29.43,
+      "y": 77.21,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l34",
+      "asset": "grass-new-meadow-b",
+      "x": 29.26,
+      "y": 78.52,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l32",
+      "asset": "grass-new-meadow-c",
+      "x": 30.42,
+      "y": 78.62,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l32",
+      "asset": "grass-new-meadow-a",
+      "x": 27.11,
+      "y": 76.29,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l35",
+      "asset": "grass-new-meadow-b",
+      "x": 21.08,
+      "y": 15.32,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l33",
+      "asset": "grass-new-meadow-a",
+      "x": 23.26,
+      "y": 14.96,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l33",
+      "asset": "grass-new-meadow-c",
+      "x": 21.69,
+      "y": 11.8,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l34",
+      "asset": "grass-new-meadow-a",
+      "x": 20.58,
+      "y": 15.74,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l36",
+      "asset": "grass-new-meadow-b",
+      "x": 20.95,
+      "y": 13.03,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l37",
+      "asset": "grass-new-meadow-b",
+      "x": 19.31,
+      "y": 14.45,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l38",
+      "asset": "grass-new-meadow-b",
+      "x": 23.63,
+      "y": 12.25,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l34",
+      "asset": "grass-new-meadow-c",
+      "x": 37.61,
+      "y": 8.86,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l35",
+      "asset": "grass-new-meadow-c",
+      "x": 36.4,
+      "y": 7.81,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l36",
+      "asset": "grass-new-meadow-c",
+      "x": 36.9,
+      "y": 11.0,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l35",
+      "asset": "grass-new-meadow-a",
+      "x": 39.03,
+      "y": 9.41,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l39",
+      "asset": "grass-new-meadow-b",
+      "x": 36.52,
+      "y": 9.98,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l37",
+      "asset": "grass-new-meadow-c",
+      "x": 41.7,
+      "y": 9.93,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l38",
+      "asset": "grass-new-meadow-c",
+      "x": 86.48,
+      "y": 17.4,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l36",
+      "asset": "grass-new-meadow-a",
+      "x": 82.79,
+      "y": 30.85,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l39",
+      "asset": "grass-new-meadow-c",
+      "x": 91.1,
+      "y": 23.92,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l37",
+      "asset": "grass-new-meadow-a",
+      "x": 84.87,
+      "y": 18.7,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l40",
+      "asset": "grass-new-meadow-c",
+      "x": 86.16,
+      "y": 18.48,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l40",
+      "asset": "grass-new-meadow-b",
+      "x": 83.3,
+      "y": 17.69,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l41",
+      "asset": "grass-new-meadow-c",
+      "x": 86.07,
+      "y": 35.93,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l38",
+      "asset": "grass-new-meadow-a",
+      "x": 85.91,
+      "y": 42.83,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l39",
+      "asset": "grass-new-meadow-a",
+      "x": 81.02,
+      "y": 44.0,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l41",
+      "asset": "grass-new-meadow-b",
+      "x": 87.12,
+      "y": 44.56,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l42",
+      "asset": "grass-new-meadow-b",
+      "x": 83.98,
+      "y": 43.07,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l43",
+      "asset": "grass-new-meadow-b",
+      "x": 85.08,
+      "y": 40.75,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l42",
+      "asset": "grass-new-meadow-c",
+      "x": 86.21,
+      "y": 38.93,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l44",
+      "asset": "grass-new-meadow-b",
+      "x": 86.11,
+      "y": 15.41,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l43",
+      "asset": "grass-new-meadow-c",
+      "x": 87.16,
+      "y": 13.58,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l40",
+      "asset": "grass-new-meadow-a",
+      "x": 86.52,
+      "y": 8.12,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l44",
+      "asset": "grass-new-meadow-c",
+      "x": 87.26,
+      "y": 16.14,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l41",
+      "asset": "grass-new-meadow-a",
+      "x": 86.1,
+      "y": 13.86,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l45",
+      "asset": "grass-new-meadow-b",
+      "x": 48.28,
+      "y": 53.05,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l46",
+      "asset": "grass-new-meadow-b",
+      "x": 45.7,
+      "y": 50.88,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l42",
+      "asset": "grass-new-meadow-a",
+      "x": 47.05,
+      "y": 49.59,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l43",
+      "asset": "grass-new-meadow-a",
+      "x": 46.26,
+      "y": 53.03,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l44",
+      "asset": "grass-new-meadow-a",
+      "x": 47.38,
+      "y": 46.52,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l45",
+      "asset": "grass-new-meadow-c",
+      "x": 46.94,
+      "y": 51.33,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l46",
+      "asset": "grass-new-meadow-c",
+      "x": 33.02,
+      "y": 33.98,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l45",
+      "asset": "grass-new-meadow-a",
+      "x": 27.82,
+      "y": 21.48,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l47",
+      "asset": "grass-new-meadow-c",
+      "x": 86.73,
+      "y": 31.61,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l47",
+      "asset": "grass-new-meadow-b",
+      "x": 41.61,
+      "y": 49.5,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l48",
+      "asset": "grass-new-meadow-b",
+      "x": 32.67,
+      "y": 32.02,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l49",
+      "asset": "grass-new-meadow-b",
+      "x": 35.67,
+      "y": 34.2,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l50",
+      "asset": "grass-new-meadow-b",
+      "x": 33.3,
+      "y": 34.73,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l46",
+      "asset": "grass-new-meadow-a",
+      "x": 43.82,
+      "y": 55.3,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l48",
+      "asset": "grass-new-meadow-c",
+      "x": 35.19,
+      "y": 35.25,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l51",
+      "asset": "grass-new-meadow-b",
+      "x": 45.62,
+      "y": 57.97,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l52",
+      "asset": "grass-new-meadow-b",
+      "x": 41.48,
+      "y": 53.1,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l47",
+      "asset": "grass-new-meadow-a",
+      "x": 28.69,
+      "y": 20.27,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l49",
+      "asset": "grass-new-meadow-c",
+      "x": 34.74,
+      "y": 37.37,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l48",
+      "asset": "grass-new-meadow-a",
+      "x": 39.13,
+      "y": 45.7,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l49",
+      "asset": "grass-new-meadow-a",
+      "x": 46.19,
+      "y": 58.67,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l53",
+      "asset": "grass-new-meadow-b",
+      "x": 44.23,
+      "y": 56.62,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l50",
+      "asset": "grass-new-meadow-c",
+      "x": 42.21,
+      "y": 50.7,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l51",
+      "asset": "grass-new-meadow-c",
+      "x": 35.12,
+      "y": 32.87,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l52",
+      "asset": "grass-new-meadow-c",
+      "x": 40.38,
+      "y": 48.0,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l50",
+      "asset": "grass-new-meadow-a",
+      "x": 33.88,
+      "y": 28.75,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l53",
+      "asset": "grass-new-meadow-c",
+      "x": 36.88,
+      "y": 44.77,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l51",
+      "asset": "grass-new-meadow-a",
+      "x": 44.88,
+      "y": 56.65,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l54",
+      "asset": "grass-new-meadow-b",
+      "x": 84.42,
+      "y": 31.44,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l55",
+      "asset": "grass-new-meadow-b",
+      "x": 43.92,
+      "y": 52.42,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l56",
+      "asset": "grass-new-meadow-b",
+      "x": 47.38,
+      "y": 59.85,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l54",
+      "asset": "grass-new-meadow-c",
+      "x": 39.8,
+      "y": 51.17,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l55",
+      "asset": "grass-new-meadow-c",
+      "x": 41.56,
+      "y": 53.77,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l57",
+      "asset": "grass-new-meadow-b",
+      "x": 37.92,
+      "y": 48.45,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l56",
+      "asset": "grass-new-meadow-c",
+      "x": 40.12,
+      "y": 51.84,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l52",
+      "asset": "grass-new-meadow-a",
+      "x": 32.77,
+      "y": 35.9,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l57",
+      "asset": "grass-new-meadow-c",
+      "x": 43.19,
+      "y": 51.6,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l58",
+      "asset": "grass-new-meadow-b",
+      "x": 39.86,
+      "y": 46.95,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l58",
+      "asset": "grass-new-meadow-c",
+      "x": 32.65,
+      "y": 33.15,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l59",
+      "asset": "grass-new-meadow-c",
+      "x": 33.25,
+      "y": 28.27,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l53",
+      "asset": "grass-new-meadow-a",
+      "x": 45.07,
+      "y": 53.05,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l59",
+      "asset": "grass-new-meadow-b",
+      "x": 42.98,
+      "y": 54.9,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l54",
+      "asset": "grass-new-meadow-a",
+      "x": 40.75,
+      "y": 51.55,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l55",
+      "asset": "grass-new-meadow-a",
+      "x": 38.44,
+      "y": 45.62,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l60",
+      "asset": "grass-new-meadow-c",
+      "x": 42.93,
+      "y": 51.17,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l60",
+      "asset": "grass-new-meadow-b",
+      "x": 32.05,
+      "y": 36.9,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l61",
+      "asset": "grass-new-meadow-c",
+      "x": 35.27,
+      "y": 36.07,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l62",
+      "asset": "grass-new-meadow-c",
+      "x": 40.33,
+      "y": 47.47,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l61",
+      "asset": "grass-new-meadow-b",
+      "x": 36.41,
+      "y": 47.27,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l62",
+      "asset": "grass-new-meadow-b",
+      "x": 41.0,
+      "y": 48.67,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l63",
+      "asset": "grass-new-meadow-c",
+      "x": 32.74,
+      "y": 35.34,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l64",
+      "asset": "grass-new-meadow-c",
+      "x": 42.0,
+      "y": 49.73,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l63",
+      "asset": "grass-new-meadow-b",
+      "x": 16.17,
+      "y": 22.12,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l65",
+      "asset": "grass-new-meadow-c",
+      "x": 42.52,
+      "y": 54.22,
+      "scale": 0.425
+    },
+    {
+      "id": "flowerplus-purple-l23",
+      "asset": "flowerplus-purple",
+      "x": 44.56,
+      "y": 52.52,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l56",
+      "asset": "grass-new-meadow-a",
+      "x": 42.75,
+      "y": 33.02,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l64",
+      "asset": "grass-new-meadow-b",
+      "x": 28.19,
+      "y": 22.8,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l57",
+      "asset": "grass-new-meadow-a",
+      "x": 35.38,
+      "y": 77.57,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l66",
+      "asset": "grass-new-meadow-c",
+      "x": 41.02,
+      "y": 43.88,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l58",
+      "asset": "grass-new-meadow-a",
+      "x": 40.25,
+      "y": 74.95,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l65",
+      "asset": "grass-new-meadow-b",
+      "x": 37.92,
+      "y": 75.15,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l67",
+      "asset": "grass-new-meadow-c",
+      "x": 38.31,
+      "y": 75.08,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l66",
+      "asset": "grass-new-meadow-b",
+      "x": 29.48,
+      "y": 71.42,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l59",
+      "asset": "grass-new-meadow-a",
+      "x": 41.45,
+      "y": 31.56,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l68",
+      "asset": "grass-new-meadow-c",
+      "x": 43.81,
+      "y": 29.7,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l67",
+      "asset": "grass-new-meadow-b",
+      "x": 49.67,
+      "y": 34.87,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l68",
+      "asset": "grass-new-meadow-b",
+      "x": 81.27,
+      "y": 17.74,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l69",
+      "asset": "grass-new-meadow-b",
+      "x": 46.75,
+      "y": 41.62,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l70",
+      "asset": "grass-new-meadow-b",
+      "x": 80.72,
+      "y": 15.96,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l60",
+      "asset": "grass-new-meadow-a",
+      "x": 20.44,
+      "y": 13.75,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l69",
+      "asset": "grass-new-meadow-c",
+      "x": 50.12,
+      "y": 35.25,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l61",
+      "asset": "grass-new-meadow-a",
+      "x": 90.97,
+      "y": 30.51,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l62",
+      "asset": "grass-new-meadow-a",
+      "x": 42.38,
+      "y": 12.25,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l71",
+      "asset": "grass-new-meadow-b",
+      "x": 45.73,
+      "y": 48.38,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l63",
+      "asset": "grass-new-meadow-a",
+      "x": 42.5,
+      "y": 76.38,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l72",
+      "asset": "grass-new-meadow-b",
+      "x": 47.29,
+      "y": 48.02,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l64",
+      "asset": "grass-new-meadow-a",
+      "x": 28.94,
+      "y": 70.3,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l65",
+      "asset": "grass-new-meadow-a",
+      "x": 37.07,
+      "y": 74.05,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l73",
+      "asset": "grass-new-meadow-b",
+      "x": 34.69,
+      "y": 74.55,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l74",
+      "asset": "grass-new-meadow-b",
+      "x": 88.41,
+      "y": 12.22,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l75",
+      "asset": "grass-new-meadow-b",
+      "x": 87.99,
+      "y": 31.52,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l66",
+      "asset": "grass-new-meadow-a",
+      "x": 47.94,
+      "y": 35.57,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l76",
+      "asset": "grass-new-meadow-b",
+      "x": 36.11,
+      "y": 73.88,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l70",
+      "asset": "grass-new-meadow-c",
+      "x": 90.77,
+      "y": 29.98,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-a-l67",
+      "asset": "grass-new-meadow-a",
+      "x": 42.14,
+      "y": 32.3,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-b-l77",
+      "asset": "grass-new-meadow-b",
+      "x": 41.98,
+      "y": 74.27,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l68",
+      "asset": "grass-new-meadow-a",
+      "x": 31.32,
+      "y": 72.25,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l71",
+      "asset": "grass-new-meadow-c",
+      "x": 89.52,
+      "y": 11.57,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l69",
+      "asset": "grass-new-meadow-a",
+      "x": 27.58,
+      "y": 70.7,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l70",
+      "asset": "grass-new-meadow-a",
+      "x": 47.62,
+      "y": 30.85,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l78",
+      "asset": "grass-new-meadow-b",
+      "x": 43.12,
+      "y": 45.45,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l79",
+      "asset": "grass-new-meadow-b",
+      "x": 41.48,
+      "y": 43.12,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l71",
+      "asset": "grass-new-meadow-a",
+      "x": 31.75,
+      "y": 76.45,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l72",
+      "asset": "grass-new-meadow-c",
+      "x": 81.63,
+      "y": 16.54,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l72",
+      "asset": "grass-new-meadow-a",
+      "x": 28.63,
+      "y": 21.18,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l80",
+      "asset": "grass-new-meadow-b",
+      "x": 46.05,
+      "y": 44.4,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l73",
+      "asset": "grass-new-meadow-a",
+      "x": 44.52,
+      "y": 71.31,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-c-l73",
+      "asset": "grass-new-meadow-c",
+      "x": 33.69,
+      "y": 74.33,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-b-l81",
+      "asset": "grass-new-meadow-b",
+      "x": 39.92,
+      "y": 44.77,
+      "scale": 0.425
+    },
+    {
+      "id": "flowerplus-purple-l24",
+      "asset": "flowerplus-purple",
+      "x": 44.75,
+      "y": 49.6,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l25",
+      "asset": "flowerplus-purple",
+      "x": 32.31,
+      "y": 73.0,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l26",
+      "asset": "flowerplus-purple",
+      "x": 47.88,
+      "y": 47.8,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l27",
+      "asset": "flowerplus-purple",
+      "x": 43.56,
+      "y": 72.55,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l28",
+      "asset": "flowerplus-purple",
+      "x": 16.69,
+      "y": 19.82,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l29",
+      "asset": "flowerplus-purple",
+      "x": 45.75,
+      "y": 39.62,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l10",
+      "asset": "flowerplus-orange",
+      "x": 33.25,
+      "y": 73.22,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l30",
+      "asset": "flowerplus-purple",
+      "x": 42.44,
+      "y": 25.75,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l31",
+      "asset": "flowerplus-purple",
+      "x": 41.69,
+      "y": 45.32,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l32",
+      "asset": "flowerplus-purple",
+      "x": 41.19,
+      "y": 25.15,
+      "scale": 0.5
+    },
+    {
+      "id": "stone-mossy-10-l5",
+      "asset": "stone-mossy-10",
+      "x": 36.3,
+      "y": 17.32,
+      "scale": 0.2
+    },
+    {
+      "id": "stone-mossy-10-l6",
+      "asset": "stone-mossy-10",
+      "x": 44.59,
+      "y": 69.88,
+      "scale": 0.25
+    },
+    {
+      "id": "stone-mossy-9-l9",
+      "asset": "stone-mossy-9",
+      "x": 78.91,
+      "y": 21.01,
+      "scale": 0.25
+    },
+    {
+      "id": "stone-mossy-9-l10",
+      "asset": "stone-mossy-9",
+      "x": 29.19,
+      "y": 22.47,
+      "scale": 0.25
+    },
+    {
+      "id": "grass-new-meadow-a-l74",
+      "asset": "grass-new-meadow-a",
+      "x": 12.5,
+      "y": 38.04,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l74",
+      "asset": "grass-new-meadow-c",
+      "x": 11.55,
+      "y": 42.09,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l75",
+      "asset": "grass-new-meadow-a",
+      "x": 12.93,
+      "y": 48.47,
+      "scale": 0.5
+    },
+    {
+      "id": "grass-new-meadow-c-l75",
+      "asset": "grass-new-meadow-c",
+      "x": 16.85,
+      "y": 55.84,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l76",
+      "asset": "grass-new-meadow-a",
+      "x": 18.35,
+      "y": 58.01,
+      "scale": 0.34
+    },
+    {
+      "id": "grass-new-meadow-a-l77",
+      "asset": "grass-new-meadow-a",
+      "x": 13.8,
+      "y": 53.16,
+      "scale": 0.425
     },
     {
       "id": "wayfinder-v4-1",

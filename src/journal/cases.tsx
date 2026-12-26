@@ -74,6 +74,11 @@ export function CasesPage({ store, title, openId, open, close }: { store: Journa
             <button type="button" className="cs-pill" aria-pressed={onlyShort} aria-label="Only shortlist" data-tip="Shortlist" onClick={() => setOnlyShort(!onlyShort)}>
               <Icon name="check" />
             </button>
+          </>
+        )}
+        {cases.list.length > 0 && <Export cases={cases} />}
+        {!insights && (
+          <>
             <button type="button" className="cs-pill cs-new" aria-label="New case study" onClick={() => open(cases.fresh(tab).id)}>
               + New
             </button>
@@ -113,6 +118,48 @@ export function CasesPage({ store, title, openId, open, close }: { store: Journa
       {shown && <CasePanel key={shown.id} store={store} cases={cases} c={shown} onClose={close} />}
       {big && <BigShot src={big} onClose={() => setBig(null)} />}
     </CaseRoot>
+  );
+}
+
+// every case study with its insights, as a file for Google Sheets or as a PDF
+function Export({ cases }: { cases: Cases }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const run = async (kind: 'sheet' | 'pdf') => {
+    setOpen(false);
+    setBusy(true);
+    setError('');
+    try {
+      const { downloadSheet, printCases } = await import('./caseExport');
+      if (kind === 'sheet') downloadSheet(cases.list, cases.favorites);
+      else await printCases(cases.list, cases.favorites);
+    } catch (e) {
+      setError(`Not exported: ${String((e as Error).message)}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span className="cs-export" onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+      <button type="button" className="cs-pill" aria-label="Export" data-tip={open ? undefined : 'Export'} aria-expanded={open} disabled={busy} onClick={() => setOpen(!open)}>
+        <Icon name="download" />
+      </button>
+      {open && (
+        <>
+          <div className="cs-popbg" onClick={() => setOpen(false)} />
+          <div className="cs-pop">
+            <button type="button" onClick={() => void run('sheet')}>
+              Google Sheets
+            </button>
+            <button type="button" onClick={() => void run('pdf')}>
+              PDF
+            </button>
+          </div>
+        </>
+      )}
+      {error && <span role="alert">{error}</span>}
+    </span>
   );
 }
 

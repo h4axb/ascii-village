@@ -74,6 +74,12 @@
   .cs-search:focus-within { outline: 2px solid var(--jr-accent); outline-offset: 1px; }
   .cs-select { max-width: 230px; min-height: 34px; padding: 0 12px; border-radius: 999px; }
   .cs-bar .cs-new { margin-left: auto; padding: 0 14px; }
+  .cs-export { position: relative; }
+  .cs-export .cs-pop { left: 0; right: auto; gap: 0; min-width: 160px; padding: 6px; }
+  .cs-export .cs-pop button { padding: 8px 10px; border-radius: 8px; }
+  .cs-export .cs-pop button:hover { background: var(--jr-soft); }
+  .cs-export > .cs-pill[aria-expanded='true'] { background: var(--jr-soft); }
+  .cs-export [role='alert'] { margin-left: 8px; color: var(--jr-warn); font-size: 13px; }
   .cs-table { border: 1px solid var(--jr-line); border-radius: 12px; background: var(--jr-paper); }
   .cs-row { display: grid; grid-template-columns: 190px minmax(0, 1fr) 42px 250px; gap: 18px; align-items: center; min-height: 46px; padding: 8px 16px; border-top: 1px solid var(--jr-soft); font-size: 14px; cursor: pointer; }
   .cs-row:not(.is-head):hover { background: var(--jr-bg); }
@@ -250,6 +256,7 @@
     .cs-progress { order: 1; width: 100%; }
     .cs-progress i { width: 80px; }
     .cs-pop { left: 0; }
+    .cs-export .cs-pop { left: auto; right: 0; }
     .cs-grid { margin-top: 22px; }
     .cs-line { grid-template-columns: 92px repeat(var(--cs-n), minmax(0, 1fr)) 38px; column-gap: 10px; font-size: 13.5px; line-height: 1.25; }
     .cs-name, .cs-total { font-size: 13.5px; }

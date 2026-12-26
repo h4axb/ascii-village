@@ -67,13 +67,14 @@ yard = shape(lambda d: d.polygon([(x, UP + y) for x, y in [(238, 128), (262, 62)
              (588, -22), (640, 18), (672, 70), (664, 122), (612, 150), (520, 158), (400, 190), (250, 190)]], fill=255))
 land |= yard
 # the channel between the house's part and the rest: bay - under the bridge - lagoon - west coast (x, y, half width)
-land &= ~river([(580, 200, 32), (520, 216, 31), (473, 240, 32), (425, 306, 31), (350, 345, 33), (270, 338, 30), (190, 322, 25), (110, 322, 27), (30, 330, 34)])
+land &= ~river([(580, 200, 32), (520, 216, 31), (473, 246, 32), (425, 314, 30), (350, 352, 30), (270, 350, 28), (190, 336, 25), (110, 330, 27), (30, 330, 34)])
 sea = ~land
 
 # the hills (sketch px): the ground rises to L2 there, with a rock face on the south side.
 # FACE: how far that face reaches down below the edge (5 rows)
 HILLS = {
-    'house': [(285, 62), (326, 8), (400, -20), (520, -16), (590, 8), (630, 52), (644, 95), (630, 134), (560, 156), (400, 157), (335, 142), (292, 110)],
+    'house': [(285, 62), (326, 8), (400, -20), (520, -16), (590, 8), (630, 52), (644, 95), (630, 138), (560, 164), (438, 166),   # the yard
+              (424, 194), (416, 244), (388, 276), (338, 288), (284, 288), (242, 270), (232, 215), (244, 150)],                    # and the bed
     'flowers': [(622, 262), (680, 230), (745, 238), (805, 242), (846, 290), (842, 330), (800, 352), (745, 350), (690, 340), (645, 324), (616, 296)],
     'east': [(606, 436), (650, 414), (694, 420), (714, 456), (722, 486), (702, 512), (676, 514), (654, 542), (626, 534), (606, 500), (590, 462)],
     'south': [(398, 846), (450, 852), (510, 836), (575, 846), (630, 832), (682, 850), (668, 884), (640, 902), (606, 934), (572, 930), (540, 908), (500, 916), (468, 904), (440, 882), (412, 872)],
@@ -167,9 +168,10 @@ lay(MEADOW, poly([(626, 235), (680, 215), (745, 225), (800, 225), (850, 290), (8
                   (745, 380), (690, 358), (640, 345), (608, 305)]))                      # the flower meadow
 lay(MEADOW, poly([(300, 78), (345, 18), (420, -14), (530, -10), (600, 30), (622, 90), (590, 132), (400, 145), (320, 130)]))  # the yard
 lay(MEADOW, poly([(1290, 100), (1350, 90), (1360, 170), (1370, 330), (1330, 380), (1270, 330), (1265, 190)]))
-lay(DIRT, poly([(246, 222), (262, 208), (372, 192), (394, 200), (394, 246), (372, 280), (320, 294), (262, 290), (248, 276)]))  # Beet
+lay(DIRT, poly([(250, 202), (266, 188), (372, 176), (396, 184), (396, 232), (374, 262), (320, 274), (266, 272), (252, 258)]))  # Beet
 lay(DIRT, path([(462, 138), (470, 165), (473, 192)], 1.75))                              # house - bridge
-lay(DIRT, path([(473, 284), (488, 318), (506, 360), (498, 402), (470, 440), (456, 476), (455, 500)], 1.75))   # bridge - bench
+lay(DIRT, path([(458, 154), (432, 164), (404, 182), (385, 200)], 1.5))                   # house - bed
+lay(DIRT, path([(473, 290), (488, 318), (506, 360), (498, 402), (470, 440), (456, 476), (455, 500)], 1.75))   # bridge - bench
 lay(DIRT, path([(470, 520), (520, 520), (572, 545), (622, 596), (676, 652), (738, 712), (776, 745), (792, 780)], 1.6))  # bench - Steg
 lay(DIRT, path([(1326, 306), (1318, 345), (1290, 385), (1262, 408)], 1.5))              # shop - dock
 
@@ -195,7 +197,7 @@ L1, L2, STAIRS, SLOPE = 2, 3, 1, 2
 hc = cells(hill)
 lev = np.where(hc, L2, np.where(cells(land & ~sand), L1, 0))
 conn = np.zeros_like(lev)
-for x, y in [(465, 157), (1322, 330)]:            # stairs where a path leaves a hill
+for x, y in [(465, 165), (1322, 330)]:            # stairs where a path leaves a hill
     a, b = T(x, y); a, b = round(a * 4), round(b * 2)
     for cx in range(a - 6, a + 6):
         edge = max(cy for cy in range(b - 10, b + 10) if hc[cy, cx])
@@ -238,7 +240,7 @@ doc['groups'] = []; doc['blockedTiles'] = []
 
 stand('pond-island', PDX, PDY + 100, .85)
 stand('bench', PDX, PDY - 96, .15)
-x, y = T(473, 238); add('boardwalk-tiles', x - 2.75, y - 3.9, scale=.5)       # the bridge below the house: the pier's boards
+x, y = T(473, 244); add('boardwalk-tiles', x - 2.75, y - 3.9, scale=.5)       # the bridge below the house: the pier's boards
 x, y = T(797, 795); add('boardwalk-tiles', x - 1.6, y - 3.6, scale=.5, rotation=3)   # Steg
 x, y = T(1247, 412); add('boardwalk-tiles', x - 5.4, y - 3.2, scale=.5, rotation=1)  # the shop's dock
 
@@ -259,16 +261,16 @@ for k, x, y, s in [(5, 338, 2, .2), (6, 566, -14, .17), (2, 262, 82, .15), (4, 6
 # the yard's fence: two bows round the house, open to the bridge
 R_, U_, P_ = 'fence-rail-light', 'fence-upright-light', 'fence-post-light'
 yx = round(house[0] + 3.69)                       # the house's middle
-by = round(T(0, 138)[1]); ty = by - 7
+by = round(T(0, 138)[1]); ty = by - 6
 for side in (-1, 1):
     X = lambda k: yx - .5 + side * k              # k tiles from the middle
-    for k in (4.5, 5.5, 6.5, 7.5): add(R_, X(k), ty)
-    for k in (3.5, 4.5, 5.5, 6.5, 7.5): add(R_, X(k), by)
-    for y in (ty, by): add(R_, X(8.5), y + (1 if y == ty else -1))
-    for y in (ty, ty + 1): add(P_, X(8), y)
-    for y in (by, by - 1): add(P_, X(8), y)
-    for y in (ty + 1, by - 1): add(P_, X(9), y)
-    for y in range(ty + 2, by - 1): add(U_, X(9), y)
+    for k in (4.5, 5.5): add(R_, X(k), ty)
+    for k in (3.5, 4.5, 5.5): add(R_, X(k), by)
+    for y in (ty, by): add(R_, X(6.5), y + (1 if y == ty else -1))
+    for y in (ty, ty + 1): add(P_, X(6), y)
+    for y in (by, by - 1): add(P_, X(6), y)
+    for y in (ty + 1, by - 1): add(P_, X(7), y)
+    for y in range(ty + 2, by - 1): add(U_, X(7), y)
     add(P_, X(3), by)
 # the two short fences by the flower meadow
 for (x, y), n in ((T(556, 280), 4), (T(752, 348), 4)):
@@ -280,7 +282,7 @@ for x, y in [(556, 512), (612, 562), (672, 624), (742, 690)]:
     a, b = T(x, y); add('fence-upright-brown', a, b, scale=.5)
 
 # the bed's planting spots
-gx, gy = round(T(262, 0)[0]), round(T(0, 206)[1])
+gx, gy = round(T(262, 0)[0]), round(T(0, 188)[1])
 for r in range(3):
     for c in range(4):
         if (r, c) in ((0, 0),): continue          # the bed's slanted corner
@@ -313,8 +315,8 @@ drift(284, 512, 6, 9, 17, .3, [Y_, V_])                      # elsewhere: a few 
 drift(668, 498, 3, 14, 7, -.5, [P2])
 drift(368, 878, 7, 24, 9, .35, [Y_, B_])
 drift(622, 884, 4, 12, 9, -.8, [P2, V_])
-drift(352, 92, 4, 15, 9, .6, [V_, P2])                       # in the yard
-drift(566, 64, 3, 11, 9, -.4, [P2, Y_])
+drift(384, 98, 4, 11, 9, .6, [V_, P2])                       # in the yard
+drift(540, 98, 3, 7, 9, -.4, [P2, Y_])
 drift(1284, 384, 3, 12, 7, .4, [Y_, P2])
 flower(P2, 300, 668); flower(Y_, 547, 812); flower(V_, 420, 404)
 gr = ['grass-new-meadow-a', 'grass-new-meadow-b', 'grass-new-meadow-c']

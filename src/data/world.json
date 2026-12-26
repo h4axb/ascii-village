@@ -58,7 +58,7 @@
       "id": "boardwalk-tiles-l1",
       "asset": "boardwalk-tiles",
       "x": 29.81,
-      "y": 20.95,
+      "y": 21.4,
       "scale": 0.5
     },
     {
@@ -396,126 +396,96 @@
       "id": "fence-rail-light-l1",
       "asset": "fence-rail-light",
       "x": 27.0,
-      "y": 10.0
+      "y": 11.0
     },
     {
       "id": "fence-rail-light-l2",
       "asset": "fence-rail-light",
       "x": 26.0,
-      "y": 10.0
+      "y": 11.0
     },
     {
       "id": "fence-rail-light-l3",
-      "asset": "fence-rail-light",
-      "x": 25.0,
-      "y": 10.0
-    },
-    {
-      "id": "fence-rail-light-l4",
-      "asset": "fence-rail-light",
-      "x": 24.0,
-      "y": 10.0
-    },
-    {
-      "id": "fence-rail-light-l5",
       "asset": "fence-rail-light",
       "x": 28.0,
       "y": 17.0
     },
     {
-      "id": "fence-rail-light-l6",
+      "id": "fence-rail-light-l4",
       "asset": "fence-rail-light",
       "x": 27.0,
       "y": 17.0
     },
     {
-      "id": "fence-rail-light-l7",
+      "id": "fence-rail-light-l5",
       "asset": "fence-rail-light",
       "x": 26.0,
       "y": 17.0
     },
     {
-      "id": "fence-rail-light-l8",
+      "id": "fence-rail-light-l6",
       "asset": "fence-rail-light",
       "x": 25.0,
-      "y": 17.0
+      "y": 12.0
     },
     {
-      "id": "fence-rail-light-l9",
+      "id": "fence-rail-light-l7",
       "asset": "fence-rail-light",
-      "x": 24.0,
-      "y": 17.0
-    },
-    {
-      "id": "fence-rail-light-l10",
-      "asset": "fence-rail-light",
-      "x": 23.0,
-      "y": 11.0
-    },
-    {
-      "id": "fence-rail-light-l11",
-      "asset": "fence-rail-light",
-      "x": 23.0,
+      "x": 25.0,
       "y": 16.0
     },
     {
       "id": "fence-post-light-l1",
       "asset": "fence-post-light",
-      "x": 23.5,
-      "y": 10.0
+      "x": 25.5,
+      "y": 11.0
     },
     {
       "id": "fence-post-light-l2",
       "asset": "fence-post-light",
-      "x": 23.5,
-      "y": 11.0
+      "x": 25.5,
+      "y": 12.0
     },
     {
       "id": "fence-post-light-l3",
       "asset": "fence-post-light",
-      "x": 23.5,
+      "x": 25.5,
       "y": 17.0
     },
     {
       "id": "fence-post-light-l4",
       "asset": "fence-post-light",
-      "x": 23.5,
+      "x": 25.5,
       "y": 16.0
     },
     {
       "id": "fence-post-light-l5",
       "asset": "fence-post-light",
-      "x": 22.5,
-      "y": 11.0
+      "x": 24.5,
+      "y": 12.0
     },
     {
       "id": "fence-post-light-l6",
       "asset": "fence-post-light",
-      "x": 22.5,
+      "x": 24.5,
       "y": 16.0
     },
     {
       "id": "fence-upright-light-l1",
       "asset": "fence-upright-light",
-      "x": 22.5,
-      "y": 12.0
+      "x": 24.5,
+      "y": 13.0
     },
     {
       "id": "fence-upright-light-l2",
       "asset": "fence-upright-light",
-      "x": 22.5,
-      "y": 13.0
+      "x": 24.5,
+      "y": 14.0
     },
     {
       "id": "fence-upright-light-l3",
       "asset": "fence-upright-light",
-      "x": 22.5,
-      "y": 14.0
-    },
-    {
-      "id": "fence-upright-light-l4",
-      "asset": "fence-upright-light",
-      "x": 22.5,
+      "x": 24.5,
       "y": 15.0
     },
     {
@@ -525,129 +495,99 @@
       "y": 17.0
     },
     {
-      "id": "fence-rail-light-l12",
+      "id": "fence-rail-light-l8",
       "asset": "fence-rail-light",
       "x": 36.0,
-      "y": 10.0
+      "y": 11.0
     },
     {
-      "id": "fence-rail-light-l13",
+      "id": "fence-rail-light-l9",
       "asset": "fence-rail-light",
       "x": 37.0,
-      "y": 10.0
+      "y": 11.0
     },
     {
-      "id": "fence-rail-light-l14",
-      "asset": "fence-rail-light",
-      "x": 38.0,
-      "y": 10.0
-    },
-    {
-      "id": "fence-rail-light-l15",
-      "asset": "fence-rail-light",
-      "x": 39.0,
-      "y": 10.0
-    },
-    {
-      "id": "fence-rail-light-l16",
+      "id": "fence-rail-light-l10",
       "asset": "fence-rail-light",
       "x": 35.0,
       "y": 17.0
     },
     {
-      "id": "fence-rail-light-l17",
+      "id": "fence-rail-light-l11",
       "asset": "fence-rail-light",
       "x": 36.0,
       "y": 17.0
     },
     {
-      "id": "fence-rail-light-l18",
+      "id": "fence-rail-light-l12",
       "asset": "fence-rail-light",
       "x": 37.0,
       "y": 17.0
     },
     {
-      "id": "fence-rail-light-l19",
+      "id": "fence-rail-light-l13",
       "asset": "fence-rail-light",
       "x": 38.0,
-      "y": 17.0
+      "y": 12.0
     },
     {
-      "id": "fence-rail-light-l20",
+      "id": "fence-rail-light-l14",
       "asset": "fence-rail-light",
-      "x": 39.0,
-      "y": 17.0
-    },
-    {
-      "id": "fence-rail-light-l21",
-      "asset": "fence-rail-light",
-      "x": 40.0,
-      "y": 11.0
-    },
-    {
-      "id": "fence-rail-light-l22",
-      "asset": "fence-rail-light",
-      "x": 40.0,
+      "x": 38.0,
       "y": 16.0
     },
     {
       "id": "fence-post-light-l8",
       "asset": "fence-post-light",
-      "x": 39.5,
-      "y": 10.0
+      "x": 37.5,
+      "y": 11.0
     },
     {
       "id": "fence-post-light-l9",
       "asset": "fence-post-light",
-      "x": 39.5,
-      "y": 11.0
+      "x": 37.5,
+      "y": 12.0
     },
     {
       "id": "fence-post-light-l10",
       "asset": "fence-post-light",
-      "x": 39.5,
+      "x": 37.5,
       "y": 17.0
     },
     {
       "id": "fence-post-light-l11",
       "asset": "fence-post-light",
-      "x": 39.5,
+      "x": 37.5,
       "y": 16.0
     },
     {
       "id": "fence-post-light-l12",
       "asset": "fence-post-light",
-      "x": 40.5,
-      "y": 11.0
+      "x": 38.5,
+      "y": 12.0
     },
     {
       "id": "fence-post-light-l13",
       "asset": "fence-post-light",
-      "x": 40.5,
+      "x": 38.5,
       "y": 16.0
+    },
+    {
+      "id": "fence-upright-light-l4",
+      "asset": "fence-upright-light",
+      "x": 38.5,
+      "y": 13.0
     },
     {
       "id": "fence-upright-light-l5",
       "asset": "fence-upright-light",
-      "x": 40.5,
-      "y": 12.0
+      "x": 38.5,
+      "y": 14.0
     },
     {
       "id": "fence-upright-light-l6",
       "asset": "fence-upright-light",
-      "x": 40.5,
-      "y": 13.0
-    },
-    {
-      "id": "fence-upright-light-l7",
-      "asset": "fence-upright-light",
-      "x": 40.5,
-      "y": 14.0
-    },
-    {
-      "id": "fence-upright-light-l8",
-      "asset": "fence-upright-light",
-      "x": 40.5,
+      "x": 38.5,
       "y": 15.0
     },
     {
@@ -657,25 +597,25 @@
       "y": 17.0
     },
     {
-      "id": "fence-rail-light-l23",
+      "id": "fence-rail-light-l15",
       "asset": "fence-rail-light",
       "x": 38.0,
       "y": 27.0
     },
     {
-      "id": "fence-rail-light-l24",
+      "id": "fence-rail-light-l16",
       "asset": "fence-rail-light",
       "x": 39.0,
       "y": 27.0
     },
     {
-      "id": "fence-rail-light-l25",
+      "id": "fence-rail-light-l17",
       "asset": "fence-rail-light",
       "x": 40.0,
       "y": 27.0
     },
     {
-      "id": "fence-rail-light-l26",
+      "id": "fence-rail-light-l18",
       "asset": "fence-rail-light",
       "x": 41.0,
       "y": 27.0
@@ -693,25 +633,25 @@
       "y": 27.0
     },
     {
-      "id": "fence-rail-light-l27",
+      "id": "fence-rail-light-l19",
       "asset": "fence-rail-light",
       "x": 50.0,
       "y": 32.0
     },
     {
-      "id": "fence-rail-light-l28",
+      "id": "fence-rail-light-l20",
       "asset": "fence-rail-light",
       "x": 51.0,
       "y": 32.0
     },
     {
-      "id": "fence-rail-light-l29",
+      "id": "fence-rail-light-l21",
       "asset": "fence-rail-light",
       "x": 52.0,
       "y": 32.0
     },
     {
-      "id": "fence-rail-light-l30",
+      "id": "fence-rail-light-l22",
       "asset": "fence-rail-light",
       "x": 53.0,
       "y": 32.0
@@ -760,77 +700,77 @@
       "id": "garden-slot-l1",
       "asset": "garden-slot",
       "x": 21.0,
-      "y": 22.0,
+      "y": 21.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l2",
       "asset": "garden-slot",
       "x": 23.0,
-      "y": 22.0,
+      "y": 21.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l3",
       "asset": "garden-slot",
       "x": 25.0,
-      "y": 22.0,
+      "y": 21.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l4",
       "asset": "garden-slot",
       "x": 19.0,
-      "y": 24.0,
+      "y": 23.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l5",
       "asset": "garden-slot",
       "x": 21.0,
-      "y": 24.0,
+      "y": 23.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l6",
       "asset": "garden-slot",
       "x": 23.0,
-      "y": 24.0,
+      "y": 23.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l7",
       "asset": "garden-slot",
       "x": 25.0,
-      "y": 24.0,
+      "y": 23.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l8",
       "asset": "garden-slot",
       "x": 19.0,
-      "y": 26.0,
+      "y": 25.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l9",
       "asset": "garden-slot",
       "x": 21.0,
-      "y": 26.0,
+      "y": 25.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l10",
       "asset": "garden-slot",
       "x": 23.0,
-      "y": 26.0,
+      "y": 25.0,
       "scale": 0.3333
     },
     {
       "id": "garden-slot-l11",
       "asset": "garden-slot",
       "x": 25.0,
-      "y": 26.0,
+      "y": 25.0,
       "scale": 0.3333
     },
     {
@@ -1242,82 +1182,82 @@
     {
       "id": "flowerplus-purple-l8",
       "asset": "flowerplus-purple",
-      "x": 24.83,
-      "y": 13.07,
+      "x": 26.84,
+      "y": 13.53,
       "scale": 0.5
     },
     {
       "id": "flowerplus-purple-l9",
       "asset": "flowerplus-purple",
-      "x": 23.01,
-      "y": 13.25,
+      "x": 25.33,
+      "y": 13.97,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l25",
       "asset": "flowerplus",
-      "x": 26.02,
-      "y": 14.05,
+      "x": 27.72,
+      "y": 14.25,
       "scale": 0.5
     },
     {
       "id": "flowerplus-purple-l10",
       "asset": "flowerplus-purple",
-      "x": 25.44,
-      "y": 15.12,
+      "x": 27.13,
+      "y": 15.31,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l26",
       "asset": "flowerplus",
-      "x": 38.38,
-      "y": 11.02,
+      "x": 36.59,
+      "y": 13.65,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l27",
       "asset": "flowerplus",
-      "x": 37.58,
-      "y": 11.61,
+      "x": 36.93,
+      "y": 12.79,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l28",
+      "asset": "flowerplus",
+      "x": 35.84,
+      "y": 14.62,
       "scale": 0.5
     },
     {
       "id": "flowerplus-white-l24",
       "asset": "flowerplus-white",
-      "x": 39.14,
-      "y": 10.43,
+      "x": 82.23,
+      "y": 37.61,
       "scale": 0.5
     },
     {
       "id": "flowerplus-white-l25",
       "asset": "flowerplus-white",
-      "x": 84.38,
-      "y": 37.6,
+      "x": 83.15,
+      "y": 38.23,
       "scale": 0.5
     },
     {
       "id": "flowerplus-white-l26",
       "asset": "flowerplus-white",
-      "x": 82.37,
-      "y": 37.23,
+      "x": 81.06,
+      "y": 37.58,
       "scale": 0.5
     },
     {
-      "id": "flowerplus-white-l27",
-      "asset": "flowerplus-white",
-      "x": 80.88,
-      "y": 37.06,
-      "scale": 0.5
-    },
-    {
-      "id": "flowerplus-l28",
+      "id": "flowerplus-l29",
       "asset": "flowerplus",
       "x": 21.38,
       "y": 56.72,
       "scale": 0.5
     },
     {
-      "id": "flowerplus-white-l28",
+      "id": "flowerplus-white-l27",
       "asset": "flowerplus-white",
       "x": 36.81,
       "y": 67.53,

@@ -68,6 +68,8 @@ yard = shape(lambda d: d.polygon([(x, UP + y) for x, y in [(238, 128), (262, 62)
 land |= yard
 # the channel between the house's part and the rest: bay - under the bridge - lagoon - west coast (x, y, half width)
 land &= ~river([(580, 200, 32), (520, 216, 31), (473, 246, 32), (425, 314, 30), (350, 352, 30), (270, 350, 28), (190, 336, 25), (110, 330, 27), (30, 330, 34)])
+# a small way across it in the west: from the beach to the bed
+land |= river([(192, 268, 24), (186, 300, 19), (194, 335, 18), (212, 366, 21), (222, 400, 26)])
 sea = ~land
 
 # the hills (sketch px): the ground rises to L2 there, with a rock face on the south side.
@@ -171,6 +173,7 @@ lay(MEADOW, poly([(1290, 100), (1350, 90), (1360, 170), (1370, 330), (1330, 380)
 lay(DIRT, poly([(250, 202), (266, 188), (372, 176), (396, 184), (396, 232), (374, 262), (320, 274), (266, 272), (252, 258)]))  # Beet
 lay(DIRT, path([(462, 138), (470, 165), (473, 192)], 1.75))                              # house - bridge
 lay(DIRT, path([(458, 154), (432, 164), (404, 182), (385, 200)], 1.5))                   # house - bed
+lay(DIRT, path([(196, 262), (208, 238), (232, 224), (262, 224)], 1.5))                   # the way in the west - bed
 lay(DIRT, path([(473, 290), (488, 318), (506, 360), (498, 402), (470, 440), (456, 476), (455, 500)], 1.75))   # bridge - bench
 lay(DIRT, path([(470, 520), (520, 520), (572, 545), (622, 596), (676, 652), (738, 712), (776, 745), (792, 780)], 1.6))  # bench - Steg
 lay(DIRT, path([(1326, 306), (1318, 345), (1290, 385), (1262, 408)], 1.5))              # shop - dock
@@ -203,7 +206,7 @@ for x, y in [(465, 165), (1322, 330)]:            # stairs where a path leaves a
         edge = max(cy for cy in range(b - 10, b + 10) if hc[cy, cx])
         for cy in range(edge, edge + 6): conn[cy, cx] = STAIRS; lev[cy, cx] = L2 if cy == edge else L1
 edge = ndi.binary_dilation(hc, iterations=5) & ndi.binary_dilation(~hc, iterations=5)
-for x0, y0, x1, y1 in [(590, 268, 655, 318), (570, 395, 690, 480), (380, 812, 700, 866)]:   # gentle slopes up the other hills
+for x0, y0, x1, y1 in [(214, 168, 264, 254), (590, 268, 655, 318), (570, 395, 690, 480), (380, 812, 700, 866)]:   # gentle slopes up the other hills
     a, b = T(x0, y0); c, d = T(x1, y1)
     z = np.zeros_like(hc); z[round(b * 2):round(d * 2), round(a * 4):round(c * 4)] = True
     z &= edge & (lev > 0); conn[z] = SLOPE

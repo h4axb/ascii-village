@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>asciia-bay in 2.5D</title>
+<meta name="claude:search" content="Playable 2.5D preview of the pixel art island game asciia-bay. Walk a character around a small green island with house, pond, palms and piers, and change the camera: tilt, rotation, distance and field of view, with presets similar to Don't Starve Together. German labels.">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #2f9fd6; }
   canvas { display: block; touch-action: none; }
@@ -16,6 +17,12 @@
   label { display: grid; grid-template-columns: 1fr auto; margin-top: 8px; } input { grid-column: 1 / -1; width: 100%; accent-color: #d8752f; margin: 4px 0; min-height: 24px; }
   p { margin: 12px 0 0; } #fps { font-variant-numeric: tabular-nums; }
   .shut .body { display: none; }
+  @media (max-width: 619px) { /* phone: at the bottom and low, so the player stays in view */
+    #panel { top: auto; bottom: 16px; width: auto; right: 16px; padding: 8px 12px 12px; }
+    #panel.shut { right: auto; } #panel.shut header { gap: 16px; }
+    .body { column-gap: 16px; } #panel:not(.shut) .body { display: grid; grid-template-columns: 1fr 1fr; }
+    .pre, #fps { grid-column: 1 / -1; } .pre { margin: 8px 0 0; } .help { display: none; } #fps { margin-top: 4px; }
+  }
 </style>
 </head>
 <body>
@@ -27,7 +34,7 @@
     <label>Drehung <output id="yawV"></output><input id="yaw" type="range" min="-45" max="45" step="1"></label>
     <label>Abstand <output id="distV"></output><input id="dist" type="range" min="14" max="120" step="1"></label>
     <label>Öffnungswinkel <output id="fovV"></output><input id="fov" type="range" min="10" max="60" step="1"></label>
-    <p>Laufen: WASD, Pfeiltasten oder auf den Boden tippen. Kamera: ziehen, Mausrad, Q und E.</p>
+    <p class="help">Laufen: WASD, Pfeiltasten oder auf den Boden tippen. Kamera: ziehen, Mausrad, Q und E.</p>
     <p id="fps"></p>
   </div>
 </section>

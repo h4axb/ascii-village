@@ -1,0 +1,11 @@
+{
+  "name": "asciia-bay-2-5d-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bake": "node bake.mjs",
+    "build": "node build.mjs"
+  },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asciia-bay in 2.5D</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2f9fd6; }
+  canvas { display: block; touch-action: none; }
+  #panel { position: fixed; top: 16px; left: 16px; width: 264px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 12px 16px 16px; border-radius: 14px; background: #fffaf0; color: #4b3a30; font: 14px/1.4 ui-rounded, "Nunito", system-ui, sans-serif; box-shadow: 0 6px 20px rgb(30 50 70 / .22); }
+  #panel header { display: flex; justify-content: space-between; align-items: center; }
+  #panel h1 { font-size: 16px; margin: 0; }
+  button { font: inherit; color: inherit; border: 0; border-radius: 9px; background: #f0e2c8; padding: 8px 10px; min-height: 40px; cursor: pointer; }
+  button:hover { background: #e8d4b0; } button:focus-visible, input:focus-visible { outline: 3px solid #d8752f; outline-offset: 2px; }
+  .pre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  label { display: grid; grid-template-columns: 1fr auto; margin-top: 8px; } input { grid-column: 1 / -1; width: 100%; accent-color: #d8752f; margin: 4px 0; min-height: 24px; }
+  p { margin: 12px 0 0; } #fps { font-variant-numeric: tabular-nums; }
+  .shut .body { display: none; }
+</style>
+</head>
+<body>
+<section id="panel" aria-label="Kamera">
+  <header><h1>Kamera</h1><button id="toggle" aria-expanded="true">Ein/aus</button></header>
+  <div class="body">
+    <div class="pre"><button data-pre="dst">Don’t Starve</button><button data-pre="flach">Flach</button><button data-pre="zwei">Fast 2D</button><button data-pre="weit">Übersicht</button></div>
+    <label>Neigung <output id="pitchV"></output><input id="pitch" type="range" min="18" max="80" step="1"></label>
+    <label>Drehung <output id="yawV"></output><input id="yaw" type="range" min="-45" max="45" step="1"></label>
+    <label>Abstand <output id="distV"></output><input id="dist" type="range" min="14" max="120" step="1"></label>
+    <label>Öffnungswinkel <output id="fovV"></output><input id="fov" type="range" min="10" max="60" step="1"></label>
+    <p>Laufen: WASD, Pfeiltasten oder auf den Boden tippen. Kamera: ziehen, Mausrad, Q und E.</p>
+    <p id="fps"></p>
+  </div>
+</section>
+<script>if (innerWidth < 620) { document.getElementById('panel').classList.add('shut'); document.getElementById('toggle').setAttribute('aria-expanded', 'false'); }</script>
+<!--APP-->
+</body>
+</html>

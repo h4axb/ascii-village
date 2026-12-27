@@ -11,7 +11,10 @@ npm run build               # dist/asciia-bay-2-5d.html, one self-contained page
 node record.mjs frames      # the preview film, frame by frame
 ```
 
-`src/main.js`: height field from the game's elevation levels, cut-outs that turn to the camera (plants, the
-player, Mitchy), solid shapes from the outline (house, shop, fences, bushes), piers as boards with posts.
+- `src/terrain.js`: the ground. Kinds, colours and hill levels come from the map; contours, beach, banks, rolling
+  land, rock faces and the shore's foam are made here.
+- `src/main.js`: scene, every asset as its flat original picture standing in the space (no modelled bodies), flowers and beds lying on the ground, walking, camera.
+
+The camera keeps one angle (40 degrees down, no turning); wheel or two fingers bring it a little nearer or further.
 Walking uses the game's free tiles; levels change only by stairs and slopes. No quests, menus, sailing or
 collecting. The shop island is visible but not reachable.

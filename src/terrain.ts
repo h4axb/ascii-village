@@ -613,12 +613,33 @@ function sampleTerrace(mc: string, fx: number, fy: number, n: number): boolean {
   if (k >= 0) {
     // a rock face: the island's rock in horizontal strata
     const fn = elevFaceN(i);
-    const band = vnoise(fx * 0.6, (Math.floor(cy) - k) * 0.4 + k * 0.85, 505);
-    const grain = vnoise(fx * 3.1, fy * 3.1, 17);
-    let t = 0.3 + 0.45 * band + 0.15 * grain;
-    if (band < 0.32) t -= 0.18; // the dark seams between strata
-    if (k === 0) t = 0.95;
-    else if (k === fn - 1) t *= 0.45;
+    const down = (k + sub) * WORLD_ASPECT; // blocks below the edge
+    // turf leaning over the edge in uneven tongues, darker at its hem
+    const turf = 1.2 + 3.4 * vnoise(cx * 0.21, 3, 507) + 1.1 * hash2(Math.floor(cx) * 1.7, 71);
+    if (down < turf) {
+      grassMain(fx, fy, n);
+      if (down > turf - 1.1) mixRgb([40, 74, 40], 0.34);
+      else if (down < 1) mixRgb(LIGHT, 0.14);
+      out.kind = KIND_ROCK;
+      out.elev = 1;
+      out.faceK = 0;
+      return true;
+    }
+    // rounded stones of different sizes, pressed together: lit on top, dark between
+    const gx = cx / 4.6;
+    const gy = (cy * WORLD_ASPECT) / 3.4;
+    let d1 = 9, d2 = 9, id = 0, ty = 0;
+    for (let yy = -1; yy <= 1; yy++)
+      for (let xx = -1; xx <= 1; xx++) {
+        const px = Math.floor(gx) + xx, py = Math.floor(gy) + yy;
+        const sx = px + 0.15 + 0.7 * hash2(px * 1.3, py * 2.1), sy = py + 0.15 + 0.7 * hash2(px * 2.7 + 5, py * 1.1);
+        const d = Math.hypot(gx - sx, gy - sy);
+        if (d < d1) (d2 = d1), (d1 = d), (id = hash2(px * 3.1 + 2, py * 4.7)), (ty = gy - sy);
+        else if (d < d2) d2 = d;
+      }
+    let t = 0.5 + 0.35 * id - 0.5 * ty;
+    if (d2 - d1 < 0.17) t = 0.02;
+    if (k === fn - 1) t *= 0.6;
     t = 0.6 + (clamp01(t) - 0.6) * TERRAIN_LOOK.rockContrast;
     out.r = P.rockDark[0] + (P.rock[0] - P.rockDark[0]) * t;
     out.g = P.rockDark[1] + (P.rock[1] - P.rockDark[1]) * t;
@@ -663,7 +684,7 @@ function sampleTerrace(mc: string, fx: number, fy: number, n: number): boolean {
   }
   const pass = C === CONN_STAIRS || C === CONN_SLOPE;
   // the plateau's lit rim on top of a face
-  if (elevFace(elevNb(i, 0, 1)) === 0 && sub > 0.62) mixRgb(LIGHT, 0.3);
+  if (elevFace(elevNb(i, 0, 1)) === 0 && sub > 0.62) mixRgb(LIGHT, 0.08);
   const up = elevNb(i, 0, -1);
   // the shadow a face throws on the ground right below its foot
   const ku = elevFace(up);

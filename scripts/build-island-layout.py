@@ -257,7 +257,7 @@ added, count = [], {}
 # only assets that the world already placed before this layout (git HEAD's world.json)
 PLACED = {'pond-island-large', 'wayfinder-v4', 'stone-mossy-3', 'stone-mossy-7', 'stone-mossy-9', 'stone-mossy-10', 'bush-simple',
           'palm-coconut', 'flowerplus', 'flowerplus-white', 'flowerplus-orange', 'flowerplus-purple', 'grass-new-meadow-a',
-          'grass-new-meadow-b', 'grass-new-meadow-c', 'fence-upright-brown', 'bench', 'boardwalk-tiles', 'fence-post-light',
+          'grass-new-meadow-b', 'grass-new-meadow-c', 'fence-upright-brown', 'bench', 'boardwalk-tiles', 'boardwalk-tiles-mirrored', 'fence-post-light',
           'fence-rail-light', 'fence-upright-light', 'fence-gate-light', 'sign-board-notice', 'garden-slot'}
 def add(asset, x, y, **kw):
     assert asset in PLACED, asset
@@ -279,11 +279,19 @@ doc['moved'] = {'house': {'x': house[0], 'y': house[1]}, 'shop': {'x': shop[0], 
 doc['islands'] = {'2': {'dx': 3, 'dy': 65}}       # the sketch keeps the sea by the shop island open
 doc['groups'] = []; doc['blockedTiles'] = []
 
-add('pond-island-large', 250 / 14.73, 572 / 12.275, scale=.5)
+add('pond-island-large', 250 / 14.73, 572 / 12.275, scale=.85)
 stand('bench', *F(462, 577), .15)
 x, y = T(473, 244); add('boardwalk-tiles', x - 2.75, y - 3.9, scale=.5)       # the bridge below the house: the pier's boards
 x, y = T(797, 795); add('boardwalk-tiles', x - 1.6, y - 3.6, scale=.5, rotation=3)   # Steg
-x, y = T(*F(1176, 222)); add('boardwalk-tiles', x - 5.4, y - 3.2, scale=.5, rotation=1)  # the shop's dock
+# the shop's dock: the Steg's mirror image, so its posts stand in the water below the boards too (turned
+# the other way round instead, they stuck out at the back)
+pier = json.load(open(D + 'assets/boardwalk-tiles.json')); cols = len(pier['bg'][0]); turn = {'/': '\\', '\\': '/', '(': ')', ')': '(', '<': '>', '>': '<'}
+for k in ('sprite', 'colors', 'bg'): pier[k] = [''.join(turn.get(c, c) if k == 'sprite' else c for c in reversed(l.ljust(cols))) for l in pier[k]]
+box = lambda b: [cols - b[2], b[1], cols - b[0], b[3]]
+pier.update(label='Pier (mirrored)', deck=box(pier['deck']), legs=[[cols - c, y] for c, y in pier['legs']], front=[box(b) for b in pier['front']],
+            generated={'source': 'boardwalk-tiles.json', 'note': 'Its mirror image, for a pier that reaches out to the west (rotation 1). Written by scripts/build-island-layout.py.'})
+json.dump(pier, open(D + 'assets/boardwalk-tiles-mirrored.json', 'w'), ensure_ascii=False, indent=1)
+x, y = T(*F(1176, 222)); add('boardwalk-tiles-mirrored', x - 5.4, y - 2.38, scale=.5, rotation=1)  # the shop's dock
 
 for x, y in [(172, 492), (227, 510), (151, 579), (193, 783), (245, 796), (300, 912), (717, 857), (674, 918), (1235, 557), (1293, 528)]:
     stand('palm-coconut', *F(x, y), .25)
@@ -352,34 +360,19 @@ reeds(655, 548, 10, 44, .85); rock(652, 566, .23); bush(628, 562, 2, 22, .19)   
 reeds(314, 648, 10, 32, 1); reeds(566, 786, 12, 46, 1.05)                                                       # the pond's banks
 bush(278, 584, 3, 46, .22); bush(214, 904, 3, 40, .2); pebbles(158, 658)                                        # the beach
 reeds(404, 862, 9, 44, .85); rock(386, 874, .25); pebbles(414, 876)                                             # the south meadow
-for x, y in [(352, 838), (362, 846), (374, 832), (379, 842), (350, 850)]: flower(Y_, x, y)
+for x, y in [(352, 840), (363, 847), (372, 834)]: flower(Y_, x, y)
 bush(455, 968, 4, 58, .23); bush(632, 934, 3, 34, .17); reeds(660, 962, 4, 24, .5)                              # the south coast
-reeds(1290, 156, 10, 48, .85); rock(1282, 178, .24); bush(1252, 188, 2, 24, .18); flower(Y_, 1257, 140); flower(Y_, 1248, 150)
+reeds(1290, 156, 10, 48, .85); rock(1282, 178, .24); bush(1252, 188, 2, 24, .18); flower(Y_, 1257, 140)
 rock(1262, 556, .22); reeds(1274, 540, 7, 30, .7); bush(1282, 560, 1, 1, .16)
 
-# the sweep: a comet from the path up to the hill's crest, thick at its heart, thinning along its tail
-spine = np.array([(582, 378, 5), (612, 374, 8), (642, 364, 13), (672, 350, 19), (702, 341, 22), (732, 343, 15)], float)
-taken = []
-def sow(kind, x, y, gap):
-    if y < 308: return 0                    # the hill's grass ends there
-    if any(math.hypot((x - a) / 1.15, y - b) < gap for a, b in taken): return 0
-    taken.append((x, y)); flower(kind, x, y); return 1
-def scatter(kinds, n, place):
-    k = 0
-    for _ in range(n * 40):
-        if k >= n: break
-        x, y, far = place(); k += sow(random.choice(kinds), x, y, 8.2 + 7 * far ** 2 * random.random())
-def along():
-    t = 5 * random.random() ** .75; i = min(int(t), 4); x, y, w = spine[i] + (spine[i + 1] - spine[i]) * (t - i)
-    v = random.gauss(0, .55); return x + random.uniform(-6, 6), y + v * w, min(abs(v), 1.4)
-def cloud(cx, cy, rx, ry):
-    def f():
-        a, d = random.uniform(0, 6.283), random.random() ** .6; return cx + rx * d * math.cos(a), cy + ry * d * math.sin(a), d
-    return f
-scatter([P2], 74, along)
-scatter([Y_], 22, cloud(784, 371, 34, 19))
-scatter([B_, B_, V_], 10, cloud(706, 392, 38, 7))
-scatter([P2, V_, B_, Y_], 7, cloud(745, 355, 34, 24))
+# the flowers on the hill: as many on the whole island as it had before (23), so one loose drift and a
+# few at its end instead of a carpet
+HILL = [(P2, [(606, 368), (629, 356), (643, 370), (655, 347), (668, 360), (684, 343), (690, 361), (709, 350), (731, 341)]),
+        (Y_, [(768, 372), (783, 362), (789, 379), (806, 370)]),
+        (B_, [(664, 386), (682, 392), (727, 366)]), (V_, [(748, 356)])]
+for kind, spots in HILL:
+    for x, y in spots: flower(kind, x, y)
+print(sum(a['asset'].startswith('flowerplus') for a in added), 'flowers')
 old = {a['id']: a for a in doc['added']}
 sign = dict(old['wayfinder-v4-1']); a, b = T(556, 352); sign.update(x=round(a, 2), y=round(b - 3, 2)); added.append(sign)
 doc['added'] = added

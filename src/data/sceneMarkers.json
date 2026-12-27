@@ -12,11 +12,11 @@
     "y": 57
   },
   "quest.boatLaunch": {
-    "x": 64,
-    "y": 62
+    "x": 62,
+    "y": 66
   },
   "quest.shopLanding": {
-    "x": 76,
-    "y": 42
+    "x": 77,
+    "y": 18
   }
 }

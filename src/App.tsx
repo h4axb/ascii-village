@@ -608,6 +608,7 @@ const SAIL_RAMP_TILES = 3;
 const MARKER_BOAT_LAUNCH = 'quest.boatLaunch'; // sceneMarkers.ts
 const MARKER_SHOP_LANDING = 'quest.shopLanding'; // where the boat trips go ashore on the shop island
 const LAND_REACH = 2.5;
+const DECK_REACH = 3.5; // the same onto a pier's boards, whose posts keep the boat a little off
 const POND_REACH = 1; // tiles from the player's feet to a pond's box to fill at it
 // the old animated pond, or a glyph pond (an editor asset with water keys)
 const isPond = (e: Ent) => e.kind === 'pond' || !!e.sway;
@@ -4077,10 +4078,11 @@ function Game() {
     for (const dx of [0, -1, 1, -2, 2, -3, 3]) if (!blocked(x + dx, y, e.id)) return { x: x + dx, y };
     return { x, y };
   }
-  // A short walk on free tiles (breadth-first, 4-way, within 20 tiles):
-  // the steps from the player's tile to `to`, or null when there's no way
-  function walkPath(to: Pt, ignore?: string): Pt[] | null {
-    const p = playerRef.current;
+  // A walk on free tiles (breadth-first, 4-way, within `range` tiles): the
+  // steps from the player's tile (or `start`) to `to`, or null when there's
+  // no way
+  function walkPath(to: Pt, ignore?: string, start?: Pt, range = 20): Pt[] | null {
+    const p = start ?? playerRef.current;
     const from = { x: Math.round(p.x), y: Math.round(p.y) };
     const key = (q: Pt) => `${q.x},${q.y}`;
     const prev = new Map<string, Pt | null>([[key(from), null]]);
@@ -4094,7 +4096,7 @@ function Game() {
       }
       for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
         const n = { x: q.x + dx, y: q.y + dy };
-        if (prev.has(key(n)) || Math.abs(n.x - from.x) > 20 || Math.abs(n.y - from.y) > 20) continue;
+        if (prev.has(key(n)) || Math.abs(n.x - from.x) > range || Math.abs(n.y - from.y) > range) continue;
         stepFromRef.current = q;
         const stop = blocked(n.x, n.y, ignore);
         stepFromRef.current = null;
@@ -4171,7 +4173,19 @@ function Game() {
     return true;
   }
 
-  // The walkable spot (a w×h footprint on land, clear for the player) right
+  // Is the tile over a pier's boards? They carry whoever boards or lands there
+  function onDeck(x: number, y: number): boolean {
+    const cx = (x + 0.5) * TILE_CH, cy = (y + 0.5) * TILE_LN;
+    return piersOf(entsRef.current).some(({ deck: d }) => cx > d.x0 && cx < d.x1 && cy > d.y0 && cy < d.y1);
+  }
+  // Do the feet (the bottom row) of a w×h footprint stand on a pier's boards?
+  function feetOnDeck(x: number, y: number, w: number, h: number): boolean {
+    for (let tx = Math.round(x); tx < Math.round(x) + w; tx++) if (!onDeck(tx, Math.round(y) + h - 1)) return false;
+    return true;
+  }
+
+  // The walkable spot (a w×h footprint on land or with its feet on a pier,
+  // clear for the player) right
   // at the water's edge nearest `target` (a spot on the ship): where someone
   // stands to jump aboard
   function shoreEdgeNear(target: Pt, w: number, h: number, player: boolean): Pt | null {
@@ -4181,7 +4195,7 @@ function Game() {
       for (let x = cx - 14; x <= cx + 14; x++) {
         let dry = true;
         for (let ty = y; ty < y + h && dry; ty++) for (let tx = x; tx < x + w && dry; tx++) if (isWater(tx, ty)) dry = false;
-        if (!dry || (player && blocked(x, y, undefined, true))) continue;
+        if ((!dry && !feetOnDeck(x, y, w, h)) || (player && blocked(x, y, undefined, true))) continue;
         const d = Math.hypot(x - target.x, y - target.y);
         if (!best || d < best.d) best = { p: { x, y }, d };
       }
@@ -4212,8 +4226,9 @@ function Game() {
         }
     return near;
   }
-  // Is a w×h footprint at (x, y) all on land?
+  // Is a w×h footprint at (x, y) all on land, or its feet on a pier?
   function onLand(x: number, y: number, w: number, h: number) {
+    if (feetOnDeck(x, y, w, h)) return true;
     for (let ty = Math.round(y); ty < Math.round(y) + h; ty++) for (let tx = Math.round(x); tx < Math.round(x) + w; tx++) if (isOpenWater(tx, ty)) return false;
     return true;
   }
@@ -4236,6 +4251,24 @@ function Game() {
     if (lm.found) {
       const land = { x: lm.x!, y: lm.y! };
       let water: Pt | null = null;
+      // on a pier: off its end, the one out in open water
+      const at = { x: (land.x + 0.5) * TILE_CH, y: (land.y + 0.5) * TILE_LN };
+      const pier = piersOf(entsRef.current).find(({ deck: d }) => at.x > d.x0 && at.x < d.x1 && at.y > d.y0 && at.y < d.y1);
+      if (pier) {
+        const b = { x0: pier.bounds.x0 / TILE_CH, x1: pier.bounds.x1 / TILE_CH, y0: pier.bounds.y0 / TILE_LN, y1: pier.bounds.y1 / TILE_LN };
+        const mid = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+        const ends: { edge: Pt; dock: Pt }[] =
+          pier.deck.x1 - pier.deck.x0 > (pier.deck.y1 - pier.deck.y0) * (TILE_CH / TILE_LN)
+            ? [
+                { edge: { x: b.x0 - 1.5, y: mid.y }, dock: { x: b.x0 - half.x, y: mid.y } },
+                { edge: { x: b.x1 + 1.5, y: mid.y }, dock: { x: b.x1 + half.x, y: mid.y } },
+              ]
+            : [
+                { edge: { x: mid.x, y: b.y1 + 1.5 }, dock: { x: mid.x, y: b.y1 + half.y } },
+                { edge: { x: mid.x, y: b.y0 - 1.5 }, dock: { x: mid.x, y: b.y0 - half.y } },
+              ];
+        water = ends.find(({ edge }) => isOpenWater(Math.floor(edge.x), Math.floor(edge.y)))?.dock ?? null;
+      }
       for (let r = 1; r <= 8 && !water; r++)
         for (let dy = -r; dy <= r && !water; dy++)
           for (let dx = -r; dx <= r && !water; dx++)
@@ -4254,6 +4287,27 @@ function Game() {
     if (sure) route.path = sure;
     else if (warn) console.warn('[quest] no all-water route for the boat; sailing the ring', route.path[0], goal);
     return { ...route, goal };
+  }
+
+  // The walk of a w×h footprint from `from` to `to` round whatever stands in
+  // the way (the player's own free tiles, the feet lined up): its corners.
+  // Straight there when no way is found.
+  function wayRound(from: Pt, to: Pt, w: number, h: number): Pt[] {
+    const dx = Math.floor((w - PLAYER_T.wT) / 2), dy = h - PLAYER_T.hT;
+    const foot = (q: Pt) => ({ x: Math.round(q.x) + dx, y: Math.round(q.y) + dy });
+    const steps = walkPath(foot(to), 'cat', foot(from), Math.max(MAP_W, MAP_H));
+    if (!steps) return [to];
+    const turns = steps.filter((q, i) => {
+      const a = steps[i - 1], b = steps[i + 1];
+      return !!a && !!b && (b.x - q.x !== q.x - a.x || b.y - q.y !== q.y - a.y);
+    });
+    return [...turns.map((q) => ({ x: q.x - dx, y: q.y - dy })), to];
+  }
+  async function questMitchyWay(to: Pt, catT: { wT: number; hT: number }) {
+    for (const q of wayRound(mitchyPosRef.current ?? to, to, catT.wT, catT.hT)) await tweenMitchyTo(q, WALK_SPEED_MITCHY);
+  }
+  async function questPlayerWay(to: Pt) {
+    for (const q of wayRound(playerRef.current, to, PLAYER_T.wT, PLAYER_T.hT)) await questWalkPlayer(q, WALK_SPEED_PLAYER);
   }
 
   // Cinematics B and C: board, sail to the shop island, Mitchy jumps ashore
@@ -4296,11 +4350,11 @@ function Game() {
     const mitchyFinal = seatAt('mitchyFinal', catT) ?? mitchyLand;
     const playerFinal = seatAt('playerFinal', PLAYER_T) ?? playerLand;
     const mShore = shoreEdgeNear(mitchyLand, catT.wT, catT.hT, false);
-    if (mShore) await tweenMitchyTo(mShore, WALK_SPEED_MITCHY);
+    if (mShore) await questMitchyWay(mShore, catT);
     await mitchyJumpTo(mitchyLand);
     if (mitchyFinal !== mitchyLand) await tweenMitchyTo(mitchyFinal, WALK_SPEED_MITCHY * 0.8);
     const pShore = shoreEdgeNear(playerLand, PLAYER_T.wT, PLAYER_T.hT, true);
-    if (pShore) await questWalkPlayer(pShore, WALK_SPEED_PLAYER);
+    if (pShore) await questPlayerWay(pShore);
     await playerJumpTo(playerLand, true);
     if (playerFinal !== playerLand) await questGlidePlayer(playerFinal, WALK_SPEED_PLAYER * 0.8);
     await sleep(300);
@@ -4322,19 +4376,24 @@ function Game() {
     const mStand = shop
       ? { x: Math.round(shop.x + shopT.wT / 2 - catT.wT / 2) + 2, y: Math.round(shop.y + shopT.hT) + 1 }
       : landM;
+    // both on free ground: where a cliff or stairs begin right in front of the
+    // shop, closer to it
+    const free = (x: number) => !blocked(x, mStand.y + catT.hT - PLAYER_T.hT, 'cat');
+    for (let i = 0; shop && i < 4 && !(free(mStand.x) && free(mStand.x - PLAYER_T.wT - 1)); i++) mStand.y--;
     const behind = { x: Math.round(mStand.x + catT.wT / 2 - PLAYER_T.wT / 2), y: mStand.y + catT.hT + 1 };
     const beside = { x: mStand.x - PLAYER_T.wT - 1, y: mStand.y + catT.hT - PLAYER_T.hT };
     let mDone = false;
     await Promise.all([
-      tweenMitchyTo(mStand, WALK_SPEED_MITCHY).then(() => (mDone = true)),
+      questMitchyWay(mStand, catT).then(() => (mDone = true)),
       (async () => {
         await sleep(600);
         await questFollowMitchy(() => mDone, catT);
-        await questWalkPlayer(behind, WALK_SPEED_PLAYER);
+        // (not where that is down a cliff)
+        if (free(mStand.x) && !blocked(behind.x, behind.y, 'cat')) await questPlayerWay(behind);
       })(),
     ]);
     await sleep(200);
-    await questWalkPlayer(beside, WALK_SPEED_PLAYER);
+    await questPlayerWay(beside);
 
     await questSay([q.part === 'q1' ? QL.arrive1 : QL.arrive2]);
     setDialogue(null);
@@ -4347,7 +4406,7 @@ function Game() {
     }
     // Mitchy's housewarming gift: a seed, picked by its hint
     const seedKind = await questGiftSeed(q.part === 'q1');
-    if (shop) await tweenMitchyTo({ x: mStand.x + 1, y: Math.round(shop.y + shopT.hT) }, WALK_SPEED_MITCHY);
+    if (shop) await tweenMitchyTo({ x: mStand.x + 1, y: Math.min(mStand.y, Math.round(shop.y + shopT.hT)) }, WALK_SPEED_MITCHY);
     await letterboxOut();
     // the boat waits at the shore; from now on the player sails it themselves
     const boat: QuestBoat = { id: placed.id };
@@ -4498,12 +4557,12 @@ function Game() {
   // reach of the boat asks to land
   function questShoreClick(clientX: number, clientY: number) {
     const t = screenToTile(clientX, clientY, fieldRef.current, camRef.current);
-    if (!t || isOpenWater(t.x, t.y)) return;
+    if (!t || (isOpenWater(t.x, t.y) && !onDeck(t.x, t.y))) return;
     const p = playerRef.current;
     const box = sailingBoatBox(p.x, p.y) ?? { x0: p.x, y0: p.y, x1: p.x + PLAYER_T.wT - 1, y1: p.y + PLAYER_T.hT - 1 };
     const dx = Math.max(box.x0 - t.x, 0, t.x - box.x1);
     const dy = Math.max(box.y0 - t.y, 0, t.y - box.y1);
-    if (Math.hypot(dx, dy) > LAND_REACH) {
+    if (Math.hypot(dx, dy) > (onDeck(t.x, t.y) ? DECK_REACH : LAND_REACH)) {
       showToast(QL.landFar);
       return;
     }
@@ -4742,6 +4801,10 @@ function Game() {
       },
       // (tests) is the player blocked at this spot (a headless browser moves no keys)
       blocked: (x: number, y: number) => blocked(x, y),
+      // (tests) the steps on foot from one tile to another (null: no way)
+      way: (from: Pt, to: Pt) => walkPath(to, 'cat', from, Math.max(MAP_W, MAP_H))?.length ?? null,
+      // (tests) what [F] offers at the boat, and landing there
+      boat: () => boatPrompt,
       // (tests) where the shoes stand off the player's tile (ch, lines)
       foot: () => ({ ...playerRef.current, off: playerNudge(playerRef.current.x, playerRef.current.y) }),
       place: (ownedId: string) => {
@@ -5989,12 +6052,13 @@ function Game() {
     if (riding) {
       const box = sailingBoatBox(player.x, player.y);
       if (!box) return null;
-      const R = Math.ceil(LAND_REACH);
+      const R = Math.ceil(DECK_REACH);
       let best: { x: number; y: number; d: number } | null = null;
       for (let y = box.y0 - R; y <= box.y1 + R; y++)
         for (let x = box.x0 - R; x <= box.x1 + R; x++) {
           const d = Math.hypot(Math.max(box.x0 - x, 0, x - box.x1), Math.max(box.y0 - y, 0, y - box.y1));
-          if (d > LAND_REACH || (best && d >= best.d) || isOpenWater(x, y)) continue;
+          if (d > DECK_REACH || (best && d >= best.d)) continue;
+          if (d > LAND_REACH || isOpenWater(x, y) ? !onDeck(x, y) : false) continue;
           best = { x, y, d };
         }
       // the same landing questLand makes there

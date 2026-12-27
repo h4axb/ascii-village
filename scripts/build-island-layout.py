@@ -246,7 +246,7 @@ def zone(x0, y0, x1, y1):
 soft = zone(545, 262, 850, 482) & ~zone(660, 415, 850, 482)      # the flower hill: a face only in the south-east
 soft |= zone(585, 495, 715, 612) & ~zone(622, 552, 715, 612)     # the knoll
 soft |= zone(315, 825, 665, 970) & ~zone(396, 896, 616, 970)     # the south ridge
-soft |= zone(195, 225, 262, 296) | zone(1160, 205, 1222, 290)    # the ways up to the bed and from the shop's dock
+soft |= zone(195, 225, 262, 296) | zone(1140, 205, 1200, 394)    # the ways up to the bed, and from the shop's dock past the shop to its door
 conn[edge & (lev > 0) & soft & (conn == 0)] = SLOPE
 json.dump({'version': 1, 'w': GW, 'h': GH, 'cells': runs([(int(l) | int(c) << 3, 0) for l, c in zip(lev.ravel(), conn.ravel())])}, open(D + 'elevation.json', 'w'), indent=2)
 pb = json.load(open(D + 'pierBeach.json')); pb.update(west=0, east=0, coast={}); json.dump(pb, open(D + 'pierBeach.json', 'w'), indent=2)
@@ -384,4 +384,8 @@ old = {a['id']: a for a in doc['added']}
 sign = dict(old['wayfinder-v4-1']); a, b = T(556, 352); sign.update(x=round(a, 2), y=round(b - 3, 2)); added.append(sign)
 doc['added'] = added
 json.dump(doc, open(D + 'world.json', 'w'), indent=2, ensure_ascii=False)
+# the crossing to the shop: the boat waits off the Steg's end, and lands at the shop's dock (on its boards)
+marks = json.load(open(D + 'sceneMarkers.json'))
+marks['quest.boatLaunch'], marks['quest.shopLanding'] = {'x': 62, 'y': 66}, {'x': 77, 'y': 18}
+open(D + 'sceneMarkers.json', 'w').write(json.dumps(marks, indent=2) + '\n')
 print(len(added), 'objects; house', house, 'shop', shop)

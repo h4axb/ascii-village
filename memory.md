@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1036 commits, 87 merged pull requests, 76 days.
+1037 commits, 87 merged pull requests, 76 days.
 
 ## 2026-12-27
 
 | Time | Commit | Change |
 |---|---|---|
+| 14:00 | `5b0090e` | 2.5D prototype: camera panel at the bottom on phones |
 | 13:59 | `af40674` | 2.5D prototype: the island with a tilted camera and the game's own assets |
 | 02:16 | `2bee64c` | Island: fewer flowers, the pond in its original style, F above its tree, the shop's dock mirrored |
 | 01:50 | `689181f` | Island: the boat goes from the Steg to the shop's dock and back |

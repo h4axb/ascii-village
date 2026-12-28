@@ -53,7 +53,7 @@ function route(from, to) {
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: DEMO });
 renderer.setPixelRatio(DEMO ? 1 : Math.min(2, devicePixelRatio));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.BasicShadowMap; // hard, stepped edges
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const SKY = new THREE.Color('#2f9fd6'), DEEP = SKY;

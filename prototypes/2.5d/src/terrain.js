@@ -4,7 +4,7 @@
 // where the map has cliffs and easy slopes where it has ramps.
 import * as THREE from 'three';
 export const AX = 1.2; // units per tile across (1 per tile down the map)
-const HILL = 2.3, T = 10, G = 0.2; // height of a hill level; ground texels per unit; mesh step in units
+const HILL = 2.3, T = 10, G = 0.2, PX = 2; // height of a hill level; ground texels per unit; mesh step in units; texels per visible pixel
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export function noise(x, y) {
@@ -104,6 +104,10 @@ export function makeTerrain(W, cells, pond, pads, time, deepColor, photo) {
 
   // ---- colours
   const cv = Object.assign(document.createElement('canvas'), { width: tw, height: th }), c2 = cv.getContext('2d'), out = c2.createImageData(tw, th), O = out.data;
+  // the water keeps to a few flat tones, averaged from the picture's own
+  const tone = (r, g, b) => Math.max(0, Math.min(7, Math.floor((r + g + b - 330) / 34))), tones = Array.from({ length: 8 }, () => [0, 0, 0, 0]);
+  for (let i = 0; i < N; i++) if (kind[i] === WATER && src[i] === i) { const c = [C[i * 4], C[i * 4 + 1], C[i * 4 + 2]], k = tones[tone(...c)]; c.forEach((v, q) => (k[q] += v)); k[3]++; }
+  const water = tones.map((k, i) => (k[3] > 20 ? k.slice(0, 3).map((v) => v / k[3]) : null)); for (let i = 0; i < 8; i++) water[i] ??= water.find((w, j) => w && j > i) ?? water.findLast((w) => w);
   const pale = (i) => C[i * 4] > 150; // foam and beach light in the picture's water: drawn by the shader instead
   for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) {
     const i = y * tw + x, k = kt[i], fx = (x + 0.5) * cx - 0.5, fy = (y + 0.5) * cy - 0.5; let r = 0, g = 0, b = 0;
@@ -112,10 +116,11 @@ export function makeTerrain(W, cells, pond, pads, time, deepColor, photo) {
       for (let R = 1; R < 9 && n < 0.2; R += 2) { r = g = b = n = 0; for (let q = 1 - R; q <= R; q++) for (let p = 1 - R; p <= R; p++) { const a = X + p, e = Y + q; if (a < 0 || e < 0 || a >= cw || e >= ch) continue; const j = e * cw + a; if (kind[j] !== WATER || src[j] !== j || pale(j)) continue; const w = Math.max(0.001, 1 - Math.abs(a - fx) / R) * Math.max(0.001, 1 - Math.abs(e - fy) / R); r += w * C[j * 4]; g += w * C[j * 4 + 1]; b += w * C[j * 4 + 2]; n += w; } }
       if (n) { r /= n; g /= n; b /= n; } else { r = 126; g = 222; b = 238; }
       const s = 1 - smooth(0, 1.5, sea[i] / T); r += (150 - r) * s; g += (229 - g) * s; b += (232 - b) * s;
+      const grain = (hash(x >> 1, y >> 1) - 0.5) * 9 + (noise(x / 26, y / 11) - 0.5) * 34; [r, g, b] = water[tone(r + grain, g + grain, b + grain)];
     } else {
       let j = -1; for (let t = 0; t < 14 && j < 0; t++) { const R = 0.6 + t * 0.45, a = Math.round(fx + (hash(x * 3 + t, y) - 0.5) * 2 * R), e = Math.round(fy + (hash(x, y * 3 + t) - 0.5) * 2 * R); if (a >= 0 && e >= 0 && a < cw && e < ch && kind[e * cw + a] === k && src[e * cw + a] === e * cw + a) j = e * cw + a; }
       if (j >= 0) { r = C[j * 4]; g = C[j * 4 + 1]; b = C[j * 4 + 2]; } else [r, g, b] = k === GRASS ? [134, 176, 86] : k === DIRT ? [199, 155, 101] : [240, 218, 172];
-      const e = (inG[i] - outG[i]) / T; let m = 1 + (hash(x, y) - 0.5) * 0.035;
+      const e = (inG[i] - outG[i]) / T; let m = 1 + (Math.floor(hash(x >> 1, y >> 1) * 4) / 3 - 0.5) * 0.075;
       if (k === GRASS && e < 0.34) m *= hash(x >> 1, y) < 0.5 ? 0.9 : 0.97; if (k === SAND && e > -0.42) m *= 0.93; // grass hangs over the sand a little
       r *= m; g *= m; b *= m;
     }
@@ -137,7 +142,8 @@ export function makeTerrain(W, cells, pond, pads, time, deepColor, photo) {
   for (let i = 0; i < M; i++) if (isl[i]) H[i] += 0.42 * smooth(0, 1, up[i] / T);
   // soft shade in hollows and at the foot of slopes
   const wide = blur(Float32Array.from(H), tw, th, 7);
-  for (let i = 0; i < M; i++) if (kt[i] !== WATER && !inPond[i]) { const m = 1 - Math.max(-0.07, Math.min(0.24, (wide[i] - H[i]) * 0.34)); for (let q = 0; q < 3; q++) O[i * 4 + q] *= m; }
+  for (let i = 0; i < M; i++) if (kt[i] !== WATER && !inPond[i]) { const m = 1 - Math.max(-0.07, Math.min(0.24, (wide[i] - H[i]) * 0.34)) - (hash(i % tw >> 1, Math.floor(i / tw) >> 1) - 0.5) * 0.03, s = Math.round(m * 16) / 16; for (let q = 0; q < 3; q++) O[i * 4 + q] *= s; }
+  for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const i = (y * tw + x) * 4, j = ((y - (y % PX)) * tw + x - (x % PX)) * 4; if (i !== j) { O[i] = O[j]; O[i + 1] = O[j + 1]; O[i + 2] = O[j + 2]; } } // visible pixels
   c2.putImageData(out, 0, 0);
 
   // ---- for the shader: shore distance, and where rock may show (steep, but no ramp and no stairs)
@@ -168,12 +174,13 @@ export function makeTerrain(W, cells, pond, pads, time, deepColor, photo) {
       float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + 1.), f.x), f.y); }
       vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
       ` + s.fragmentShader.replace('#include <map_fragment>', `
-      vec2 px = floor(vP.xz * ${T}.) / ${T}.; vec2 sz = vec2(${(tw / T).toFixed(1)}, ${(th / T).toFixed(1)});
-      vec4 inf = texture2D(uInfo, vec2(px.x / sz.x, 1. - px.y / sz.y) + vec2(.5, -.5) / vec2(${tw}., ${th}.));
+      vec2 px = (floor(vP.xz * ${T / PX}.) + .5) / ${T / PX}.; vec2 sz = vec2(${(tw / T).toFixed(1)}, ${(th / T).toFixed(1)});
+      vec4 inf = texture2D(uInfo, vec2(px.x / sz.x, 1. - px.y / sz.y));
       vec4 smo = texture2D(uInfo, vMapUv); float shore = (inf.r - .502) * 7.97;
       float wet = step(.04, shore);
-      vec2 rip = wet * vec2(sin(uT * 1.1 + vP.z * 1.9), cos(uT * .9 + vP.x * 1.6)) * .0012;
-      diffuseColor *= texture2D(map, vMapUv + rip);
+      // swell: rows of water pixels slide by whole pixels
+      vec2 rip = step(.75, shore) * floor(vec2(sin(uT * .9 + px.y * 1.3 + px.x * .25), sin(uT * .7 + px.x * .8 + px.y * .3)) * vec2(1.9, 1.3) + .5) / ${T / PX}.;
+      diffuseColor *= texture2D(map, vec2((px.x + rip.x) / sz.x, 1. - (px.y + rip.y) / sz.y));
       // the sea laps at the beach: a foam edge that comes and goes, a second line behind it, wet sand after it
       float lap = sin(uT * .9 + ns(px * .35) * 6.) * .5 + .5, wob = (ns(px * 1.7 + uT * .15) - .5) * .32;
       float s1 = shore + wob * .6;
@@ -189,14 +196,14 @@ export function makeTerrain(W, cells, pond, pads, time, deepColor, photo) {
       // rock: layered stones on the steep parts, seen from the side they face
       float side = step(abs(vNo.z), abs(vNo.x)); float along = mix(vP.x, vP.z, side);
       float rough = (ns(vec2(along * 2.3, vP.y * 2.6)) - .5) * .2;
-      if (smo.g + rough > .4 && smo.b > .015 && smo.b < .84 + (hs(vec2(floor(along * 5.), 2.)) - .5) * .3) {
-        vec2 q = floor(vec2(along, vP.y) * ${T}.) / ${T}.; float lift = ns(vec2(q.x * .45, 3.)) * .5, row = floor(q.y / .72 + lift), wd = 1.1 + hs(vec2(row, 5.)) * .9;
+      if (smo.g + rough > .4 && smo.b > .015 && smo.b < .84 + (hs(vec2(floor(along * ${T / PX}.), 2.)) - .5) * .3) {
+        vec2 q = floor(vec2(along, vP.y) * ${T / PX}.) / ${T / PX}.; float lift = ns(vec2(q.x * .45, 3.)) * .5, row = floor(q.y / .72 + lift), wd = 1.1 + hs(vec2(row, 5.)) * .9;
         float cell = q.x / wd + hs(vec2(row, 1.)) * 9., f = fract(cell), g = fract(q.y / .72 + lift), id = hs(vec2(floor(cell), row));
         vec3 rock = mix(vec3(.53, .49, .42), vec3(.69, .64, .55), floor(id * 4.) / 3.) * (.94 + .1 * step(.5, ns(q * 3.1))); rock *= 1. + step(.78, g) * .13 - step(g, .2) * .2 - step(f, .13) * .17; rock *= .97 + .06 * hs(q * 10.);
-        diffuseColor.rgb = lin(rock * (.8 + .22 * smo.b));
+        diffuseColor.rgb = lin(rock * (.8 + .22 * floor(smo.b * 4.) / 4.));
       }
-      vec2 e = min(vP.xz, sz - vP.xz); float rim = 1. - smoothstep(0., 9., min(e.x, e.y));`)
-      .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, uDeep, rim);\n#include <opaque_fragment>');
+      vec2 e = min(px, sz - px); float rim = floor((1. - smoothstep(0., 9., min(e.x, e.y))) * 7. + hs(px * 3.) * .6) / 7.; rim = min(rim, 1.);`)
+      .replace('#include <opaque_fragment>', 'vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(.001)); float lum = dot(lit, vec3(.333)); outgoingLight *= floor(lum * 9. + .5) / 9. / max(lum, .001); // light in steps too\noutgoingLight = mix(outgoingLight, uDeep, rim);\n#include <opaque_fragment>');
   };
   const mesh = new THREE.Group(); // in pieces, so that only what is in view gets drawn
   for (const list of parts.values()) {

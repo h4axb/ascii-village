@@ -354,7 +354,8 @@ def stand(asset, px, py, scale, dx=0, dy=0, **kw):     # its foot's middle at a 
 def tile(asset, px, py, w, h, scale=None):     # small sprites, centred
     x, y = T(px, py); add(asset, x - w / 2, y - h / 2, **({'scale': scale} if scale else {}))
 
-hx, hy = T(462, 141); house = (round(hx - 3.69, 2), round(hy - 9.36, 2))
+HUP = 5                   # tiles the house and its fence stand further north than in the sketch: a front yard down to the bridge
+hx, hy = T(462, 141); hy -= HUP; house = (round(hx - 3.69, 2), round(hy - 9.36, 2))
 shop = SHOP_XY
 cx_, cy_ = T(560, 470)
 doc['moved'] = {'house': {'x': house[0], 'y': house[1]}, 'shop': {'x': shop[0], 'y': shop[1]}, 'cat': {'x': round(cx_), 'y': round(cy_)}}
@@ -393,7 +394,7 @@ for k, x, y, s in [(0, 366, -88, 0), (2, 402, -112, .15), (0, 592, -96, 0), (6, 
 # the yard's fence: two bows round the house, open to the bridge
 R_, U_, P_ = 'fence-rail-light', 'fence-upright-light', 'fence-post-light'
 yx = round(house[0] + 3.69)                       # the house's middle
-by = round(T(0, 138)[1]); ty = by - 6
+by = round(T(0, 138)[1]) - HUP; ty = by - 6
 for side in (-1, 1):
     X = lambda k: yx - .5 + side * k              # k tiles from the middle
     for k in (4.5, 5.5): add(R_, X(k), ty)
@@ -520,7 +521,7 @@ for i, g in enumerate(clusters(('bush',), 30)):
     if len(g) > 2: shrub(BUSH, x + side * gap * pick.uniform(.45, .8), y + pick.uniform(8, 14))        # never level with the first
 for g in clusters(('reed', 'grass'), 26):
     x, y = sum(p['x'] for p in g) / len(g), sum(p['y'] for p in g) / len(g) - UP
-    n = 8 if len(g) > 8 else 6 if len(g) > 5 else min(4, len(g) + 1)
+    n = 4 if len(g) > 8 else 3 if len(g) > 5 else min(2, len(g))
     w, at = max(24, max(p['x'] for p in g) - min(p['x'] for p in g)) * 1.3, []
     for k in range(n):                          # a tall one, the others round it at uneven distances
         for _ in range(60):
@@ -549,7 +550,7 @@ nc = cells(never, None) | trod | ndi.binary_dilation(conn == STAIRS, iterations=
 nc[int(SHOP_XY[1] * 2):int((SHOP_XY[1] + 11.5) * 2), int(SHOP_XY[0] * 4) - 2:int((SHOP_XY[0] + 10.4) * 4)] = True
 nc[22 * 2:27 * 2, 72 * 4:84 * 4] = True                                 # the shop dock's landing
 rg = np.random.default_rng(9); wave = ndi.gaussian_filter(rg.standard_normal((GH, GW)), (5, 10)); wave /= wave.std()
-ys, xs = np.nonzero(line & ~nc & (wave > -.35)); order = rg.permutation(len(xs)); feet, ne = [], 0
+ys, xs = np.nonzero(line & ~nc & (wave > .45)); order = rg.permutation(len(xs)); feet, ne = [], 0
 for q in [(p['x'] / PX + OX, (p['y'] - UP) / PY + OY + SH) for p in plants]: feet.append(q)
 for i in order:
     x, y = (xs[i] + rg.uniform(0, 1)) / 4, (ys[i] + rg.uniform(.2, 1)) / 2
@@ -573,7 +574,7 @@ added += [a for a in doc['added'] if not re.search(r'-l\d+$|^edge-\d+$|^wayfinde
 # row is 5/3 of one), with the width at every point. 1 = the normal path, PATH_R blocks to either side
 PATH_R, ASP = 4.2, 5 / 3
 PATHS = [   # points (x, y, width), how it starts and ends
-    ([(128, 75, 1.75), (128, 78, 1.4), (128.6, 82, 1.15), (129.6, 86, 1.1), (130, 89, 1.1)], 'round', 'round'),                             # the porch, opening like a funnel - the stairs
+    ([(128, 58.3, 1.75), (127.8, 61.5, 1.35), (126, 66.5, 1.08), (124.4, 72, 1), (125, 77.5, 1), (127.8, 83, 1.05), (130, 88.5, 1.1)], 'round', 'round'),   # the porch, opening like a funnel - in a bow down the yard - the stairs
     ([(131, 95, 1.45), (131.5, 99, 1.5)], 'round', 'round'),                                                                               # the stairs - the stone bridge
     ([(133, 121, 1.9), (133.5, 124.5, 1.5), (135.5, 130, 1.03), (140, 138, .98), (138.5, 148, .92), (135, 157, .95), (135.5, 167, 1.02), (139, 176, 1.08), (142, 185, 1.25)], 'round', 'round'),   # the bridge - past the bench - the pond
     ([(142, 185, 1.2), (149, 190, 1.1), (158, 197, 1), (168, 204, .95), (177, 212, .92), (185, 221, 1), (193, 229, 1.02), (202, 236, 1.05), (212, 243, 1.15)], 'round', 'sand'),       # ... - the Steg
@@ -582,7 +583,7 @@ PATHS = [   # points (x, y, width), how it starts and ends
     ([(117, 180.5, .85), (124, 182, 1.15), (132, 181, .95)], 'round', 'round'),                                                          # worn ground at the bench
     ([(320, 82, 1.15), (330, 84, 1.05), (338, 90, 1), (343, 98, 1), (349, 107, 1.05), (358, 113.5, 1), (369, 116, .95), (380, 116, 1), (389, 113, 1.1), (394, 107, 1.35)], 'sand', 'round'),   # the shop's dock - down - its stairs
     ([(394, 100, 1.1), (393.5, 96, 1.1), (390.5, 92, 1), (384, 92, 1), (376, 92, 1.1), (370, 89, 1.35)], 'round', 'round'),      # ... stairs - the door
-    ([(143, 41, .75), (147, 37, .72), (146, 32, .7), (141, 28, .7), (138, 23.5, .7)], 'round', 'sand'),                                     # a trodden way down to the north beach
+    ([(154, 38, .75), (154, 34, .72), (150, 30, .7), (143.5, 27.5, .7), (138, 23.5, .7)], 'round', 'sand'),                                     # a trodden way down to the north beach
 ]
 if '--paths' in sys.argv: doc['strokes'] = [q for q in doc.get('strokes', []) if q['tool'] != 'path']      # lay them anew
 if not any(q['tool'] == 'path' for q in doc.get('strokes', [])):
@@ -602,6 +603,18 @@ def on_path(a):
     return False
 for a in added:      # (the shrub beside the bridge keeps clear of its wall)
     if a['asset'] == 'bush-simple' and 34 < a['x'] < 38.5 and 34 < a['y'] < 36: a['x'] = round(a['x'] + 2.2, 2)
+# a calm island: of the groups above only these stay, one plant each and well apart (where it stands, tiles);
+# the yard round the house is lawn
+STAY = {'bush-simple': [(17.4, 36.7), (22.3, 24.3), (51.8, 31.4), (36.95, 35.06), (43.4, 43.5), (19.3, 42.5), (41.4, 50.7), (26, 50.9), (18.6, 52.8), (14.8, 79.8), (40.7, 81.4), (27.6, 85.3),
+                        (99.4, 17.8), (86.4, 16.4), (94.2, 36.6)],
+        'flowerplus': [(42.3, 35.6), (44.1, 34.9), (46.1, 34.6), (46.5, 36), (52.8, 36.1), (53.2, 37.5), (44.7, 38.1), (49, 36.4), (23.5, 75.1), (24.3, 75.6)],
+        'palm-coconut': [(9.8, 41.7), (13.5, 43.2), (8.4, 48.8), (11.2, 65.4), (18.5, 75.9), (46.8, 71.4), (43.9, 76.4), (103.3, 27.2), (82.6, 13.2), (85.4, 34)]}
+def stays(a):
+    if not re.search(r'-l\d+$|^edge-', a['id']): return True
+    if a['asset'].startswith('grass'): return not (23.5 < a['x'] < 41 and 8.5 < a['y'] < 25)
+    q = next((v for k, v in STAY.items() if a['asset'].startswith(k)), None)
+    return q is None or any(math.hypot(a['x'] - x, a['y'] - y) < .4 for x, y in q)
+added = [a for a in added if stays(a)]
 off = [a for a in added if on_path(a)]
 # the bridge stays free: no grass grows through it
 added = [a for a in added if not (a['asset'].startswith('grass') and 28.4 < a['x'] < 36.3 and 28 < a['y'] < 37.5)]

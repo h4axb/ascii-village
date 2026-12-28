@@ -1642,7 +1642,7 @@ export function wildSpawns(window: number, garden: TileBox = GARDEN): Ent[] {
 // The player starts beside their house, on land. (23,32) sits well clear of
 // the house's box (28-33,32-39) and everything else in STRUCT_ENTS, with
 // enough margin to absorb PLAYER_SCALE changes without landing on the house.
-export const PLAYER_SPAWN = { x: 31, y: 25 };
+export const PLAYER_SPAWN = { x: 31, y: NEW_LAYOUT ? 20 : 25 }; // (/1c: its house stands further north, scripts/build-island-layout.py HUP)
 
 function mulberry32(a: number) {
   return function () {

@@ -351,6 +351,8 @@ function blankMask(m: string[] | undefined): boolean {
 }
 export function groupDefault(e: GroupEnt): boolean {
   if (WALK_ON_KINDS.has(e.kind)) return false;
+  // bushes are leaves: you wade through them (envReact.ts)
+  if (e.asset && /^bush-/.test(e.asset)) return false;
   return !blankMask(e.solidMask);
 }
 

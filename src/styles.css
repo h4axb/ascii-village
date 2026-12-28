@@ -5727,3 +5727,14 @@ html.ds-v2 .ent.flowerplus span {
   image-rendering: pixelated;
   will-change: transform;
 }
+
+/* the environment's small pixels: a running step's dust and grass, a loose
+   leaf (src/EnvReactions.tsx). No box of its own, so each one is stacked in
+   the world like any object; never takes a click */
+.env-bits {
+  display: contents;
+}
+.env-bits > i {
+  position: absolute;
+  pointer-events: none;
+}

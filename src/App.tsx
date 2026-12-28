@@ -217,6 +217,8 @@ import { QUEST_ENABLED, GATHER_TARGET, EXPLORE_TILES, SEED_CHOICES, type SeedKin
 import { boatReachable, boatRoute, seaRoute, pathLength, pointAt, smoothBoatPath, type Pt } from './quest/route';
 import { QuestPanel, type QuestView } from './quest/QuestPanel';
 import { HintSparkles } from './HintSparkles';
+import { EnvReactions } from './EnvReactions';
+import { envFx, onEnvFx, poseRows, type Pose } from './envReact';
 import { seatsFor, type SeatKey } from './shipSeats';
 import { seatOf } from './seats';
 import { QuestComplete, RatingSequence, TestTransition } from './quest/TestScreens';
@@ -7751,6 +7753,7 @@ function Game() {
                   })()}
                   <EntSprite
                     key={e.id}
+                    envId={anim || bare || shaking === e.id ? undefined : e.id}
                     kind={e.kind}
                     charW={dims.charW}
                     lineH={dims.lineH}
@@ -7925,6 +7928,16 @@ function Game() {
 
               {/* drifting cloud shadows over the world (the new design; src/CloudShadows.tsx) */}
               {NEW_DESIGN && <CloudShadows />}
+              {/* plants answer the feet, running steps kick up the ground (src/EnvReactions.tsx) */}
+              <EnvReactions
+                ents={ents}
+                doc={collisionDocRef.current}
+                drawn={drawnRef}
+                held={heldDelta}
+                off={!!rideBoat || !!sitting || equipped?.equip?.mode === 'vehicle'}
+                step={{ dir: cycle ? walkDir : null, frame: walkFrame, run: dash, shoe: shoeCentre(displaySprite) * playerK }}
+                playerZ={PLAYER_Z_INDEX}
+              />
               {iaDefs(iaCol)}
 
               {/* The world editor's layers (dev only): the tile grid, what's
@@ -10043,6 +10056,12 @@ function PlacedItemView({
   );
 }
 
+// the middle column of the shoe standing on the ground (a sprite's last drawn row)
+function shoeCentre(sprite: string[]): number {
+  const row = [...sprite].reverse().find((l) => l.trim()) ?? '';
+  return (row.length - row.trimStart().length + row.trimEnd().length) / 2;
+}
+
 // The big static sprites — house (~3,400 DOM nodes as spans), garden bed
 // (~2,500), bridge (~1,200), palms (~160 each) — drawn on one canvas each.
 // As spans they were ~8,000 of the world's ~8,300 nodes, and every camera
@@ -10056,14 +10075,40 @@ function PlacedItemView({
 // each, so a canvas too. 'grasshalm': the grass tuft, filled like them (still
 // walked through: its collision mask is blank).
 const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'gardenslot', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
-function EntSprite({
+// The sprite at rest, or in the pose of its reaction to the player
+// (envReact.ts); with the player wading through it, its lower rows once more
+// over the shoes.
+function EntSprite({ envId, ...p }: React.ComponentProps<typeof EntSpriteAt> & { envId?: string }) {
+  const { pose, front } = useSyncExternalStore(
+    useCallback((f: () => void) => onEnvFx(envId, f), [envId]),
+    () => envFx(envId),
+  );
+  if (!pose && front === null) return <EntSpriteAt {...p} />;
+  return (
+    <>
+      <EntSpriteAt {...p} pose={pose} />
+      {front !== null && (
+        <EntSpriteAt
+          {...p}
+          pose={pose}
+          onClick={undefined}
+          onMouseEnter={undefined}
+          onMouseLeave={undefined}
+          style={{ ...p.style, zIndex: PLAYER_Z_INDEX + 1, pointerEvents: 'none', clipPath: `inset(${(pose ? (pose.py + front * (pose.h - pose.py)) / pose.h : front) * 100}% 0 0 0)` }}
+        />
+      )}
+    </>
+  );
+}
+function EntSpriteAt({
+  pose,
   kind,
   asset,
   charW,
   lineH,
   res,
   ...p
-}: React.ComponentProps<typeof ColoredSprite> & { kind: string; asset?: string; charW: number; lineH: number; res: number }) {
+}: React.ComponentProps<typeof ColoredSprite> & { kind: string; asset?: string; charW: number; lineH: number; res: number; pose?: Pose | null }) {
   // a sprite with water (a glyph pond): the old pond's animated water, on a canvas
   if (p.sway && p.colors && p.palette) {
     return (
@@ -10112,6 +10157,7 @@ function EntSprite({
         shade={kind === 'cat' ? PLAYER_SHADE : kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
         outline={null}
         look={look}
+        pose={pose}
         // Mitchy's vector details (his glasses); other kinds keep their
         // overlays on the DOM path
         overlay={kind === 'cat' ? p.overlay : undefined}
@@ -10121,6 +10167,20 @@ function EntSprite({
         onClick={p.onClick}
         onMouseEnter={p.onMouseEnter}
         onMouseLeave={p.onMouseLeave}
+      />
+    );
+  }
+  // drawn as text: the pose as rows of its own (the grid grows evenly round
+  // the sprite, so its foot stays)
+  if (pose && p.style) {
+    return (
+      <ColoredSprite
+        {...p}
+        sprite={poseRows(pose, p.sprite, ' ')!}
+        colors={poseRows(pose, p.colors, '.')}
+        bg={poseRows(pose, p.bg, '.')}
+        overlay={p.overlay && pose.px ? p.overlay.map((o) => ({ ...o, x: o.x + pose.px, y: o.y + pose.py })) : p.overlay}
+        style={{ ...p.style, left: `calc(${p.style.left} - ${pose.px}ch)`, top: `calc(${p.style.top} - ${pose.py}em)` }}
       />
     );
   }

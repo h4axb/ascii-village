@@ -276,7 +276,9 @@ its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
   between the rails, `solid` the rails' feet; a fifth number in a `front` rect
   is the row that piece stands on, and it covers only who stands behind it. The
   end towards us is wider. What hangs over the side is seen from the side, leaf
-  by leaf; `dips` are the tips in the water (small ripples, waterRipples.ts).
+  by leaf; `dips` are the tips in the water (small ripples, waterRipples.ts);
+  `dangle` holds the shoots themselves, drawn over it and swinging by whole
+  pixels (src/dangle.ts), with their shade below the water.
 - What **slopes** changes its depth, not its direction: boards sloping towards
   us look deeper, boards rising towards us shallower. What **sags** moves down
   on the screen, a little outwards, and is a pixel narrower and darker.

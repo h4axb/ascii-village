@@ -47,6 +47,7 @@ import {
 import TerrainCanvas from './TerrainCanvas';
 import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
+import { REST, shootsOf, swingFrame, type Shoot } from './dangle';
 import { pierFront, pierHitsRect, piersOf } from './pier';
 import { footSpot, footWalk, type Nudge } from './footing';
 import { canStand, lengthOf, touches, walkStep, type Ground, type Hold, type Pos } from './walk';
@@ -7917,6 +7918,10 @@ function Game() {
                   />
                   {iaOutlined.has(e.id) && iaPondEl('ia-pond', e, place, iaCol)}
                   {iaNearId === e.id && pondOutline(e)?.crown && iaBadgeEl('ia-f', iaEntBox(e), 'pond', place.zIndex)}
+                  {assetOf(e.asset)?.dangle &&
+                    shootsOf(e).map((s, i) => (
+                      <Dangle key={`dangle-${i}`} shoot={s} palette={themedPalette(e.palette)} charW={dims.charW} lineH={dims.lineH} res={dims.scale * zoom * k * (window.devicePixelRatio || 1)} zIndex={place.zIndex} />
+                    ))}
                   {(() => {
                     // a pier's front posts again, over the player standing behind them
                     const front = pierFront(e, feetRect(player.x, player.y).y1 + rigNudge.y);
@@ -10127,6 +10132,33 @@ function PlacedItemView({
 // each, so a canvas too. 'grasshalm': the grass tuft, filled like them (still
 // walked through: its collision mask is blank).
 const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'gardenslot', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
+// A shoot hanging over a bridge's side: it swings by whole pixels, so it only
+// draws anew when its frame changes
+function Dangle({ shoot, palette, charW, lineH, res, zIndex }: { shoot: Shoot; palette?: Record<string, string>; charW: number; lineH: number; res: number; zIndex: React.CSSProperties['zIndex'] }) {
+  const [frame, setFrame] = useState(REST);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => setFrame(swingFrame(shoot, performance.now() / 1000)), 120);
+    return () => window.clearInterval(id);
+  }, [shoot]);
+  const e = shoot.ent;
+  return (
+    <EntSprite
+      kind={e.kind}
+      asset={e.asset}
+      charW={charW}
+      lineH={lineH}
+      res={res}
+      className="ent bridge"
+      style={{ ...entPlacement(e), zIndex, pointerEvents: 'none' }}
+      sprite={e.sprite}
+      colors={shoot.frames[frame]}
+      bg={shoot.frames[frame]}
+      palette={palette}
+      solidCells
+    />
+  );
+}
 function EntSprite({
   kind,
   asset,

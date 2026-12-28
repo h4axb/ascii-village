@@ -97,7 +97,7 @@ land &= ~shape(lambda d: d.polygon(bow([(52, 250), (84, 256), (97, 274), (111, 2
 land |= shape(lambda d: d.ellipse([416, UP + 268, 520, UP + 336], fill=255))   # the banks come out to meet the bridge: both its
 land |= shape(lambda d: d.ellipse([420, UP + 176, 512, UP + 217], fill=255))   # ends stand on land, only its middle over water
 # the water runs under the bridge: it reaches in below the arch in the west, and along the deck in the east
-for bay in ([(119, 109), (127, 108), (127, 117.5), (122, 119.5), (115.5, 118.5), (114.5, 114)], [(136, 104), (152, 103), (153, 107), (149, 111), (146.5, 114), (143, 115.5), (136, 115)]):
+for bay in ([(119, 109), (127, 108), (127, 117.5), (122, 119.5), (115.5, 118.5), (114.5, 114)], [(139.5, 104), (152, 103), (153, 107), (149, 111), (146.5, 114), (143, 115.5), (136, 115)]):
     land &= ~shape(lambda d: d.polygon([((bx / 4 - OX) * PX, (by * .3 - OY - SH) * PY + UP) for bx, by in bay], fill=255))
 sea = ~land
 

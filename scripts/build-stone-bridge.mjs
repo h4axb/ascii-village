@@ -14,19 +14,20 @@
 //           covers whoever stands behind it; `frontKeys` its colours
 import { writeFileSync } from 'node:fs';
 
-const W = 55, H = 62, CX = 5, CY = 3;
+const W = 62, H = 62, CX = 5, CY = 3;
+const UP = 8; // rows above row 0: room for the far posts, which stand in the ground before the paving
 const PALETTE = {
   // cool pale stone, so that it stands out from the warm sand and earth round it
   a: '#efe6da', b: '#dfd5ca', c: '#cfc4ba', d: '#bdb1a8', // paving, light to dark
   m: '#968a84', n: '#7f746f', // the joints
   e: '#c2b7ac', f: '#a89d94', g: '#8a7f79', h: '#6e6461', // the arch's stones
-  p: '#dc9a66', q: '#a8694a', r: '#87553b', s: '#6b412f', // the rails
-  t: '#1f7480', u: '#2f8f9c', v: '#4fb0bd', w: '#74cfdb', // the water in the arch's shade
+  p: '#d2ab80', q: '#a07958', r: '#7d5c47', s: '#674b3d', // the rails, in the boardwalk's wood
+  u: '#57aab8', v: '#7cc6d0', // the water in the bridge's shade
 };
-const px = Array.from({ length: H }, () => Array(W).fill('.'));
-const inside = (x, y) => y >= 0 && y < H && x >= 0 && x < W;
-const set = (x, y, k) => { if (inside(x, y)) px[y][x] = k; };
-const get = (x, y) => (inside(x, y) ? px[y][x] : '.');
+const px = Array.from({ length: UP + H }, () => Array(W).fill('.'));
+const inside = (x, y) => y >= -UP && y < H && x >= 0 && x < W;
+const set = (x, y, k) => { if (inside(x, y)) px[y + UP][x] = k; };
+const get = (x, y) => (inside(x, y) ? px[y + UP][x] : '.');
 const rnd = (a, b, n = 0) => {
   let h = Math.imul(a + 11, 374761393) ^ Math.imul(b + 7, 668265263) ^ Math.imul(n + 3, 1274126177);
   h = Math.imul(h ^ (h >>> 13), 1103515245);
@@ -38,13 +39,16 @@ const TOP = 13, END = 49, MID = 31, SPAN = 28;
 // the end towards us is nearer and spreads onto the bank: it opens up, 0 at the crown to 1
 const near = (y) => Math.max(0, (Math.min(END, y) - 33) / 16) ** 1.3;
 const CROWN = 18, BOW = 6; // how far east the west edge reaches in the middle, and how much further than at its ends
+// past the ends the line runs on in the same curve, towards the west (at the far
+// end only a little on the west side: the cliff stands there)
+const past = (y, far, close) => (y < TOP ? (y - TOP) * far : y > END ? (END - y) * close : 0);
 const L = (y) => {
   const t = (Math.max(TOP, Math.min(END, y)) - MID) / 18;
-  return Math.round(CROWN - (y < MID ? BOW : 5) * t * t - 2 * near(y));
+  return Math.round(CROWN - (y < MID ? BOW : 5) * t * t - 2 * near(y) + past(y, 0.2, 0.5));
 };
 const R = (y) => {
   const t = (Math.max(TOP, Math.min(END, y)) - MID) / 18;
-  return Math.round(CROWN + SPAN - (y < MID ? 4 : 5) * t * t + 4 * near(y));
+  return Math.round(CROWN + SPAN - (y < MID ? 4 : 5) * t * t + 4 * near(y) + past(y, 0.4, 0.15));
 };
 const T0 = 6, T1 = 54; // the paving's first and last row
 
@@ -73,17 +77,14 @@ for (let x = WX; x < WE; x++)
     const joint = [9, 13, 15, 17].includes(x);
     set(x, y, n === 0 ? 'h' : j === 0 ? 'd' : j === 1 && drop(x) > 6 ? 'e' : joint ? 'g' : n === 1 ? 'f' : 'e');
   }
-// the water in its shade, darkest close under the wall and along the edge
-const solidAt = [];
-for (let y = 12; y <= 46; y++) for (let x = WX; x <= CROWN + 2; x++) if ((x < WE && y >= top(x) && y < under(x)) || x >= L(y)) solidAt.push([x, y]);
-for (let y = 19; y <= 45; y++)
-  for (let x = WX; x < L(y); x++) {
-    if (x < WE && y < under(x)) continue;
-    let d = 99;
-    for (const [a, b] of solidAt) if (b <= y) d = Math.min(d, Math.hypot(a - x, (b - y) * 0.85));
-    d += y > 34 ? (y - 34) * 0.35 : 0;
-    if (d < 7.6) set(x, y, d < 2.3 ? 't' : d < 4.2 ? 'u' : d < 6 ? 'v' : 'w');
-  }
+// the bridge's shade on the water: flat streaks that lie across, with water
+// between them, as ripples break a shade up. Each is two rows, the lower one
+// drawn in at its end, and lighter further out. The light comes from the upper
+// left, so the east ones reach further. Streaks: [row, length].
+const shade = (streaks, at) => {
+  for (const [y, n] of streaks) for (let j = 0; j < 2; j++) for (let i = 0; i < n - j * 2; i++) at(i, y + j, y, i < n * 0.45 ? 'u' : 'v');
+};
+shade([[22, 3], [25, 6], [34, 5], [38, 4]], (i, y, y0, k) => { const x = L(y0) - 1 - i; if (x >= WE || y >= under(Math.max(WX, x))) set(x, y, k); });
 // the lower abutment, on the sand
 const wall = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) set(x, y, 'h'); };
 wall(6, 47, 6, 6);
@@ -92,11 +93,11 @@ for (let y = 30; y < 47; y++) set(L(y) - 1, y, y < 40 ? 'h' : 'g');
 
 // ---- the deck: joints first, then the stones in rows that follow the bow
 const flare = (y) => (y < 9 ? 9 - y : y > 50 ? y - 50 : 0); // both ends fray
-for (let y = 7; y <= 52; y++) for (let x = L(y); x <= R(y); x++) set(x, y, rnd(x >> 1, y >> 1, 4) < 0.25 ? 'n' : 'm');
+for (let y = 7; y <= 52; y++) for (let x = L(y) + (y < TOP || y > END ? 3 : 0); x <= R(y) - (y < TOP ? 1 : 0); x++) set(x, y, rnd(x >> 1, y >> 1, 4) < 0.25 ? 'n' : 'm');
 let row = 0;
 for (let y = T0; y < T1; row++) {
   const h = [4, 3, 4, 3, 4][row % 5];
-  const yy = y + (h >> 1), x0 = L(yy) + 1, x1 = R(yy) - 1;
+  const yy = y + (h >> 1), x0 = L(yy) + (yy < TOP || yy > END ? 3 : 1), x1 = R(yy) - 1;
   let x = x0 - Math.floor(rnd(row, 5) * 4);
   for (let i = 0; x <= x1; i++) {
     const w = 5 + Math.floor(rnd(row, i, 7) * 6);
@@ -116,21 +117,21 @@ for (let y = T0; y < T1; row++) {
 [[17, 3, 5, 2, 'c'], [27, 3, 4, 2, 'd'], [12, 55, 6, 3, 'c'], [21, 55, 7, 4, 'b'], [31, 55, 5, 3, 'c'], [39, 55, 6, 3, 'b'], [26, 60, 3, 2, 'd'], [36, 59, 4, 2, 'd']].forEach(([x, y, w, h, k]) => stone(x, y, w, h, k, k === 'b' ? 'c' : 'd'));
 
 // ---- the deck's east edge and its shade on the water; the wall it rests on
-for (let y = 12; y <= 47; y++) {
-  set(R(y) + 1, y, 'g');
-  if (y > 14 && y < 37) { set(R(y) + 2, y, 'u'); if (y > 18 && y < 35) set(R(y) + 3, y, 'v'); }
-}
+shade([[18, 4], [22, 6], [26, 8], [30, 11], [34, 8], [38, 5]], (i, y, y0, k) => set(R(y0) + 2 + i, y, k));
+for (let y = 12; y <= 47; y++) set(R(y) + 1, y, 'g');
 wall(46, 45, 5, 6);
 [[48, 41, 4, 3], [48, 45, 5, 3], [46, 49, 6, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
 
-// ---- the rails: posts on the line, two bars between them
-const POSTS = [13, 25, 37, 48], TALL = 9;
+// ---- the rails: posts on the line, two bars between them. They run on past the
+// paving at both ends, in the same curve, so that the first and last posts stand
+// in the ground
+const POSTS = [3, 14, 25, 36, 47, 58], TALL = 9;
 const front = []; // x0, y0, x1, y1 (pixels), the row it stands on
 for (const [side, X] of [L, R].entries()) {
   for (let i = 1; i < POSTS.length; i++) {
     const ya = POSTS[i - 1], yb = POSTS[i], xa = X(ya), xb = X(yb);
     // (its shade on the paving)
-    for (let y = ya; y <= yb; y++) if (!side) set(X(y) + 1, y, 'n');
+    for (let y = ya; y <= yb; y++) if (!side && y >= TOP && y <= END) set(X(y) + 1, y, 'n');
     for (const [up, k, under] of [[3, 'r', 's'], [7, 'q', 'r']])
       for (let y = ya; y <= yb; y++) {
         const x = Math.round(xa + ((xb - xa) * (y - ya)) / (yb - ya));
@@ -143,27 +144,28 @@ for (const [side, X] of [L, R].entries()) {
     const x = X(y) - 1;
     for (let j = 0; j <= TALL; j++) for (let i = 0; i < 3; i++) set(x + i, y - TALL + j, j === 0 ? 'p' : i === 0 ? 'q' : i === 1 ? 'r' : 's');
     set(x, y - TALL + 1, 'p');
+    if (y === POSTS[0] || y === POSTS[POSTS.length - 1]) for (let i = 0; i < 3; i++) set(x + i, y, 's'); // sunk in the ground
     front.push([x, y - TALL, x + 3, y + 1, y]);
   }
 }
 // ---- into sprite cells
-const grid = (at) => Array.from({ length: H * CY }, (_, r) => Array.from({ length: W * CX }, (_, c) => at(Math.floor(c / CX), Math.floor(r / CY))).join(''));
+const grid = (at) => Array.from({ length: (UP + H) * CY }, (_, r) => Array.from({ length: W * CX }, (_, c) => at(Math.floor(c / CX), Math.floor(r / CY) - UP)).join(''));
 const strips = [];
 for (let y = 2; y < H; y++) {
-  const s = [(L(y) + 1) * CX, y * CY, R(y) * CX, (y + 1) * CY], p = strips[strips.length - 1];
+  const s = [(L(y) + 1) * CX, (y + UP) * CY, R(y) * CX, (y + UP + 1) * CY], p = strips[strips.length - 1];
   if (p && p[0] === s[0] && p[2] === s[2]) p[3] = s[3];
   else strips.push(s);
 }
-const foot = (x, y) => y >= TOP && y <= END - 1 && (x === L(y) || x === R(y));
+const foot = (x, y) => y >= POSTS[0] && y <= POSTS[POSTS.length - 1] && (x === L(y) || x === R(y));
 const out = {
   generated: { source: 'scripts/build-stone-bridge.mjs', note: 'After assets/refs/bridge/stone-bridge-ref.webp: paved deck with a bow, brick arch, wooden rails. One pixel = half a ground square.' },
   label: 'Stone bridge',
   kind: 'bridge',
   scale: 0.1,
   fixedScale: true,
-  deck: [Math.min(...strips.map((s) => s[0])), strips[0][1], Math.max(...strips.map((s) => s[2])), H * CY],
+  deck: [Math.min(...strips.map((s) => s[0])), strips[0][1], Math.max(...strips.map((s) => s[2])), (UP + H) * CY],
   strips,
-  front: front.map(([x0, y0, x1, y1, y]) => [x0 * CX, y0 * CY, x1 * CX, y1 * CY, (y + 1) * CY]),
+  front: front.map(([x0, y0, x1, y1, y]) => [x0 * CX, (y0 + UP) * CY, x1 * CX, (y1 + UP) * CY, (y + UP + 1) * CY]),
   frontKeys: 'pqrs',
   palette: PALETTE,
   sprite: grid(() => ' '),

@@ -281,6 +281,7 @@ its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
   treads, dark fronts; the left rock in shade, the right one lit, and the left
   one's shadow broader towards the foot, where the rock stands higher.
 - The **bridge's stone** is cool and pale, the sand and earth round it warm.
+  Its rails run on past the paving in the same curve, so that the end posts stand in the ground.
 - **Flat stones** by the bridge (`scripts/build-river-stones.mjs`): round, no
   outline, no glyphs. `river-stones-*` are only shadows on the river's bed, drawn
   half through (`sunk`), so the water moves over them; `shore-stones-*` lie in the

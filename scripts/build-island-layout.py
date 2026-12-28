@@ -367,7 +367,7 @@ add('pond-island', T(PDX, PDY)[0] - POND_W * POND_K / 8, T(PDX, PDY)[1] - POND_H
 stand('bench', *F(462, 577), .15)
 add('river-stones-1', 113 / 4, 107 * .3, scale=.1); add('river-stones-2', 138 / 4, 97 * .3, scale=.1)
 add('shore-stones-1', 114 / 4, 106 * .3, scale=.1); add('shore-stones-2', 138 / 4, 94 * .3, scale=.1)   # on the bank and the river's bed, on under the bridge (so: before it)
-add('stone-bridge', 29.25, 28.8, scale=.1)   # the bridge below the house (its pixels on the ground's grid), straight before the stairs
+add('stone-bridge', 29.25, 27.6, scale=.1)   # the bridge below the house (its pixels on the ground's grid), straight before the stairs
 x, y = T(797, 795); add('boardwalk-tiles', x - 1.6, y - 3.6, scale=.5, rotation=3)   # Steg
 x, y = T(*F(1176, 222)); add('boardwalk-tiles', x - 5.4, y - 1.9, scale=.5, rotation=3)  # the shop's dock
 

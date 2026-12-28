@@ -55,14 +55,14 @@
       "scale": 0.15
     },
     {
-      "id": "boardwalk-tiles-l1",
-      "asset": "boardwalk-tiles",
-      "x": 29.31,
-      "y": 27.42,
-      "scale": 0.5
+      "id": "stone-bridge-l1",
+      "asset": "stone-bridge",
+      "x": 29.25,
+      "y": 28.8,
+      "scale": 0.1
     },
     {
-      "id": "boardwalk-tiles-l2",
+      "id": "boardwalk-tiles-l1",
       "asset": "boardwalk-tiles",
       "x": 51.21,
       "y": 70.03,
@@ -70,7 +70,7 @@
       "rotation": 3
     },
     {
-      "id": "boardwalk-tiles-l3",
+      "id": "boardwalk-tiles-l2",
       "asset": "boardwalk-tiles",
       "x": 74.44,
       "y": 23.19,
@@ -590,29 +590,29 @@
     {
       "id": "bush-simple-l12",
       "asset": "bush-simple",
-      "x": 12.45,
-      "y": 31.77,
+      "x": 13.07,
+      "y": 34.02,
       "scale": 0.3003
     },
     {
       "id": "bush-simple-l13",
       "asset": "bush-simple",
-      "x": 37.68,
-      "y": 34.86,
+      "x": 36.35,
+      "y": 35.06,
       "scale": 0.3003
     },
     {
       "id": "bush-simple-l14",
       "asset": "bush-simple",
-      "x": 35.14,
-      "y": 34.92,
+      "x": 41.7,
+      "y": 41.7,
       "scale": 0.3003
     },
     {
       "id": "bush-simple-l15",
       "asset": "bush-simple",
-      "x": 42.44,
-      "y": 41.7,
+      "x": 43.37,
+      "y": 43.54,
       "scale": 0.3003
     },
     {
@@ -632,8 +632,8 @@
     {
       "id": "bush-simple-l18",
       "asset": "bush-simple",
-      "x": 39.57,
-      "y": 45.12,
+      "x": 40.16,
+      "y": 45.6,
       "scale": 0.3003
     },
     {
@@ -779,267 +779,232 @@
     {
       "id": "grass-new-meadow-a-l2",
       "asset": "grass-new-meadow-a",
-      "x": 9.83,
-      "y": 31.62,
+      "x": 11.35,
+      "y": 33.63,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-c-l5",
       "asset": "grass-new-meadow-c",
-      "x": 10.15,
-      "y": 32.82,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l6",
-      "asset": "grass-new-meadow-c",
-      "x": 10.87,
-      "y": 32.93,
+      "x": 11.67,
+      "y": 34.84,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-a-l3",
       "asset": "grass-new-meadow-a",
-      "x": 40.6,
-      "y": 35.21,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l4",
-      "asset": "grass-new-meadow-a",
-      "x": 43.43,
-      "y": 39.14,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l7",
-      "asset": "grass-new-meadow-c",
-      "x": 41.87,
-      "y": 39.6,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l5",
-      "asset": "grass-new-meadow-a",
-      "x": 41.94,
-      "y": 39.8,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l6",
-      "asset": "grass-new-meadow-a",
-      "x": 43.02,
-      "y": 39.82,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l8",
-      "asset": "grass-new-meadow-c",
-      "x": 42.23,
-      "y": 46.6,
+      "x": 42.33,
+      "y": 38.96,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l6",
       "asset": "grass-new-meadow-b",
-      "x": 43.56,
-      "y": 49.74,
+      "x": 43.54,
+      "y": 39.56,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-a-l7",
-      "asset": "grass-new-meadow-a",
-      "x": 44.93,
-      "y": 49.64,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l9",
+      "id": "grass-new-meadow-c-l6",
       "asset": "grass-new-meadow-c",
-      "x": 44.11,
-      "y": 50.09,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l10",
-      "asset": "grass-new-meadow-c",
-      "x": 45.21,
-      "y": 50.48,
+      "x": 44.04,
+      "y": 40.1,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l7",
       "asset": "grass-new-meadow-b",
-      "x": 44.55,
-      "y": 50.65,
+      "x": 43.12,
+      "y": 40.24,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l11",
+      "id": "grass-new-meadow-c-l7",
       "asset": "grass-new-meadow-c",
-      "x": 45.82,
-      "y": 50.94,
+      "x": 43.2,
+      "y": 49.77,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l8",
+      "asset": "grass-new-meadow-c",
+      "x": 45.22,
+      "y": 50.47,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l4",
+      "asset": "grass-new-meadow-a",
+      "x": 43.62,
+      "y": 50.05,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l9",
+      "asset": "grass-new-meadow-c",
+      "x": 45.9,
+      "y": 50.6,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l5",
+      "asset": "grass-new-meadow-a",
+      "x": 44.45,
+      "y": 50.22,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l8",
       "asset": "grass-new-meadow-b",
-      "x": 44.33,
-      "y": 51.48,
+      "x": 45.49,
+      "y": 51.12,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l12",
-      "asset": "grass-new-meadow-c",
-      "x": 50.36,
-      "y": 58.69,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l13",
-      "asset": "grass-new-meadow-c",
-      "x": 51.29,
-      "y": 58.88,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l8",
+      "id": "grass-new-meadow-a-l6",
       "asset": "grass-new-meadow-a",
-      "x": 51.14,
-      "y": 58.93,
+      "x": 24.56,
+      "y": 58.82,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l7",
+      "asset": "grass-new-meadow-a",
+      "x": 25.23,
+      "y": 58.88,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l9",
       "asset": "grass-new-meadow-b",
-      "x": 50.99,
-      "y": 59.94,
+      "x": 23.24,
+      "y": 59.49,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l14",
+      "id": "grass-new-meadow-c-l10",
       "asset": "grass-new-meadow-c",
-      "x": 23.92,
-      "y": 59.31,
+      "x": 24.06,
+      "y": 60.13,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l11",
+      "asset": "grass-new-meadow-c",
+      "x": 24.69,
+      "y": 60.18,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l12",
+      "asset": "grass-new-meadow-c",
+      "x": 9.06,
+      "y": 61.33,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-a-l9",
       "asset": "grass-new-meadow-a",
-      "x": 24.62,
-      "y": 58.95,
+      "x": 7.87,
+      "y": 61.24,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-a-l10",
       "asset": "grass-new-meadow-a",
-      "x": 25.11,
-      "y": 59.31,
+      "x": 8.5,
+      "y": 61.27,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l13",
+      "asset": "grass-new-meadow-c",
+      "x": 51.54,
+      "y": 63.88,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l11",
+      "asset": "grass-new-meadow-a",
+      "x": 52.55,
+      "y": 63.48,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-b-l10",
       "asset": "grass-new-meadow-b",
-      "x": 24.27,
-      "y": 60.13,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l15",
-      "asset": "grass-new-meadow-c",
-      "x": 24.8,
-      "y": 60.26,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l16",
-      "asset": "grass-new-meadow-c",
-      "x": 23.27,
-      "y": 60.35,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l17",
-      "asset": "grass-new-meadow-c",
-      "x": 10.96,
-      "y": 60.18,
+      "x": 50.85,
+      "y": 64.11,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-a-l12",
       "asset": "grass-new-meadow-a",
-      "x": 9.77,
-      "y": 60.1,
+      "x": 51.5,
+      "y": 64.15,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-a-l13",
       "asset": "grass-new-meadow-a",
-      "x": 10.39,
-      "y": 60.13,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-b-l13",
-      "asset": "grass-new-meadow-b",
-      "x": 34.51,
-      "y": 68.41,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l15",
-      "asset": "grass-new-meadow-a",
-      "x": 27.75,
-      "y": 74.98,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-b-l15",
-      "asset": "grass-new-meadow-b",
-      "x": 26.98,
-      "y": 75.42,
+      "x": 35.82,
+      "y": 67.0,
       "scale": 0.425
     },
     {
       "id": "grass-new-meadow-a-l16",
       "asset": "grass-new-meadow-a",
-      "x": 28.19,
-      "y": 75.43,
+      "x": 26.59,
+      "y": 75.06,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-b-l16",
+      "id": "grass-new-meadow-b-l14",
       "asset": "grass-new-meadow-b",
       "x": 27.21,
       "y": 76.12,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-b-l17",
-      "asset": "grass-new-meadow-b",
-      "x": 27.92,
-      "y": 76.34,
-      "scale": 0.425
-    },
-    {
       "id": "grass-new-meadow-a-l17",
       "asset": "grass-new-meadow-a",
-      "x": 29.06,
-      "y": 75.95,
+      "x": 28.74,
+      "y": 75.78,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l20",
-      "asset": "grass-new-meadow-c",
-      "x": 25.97,
-      "y": 76.8,
+      "id": "grass-new-meadow-b-l15",
+      "asset": "grass-new-meadow-b",
+      "x": 26.21,
+      "y": 76.31,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l21",
+      "id": "grass-new-meadow-a-l18",
+      "asset": "grass-new-meadow-a",
+      "x": 27.81,
+      "y": 75.94,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l14",
       "asset": "grass-new-meadow-c",
-      "x": 26.86,
-      "y": 76.93,
+      "x": 25.3,
+      "y": 76.41,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l19",
+      "asset": "grass-new-meadow-a",
+      "x": 27.38,
+      "y": 76.55,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l20",
+      "asset": "grass-new-meadow-a",
+      "x": 26.24,
+      "y": 76.56,
       "scale": 0.425
     },
     {
@@ -1260,14 +1225,14 @@
       "scale": 0.25
     },
     {
-      "id": "grass-new-meadow-c-l22",
+      "id": "grass-new-meadow-c-l15",
       "asset": "grass-new-meadow-c",
       "x": 14.9,
       "y": 37.67,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-a-l18",
+      "id": "grass-new-meadow-a-l21",
       "asset": "grass-new-meadow-a",
       "x": 17.38,
       "y": 37.55,
@@ -1344,63 +1309,63 @@
       "scale": 0.3003
     },
     {
-      "id": "grass-new-meadow-c-l23",
+      "id": "grass-new-meadow-c-l16",
       "asset": "grass-new-meadow-c",
       "x": 92.12,
       "y": 32.25,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l24",
+      "id": "grass-new-meadow-c-l17",
       "asset": "grass-new-meadow-c",
       "x": 102.12,
       "y": 32.55,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-a-l20",
+      "id": "grass-new-meadow-a-l23",
       "asset": "grass-new-meadow-a",
       "x": 103.73,
       "y": 31.73,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l25",
+      "id": "grass-new-meadow-c-l18",
       "asset": "grass-new-meadow-c",
       "x": 101.32,
       "y": 23.55,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-c-l26",
+      "id": "grass-new-meadow-c-l19",
       "asset": "grass-new-meadow-c",
       "x": 99.92,
       "y": 24.55,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-b-l19",
+      "id": "grass-new-meadow-b-l17",
       "asset": "grass-new-meadow-b",
       "x": 90.33,
       "y": 37.55,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-a-l21",
+      "id": "grass-new-meadow-a-l24",
       "asset": "grass-new-meadow-a",
       "x": 83.83,
       "y": 33.33,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-a-l22",
+      "id": "grass-new-meadow-a-l25",
       "asset": "grass-new-meadow-a",
       "x": 93.03,
       "y": 14.53,
       "scale": 0.425
     },
     {
-      "id": "grass-new-meadow-a-l23",
+      "id": "grass-new-meadow-a-l26",
       "asset": "grass-new-meadow-a",
       "x": 94.63,
       "y": 13.92,
@@ -1528,127 +1493,127 @@
     {
       "id": "edge-12",
       "asset": "grass-new-meadow-c",
-      "x": 35.98,
-      "y": 33.52,
+      "x": 89.99,
+      "y": 39.62,
       "scale": 0.425
     },
     {
       "id": "edge-13",
-      "asset": "grass-new-meadow-a",
-      "x": 47.15,
-      "y": 71.68,
+      "asset": "grass-new-meadow-c",
+      "x": 24.42,
+      "y": 85.02,
       "scale": 0.425
     },
     {
       "id": "edge-14",
-      "asset": "grass-new-meadow-b",
-      "x": 90.21,
-      "y": 39.45,
+      "asset": "grass-new-meadow-c",
+      "x": 47.51,
+      "y": 73.06,
       "scale": 0.425
     },
     {
       "id": "edge-15",
-      "asset": "grass-new-meadow-c",
-      "x": 24.44,
-      "y": 85.12,
+      "asset": "grass-new-meadow-b",
+      "x": 38.58,
+      "y": 32.27,
       "scale": 0.425
     },
     {
       "id": "edge-16",
-      "asset": "grass-new-meadow-a",
-      "x": 38.48,
-      "y": 31.84,
-      "scale": 0.425
-    },
-    {
-      "id": "edge-17",
       "asset": "grass-new-meadow-c",
-      "x": 47.71,
+      "x": 47.7,
       "y": 50.55,
       "scale": 0.425
     },
     {
+      "id": "edge-17",
+      "asset": "grass-new-meadow-b",
+      "x": 31.48,
+      "y": 39.86,
+      "scale": 0.425
+    },
+    {
       "id": "edge-18",
-      "asset": "grass-new-meadow-a",
-      "x": 31.38,
-      "y": 39.44,
+      "asset": "grass-new-meadow-b",
+      "x": 83.45,
+      "y": 29.32,
       "scale": 0.425
     },
     {
       "id": "edge-19",
-      "asset": "grass-new-meadow-b",
-      "x": 83.28,
-      "y": 29.44,
+      "asset": "grass-new-meadow-c",
+      "x": 49.4,
+      "y": 30.48,
       "scale": 0.425
     },
     {
       "id": "edge-20",
-      "asset": "grass-new-meadow-a",
-      "x": 49.5,
-      "y": 30.06,
+      "asset": "grass-new-meadow-c",
+      "x": 47.34,
+      "y": 52.14,
       "scale": 0.425
     },
     {
       "id": "edge-21",
-      "asset": "grass-new-meadow-c",
-      "x": 47.51,
-      "y": 51.82,
-      "scale": 0.425
-    },
-    {
-      "id": "edge-22",
       "asset": "grass-new-meadow-a",
       "x": 55.69,
       "y": 37.6,
       "scale": 0.425
     },
     {
-      "id": "edge-23",
+      "id": "edge-22",
       "asset": "grass-new-meadow-a",
-      "x": 17.55,
-      "y": 48.14,
+      "x": 17.38,
+      "y": 48.09,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-23",
+      "asset": "grass-new-meadow-b",
+      "x": 49.53,
+      "y": 58.07,
       "scale": 0.425
     },
     {
       "id": "edge-24",
       "asset": "grass-new-meadow-c",
-      "x": 49.31,
-      "y": 58.07,
+      "x": 37.86,
+      "y": 8.33,
       "scale": 0.425
     },
     {
       "id": "edge-25",
-      "asset": "grass-new-meadow-c",
-      "x": 37.82,
-      "y": 8.58,
+      "asset": "grass-new-meadow-b",
+      "x": 14.11,
+      "y": 30.51,
       "scale": 0.425
     },
     {
       "id": "edge-26",
-      "asset": "grass-new-meadow-a",
-      "x": 14.01,
-      "y": 30.08,
+      "asset": "grass-new-meadow-b",
+      "x": 49.28,
+      "y": 72.78,
       "scale": 0.425
     },
     {
       "id": "edge-27",
-      "asset": "grass-new-meadow-b",
-      "x": 49.25,
-      "y": 72.84,
+      "asset": "grass-new-meadow-a",
+      "x": 33.63,
+      "y": 87.52,
       "scale": 0.425
     },
     {
       "id": "edge-28",
-      "asset": "grass-new-meadow-b",
-      "x": 33.74,
-      "y": 87.94,
+      "asset": "grass-new-meadow-a",
+      "x": 51.93,
+      "y": 58.38,
       "scale": 0.425
     },
     {
       "id": "edge-29",
-      "asset": "grass-new-meadow-a",
-      "x": 106.27,
-      "y": 29.85,
+      "asset": "grass-new-meadow-b",
+      "x": 106.37,
+      "y": 30.27,
       "scale": 0.425
     },
     {
@@ -1675,393 +1640,393 @@
     {
       "id": "edge-33",
       "asset": "grass-new-meadow-a",
-      "x": 34.63,
-      "y": 33.1,
+      "x": 15.21,
+      "y": 63.88,
       "scale": 0.425
     },
     {
       "id": "edge-34",
-      "asset": "grass-new-meadow-b",
-      "x": 15.31,
-      "y": 64.3,
+      "asset": "grass-new-meadow-a",
+      "x": 16.36,
+      "y": 59.11,
       "scale": 0.425
     },
     {
       "id": "edge-35",
-      "asset": "grass-new-meadow-b",
-      "x": 16.41,
-      "y": 59.37,
+      "asset": "grass-new-meadow-a",
+      "x": 45.86,
+      "y": 29.59,
       "scale": 0.425
     },
     {
       "id": "edge-36",
-      "asset": "grass-new-meadow-b",
-      "x": 45.97,
-      "y": 30.02,
+      "asset": "grass-new-meadow-c",
+      "x": 40.91,
+      "y": 31.78,
       "scale": 0.425
     },
     {
       "id": "edge-37",
       "asset": "grass-new-meadow-a",
-      "x": 40.9,
-      "y": 31.44,
+      "x": 104.15,
+      "y": 16.01,
       "scale": 0.425
     },
     {
       "id": "edge-38",
-      "asset": "grass-new-meadow-b",
-      "x": 104.26,
-      "y": 16.44,
+      "asset": "grass-new-meadow-a",
+      "x": 97.46,
+      "y": 12.59,
       "scale": 0.425
     },
     {
       "id": "edge-39",
-      "asset": "grass-new-meadow-b",
-      "x": 97.65,
-      "y": 12.83,
+      "asset": "grass-new-meadow-a",
+      "x": 19.11,
+      "y": 69.61,
       "scale": 0.425
     },
     {
       "id": "edge-40",
-      "asset": "grass-new-meadow-b",
-      "x": 19.22,
-      "y": 70.04,
+      "asset": "grass-new-meadow-c",
+      "x": 15.01,
+      "y": 25.31,
       "scale": 0.425
     },
     {
       "id": "edge-41",
-      "asset": "grass-new-meadow-b",
-      "x": 15.02,
-      "y": 25.32,
+      "asset": "grass-new-meadow-a",
+      "x": 99.02,
+      "y": 12.48,
       "scale": 0.425
     },
     {
       "id": "edge-42",
-      "asset": "grass-new-meadow-a",
-      "x": 83.75,
-      "y": 32.55,
+      "asset": "grass-new-meadow-b",
+      "x": 93.29,
+      "y": 38.79,
       "scale": 0.425
     },
     {
       "id": "edge-43",
       "asset": "grass-new-meadow-c",
-      "x": 47.28,
-      "y": 52.87,
+      "x": 21.8,
+      "y": 11.25,
       "scale": 0.425
     },
     {
       "id": "edge-44",
-      "asset": "grass-new-meadow-b",
-      "x": 93.26,
-      "y": 38.91,
+      "asset": "grass-new-meadow-a",
+      "x": 83.33,
+      "y": 32.2,
       "scale": 0.425
     },
     {
       "id": "edge-45",
-      "asset": "grass-new-meadow-c",
-      "x": 21.77,
-      "y": 11.58,
+      "asset": "grass-new-meadow-b",
+      "x": 13.6,
+      "y": 26.11,
       "scale": 0.425
     },
     {
       "id": "edge-46",
-      "asset": "grass-new-meadow-a",
-      "x": 13.5,
-      "y": 25.69,
+      "asset": "grass-new-meadow-c",
+      "x": 43.18,
+      "y": 29.98,
       "scale": 0.425
     },
     {
       "id": "edge-47",
-      "asset": "grass-new-meadow-a",
-      "x": 107.31,
-      "y": 28.21,
+      "asset": "grass-new-meadow-c",
+      "x": 106.46,
+      "y": 24.86,
       "scale": 0.425
     },
     {
       "id": "edge-48",
       "asset": "grass-new-meadow-b",
-      "x": 100.22,
-      "y": 33.06,
+      "x": 85.88,
+      "y": 15.14,
       "scale": 0.425
     },
     {
       "id": "edge-49",
-      "asset": "grass-new-meadow-c",
-      "x": 43.12,
-      "y": 29.97,
+      "asset": "grass-new-meadow-b",
+      "x": 16.26,
+      "y": 66.59,
       "scale": 0.425
     },
     {
       "id": "edge-50",
       "asset": "grass-new-meadow-a",
-      "x": 106.44,
-      "y": 24.71,
+      "x": 90.94,
+      "y": 39.21,
       "scale": 0.425
     },
     {
       "id": "edge-51",
-      "asset": "grass-new-meadow-b",
-      "x": 14.05,
-      "y": 35.29,
+      "asset": "grass-new-meadow-c",
+      "x": 13.97,
+      "y": 28.92,
       "scale": 0.425
     },
     {
       "id": "edge-52",
       "asset": "grass-new-meadow-a",
-      "x": 85.87,
-      "y": 14.71,
+      "x": 47.94,
+      "y": 53.71,
       "scale": 0.425
     },
     {
       "id": "edge-53",
-      "asset": "grass-new-meadow-c",
-      "x": 16.03,
-      "y": 66.62,
+      "asset": "grass-new-meadow-a",
+      "x": 41.6,
+      "y": 22.04,
       "scale": 0.425
     },
     {
       "id": "edge-54",
-      "asset": "grass-new-meadow-a",
-      "x": 91.03,
-      "y": 38.85,
+      "asset": "grass-new-meadow-c",
+      "x": 13.23,
+      "y": 32.45,
       "scale": 0.425
     },
     {
       "id": "edge-55",
-      "asset": "grass-new-meadow-a",
-      "x": 14.07,
-      "y": 28.61,
+      "asset": "grass-new-meadow-b",
+      "x": 18.25,
+      "y": 40.28,
       "scale": 0.425
     },
     {
       "id": "edge-56",
       "asset": "grass-new-meadow-b",
-      "x": 99.64,
-      "y": 13.48,
+      "x": 82.67,
+      "y": 19.42,
       "scale": 0.425
     },
     {
       "id": "edge-57",
-      "asset": "grass-new-meadow-b",
-      "x": 48.1,
-      "y": 53.96,
+      "asset": "grass-new-meadow-a",
+      "x": 46.06,
+      "y": 72.0,
       "scale": 0.425
     },
     {
       "id": "edge-58",
-      "asset": "grass-new-meadow-c",
-      "x": 41.47,
-      "y": 22.64,
+      "asset": "grass-new-meadow-a",
+      "x": 20.16,
+      "y": 14.91,
       "scale": 0.425
     },
     {
       "id": "edge-59",
-      "asset": "grass-new-meadow-b",
-      "x": 18.42,
-      "y": 40.42,
+      "asset": "grass-new-meadow-a",
+      "x": 27.93,
+      "y": 41.87,
       "scale": 0.425
     },
     {
       "id": "edge-60",
       "asset": "grass-new-meadow-c",
-      "x": 82.27,
-      "y": 19.53,
+      "x": 25.42,
+      "y": 82.98,
       "scale": 0.425
     },
     {
       "id": "edge-61",
-      "asset": "grass-new-meadow-c",
-      "x": 13.15,
-      "y": 28.79,
+      "asset": "grass-new-meadow-b",
+      "x": 13.59,
+      "y": 31.41,
       "scale": 0.425
     },
     {
       "id": "edge-62",
       "asset": "grass-new-meadow-c",
-      "x": 20.08,
-      "y": 15.47,
+      "x": 92.05,
+      "y": 39.47,
       "scale": 0.425
     },
     {
       "id": "edge-63",
-      "asset": "grass-new-meadow-b",
-      "x": 82.85,
-      "y": 31.8,
+      "asset": "grass-new-meadow-a",
+      "x": 16.75,
+      "y": 24.97,
       "scale": 0.425
     },
     {
       "id": "edge-64",
       "asset": "grass-new-meadow-a",
-      "x": 27.99,
-      "y": 41.86,
+      "x": 104.85,
+      "y": 21.12,
       "scale": 0.425
     },
     {
       "id": "edge-65",
-      "asset": "grass-new-meadow-c",
-      "x": 25.38,
-      "y": 82.91,
+      "asset": "grass-new-meadow-a",
+      "x": 40.29,
+      "y": 22.92,
       "scale": 0.425
     },
     {
       "id": "edge-66",
       "asset": "grass-new-meadow-c",
-      "x": 13.3,
-      "y": 31.47,
+      "x": 82.6,
+      "y": 30.36,
       "scale": 0.425
     },
     {
       "id": "edge-67",
-      "asset": "grass-new-meadow-a",
-      "x": 92.13,
-      "y": 38.85,
+      "asset": "grass-new-meadow-c",
+      "x": 104.11,
+      "y": 18.51,
       "scale": 0.425
     },
     {
       "id": "edge-68",
       "asset": "grass-new-meadow-c",
-      "x": 16.7,
-      "y": 25.43,
+      "x": 26.19,
+      "y": 86.27,
       "scale": 0.425
     },
     {
       "id": "edge-69",
       "asset": "grass-new-meadow-b",
-      "x": 104.87,
-      "y": 21.43,
+      "x": 17.31,
+      "y": 68.38,
       "scale": 0.425
     },
     {
       "id": "edge-70",
       "asset": "grass-new-meadow-a",
-      "x": 82.75,
-      "y": 29.91,
+      "x": 21.77,
+      "y": 12.01,
       "scale": 0.425
     },
     {
       "id": "edge-71",
       "asset": "grass-new-meadow-b",
-      "x": 104.29,
-      "y": 18.4,
+      "x": 83.17,
+      "y": 18.14,
       "scale": 0.425
     },
     {
       "id": "edge-72",
-      "asset": "grass-new-meadow-b",
-      "x": 26.43,
-      "y": 86.29,
+      "asset": "grass-new-meadow-c",
+      "x": 15.12,
+      "y": 61.81,
       "scale": 0.425
     },
     {
       "id": "edge-73",
-      "asset": "grass-new-meadow-b",
-      "x": 17.26,
-      "y": 68.34,
+      "asset": "grass-new-meadow-c",
+      "x": 84.06,
+      "y": 15.96,
       "scale": 0.425
     },
     {
       "id": "edge-74",
       "asset": "grass-new-meadow-a",
-      "x": 83.12,
-      "y": 17.71,
+      "x": 19.99,
+      "y": 16.03,
       "scale": 0.425
     },
     {
       "id": "edge-75",
-      "asset": "grass-new-meadow-c",
-      "x": 15.18,
-      "y": 62.14,
+      "asset": "grass-new-meadow-a",
+      "x": 23.16,
+      "y": 9.7,
       "scale": 0.425
     },
     {
       "id": "edge-76",
-      "asset": "grass-new-meadow-b",
-      "x": 45.79,
-      "y": 72.86,
+      "asset": "grass-new-meadow-c",
+      "x": 47.68,
+      "y": 30.47,
       "scale": 0.425
     },
     {
       "id": "edge-77",
-      "asset": "grass-new-meadow-b",
-      "x": 84.28,
-      "y": 16.01,
+      "asset": "grass-new-meadow-a",
+      "x": 43.34,
+      "y": 79.86,
       "scale": 0.425
     },
     {
       "id": "edge-78",
-      "asset": "grass-new-meadow-c",
-      "x": 19.78,
-      "y": 16.6,
+      "asset": "grass-new-meadow-a",
+      "x": 20.88,
+      "y": 13.49,
       "scale": 0.425
     },
     {
       "id": "edge-79",
-      "asset": "grass-new-meadow-a",
-      "x": 23.24,
-      "y": 9.4,
+      "asset": "grass-new-meadow-b",
+      "x": 83.45,
+      "y": 21.13,
       "scale": 0.425
     },
     {
       "id": "edge-80",
-      "asset": "grass-new-meadow-b",
-      "x": 47.78,
-      "y": 30.53,
+      "asset": "grass-new-meadow-c",
+      "x": 13.63,
+      "y": 33.5,
       "scale": 0.425
     },
     {
       "id": "edge-81",
       "asset": "grass-new-meadow-c",
-      "x": 20.98,
-      "y": 13.88,
+      "x": 47.1,
+      "y": 49.32,
       "scale": 0.425
     },
     {
       "id": "edge-82",
       "asset": "grass-new-meadow-c",
-      "x": 83.26,
-      "y": 21.0,
+      "x": 100.44,
+      "y": 13.81,
       "scale": 0.425
     },
     {
       "id": "edge-83",
-      "asset": "grass-new-meadow-c",
-      "x": 47.06,
-      "y": 49.28,
-      "scale": 0.425
-    },
-    {
-      "id": "edge-84",
       "asset": "grass-new-meadow-c",
       "x": 16.56,
       "y": 67.54,
       "scale": 0.425
     },
     {
+      "id": "edge-84",
+      "asset": "grass-new-meadow-c",
+      "x": 44.03,
+      "y": 18.25,
+      "scale": 0.425
+    },
+    {
       "id": "edge-85",
-      "asset": "grass-new-meadow-b",
-      "x": 44.23,
-      "y": 18.37,
+      "asset": "grass-new-meadow-a",
+      "x": 12.91,
+      "y": 26.41,
       "scale": 0.425
     },
     {
       "id": "edge-86",
-      "asset": "grass-new-meadow-c",
-      "x": 12.8,
-      "y": 26.83,
+      "asset": "grass-new-meadow-a",
+      "x": 100.06,
+      "y": 32.69,
       "scale": 0.425
     },
     {
       "id": "edge-87",
       "asset": "grass-new-meadow-b",
-      "x": 36.89,
-      "y": 32.94,
+      "x": 105.84,
+      "y": 23.33,
       "scale": 0.425
     },
     {
       "id": "edge-88",
       "asset": "grass-new-meadow-a",
-      "x": 105.74,
-      "y": 22.91,
+      "x": 81.95,
+      "y": 19.62,
       "scale": 0.425
     },
     {
@@ -2704,16 +2669,40 @@
       "p": null,
       "pts": [
         [
-          129,
-          68.4
+          129.5,
+          57.0
         ],
         [
-          131,
+          130,
+          59.4
+        ]
+      ],
+      "w": [
+        1.45,
+        1.5
+      ],
+      "ends": [
+        "round",
+        "round"
+      ]
+    },
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          130,
           72.6
         ],
         [
-          136,
-          77.4
+          131.5,
+          74.4
+        ],
+        [
+          135.5,
+          78.0
         ],
         [
           140,
@@ -2741,9 +2730,9 @@
         ]
       ],
       "w": [
+        1.62,
         1.35,
-        1.12,
-        1,
+        1.03,
         0.98,
         0.92,
         0.95,
@@ -2752,7 +2741,7 @@
         1.25
       ],
       "ends": [
-        "stone",
+        "round",
         "round"
       ]
     },

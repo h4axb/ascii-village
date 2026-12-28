@@ -4181,7 +4181,7 @@ function Game() {
   // Is the tile over a pier's boards? They carry whoever boards or lands there
   function onDeck(x: number, y: number): boolean {
     const cx = (x + 0.5) * TILE_CH, cy = (y + 0.5) * TILE_LN;
-    return piersOf(entsRef.current).some(({ deck: d }) => cx > d.x0 && cx < d.x1 && cy > d.y0 && cy < d.y1);
+    return piersOf(entsRef.current).some(({ strips }) => strips.some((d) => cx > d.x0 && cx < d.x1 && cy > d.y0 && cy < d.y1));
   }
   // Do the feet (the bottom row) of a w×h footprint stand on a pier's boards?
   function feetOnDeck(x: number, y: number, w: number, h: number): boolean {
@@ -7919,7 +7919,7 @@ function Game() {
                   {iaNearId === e.id && pondOutline(e)?.crown && iaBadgeEl('ia-f', iaEntBox(e), 'pond', place.zIndex)}
                   {(() => {
                     // a pier's front posts again, over the player standing behind them
-                    const front = pierFront(e);
+                    const front = pierFront(e, feetRect(player.x, player.y).y1 + rigNudge.y);
                     const pier = front && piersOf([e])[0];
                     if (!front || !pier || feetRect(player.x, player.y).y1 + rigNudge.y > pier.foot) return null;
                     return (

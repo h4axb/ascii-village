@@ -96,6 +96,9 @@ land |= shape(lambda d: d.polygon(bow([(122, 262), (126, 282), (147, 297), (157,
 land &= ~shape(lambda d: d.polygon(bow([(52, 250), (84, 256), (97, 274), (111, 291), (120, 303), (100, 318), (60, 316), (40, 290)]), fill=255))
 land |= shape(lambda d: d.ellipse([416, UP + 268, 520, UP + 336], fill=255))   # the banks come out to meet the bridge: both its
 land |= shape(lambda d: d.ellipse([420, UP + 176, 512, UP + 217], fill=255))   # ends stand on land, only its middle over water
+# the water runs under the bridge: it reaches in below the arch in the west, and along the deck in the east
+for bay in ([(119, 109), (127, 108), (127, 117.5), (122, 119.5), (115.5, 118.5), (114.5, 114)], [(136, 104), (152, 103), (153, 107), (149, 111), (146.5, 114), (143, 115.5), (136, 115)]):
+    land &= ~shape(lambda d: d.polygon([((bx / 4 - OX) * PX, (by * .3 - OY - SH) * PY + UP) for bx, by in bay], fill=255))
 sea = ~land
 
 # the hills (sketch px): the ground rises to L2 there, with a rock face on the south side.
@@ -328,7 +331,7 @@ pb = json.load(open(D + 'pierBeach.json')); pb.update(west=0, east=0, coast={});
 doc = json.load(open(D + 'world.json'))
 added, count = [], {}
 # only assets that stand on the game's own island (src/data/world.json, the link /1b)
-PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']}
+PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']} | {'stone-bridge'}
 TALL = ['grass-new-meadow-a', 'grass-new-meadow-c', 'grass-new-meadow-b']
 def add(asset, x, y, **kw):
     assert asset in PLACED, asset
@@ -354,7 +357,7 @@ doc['groups'] = []; doc['blockedTiles'] = []
 POND_W, POND_H, POND_K = 72, 33, .7            # the pond as it is on /1b
 add('pond-island', T(PDX, PDY)[0] - POND_W * POND_K / 8, T(PDX, PDY)[1] - POND_H * POND_K / 4, scale=POND_K)
 stand('bench', *F(462, 577), .15)
-x, y = T(465, 199); add('boardwalk-tiles', x - 2.75, y - 1.5, scale=.5)   # the bridge below the house, straight before the stairs
+add('stone-bridge', 29.25, 28.8, scale=.1)   # the bridge below the house (its pixels on the ground's grid), straight before the stairs
 x, y = T(797, 795); add('boardwalk-tiles', x - 1.6, y - 3.6, scale=.5, rotation=3)   # Steg
 x, y = T(*F(1176, 222)); add('boardwalk-tiles', x - 5.4, y - 1.9, scale=.5, rotation=3)  # the shop's dock
 
@@ -560,7 +563,8 @@ added += [a for a in doc['added'] if not re.search(r'-l\d+$|^edge-\d+$|^wayfinde
 PATH_R, ASP = 4.2, 5 / 3
 PATHS = [   # points (x, y, width), how it starts and ends
     ([(128, 75, 1.75), (128, 78, 1.55), (128.2, 82, 1.28), (128, 86, 1.3), (128, 89, 1.35)], 'round', 'round'),                             # the porch, opening like a funnel - the stairs
-    ([(129, 114, 1.35), (131, 121, 1.12), (136, 129, 1), (140, 138, .98), (138.5, 148, .92), (135, 157, .95), (135.5, 167, 1.02), (139, 176, 1.08), (142, 185, 1.25)], 'stone', 'round'),   # the bridge - past the bench - the pond
+    ([(129.5, 95, 1.45), (130, 99, 1.5)], 'round', 'round'),                                                                               # the stairs - the stone bridge
+    ([(130, 121, 1.62), (131.5, 124, 1.35), (135.5, 130, 1.03), (140, 138, .98), (138.5, 148, .92), (135, 157, .95), (135.5, 167, 1.02), (139, 176, 1.08), (142, 185, 1.25)], 'round', 'round'),   # the bridge - past the bench - the pond
     ([(142, 185, 1.2), (149, 190, 1.1), (158, 197, 1), (168, 204, .95), (177, 212, .92), (185, 221, 1), (193, 229, 1.02), (202, 236, 1.05), (212, 243, 1.15)], 'round', 'sand'),       # ... - the Steg
     ([(150, 191, .95), (159, 200, .82), (161, 211, .76), (157, 222, .74), (149, 231, .82), (139, 236, .84), (127, 237, .74), (116, 240, .8), (106, 240.5, .85), (98, 235, .8),
       (96, 226, .72), (98, 217, .7), (93, 208, .78), (86, 199, .84), (92, 190, .8), (104, 187, .76), (116, 186, .85), (127, 185, .95), (142, 185, 1.1)], 'round', 'round'),   # round the pond: now close to the water, now with grass between
@@ -575,7 +579,7 @@ if not any(q['tool'] == 'path' for q in doc.get('strokes', [])):
                                                for q, a, b in PATHS]
 # what the layout planted on them makes way (the foot's middle within the trodden earth)
 def on_path(a):
-    if not re.match(r'(grass|bush|flower|palm|stone)', a['asset']): return False
+    if not re.match(r'(grass|bush|flower|palm|stone-mossy)', a['asset']): return False
     f = f"{ASSETS}{a['asset']}.json"
     d = json.load(open(f)) if os.path.exists(f) else {'sprite': ['    '] * 2}; k = a.get('scale') or d.get('scale') or 1   # (a flower: one tile)
     fx, fy = a['x'] * 4 + max(map(len, d['sprite'])) * k / 2, (a['y'] * 2 + len(d['sprite']) * k) * ASP
@@ -586,6 +590,10 @@ def on_path(a):
                 if np.hypot(x0 + (x1 - x0) * t - fx, (y0 + (y1 - y0) * t) * ASP - fy) < PATH_R * w + (3 if a['asset'][0] in 'bp' else .5): return True
     return False
 off = [a for a in added if on_path(a)]
+# the bridge stays free: no grass grows through it, and the two shrubs beside it keep clear of its wall
+added = [a for a in added if not (a['asset'].startswith('grass') and 28.4 < a['x'] < 36.3 and 28 < a['y'] < 37.5)]
+for a in added:
+    if a['asset'] == 'bush-simple' and 34 < a['x'] < 38.5 and 34 < a['y'] < 36: a['x'] = round(a['x'] + 1.6, 2)
 print('made way for a path:', [(a['id'], a['x'], a['y']) for a in off])
 added = [a for a in added if a not in off]
 for a in added:      # a bush of the layout never stands in a rock wall: it moves down to its foot

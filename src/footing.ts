@@ -12,7 +12,7 @@
 import { CH_EM } from './font';
 import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, type Ent } from './world';
 import { feetRect, cliffCell, pixelBlocked, type CollisionDoc, type Rect } from './collision';
-import { piersOf, type Pier } from './pier';
+import { onBoards, piersOf, type Pier } from './pier';
 import { terrainField } from './terrain';
 import { onElevationEdit } from './elevation';
 
@@ -44,7 +44,7 @@ export function carried(r: Rect, piers: readonly Pier[], noRock: boolean): boole
       // over the water: the part of the feet on this square has to be on a deck
       const x0 = Math.max(r.x0, bx), x1 = Math.min(r.x1, bx + 1);
       const y0 = Math.max(r.y0, by / k), y1 = Math.min(r.y1, (by + 1) / k);
-      if (!piers.some(({ deck: d }) => x0 >= d.x0 - E && x1 <= d.x1 + E && y0 >= d.y0 - E && y1 <= d.y1 + E)) return false;
+      if (!onBoards(piers, { x0, y0, x1, y1 })) return false;
     }
   return true;
 }

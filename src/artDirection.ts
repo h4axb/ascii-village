@@ -163,7 +163,10 @@ export function assetLook(kind: string, slug?: string): AssetLook | undefined {
   return KIND_LOOK[kind];
 }
 // per-asset exceptions (by slug) over the kind's look
-export const SLUG_LOOK: Record<string, AssetLook> = {};
+export const SLUG_LOOK: Record<string, AssetLook> = {
+  // its paving's tones lie close together: none of them merged
+  'stone-bridge': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
+};
 
 // ---- the terrain ------------------------------------------------------------
 // The ground and the sea are category A at its quietest (targets 1/1/1). Per

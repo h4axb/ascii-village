@@ -270,6 +270,11 @@ its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
   angles.
 - **Higher on the screen = further away.** Far parts are drawn first, near
   posts last; the player walks behind the near posts (`front` rects).
+- **A bridge that bows** (`stone-bridge`, `scripts/build-stone-bridge.mjs`):
+  the near side shows its wall, tall where it stands square to the eye and
+  narrowing to an edge where it turns away. `strips` are the walkable rows
+  between the rails, `solid` the rails' feet; a fifth number in a `front` rect
+  is the row that piece stands on, and it covers only who stands behind it.
 - What **slopes** changes its depth, not its direction: boards sloping towards
   us look deeper, boards rising towards us shallower. What **sags** moves down
   on the screen, a little outwards, and is a pixel narrower and darker.

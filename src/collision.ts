@@ -277,6 +277,7 @@ export function maskStatus(e: Pick<Ent, 'sprite' | 'colors' | 'bg'>, cm: CustomM
 
 // The automatic mask of an entity's drawn art
 export function autoMask(e: Ent & { deco?: string }): PixelMask {
+  if (e.kind === 'bridge' && e.solidMask) return pixelMask({ sprite: e.solidMask }); // (its rails' feet)
   return pixelMask({ sprite: e.sprite, colors: e.colors, bg: e.bg, deco: e.deco, blend: e.blend, foot: e.foot });
 }
 
@@ -350,6 +351,8 @@ function blankMask(m: string[] | undefined): boolean {
   return b;
 }
 export function groupDefault(e: GroupEnt): boolean {
+  // (a bridge with rails says itself what is solid of it: only its rails' feet)
+  if (e.kind === 'bridge' && e.solidMask) return !blankMask(e.solidMask);
   if (WALK_ON_KINDS.has(e.kind)) return false;
   return !blankMask(e.solidMask);
 }

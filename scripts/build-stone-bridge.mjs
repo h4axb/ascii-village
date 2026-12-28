@@ -21,7 +21,10 @@ const PALETTE = {
   e: '#cdb394', f: '#b59b80', g: '#9a826c', h: '#7f6b5b', // the arch's stones
   p: '#dc9a66', q: '#a8694a', r: '#87553b', s: '#6b412f', // the rails
   t: '#1f7480', u: '#2f8f9c', v: '#4fb0bd', w: '#74cfdb', // the water in the arch's shade
-  5: '#b4d3a4', 6: '#86b488', 7: '#649a7a', 8: '#4b806a', 9: '#3c6c5b', // the bushes' greens (bush-simple), a step deeper: they are small here
+  // leaves, each tone as rim, light, mid, vein: sunlit (the meadow's straw and lime), green, and in shade (bush and palm)
+  1: '#f0efbd', 2: '#d6de84', 3: '#b9d16c', 4: '#97b95a',
+  5: '#cfe08e', 6: '#98c573', 7: '#7bb06a', 8: '#5e9664',
+  9: '#93c295', i: '#5f9e7e', j: '#488672', k: '#3b7065',
 };
 const px = Array.from({ length: H }, () => Array(W).fill('.'));
 const inside = (x, y) => y >= 0 && y < H && x >= 0 && x < W;
@@ -123,6 +126,31 @@ for (let y = 12; y <= 47; y++) {
 wall(41, 45, 5, 6);
 [[45, 41, 4, 3], [43, 45, 5, 3], [41, 49, 5, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
 
+// ---- plants of broad heart leaves: two round lobes with a notch, a vein, and
+// a light rim along the lower edge. Few and large, each turned its own way;
+// they lie in tiers, sunlit ones on top.
+const SUN = '1234', GREEN = '5678', SHADE = '9ijk'; // rim, light, mid, vein
+// middle, half its length, the way it points (degrees; 90 = down, towards us)
+const leaf = (cx, cy, r, deg, tone) => {
+  const ca = Math.cos((deg * Math.PI) / 180), sa = Math.sin((deg * Math.PI) / 180);
+  const uv = (x, y) => [((x - cx) * ca + (y - cy) * sa) / r, (-(x - cx) * sa + (y - cy) * ca) / r];
+  const on = (x, y) => {
+    const [u, v] = uv(x, y);
+    return Math.hypot((u - 0.05) / 0.9, (Math.abs(v) - 0.5) / 0.58) < 1;
+  };
+  for (let y = Math.floor(cy - r * 1.4); y <= cy + r * 1.4; y++)
+    for (let x = Math.floor(cx - r * 1.4); x <= cx + r * 1.4; x++) {
+      if (!on(x, y)) continue;
+      const [u, v] = uv(x, y);
+      const rim = !on(x, y + 1), vein = Math.abs(v) * r < 0.5 && u > -0.35 && u < 0.3;
+      set(x, y, tone[rim ? 0 : vein ? 3 : (x - cx) * 0.5 + (y - cy) < 0.12 * r ? 1 : 2]);
+    }
+};
+// hanging over the wall beside the arch, behind the rail
+leaf(4, 21.5, 4.6, 105, SHADE); leaf(12, 20.5, 4.4, 70, SHADE);
+leaf(9.5, 17, 5, 82, GREEN); leaf(2.5, 16, 4.4, 110, GREEN);
+leaf(6, 12, 5, 98, SUN);
+
 // ---- the rails: posts on the line, two bars between them
 const POSTS = [13, 20, 29, 40, 48], TALL = 9;
 const front = []; // x0, y0, x1, y1 (pixels), the row it stands on
@@ -146,13 +174,9 @@ for (const [side, X] of [L, R].entries()) {
     front.push([x, y - TALL, x + 3, y + 1, y]);
   }
 }
-// ---- plants, in the shapes of the brush bushes (weeping, round, fern,
-// broad-leaf) at the bridge's pixel; light upper left, dark lower right
-const leaves = (x, y, rows) => rows.forEach((l, j) => [...l].forEach((k, i) => k !== '.' && set(x + i, y + j, k)));
-leaves(1, 12, ['...555....', '.555566667.', '55566666777', '55666677778', '5.667.77888', '..67.778.88', '..6..78..8.', '.....7.....', '.....8.....']);
-leaves(43, 48, ['..55.66..', '.5566677.', '556667788', '.56777889', '..88899..']);
-leaves(1, 52, ['.55..66..', '5556.667.', '6.566777.', '..667788.', '.678889..']);
-leaves(32, 57, ['..55.66..', '555666777', '.6667788.', '..78899..']);
+// ---- the small plants at the lower abutments
+leaf(51, 53, 3.6, 72, SHADE); leaf(44, 53, 3.6, 105, GREEN); leaf(48, 49.5, 4, 88, SUN);
+leaf(8.5, 57, 3.6, 75, SHADE); leaf(4, 54, 4, 100, SUN);
 
 // ---- into sprite cells
 const grid = (at) => Array.from({ length: H * CY }, (_, r) => Array.from({ length: W * CX }, (_, c) => at(Math.floor(c / CX), Math.floor(r / CY))).join(''));

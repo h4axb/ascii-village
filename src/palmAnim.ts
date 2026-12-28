@@ -158,6 +158,5 @@ export function fruitLanded(overlay: Overlay[], rows: number): { overlay: Overla
   };
 }
 
-// All fruit fall at this one constant pace (ms per sprite row), played by the
-// browser as a single CSS animation (styles.css .falling)
-export const FRUIT_MS_PER_ROW = 50;
+// (how long a fall takes: treePhysics.ts fallMs, played by the browser as a
+// single CSS animation, styles.css .falling)

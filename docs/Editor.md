@@ -270,6 +270,37 @@ He keeps his height: the scale follows the art's row count. A look is never plac
 - `src/world.ts` (`buildStructEnts`) — applies `world.json` when the game loads
 - `vite.config.ts` (`worldEditorSavePlugin`) — the dev-only save endpoint
 
+## Brushes tab
+
+Paints plants and transitions by dragging. Each brush has its own sliders, and *Erase* takes back only what
+that brush painted. One drag is one undo step; *new seed* and *repaint last stroke* try the same stroke again.
+
+- **Cliff** (new layout only, /1c): paint the ground that is *high*, take it down, let an edge *run out* (the wall gets
+  lower and ends softly, and the player can walk up there), cut *stairs* into it or close it again. The worn outline, the
+  wall, its light grass edge and its shadow follow by themselves (`src/cliffBrush.ts`, values in `artDirection.ts`
+  `CLIFF_LOOK`), and walking follows what is drawn. It paints the levels of the Elevation tab: own undo, saved with Ctrl+S
+  into `elevation.json`.
+- **Path** (new layout only): drag the middle of a path. Its width is stored at every point; both edges swing on their
+  own, bends and crossings get wider, and core, darker earth and grass tufts follow (`src/pathBrush.ts`, `PATH_LOOK`).
+  *Width* changes a path that is there where you drag along it; *Erase* cuts it. Near stairs, a bridge or a pier the end
+  takes their width; it can stop rounded, break up into paving stones or run out in the sand (*Auto* picks). Every noise
+  is read at the place on the map, so drawing on never changes what is there.
+- **Tall grass**: the meadow grass (`grass-new-meadow-a/b/c`) in loose groups.
+- **Height blend**: how the light green of high ground runs into the middle green (softness, width, contrast, broken edge).
+- **Grass → sand**: a clear edge between the two, with grass only close to the line.
+- **Bushes**: `bush-simple` in groups, a big one with smaller ones beside it.
+
+The brushes plant only assets that stand on /1b. Painted plants are ordinary objects (ids `paint-…`): select, move or
+delete them as usual. The two transitions are saved as strokes in `world.json` → `strokes`
+(`src/terrainStrokes.ts`, `src/editor/plantBrush.ts`).
+
+## Two layouts: /1b and /1c
+
+`/1c` is /1b with the new island and its own save. Its data lies in `src/data/1c/` and is picked in `src/layout.ts`;
+every other link reads `src/data/`. To edit the new island, open `/test?layout=1c`: saving then writes to
+`src/data/1c/` only. `python3 scripts/build-island-layout.py` rebuilds it and keeps painted plants and strokes, the
+paths included (`--paths` lays the script's own paths anew).
+
 ## The main island's shape
 
 The main island and the shop island are baked from a picture: `assets/refs/island-map-ref.webp` →

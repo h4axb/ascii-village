@@ -17,6 +17,7 @@ import { WaterTab } from './WaterTab';
 import { HistoryTab } from './HistoryTab';
 import { GroundTab } from './GroundTab';
 import { ElevationTab } from './ElevationTab';
+import { BrushTab } from './BrushTab';
 import { START_EDITOR } from '../mapSource';
 import { groundDoc, showGround, type GroundDoc } from '../ground';
 import { NEW_DESIGN } from '../design';
@@ -28,6 +29,7 @@ import { allSeats, saveSeats, setSeat, type SeatArea } from '../seats';
 import { PLACEABLE_KINDS, locksOf, isEditable, ISLAND_NAMES } from './useWorldEditor';
 import type { WorldEditor, EditorTab } from './useWorldEditor';
 import { SIGN_TILT_MAX, type SignSettings } from '../wayfinder';
+import { POND_WATER_MAX, canGrowWater, waterGain, type PondWater } from '../pondWater';
 import { collisionState, customMaskOf, groupOf, maskMode, maskStatus } from '../collision';
 import { MaskEditor } from './MaskEditor';
 
@@ -41,6 +43,7 @@ const TABS: { id: PanelTab; label: string }[] = [
   { id: 'water', label: 'Wasser' },
   { id: 'ground', label: 'Ground' },
   { id: 'elevation', label: 'Elevation' },
+  { id: 'brushes', label: 'Brushes' },
   { id: 'theme', label: 'Theme' },
   { id: 'interact', label: 'Interact' },
   { id: 'models', label: 'Models' },
@@ -290,6 +293,7 @@ function Inspector({ ed, e }: { ed: WorldEditor; e: Ent }) {
       <CollisionControls ed={ed} ents={[e]} />
       {e.palette && <LookControls ed={ed} id={e.id} look={added ? added.look : ed.doc.moved[e.id]?.look} />}
       {added && asset?.layers && <SignControls ed={ed} id={e.id} sign={added.sign} boards={asset.layers.boards.length} />}
+      {added && asset && canGrowWater(asset) && <PondWaterControls ed={ed} id={e.id} asset={asset} water={added.water} />}
       {added && /^pond/.test(added.asset) && (
         <div className="wed-group">
           <div className="wed-group-name">Pond design</div>
@@ -385,6 +389,44 @@ function LookControls({ ed, id, look }: { ed: WorldEditor; id: string; look?: Co
       <div className="wed-row">
         <button onClick={() => ed.setPose(id, { look: undefined })} disabled={!look}>
           reset colours
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// A pond's water surface: made bigger by hand. Only open water is added; the
+// islet, its tree, the lilies and the drawing of the edge stay as they are.
+function PondWaterControls({ ed, id, asset, water }: { ed: WorldEditor; id: string; asset: AssetDef; water?: PondWater }) {
+  const size = { w: water?.w ?? 0, h: water?.h ?? 0 };
+  const gain = Math.round(waterGain(asset, water) * 1000) / 10;
+  const slider = (label: string, key: 'w' | 'h') => (
+    <div className="wed-row">
+      <label className="wed-theme-slider wed-grow">
+        <span>{label}</span>
+        <input
+          type="range"
+          aria-label={`pond ${label}`}
+          min={0}
+          max={POND_WATER_MAX[key]}
+          step={1}
+          value={size[key]}
+          onChange={(ev) => ed.setPondWater(id, { ...size, [key]: Number(ev.target.value) })}
+        />
+        <span className="wed-dim">+{size[key]}</span>
+      </label>
+    </div>
+  );
+  return (
+    <div className="wed-group">
+      <div className="wed-group-name">Water surface</div>
+      <div className="wed-hint">More open water. The island, its tree, the lilies and the edge keep their size.</div>
+      {slider('wider', 'w')}
+      {slider('taller', 'h')}
+      <div className="wed-row">
+        <span className="wed-dim wed-grow">{gain > 0 ? `+${gain} % water` : 'original size'}</span>
+        <button onClick={() => ed.setPondWater(id, null)} disabled={!water}>
+          reset
         </button>
       </div>
     </div>
@@ -1267,6 +1309,7 @@ export function EditorPanel({
             {tab === 'intro' && <IntroTab tool={introTool} />}
             {tab === 'ground' && <GroundTab />}
             {tab === 'elevation' && <ElevationTab />}
+            {tab === 'brushes' && <BrushTab ed={ed} />}
             {tab === 'theme' && <ThemeTab />}
             {tab === 'interact' && <InteractTab gallery={iaGallery} />}
             {tab === 'models' && <ModelsTab />}

@@ -6,12 +6,66 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1027 commits, 86 merged pull requests, 75 days.
+1070 commits, 87 merged pull requests, 77 days.
+
+## 2026-12-28
+
+| Time | Commit | Change |
+|---|---|---|
+| 21:16 | `28f03e8` | Layout 1c: stones instead of grass tufts in the sand around the stone bridge |
+| 21:10 | `8672402` | Stone bridge: a gap between the rails' two bars, no shade on the water |
+| 21:02 | `8b89a0d` | Stone bridge: no rail shadow again; the posts all alike, evenly smaller towards the far end |
+| 20:58 | `0318d92` | Stone bridge: its rails cast the game's object shadow on deck and ground (an asset can bring its own shadow rows) |
+| 20:50 | `3ef84f8` | Stone bridge and cliff stairs moved east, low end posts clear of the rock; fuller side shade, fainter river stones |
+| 20:42 | `c89fc4f` | Stone bridge: rails run on in the curve into the ground, the boardwalk's wood, a shade of flat streaks on the water |
+| 20:23 | `1bc54e1` | Cliff stairs: cut into the rock, light treads and dark fronts; paler bridge stone; the house steps' posts reach into the ground |
+| 20:06 | `e5c4e90` | Stones under the river's water in place of the plants; a bigger bank of sand with stones at the bridge's far end |
+| 19:33 | `dda6c8f` | River green: depth by colour, light in front and dark by the bridge |
+| 19:30 | `69fbfdd` | River green: clover floats on under the bridge, one big two-lobed leaf, waves break round them |
+| 19:20 | `96b8a9b` | River grass: small blades, clover and a sprout in place of the big leaves |
+| 19:18 | `b54c58e` | River leaves: stems half as long, leaves as they were |
+| 19:17 | `06045d1` | River leaves: three small plants stand in the water beside the bridge and sway |
+| 18:57 | `7d0b7a8` | Stone bridge: sand under its far end, single heart leaves hang from its side |
+| 18:49 | `254659e` | Stone bridge: a subtler bow, four posts a side |
+| 18:46 | `ea8a211` | Stone bridge: wider far end; its shoots dangle and swing, with their shade below the water |
+| 18:39 | `b7f2628` | Stone bridge: calmer bow, wider near end, narrow side wall, shoots hanging into the water with ripples, grass at its feet |
+| 18:30 | `22ead5a` | Stone bridge: plants of broad heart leaves in three tiers, the rail stands in front of them |
+| 18:23 | `87a7785` | Stone bridge below the house on /1c: paved bow, brick arch, wooden rails, river running under it |
+| 18:09 | `ce75cea` | Cliff and path brushes in the editor, new cliffs and paths on /1c |
+| 16:20 | `f927092` | Reference picture for the stone bridge at the house |
+| 15:34 | `bb1a017` | New island layout on its own link /1c, terrain brushes in the editor |
+| 14:25 | `a8bac8b` | Island: natural neck of land from the beach to the bed |
+| 14:18 | `966aa2a` | Preview: pond water in the editor |
+| 14:16 | `9581330` | Island: north coast by the house, rope bridge, own dock for the shop, boulders, posts and organic planting |
+| 14:16 | `6678407` | Style guide: perspective and embedding (§0b), mandatory step in glyph-asset, check-embedding.py |
+| 14:16 | `c2af0c2` | Editor: water surface of a pond can be enlarged by hand (islet, lilies and edge keep their size) |
+| 13:35 | `4732b36` | Palme: beim Gehen langsamer mit schnellem Ende, beim Rennen stärker und schneller |
+| 13:29 | `734c39e` | Palme: Schwung und Fall nach Physik, beim Dagegenrennen fällt eine Kokosnuss |
+| 13:21 | `ac065a6` | Pflanzen: neue Bewegungen nach den Vorlagen (Blume, Busch, Gras, Palme) |
+| 12:32 | `38d4f1a` | Bewegung: Gras, Büsche, Blumen und Palmen reagieren auf die Spielfigur, Laufstaub nach Untergrund |
+| 12:03 | `3cac137` | 2.5D prototype: water, ground and light on a visible pixel raster |
+
+## 2026-12-27
+
+| Time | Commit | Change |
+|---|---|---|
+| 14:19 | `996cc28` | 2.5D prototype: fixed camera, flat assets, natural ground |
+| 14:00 | `5b0090e` | 2.5D prototype: camera panel at the bottom on phones |
+| 13:59 | `af40674` | 2.5D prototype: the island with a tilted camera and the game's own assets |
+| 02:16 | `2bee64c` | Island: fewer flowers, the pond in its original style, F above its tree, the shop's dock mirrored |
+| 01:50 | `689181f` | Island: the boat goes from the Steg to the shop's dock and back |
+| 01:34 | `5a031f2` | Island: rebuilt after the reference picture (big pond, open lawn, plant groups) |
 
 ## 2026-12-26
 
 | Time | Commit | Change |
 |---|---|---|
+| 22:38 | `1e49083` | Island: plants and meadow grow from one habitat map |
+| 22:24 | `c6fe01c` | Island: looser terrain and planting on the new layout |
+| 21:56 | `458d863` | Island: a small way in the west from the beach to the garden bed |
+| 21:51 | `60bb7ff` | Island: house and bed on one plateau, a smaller fence round the house |
+| 21:48 | `15fa962` | Island: new layout from the sketch, as a preview |
+| 03:24 | `41f15a1` | **PR #90** merged (h4axb/claude/quirky-keller-fl2byt): Journal: export the case studies for Google Sheets and as PDF |
 | 03:21 | `652008a` | Journal: export the case studies for Google Sheets and as PDF |
 | 03:06 | `5c837a0` | **PR #89** merged (h4axb/claude/quirky-keller-fl2byt): Journal: Case studies and Research summary |
 | 03:03 | `2c87d74` | Journal: Case studies and Research summary |

@@ -23,6 +23,7 @@ export const ORDERS: Partial<Record<string, [Cond, Cond]>> = {
   '1': ['pre', 'post'], // order "AB"
   '2': ['post', 'pre'], // order "BA"
   '1b': ['pre', 'post'], // /1 with the image crafting (link.ts)
+  '1c': ['pre', 'post'], // /1b on the new island layout (layout.ts)
   test: ['pre', 'post'], // the testing link: as /1
 };
 export const QUEST_ORDER: [Cond, Cond] | null = ORDERS[LINK] ?? null;

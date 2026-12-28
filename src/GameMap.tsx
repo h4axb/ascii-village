@@ -13,6 +13,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { darken } from './ColoredSprite';
 import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, STRUCT_ENTS, grassKeepOut, footprint } from './world';
+import { pondOutline } from './pondOutline';
 import type { Ent } from './world';
 import { terrainField, GLYPHS, KIND_WATER, KIND_ROCK } from './terrain';
 import { IconClose } from './ui';
@@ -119,7 +120,7 @@ function paintMap(c: HTMLCanvasElement, cw: number, font: string, ents: Ent[], s
   }
 
   // entities, back to front like the game's z-index
-  const z = (e: Ent) => (e.kind === 'cliff' ? -1 : e.kind === 'bridge' ? 0 : footprint(e).row);
+  const z = (e: Ent) => (e.kind === 'cliff' ? -1 : e.kind === 'bridge' ? 0 : pondOutline(e) ? Math.floor(e.y) : footprint(e).row);
   const list = ents.filter((e) => !SKIP_KINDS.has(e.kind)).sort((a, b) => z(a) - z(b));
   for (const e of list) {
     // a sprite drawn at scale k covers (cols*k x rows*k) cells from its

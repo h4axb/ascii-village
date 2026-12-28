@@ -1,11 +1,9 @@
 ﻿import * as S from './sprites';
 import { GARDEN } from './farm';
-import worldDocData from './data/world.json';
+import { NEW_LAYOUT, mainIslandData, pierBeach, shopIslandData, worldData as worldDocData } from './layout';
 import { START_EDITOR_MAP } from './mapSource';
-import mainIslandData from './data/mainIsland.json';
-import pierBeach from './data/pierBeach.json';
-import shopIslandData from './data/shopIsland.json';
 import { assetOf, ASSET_OF_KIND } from './assets';
+import { canGrowWater, cleanPondWater, growPond, type PondWater } from './pondWater';
 import { signArt, type SignSettings } from './wayfinder';
 import { CH_EM, WORLD_ASPECT } from './font';
 
@@ -281,12 +279,14 @@ function bakedNd(i: number, tx: number, ty: number): number {
 
 // New islands, smallest to largest, placed with a comfortable ocean gap (15+
 // tiles) from the main island and from each other and from the map edges.
-// Purely decorative landmasses for now — see the file-header note above.
-const OTHER_BASE: IslandDef[] = [
-  { cx: 112, cy: 60, rx: 9, ry: 8 }, // E — small
-  { cx: 100, cy: 95, rx: 8, ry: 8 }, // SE — small
-  { cx: 50, cy: 122, rx: 13, ry: 11 }, // S — medium
-];
+// Purely decorative landmasses; the new layout has none.
+const OTHER_BASE: IslandDef[] = NEW_LAYOUT
+  ? []
+  : [
+      { cx: 112, cy: 60, rx: 9, ry: 8 }, // E — small
+      { cx: 100, cy: 95, rx: 8, ry: 8 }, // SE — small
+      { cx: 50, cy: 122, rx: 13, ry: 11 }, // S — medium
+    ];
 
 const BASE_ISLANDS: IslandDef[] = [...BAKED.map((b) => boundsOf(b.g)), ...OTHER_BASE];
 
@@ -776,7 +776,8 @@ export function near(
 // startmap.json) store the same scale; keep them in step.
 export const PALM_SCALE = 0.25;
 
-// The cottage HOUSE sprite (82x52 chars, doubled from house_simplified.svg's
+// The cottage HOUSE sprite (82x52 chars and 2 more rows in which only the
+// steps' posts run on into the ground, doubled from house_simplified.svg's
 // full 41x52 glyph grid — this replaces the earlier house_taller.svg-derived
 // house). 0.36 -> 82*0.36/4 = 7.38 by 52*0.36/2 = 9.36 tiles, chosen to match
 // the OLD house's footprint (7.35 x 9.45) as closely as this new art's own
@@ -1146,6 +1147,8 @@ export interface WorldAdded extends WorldPose {
   // a sign made of parts (an asset with `layers`, the wayfinder): which way
   // each board points and how it's tilted, and the whole sign flipped
   sign?: SignSettings;
+  // a glyph pond with more water than drawn, in pond pixels (src/pondWater.ts)
+  water?: PondWater;
 }
 // The start screen's layout (the editor's Start screen tab): the live view of
 // the island behind the title, the player standing in it, and the title +
@@ -1378,6 +1381,8 @@ export interface WorldDoc {
   // objects grouped in the editor (Ctrl+G): a click selects the whole group,
   // a drag moves it together. Editor-only; the game ignores it.
   groups?: WorldGroup[];
+  // painted transitions between the ground's materials (src/terrainStrokes.ts)
+  strokes?: import('./terrainStrokes').TerrainStroke[];
   // collision on/off per asset type and per object (src/collision.ts)
   collision?: import('./collision').CollisionDoc;
 }
@@ -1491,15 +1496,19 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
     }
     // a fence piece: its own variant for where it stands (src/fence.ts)
     const v = def.variant ? memoArt(`variant:${def.slug}@${a.x},${a.y}`, () => def.variant!(a.x, a.y)) : null;
+    // a pond with more water: its picture and its collider grow by the same lines
+    const painted = colliderFor(doc, def.slug, def.sprite) ?? (v ? v.solid : def.solid);
+    const size = canGrowWater(def) ? cleanPondWater(a.water) : undefined;
+    const pond = size ? memoArt(`pond:${def.slug}:${size.w ?? 0}x${size.h ?? 0}:${painted?.join('/') ?? ''}`, () => growPond(def, size, painted)) : null;
     out.push({
       id: a.id,
       kind: a.kind ?? def.kind,
       asset: def.slug,
       x: a.x,
       y: a.y,
-      sprite: art ? art.sprite : v ? v.sprite : def.sprite,
-      colors: art ? art.colors : v ? v.colors : def.colors,
-      ...(v ? { bg: v.bg } : def.bg && !art ? { bg: def.bg } : {}),
+      sprite: art ? art.sprite : v ? v.sprite : pond ? pond.sprite : def.sprite,
+      colors: art ? art.colors : v ? v.colors : pond ? pond.colors : def.colors,
+      ...(v ? { bg: v.bg } : pond ? { bg: pond.bg } : def.bg && !art ? { bg: def.bg } : {}),
       ...(def.overlay && !art ? { overlay: def.overlay } : {}),
       palette: a.look && def.palette ? lookPalette(def.palette, a.look) : def.palette,
       sway: def.sway,
@@ -1509,7 +1518,7 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
       scale: def.fixedScale ? def.scale : (a.scale ?? def.scale),
       rotation: a.rotation,
       interactable: a.interactable ?? def.interactable,
-      solidMask: colliderFor(doc, def.slug, def.sprite) ?? (v ? v.solid : def.solid),
+      solidMask: pond ? pond.mask : painted,
       ...(a.startOnly ? { startOnly: true as const } : {}),
     });
   }

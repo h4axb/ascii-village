@@ -163,7 +163,15 @@ export function assetLook(kind: string, slug?: string): AssetLook | undefined {
   return KIND_LOOK[kind];
 }
 // per-asset exceptions (by slug) over the kind's look
-export const SLUG_LOOK: Record<string, AssetLook> = {};
+export const SLUG_LOOK: Record<string, AssetLook> = {
+  // its paving's tones lie close together: none of them merged
+  'stone-bridge': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
+  // flat stones by the bridge, in the river and on its bank: plain, no glyphs
+  'river-stones-1': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
+  'river-stones-2': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
+  'shore-stones-1': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
+  'shore-stones-2': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
+};
 
 // ---- the terrain ------------------------------------------------------------
 // The ground and the sea are category A at its quietest (targets 1/1/1). Per
@@ -204,6 +212,13 @@ export const TERRAIN_LOOK = {
   // the terraces (elevation.ts): L1's grass a touch darker, L3's lighter
   levelShadeL1: 0.08,
   levelLightL3: 0.1,
+  // (the new layout, layout.ts) where high, light green ground runs into the middle green below it (terrain.ts highAt):
+  // width (tiles) of the transition, how much lighter the high ground is (0 … 1 of the
+  // meadow's colour), how broken its few steps are. The Brushes tab paints other values.
+  height: { width: 5, contrast: 0.34, grain: 0.5 },
+  // (the new layout) where grass meets sand (terrain.ts clearSeam): the teeth of the line, how far it swings
+  // in broad bows (both in ground blocks), and the strength of the thin darker rim
+  edge: { teeth: 1.5, sway: 2.2, rim: 0.6 },
   // stepping stones in the paths: pulled toward the dirt around them
   slabBlend: 0.45,
   // the sea's slow light/dark drift (was ±11 %)
@@ -214,6 +229,19 @@ export const TERRAIN_LOOK = {
   causticAlpha: [0.1, 0.16, 0.24, 0.42],
   causticSparsity: 0.42,
 };
+
+// The cliff brush (the new layout: cliffBrush.ts, elevation.ts), all in ground
+// blocks: how high its wall is, how wide at the sides, over how many blocks it
+// runs out towards a slope, how far its outline swings in broad coves and in
+// small ones. Its rock: five close tones of taupe, dark → light; its stairs,
+// paler stone: a tread and its joints, a front, and both in the cut's shadow; the light grass on its edge.
+export const CLIFF_LOOK = { height: 7, side: 3, taper: 22, sway: 2.4, ripple: 0.7 };
+export const CLIFF_ROCKS = ['#75644f', '#87755d', '#98866b', '#a59377', '#b19e7f'];
+export const CLIFF_STEPS = ['#e6d3ab', '#cbb48c', '#7f6b54', '#b09b78', '#5f4f40'];
+export const CLIFF_GRASS = '#eaf0a0';
+// The path brush (pathBrush.ts): how much each edge swings (share of the width),
+// its small bumps and its darker zone (blocks), how often grass grows into it
+export const PATH_LOOK = { vary: 0.12, bumps: 0.9, tufts: 0.55, soil: 1.5 };
 
 // Colour hierarchy (the existing palette, redistributed by function):
 //   background   #AFC765 #7EA15B #8FD7D8 #58B9C8 #C9D77A   (terrain, grass, water)

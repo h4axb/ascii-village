@@ -44,14 +44,17 @@ import {
 import type { IslandOffsets } from '../world';
 import type { Ent, EntityKind, WorldDoc, WorldPose, WorldAdded, StartScreen, ColliderBox, WorldGroup } from '../world';
 import type { SignSettings } from '../wayfinder';
+import { canGrowWater, cleanPondWater, isleShift, type PondWater } from '../pondWater';
 import { RAW_ASSETS, FIXED_ASSETS, ASSET_META, assetOf } from '../assets';
 import type { AssetDef, AssetMeta } from '../assets';
 import type { CustomMask, MaskMode } from '../collision';
 
 import { resetTerrainStructs } from '../terrain';
 import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit, onLandEdit } from '../ground';
-import { beginElevationStroke, elevationStrokeTo, endElevationStroke } from '../elevation';
-import markerData from '../data/sceneMarkers.json';
+import { setTerrainStrokes, strokesOf } from '../terrainStrokes';
+import { brushState, changePaths, eraseAlong, finishPath, plantAlong, terrainStroke, type BrushState } from './plantBrush';
+import { beginElevationStroke, elevationDirty, elevationDoc, elevationStrokeTo, endElevationStroke, markElevationSaved, redoElevation, undoElevation } from '../elevation';
+import { NEW_LAYOUT, markerData, saveUrl } from '../layout';
 import { ALL_MARKER_IDS } from '../sceneMarkers';
 import type { MarkerPositions } from '../sceneMarkers';
 import type { CamSnapshot } from '../coords';
@@ -65,7 +68,7 @@ export type MaskTarget = { object: string } | { group: string };
 // the islands by index (world.ts ISLANDS), for the Islands tab
 export const ISLAND_NAMES = ['Main island', 'Shop island', 'East islet', 'South-east islet', 'South island'];
 
-export type EditorTab = 'objects' | 'assets' | 'markers' | 'colliders' | 'intro' | 'ground' | 'elevation' | 'start' | 'islands';
+export type EditorTab = 'objects' | 'assets' | 'markers' | 'colliders' | 'intro' | 'ground' | 'elevation' | 'brushes' | 'start' | 'islands';
 
 // The kinds a placed asset can be given in the inspector, with what each
 // one does in the game. (Built-in kinds like 'palm' or 'pond' carry
@@ -99,6 +102,7 @@ const LOCKS: Record<string, Locks> = {
   'garden-bed': { remove: true, duplicate: true, rotate: true },
   house: { rotate: true },
 };
+const r1 = (v: number) => Math.round(v * 10) / 10;
 export function locksOf(id: string): Locks {
   return LOCKS[id] ?? {};
 }
@@ -217,7 +221,11 @@ export interface WorldEditor {
   // a sign of parts (the wayfinder): the whole sign flipped, each board's
   // direction and tilt (null = back to as drawn)
   setSign(id: string, sign: SignSettings | null): void;
+  setPondWater(id: string, water: PondWater | null): void;
 
+  // the Brushes tab: the last stroke again, with the values as they are now
+  repaintStroke(): void;
+  canRepaintStroke: boolean;
   undo(): void;
   redo(): void;
   canUndo: boolean;
@@ -413,6 +421,7 @@ type Drag =
   | { type: 'pan'; px0: number; py0: number; pan0: { x: number; y: number } }
   | { type: 'paint'; solid: boolean; done: Set<string> }
   | { type: 'ground' }
+  | { type: 'brush'; b: BrushState; pts: [number, number][]; done: number; first: boolean }
   | { type: 'elevation' }
   // the Start screen tab's frame: moved by its handle, zoomed by its corner;
   // the title + buttons box and the player dragged inside it
@@ -547,7 +556,8 @@ export function useWorldEditor(opts: {
       state.doc === LOADED.doc && state.meta === LOADED.meta && !withStart
         ? STRUCT_ENTS
         : buildLive(state.doc, assetMap, withStart ? 'all' : 'world'),
-    [state.doc, state.meta, assetMap, withStart],
+    // (not the whole doc: painting a transition changes no object)
+    [state.doc.added, state.doc.moved, state.doc.removed, state.doc.colliders, state.doc.mitchyLook, state.meta, assetMap, withStart], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const structRef = useRef(structEnts);
   structRef.current = structEnts;
@@ -576,6 +586,11 @@ export function useWorldEditor(opts: {
     resetTerrainStructs();
     setStructKey((k) => k + 1);
   }, [state.doc.islands]);
+
+  // painted transitions: the ground follows the document (a stroke, undo, discard)
+  useEffect(() => {
+    if (!START_EDITOR) setTerrainStrokes(strokesOf(state.doc));
+  }, [state.doc.strokes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirty = useMemo(
     () =>
@@ -673,7 +688,10 @@ export function useWorldEditor(opts: {
       const a = d.added.find((x) => x.id === id);
       if (!a) return;
       // another design in the same place: it takes that design's own size
-      if (patch.asset && patch.asset !== a.asset && assetMap.get(patch.asset)) delete a.scale;
+      if (patch.asset && patch.asset !== a.asset && assetMap.get(patch.asset)) {
+        delete a.scale;
+        delete a.water;
+      }
       Object.assign(a, patch);
       const def = assetMap.get(a.asset);
       if (a.kind === undefined || a.kind === def?.kind) delete a.kind;
@@ -899,6 +917,23 @@ export function useWorldEditor(opts: {
       if (panels.length) clean.panels = panels;
       if (clean.flip || clean.panels) a.sign = clean;
       else delete a.sign;
+    });
+  }
+  // more water for a pond; the islet stays where it is on the map
+  function setPondWater(id: string, water: PondWater | null) {
+    updateDoc((d) => {
+      const a = d.added.find((x) => x.id === id);
+      const def = a && assetMap.get(a.asset);
+      if (!a || !def || !canGrowWater(def)) return;
+      const fine = (v: number) => Math.round(v * 1e4) / 1e4;
+      const was = isleShift(def, cleanPondWater(a.water));
+      const size = cleanPondWater(water);
+      const now = isleShift(def, size);
+      const k = def.fixedScale ? def.scale : (a.scale ?? def.scale);
+      a.x = fine(a.x - ((now.ch - was.ch) * k) / TILE_CH); // (finer than round2: it adds up along the slider)
+      a.y = fine(a.y - ((now.ln - was.ln) * k) / TILE_LN);
+      if (size) a.water = size;
+      else delete a.water;
     });
   }
   function setStartOnly(id: string, on: boolean) {
@@ -1136,6 +1171,65 @@ export function useWorldEditor(opts: {
     });
   }
 
+  // ---- the Brushes tab ----
+  // Paints what the stroke has gained since the last call. The plants of the
+  // edge brush come last, when the line they stand along is settled.
+  const lastStroke = useRef<{ tool: BrushState['tool']; pts: [number, number][]; after: WorldDoc } | null>(null);
+  const [, brushDone] = useState(0);
+  function brushMore(d: Extract<Drag, { type: 'brush' }>, end: boolean) {
+    const t = terrainStroke(d.b);
+    const plantsNow = d.b.tool === 'grass' || d.b.tool === 'bush' || d.b.erase || end;
+    const from = d.b.tool === 'edge' && !d.b.erase ? 0 : d.done;
+    commit((s) => {
+      let { doc } = s;
+      if (t && (d.done < d.pts.length || d.first)) {
+        const strokes = strokesOf(doc);
+        // (a path's last point is only there once it is long enough to have a direction)
+        const now = { ...t, pts: d.pts.slice(), ...(t.tool === 'path' ? { w: d.pts.map(() => d.b.values.path.width) } : {}) };
+        doc = { ...doc, strokes: [...(d.first ? strokes : strokes.slice(0, -1)), now] };
+        setTerrainStrokes(strokesOf(doc));
+      }
+      if (d.b.tool === 'path') {
+        const strokes = strokesOf(doc);
+        if (!t) {
+          // the eraser and the width tool work on the paths that are there
+          const next = d.done < d.pts.length ? changePaths(d.b, strokes, d.pts, d.done) : null;
+          if (next) doc = { ...doc, strokes: next };
+        } else if (end && !d.first && d.pts.length > 1) {
+          doc = { ...doc, strokes: [...strokes.slice(0, -1), finishPath(strokes[strokes.length - 1], d.b, structRef.current)] };
+        } else if (end && !d.first) doc = { ...doc, strokes: strokes.slice(0, -1) }; // a click draws no path
+        if (strokesOf(doc) !== strokes) setTerrainStrokes(strokesOf(doc));
+      } else if (plantsNow) {
+        const added = d.b.erase
+          ? eraseAlong(d.b, d.pts, from, doc.added, assetMap)
+          : [...doc.added, ...plantAlong(d.b, d.pts, from, doc.added, structRef.current, assetMap)];
+        if (added.length !== doc.added.length) {
+          const left = new Set(added.map((a) => a.id));
+          doc = { ...doc, added, ...(d.b.erase && doc.groups ? { groups: doc.groups.map((g) => ({ ...g, members: g.members.filter((m) => left.has(m) || !doc.added.some((a) => a.id === m)) })).filter((g) => g.members.length > 1) } : {}) };
+        }
+      }
+      if (doc === s.doc) return s;
+      if (d.first) firstRef.current = true;
+      return { ...s, doc };
+    }, d.first);
+    if (firstRef.current) d.first = false;
+    firstRef.current = false;
+    d.done = d.pts.length;
+    if (end) {
+      lastStroke.current = d.first ? null : { tool: d.b.tool, pts: d.pts, after: stateRef.current.doc };
+      brushDone((n) => n + 1);
+    }
+  }
+  const firstRef = useRef(false); // the stroke changed something: later parts join its undo step
+  const canRepaintStroke = !!lastStroke.current && lastStroke.current.after === state.doc && undoStack.length > 0;
+  function repaintStroke() {
+    const l = lastStroke.current;
+    if (!l || !canRepaintStroke) return;
+    undo();
+    setTerrainStrokes(strokesOf(stateRef.current.doc));
+    brushMore({ type: 'brush', b: clone({ ...brushState, tool: l.tool }), pts: l.pts, done: 0, first: true }, true);
+  }
+
   // ---- undo / redo ----
   function undo() {
     const prev = undoStack[undoStack.length - 1];
@@ -1175,14 +1269,26 @@ export function useWorldEditor(opts: {
         return setStatus({ kind: 'error', text: `Ground not saved: ${String(err)}` });
       }
     }
+    // the cliff brush's ground
+    let cliffs = false;
+    if (NEW_LAYOUT && elevationDirty()) {
+      try {
+        const res = await fetch(saveUrl('/__dev/save-elevation'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(elevationDoc()) });
+        if (!res.ok) throw new Error(await res.text());
+        markElevationSaved();
+        cliffs = true;
+      } catch (err) {
+        return setStatus({ kind: 'error', text: `Cliffs not saved: ${String(err)}` });
+      }
+    }
     if (!dirtyRef.current) {
-      setStatus({ kind: 'info', text: 'Nothing to save.' });
+      setStatus(cliffs ? { kind: 'ok', text: 'Saved the cliffs (elevation.json) — commit & push to update the game.' } : { kind: 'info', text: 'Nothing to save.' });
       return;
     }
     setSaving(true);
     const s = stateRef.current;
     try {
-      const res = await fetch('/__dev/save-world', {
+      const res = await fetch(saveUrl('/__dev/save-world'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1272,13 +1378,15 @@ export function useWorldEditor(opts: {
     if (typing) return;
     if (mod && k === 'z') {
       ev.preventDefault();
-      if (ev.shiftKey) redo();
+      if (tab === 'brushes' && brushState.tool === 'cliff') ev.shiftKey ? redoElevation() : undoElevation();
+      else if (ev.shiftKey) redo();
       else undo();
       return;
     }
     if (mod && k === 'y') {
       ev.preventDefault();
-      redo();
+      if (tab === 'brushes' && brushState.tool === 'cliff') redoElevation();
+      else redo();
       return;
     }
     // Ctrl+G groups the selection, Ctrl+Shift+G ungroups (Cmd on a Mac)
@@ -1490,6 +1598,18 @@ export function useWorldEditor(opts: {
         dragRef.current = { type: 'ground' };
         return;
       }
+      // Brushes tab: cliffs, paths, grass, transitions, bushes (plantBrush.ts)
+      if (tab === 'brushes' && brushState.tool === 'cliff') {
+        beginElevationStroke(w.wx, w.wy);
+        dragRef.current = { type: 'elevation' };
+        return;
+      }
+      if (tab === 'brushes') {
+        const d: Drag = { type: 'brush', b: clone(brushState), pts: [[r1(w.wx), r1(w.wy)]], done: 0, first: true };
+        dragRef.current = d;
+        brushMore(d, false);
+        return;
+      }
       // Elevation tab: drag paints levels, stairs or slopes (elevation.ts)
       if (tab === 'elevation') {
         beginElevationStroke(w.wx, w.wy);
@@ -1627,7 +1747,7 @@ export function useWorldEditor(opts: {
       const tx = Math.floor(w.wx / TILE_CH);
       const ty = Math.floor(w.wy / TILE_LN);
       setCursor((c) =>
-        c && c.x === tx && c.y === ty && armed?.type !== 'asset' && tab !== 'ground' && tab !== 'elevation' ? c : { x: tx, y: ty, wx: w.wx, wy: w.wy },
+        c && c.x === tx && c.y === ty && armed?.type !== 'asset' && tab !== 'ground' && tab !== 'elevation' && tab !== 'brushes' ? c : { x: tx, y: ty, wx: w.wx, wy: w.wy },
       );
       const d = dragRef.current;
       if (!d) return;
@@ -1760,6 +1880,13 @@ export function useWorldEditor(opts: {
         d.moved = true;
       } else if (d.type === 'ground') {
         strokeTo(w.wx, w.wy);
+      } else if (d.type === 'brush') {
+        const [x, y] = d.pts[d.pts.length - 1];
+        // a point every quarter of the brush is enough for an even stroke
+        const far = d.b.values[d.b.tool].size * (d.b.tool === 'path' ? 4 : 1); // (a path's line stays easy to bend)
+        if (Math.hypot(w.wx - x, (w.wy - y) * 1.67) < Math.max(1, far)) return;
+        d.pts.push([r1(w.wx), r1(w.wy)]);
+        brushMore(d, false);
       } else if (d.type === 'elevation') {
         elevationStrokeTo(w.wx, w.wy);
       } else if (d.type === 'boxDraw' || d.type === 'boxResize' || d.type === 'boxMove') {
@@ -1801,6 +1928,10 @@ export function useWorldEditor(opts: {
       if (d?.type === 'elevation') {
         endElevationStroke();
         return;
+      }
+      if (d?.type === 'brush') {
+        brushMore(d, true);
+        if (d.b.tool === 'height' || d.b.tool === 'path') return; // (no object changed)
       }
       if (d?.type === 'objects' && !d.moved && d.drill) {
         setSelected(d.drill);
@@ -1911,12 +2042,15 @@ export function useWorldEditor(opts: {
     loadDoc,
     setStartOnly,
     setSign,
+    setPondWater,
     setMitchyLook: (slug) =>
       updateDoc((d) => {
         if (slug === 'mitchy') delete d.mitchyLook;
         else d.mitchyLook = slug;
       }),
     undo,
+    repaintStroke,
+    canRepaintStroke,
     redo,
     canUndo: undoStack.length > 0,
     canRedo: redoStack.length > 0,

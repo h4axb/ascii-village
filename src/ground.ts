@@ -14,7 +14,7 @@
 // painted, never sand or water. A stroke repaints just the cells under it
 // (onGroundEdit → terrain.ts updateTerrainRegion → TerrainCanvas).
 // ---------------------------------------------------------------------------
-import gameGroundData from './data/ground.json';
+import { groundData as gameGroundData } from './layout';
 import { START_EDITOR_GROUND } from './mapSource';
 // the game's ground; on /start-editor (dev) the start map's (mapSource.ts)
 const groundData = (START_EDITOR_GROUND ?? gameGroundData) as GroundDoc;

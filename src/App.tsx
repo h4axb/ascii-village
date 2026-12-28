@@ -131,6 +131,7 @@ import {
   type TestSession,
 } from './quest/session';
 import { groundBare, showGround, type GroundDoc } from './ground';
+import { trodden } from './terrainStrokes';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
 import { PLAYER_FEET, feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
@@ -199,7 +200,8 @@ import {
 import { screenToTile } from './coords';
 import { ownedToPlaced, placedToOwned, placedToEnt, placementFits, waterPlacementFits } from './placement';
 import type { PlacedItem } from './placement';
-import { palmFrame, bundleLandingX, fruitLanded, FRUIT_MS_PER_ROW, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
+import { BOUNCE_HEIGHT, fallMs } from './treePhysics';
+import { palmFrame, bundleLandingX, fruitLanded, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
 import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
 import { pondOutline } from './pondOutline';
 import CraftModal from './CraftModal';
@@ -217,6 +219,8 @@ import { QUEST_ENABLED, GATHER_TARGET, EXPLORE_TILES, SEED_CHOICES, type SeedKin
 import { boatReachable, boatRoute, seaRoute, pathLength, pointAt, smoothBoatPath, type Pt } from './quest/route';
 import { QuestPanel, type QuestView } from './quest/QuestPanel';
 import { HintSparkles } from './HintSparkles';
+import { EnvReactions } from './EnvReactions';
+import { envFx, onEnvFx, poseRows, type Pose } from './envReact';
 import { seatsFor, type SeatKey } from './shipSeats';
 import { seatOf } from './seats';
 import { QuestComplete, RatingSequence, TestTransition } from './quest/TestScreens';
@@ -348,6 +352,24 @@ function bareOverlay(o: Overlay[]): Overlay[] {
   if (!b) bareOverlays.set(o, (b = o.filter((x) => x.g === undefined)));
   return b;
 }
+// the fruit (overlay groups) still hanging on a tree: `shaken` holds
+// "tree@window" once all are down, "tree#group@window" for one knocked off
+const fruitKey = (id: string, g: number, win: number | string) => `${id}#${g}@${win}`;
+function hangingFruit(tree: Ent, shaken: Set<string>, win: number | string): number[] {
+  if (shaken.has(`${tree.id}@${win}`)) return [];
+  return [...new Set((tree.overlay ?? []).flatMap((o) => (o.g === undefined ? [] : [o.g])))].filter((g) => !shaken.has(fruitKey(tree.id, g, win)));
+}
+const partOverlays = new WeakMap<Overlay[], Map<string, Overlay[]>>();
+function hangingOverlay(tree: Ent, shaken: Set<string>, win: number | string): Overlay[] {
+  const all = tree.overlay!, left = hangingFruit(tree, shaken, win);
+  if (!left.length) return bareOverlay(all);
+  let m = partOverlays.get(all);
+  if (!m) partOverlays.set(all, (m = new Map()));
+  const k = left.join();
+  let o = m.get(k);
+  if (!o) m.set(k, (o = all.every((x) => x.g === undefined || left.includes(x.g)) ? all : all.filter((x) => x.g === undefined || left.includes(x.g))));
+  return o;
+}
 
 // ---- the interaction outline (new design; look in interactLook.ts, edited in the Interact tab) ----
 // the kinds that never get it
@@ -355,7 +377,7 @@ const IA_SKIP_KINDS = new Set(['house', 'player', 'pet', 'bridge', 'grasshalm'])
 // the assets whose outline is a ring round a door drawn on a building (not the building's shape)
 const IA_DOORS = new Set(['house-door', 'shop-door']);
 type IaFilt = { id: string; asset: string; k: number; ring: boolean };
-type IaBox = { x: number; y: number; w: number; h: number; on?: boolean }; // ch, em (on: the F in its middle, not above it)
+type IaBox = { x: number; y: number; w: number; h: number }; // ch, em
 // a filter for this asset at this scale (one per pair), collected and drawn by iaDefs
 function iaFilterUrl(col: IaFilt[], asset: string, k: number, ring = false) {
   const id = `ia-${asset}-${Math.round(k * 1000)}${ring ? '-r' : ''}`;
@@ -423,7 +445,7 @@ function iaBadgeEl(key: string, box: IaBox, asset: string, z: React.CSSPropertie
       className={'ia-badge' + (drag ? ' drag' : '')}
       style={{
         left: `calc(${box.x + box.w / 2}ch + ${dx * px}px)`,
-        top: box.on ? `calc(${box.y + box.h / 2}em + ${dy * px}px)` : `calc(${box.y}em - ${(g.fY - dy) * px}px)`,
+        top: `calc(${box.y}em - ${(g.fY - dy) * px}px)`,
         zIndex: z,
         width: d,
         height: d,
@@ -442,9 +464,9 @@ function iaBadgeEl(key: string, box: IaBox, asset: string, z: React.CSSPropertie
 // what an object draws (its sprite's non-blank cells), in ch / em from where it is placed
 function iaEntBox(e: Ent): IaBox {
   const k = e.scale ?? 1;
-  // a pond with a tree on it: the F in the middle of the crown
+  // a pond with a tree on it: the F on top of the crown, as over any other object
   const crown = pondOutline(e)?.crown;
-  if (crown) return { x: e.x * TILE_CH + k * crown.x, y: e.y * TILE_LN + k * crown.y, w: k * crown.w, h: k * crown.h, on: true };
+  if (crown) return { x: e.x * TILE_CH + k * crown.x, y: e.y * TILE_LN + k * crown.y, w: k * crown.w, h: k * crown.h };
   const rows = e.sprite.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
   let x0 = 0, x1 = Math.max(...e.sprite.map((l) => l.length)), y0 = 0, y1 = e.sprite.length;
   if (!e.rotation) {
@@ -506,10 +528,11 @@ function iaRectsBox(host: Ent, rects: [number, number, number, number][]): IaBox
 
 // A shaken fruit tree's fruit, lying where their fall leaves them: collectables (App dropFruit; the
 // editor's gallery shows one). `falling`: they fall there from the crown first (fallFrom).
-function fruitEnts(tree: Ent, falling = false): Ent[] {
+// `only`: just these (overlay groups).
+function fruitEnts(tree: Ent, falling = false, only?: number[]): Ent[] {
   const scale = tree.scale ?? 1;
   const { overlay: landed, drops } = fruitLanded(tree.overlay ?? [], tree.sprite.length);
-  const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))];
+  const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))].filter((g) => !only || only.includes(g));
   const fruit: Ent[] = groups.map((g) => {
     const parts = landed.filter((o) => o.g === g);
     const body = parts.reduce((a, b) => (b.s > a.s ? b : a));
@@ -608,6 +631,7 @@ const SAIL_RAMP_TILES = 3;
 const MARKER_BOAT_LAUNCH = 'quest.boatLaunch'; // sceneMarkers.ts
 const MARKER_SHOP_LANDING = 'quest.shopLanding'; // where the boat trips go ashore on the shop island
 const LAND_REACH = 2.5;
+const DECK_REACH = 3.5; // the same onto a pier's boards, whose posts keep the boat a little off
 const POND_REACH = 1; // tiles from the player's feet to a pond's box to fill at it
 // the old animated pond, or a glyph pond (an editor asset with water keys)
 const isPond = (e: Ent) => e.kind === 'pond' || !!e.sway;
@@ -1149,8 +1173,13 @@ function entPlacement(e: Ent): React.CSSProperties {
           // FURTHEST-forward thing in the village (its base is
           // ~9 tiles below the house's) and would paint right
           // over the building it's supposed to be underneath.
-          e.kind === 'cliff' || e.kind === 'gardenslot'
+          // What lies flat lies as low: a bridge placed after it covers it.
+          e.kind === 'cliff' || e.kind === 'gardenslot' || assetOf(e.asset)?.flat
           ? 1
+          : pondOutline(e)
+            ? // a glyph pond is ground too: whatever stands on its bank (reeds, a
+              // palm, the player) draws over it, not only what stands south of it
+              Math.max(1, Math.floor(e.y))
           : e.kind === 'grasshalm'
             ? // 2, not 1: ground tufts still lose to every
               // real entity (all positive footprint rows) but
@@ -1698,14 +1727,14 @@ const CINEMATIC_START = (() => {
 })();
 // The test links /1 and /2 (not the players' /intro/1, /intro/2) can skip
 // the intro, in the live game too
-const SKIP_INTRO_LINK = /^\/([12]|1b)\/?$/.test(PATH) || /^\/intro\/1b\/?$/.test(PATH) || REVIEW; // (the review build too)
+const SKIP_INTRO_LINK = /^\/([12]|1[bc])\/?$/.test(PATH) || /^\/intro\/1[bc]\/?$/.test(PATH) || REVIEW; // (the review build too)
 // the review build's last words instead of the survey (review.ts)
 const REVIEW_END = ['That’s the end of the game. Thank you for playing!', 'Finish the game to go back to the start screen.'];
 // /1 and /2 (the study orders) play it like / does: once for a new save,
 // never again once it's done (quest steps autosave)
 const INTRO_LINK: 'skip' | 'force' | 'default' = /^\/([034]|test|start-editor)\/?$/.test(PATH)
   ? 'skip'
-  : /^\/intro(\/([0-4]|1b))?\/?$/.test(PATH) || INTRO_CINEMATIC || INTRO_OLD
+  : /^\/intro(\/([0-4]|1[bc]))?\/?$/.test(PATH) || INTRO_CINEMATIC || INTRO_OLD
     ? 'force'
     : 'default';
 
@@ -2254,7 +2283,7 @@ function Game() {
       // doesn't end up with flora growing through it
       ...wildSpawns(growthWindow, plot.rect).filter(
         // nothing grows on painted dirt, stone ground or stepping stones
-        (e) => !removed.has(e.id) && !inGarden(e.x, e.y, plot) && !groundBare(e.x, e.y),
+        (e) => !removed.has(e.id) && !inGarden(e.x, e.y, plot) && !groundBare(e.x, e.y) && !trodden(e.x, e.y),
       ),
       ...dynamicEnts.filter((e) => !removed.has(e.id)),
       // player-placed decorations — permanent, NOT subject to the growth-window
@@ -4077,10 +4106,11 @@ function Game() {
     for (const dx of [0, -1, 1, -2, 2, -3, 3]) if (!blocked(x + dx, y, e.id)) return { x: x + dx, y };
     return { x, y };
   }
-  // A short walk on free tiles (breadth-first, 4-way, within 20 tiles):
-  // the steps from the player's tile to `to`, or null when there's no way
-  function walkPath(to: Pt, ignore?: string): Pt[] | null {
-    const p = playerRef.current;
+  // A walk on free tiles (breadth-first, 4-way, within `range` tiles): the
+  // steps from the player's tile (or `start`) to `to`, or null when there's
+  // no way
+  function walkPath(to: Pt, ignore?: string, start?: Pt, range = 20): Pt[] | null {
+    const p = start ?? playerRef.current;
     const from = { x: Math.round(p.x), y: Math.round(p.y) };
     const key = (q: Pt) => `${q.x},${q.y}`;
     const prev = new Map<string, Pt | null>([[key(from), null]]);
@@ -4094,7 +4124,7 @@ function Game() {
       }
       for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
         const n = { x: q.x + dx, y: q.y + dy };
-        if (prev.has(key(n)) || Math.abs(n.x - from.x) > 20 || Math.abs(n.y - from.y) > 20) continue;
+        if (prev.has(key(n)) || Math.abs(n.x - from.x) > range || Math.abs(n.y - from.y) > range) continue;
         stepFromRef.current = q;
         const stop = blocked(n.x, n.y, ignore);
         stepFromRef.current = null;
@@ -4171,7 +4201,19 @@ function Game() {
     return true;
   }
 
-  // The walkable spot (a w×h footprint on land, clear for the player) right
+  // Is the tile over a pier's boards? They carry whoever boards or lands there
+  function onDeck(x: number, y: number): boolean {
+    const cx = (x + 0.5) * TILE_CH, cy = (y + 0.5) * TILE_LN;
+    return piersOf(entsRef.current).some(({ strips }) => strips.some((d) => cx > d.x0 && cx < d.x1 && cy > d.y0 && cy < d.y1));
+  }
+  // Do the feet (the bottom row) of a w×h footprint stand on a pier's boards?
+  function feetOnDeck(x: number, y: number, w: number, h: number): boolean {
+    for (let tx = Math.round(x); tx < Math.round(x) + w; tx++) if (!onDeck(tx, Math.round(y) + h - 1)) return false;
+    return true;
+  }
+
+  // The walkable spot (a w×h footprint on land or with its feet on a pier,
+  // clear for the player) right
   // at the water's edge nearest `target` (a spot on the ship): where someone
   // stands to jump aboard
   function shoreEdgeNear(target: Pt, w: number, h: number, player: boolean): Pt | null {
@@ -4181,7 +4223,7 @@ function Game() {
       for (let x = cx - 14; x <= cx + 14; x++) {
         let dry = true;
         for (let ty = y; ty < y + h && dry; ty++) for (let tx = x; tx < x + w && dry; tx++) if (isWater(tx, ty)) dry = false;
-        if (!dry || (player && blocked(x, y, undefined, true))) continue;
+        if ((!dry && !feetOnDeck(x, y, w, h)) || (player && blocked(x, y, undefined, true))) continue;
         const d = Math.hypot(x - target.x, y - target.y);
         if (!best || d < best.d) best = { p: { x, y }, d };
       }
@@ -4212,8 +4254,9 @@ function Game() {
         }
     return near;
   }
-  // Is a w×h footprint at (x, y) all on land?
+  // Is a w×h footprint at (x, y) all on land, or its feet on a pier?
   function onLand(x: number, y: number, w: number, h: number) {
+    if (feetOnDeck(x, y, w, h)) return true;
     for (let ty = Math.round(y); ty < Math.round(y) + h; ty++) for (let tx = Math.round(x); tx < Math.round(x) + w; tx++) if (isOpenWater(tx, ty)) return false;
     return true;
   }
@@ -4236,6 +4279,24 @@ function Game() {
     if (lm.found) {
       const land = { x: lm.x!, y: lm.y! };
       let water: Pt | null = null;
+      // on a pier: off its end, the one out in open water
+      const at = { x: (land.x + 0.5) * TILE_CH, y: (land.y + 0.5) * TILE_LN };
+      const pier = piersOf(entsRef.current).find(({ deck: d }) => at.x > d.x0 && at.x < d.x1 && at.y > d.y0 && at.y < d.y1);
+      if (pier) {
+        const b = { x0: pier.bounds.x0 / TILE_CH, x1: pier.bounds.x1 / TILE_CH, y0: pier.bounds.y0 / TILE_LN, y1: pier.bounds.y1 / TILE_LN };
+        const mid = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
+        const ends: { edge: Pt; dock: Pt }[] =
+          pier.deck.x1 - pier.deck.x0 > (pier.deck.y1 - pier.deck.y0) * (TILE_CH / TILE_LN)
+            ? [
+                { edge: { x: b.x0 - 1.5, y: mid.y }, dock: { x: b.x0 - half.x, y: mid.y } },
+                { edge: { x: b.x1 + 1.5, y: mid.y }, dock: { x: b.x1 + half.x, y: mid.y } },
+              ]
+            : [
+                { edge: { x: mid.x, y: b.y1 + 1.5 }, dock: { x: mid.x, y: b.y1 + half.y } },
+                { edge: { x: mid.x, y: b.y0 - 1.5 }, dock: { x: mid.x, y: b.y0 - half.y } },
+              ];
+        water = ends.find(({ edge }) => isOpenWater(Math.floor(edge.x), Math.floor(edge.y)))?.dock ?? null;
+      }
       for (let r = 1; r <= 8 && !water; r++)
         for (let dy = -r; dy <= r && !water; dy++)
           for (let dx = -r; dx <= r && !water; dx++)
@@ -4254,6 +4315,27 @@ function Game() {
     if (sure) route.path = sure;
     else if (warn) console.warn('[quest] no all-water route for the boat; sailing the ring', route.path[0], goal);
     return { ...route, goal };
+  }
+
+  // The walk of a w×h footprint from `from` to `to` round whatever stands in
+  // the way (the player's own free tiles, the feet lined up): its corners.
+  // Straight there when no way is found.
+  function wayRound(from: Pt, to: Pt, w: number, h: number): Pt[] {
+    const dx = Math.floor((w - PLAYER_T.wT) / 2), dy = h - PLAYER_T.hT;
+    const foot = (q: Pt) => ({ x: Math.round(q.x) + dx, y: Math.round(q.y) + dy });
+    const steps = walkPath(foot(to), 'cat', foot(from), Math.max(MAP_W, MAP_H));
+    if (!steps) return [to];
+    const turns = steps.filter((q, i) => {
+      const a = steps[i - 1], b = steps[i + 1];
+      return !!a && !!b && (b.x - q.x !== q.x - a.x || b.y - q.y !== q.y - a.y);
+    });
+    return [...turns.map((q) => ({ x: q.x - dx, y: q.y - dy })), to];
+  }
+  async function questMitchyWay(to: Pt, catT: { wT: number; hT: number }) {
+    for (const q of wayRound(mitchyPosRef.current ?? to, to, catT.wT, catT.hT)) await tweenMitchyTo(q, WALK_SPEED_MITCHY);
+  }
+  async function questPlayerWay(to: Pt) {
+    for (const q of wayRound(playerRef.current, to, PLAYER_T.wT, PLAYER_T.hT)) await questWalkPlayer(q, WALK_SPEED_PLAYER);
   }
 
   // Cinematics B and C: board, sail to the shop island, Mitchy jumps ashore
@@ -4296,11 +4378,11 @@ function Game() {
     const mitchyFinal = seatAt('mitchyFinal', catT) ?? mitchyLand;
     const playerFinal = seatAt('playerFinal', PLAYER_T) ?? playerLand;
     const mShore = shoreEdgeNear(mitchyLand, catT.wT, catT.hT, false);
-    if (mShore) await tweenMitchyTo(mShore, WALK_SPEED_MITCHY);
+    if (mShore) await questMitchyWay(mShore, catT);
     await mitchyJumpTo(mitchyLand);
     if (mitchyFinal !== mitchyLand) await tweenMitchyTo(mitchyFinal, WALK_SPEED_MITCHY * 0.8);
     const pShore = shoreEdgeNear(playerLand, PLAYER_T.wT, PLAYER_T.hT, true);
-    if (pShore) await questWalkPlayer(pShore, WALK_SPEED_PLAYER);
+    if (pShore) await questPlayerWay(pShore);
     await playerJumpTo(playerLand, true);
     if (playerFinal !== playerLand) await questGlidePlayer(playerFinal, WALK_SPEED_PLAYER * 0.8);
     await sleep(300);
@@ -4322,19 +4404,24 @@ function Game() {
     const mStand = shop
       ? { x: Math.round(shop.x + shopT.wT / 2 - catT.wT / 2) + 2, y: Math.round(shop.y + shopT.hT) + 1 }
       : landM;
+    // both on free ground: where a cliff or stairs begin right in front of the
+    // shop, closer to it
+    const free = (x: number) => !blocked(x, mStand.y + catT.hT - PLAYER_T.hT, 'cat');
+    for (let i = 0; shop && i < 4 && !(free(mStand.x) && free(mStand.x - PLAYER_T.wT - 1)); i++) mStand.y--;
     const behind = { x: Math.round(mStand.x + catT.wT / 2 - PLAYER_T.wT / 2), y: mStand.y + catT.hT + 1 };
     const beside = { x: mStand.x - PLAYER_T.wT - 1, y: mStand.y + catT.hT - PLAYER_T.hT };
     let mDone = false;
     await Promise.all([
-      tweenMitchyTo(mStand, WALK_SPEED_MITCHY).then(() => (mDone = true)),
+      questMitchyWay(mStand, catT).then(() => (mDone = true)),
       (async () => {
         await sleep(600);
         await questFollowMitchy(() => mDone, catT);
-        await questWalkPlayer(behind, WALK_SPEED_PLAYER);
+        // (not where that is down a cliff)
+        if (free(mStand.x) && !blocked(behind.x, behind.y, 'cat')) await questPlayerWay(behind);
       })(),
     ]);
     await sleep(200);
-    await questWalkPlayer(beside, WALK_SPEED_PLAYER);
+    await questPlayerWay(beside);
 
     await questSay([q.part === 'q1' ? QL.arrive1 : QL.arrive2]);
     setDialogue(null);
@@ -4347,7 +4434,7 @@ function Game() {
     }
     // Mitchy's housewarming gift: a seed, picked by its hint
     const seedKind = await questGiftSeed(q.part === 'q1');
-    if (shop) await tweenMitchyTo({ x: mStand.x + 1, y: Math.round(shop.y + shopT.hT) }, WALK_SPEED_MITCHY);
+    if (shop) await tweenMitchyTo({ x: mStand.x + 1, y: Math.min(mStand.y, Math.round(shop.y + shopT.hT)) }, WALK_SPEED_MITCHY);
     await letterboxOut();
     // the boat waits at the shore; from now on the player sails it themselves
     const boat: QuestBoat = { id: placed.id };
@@ -4498,12 +4585,12 @@ function Game() {
   // reach of the boat asks to land
   function questShoreClick(clientX: number, clientY: number) {
     const t = screenToTile(clientX, clientY, fieldRef.current, camRef.current);
-    if (!t || isOpenWater(t.x, t.y)) return;
+    if (!t || (isOpenWater(t.x, t.y) && !onDeck(t.x, t.y))) return;
     const p = playerRef.current;
     const box = sailingBoatBox(p.x, p.y) ?? { x0: p.x, y0: p.y, x1: p.x + PLAYER_T.wT - 1, y1: p.y + PLAYER_T.hT - 1 };
     const dx = Math.max(box.x0 - t.x, 0, t.x - box.x1);
     const dy = Math.max(box.y0 - t.y, 0, t.y - box.y1);
-    if (Math.hypot(dx, dy) > LAND_REACH) {
+    if (Math.hypot(dx, dy) > (onDeck(t.x, t.y) ? DECK_REACH : LAND_REACH)) {
       showToast(QL.landFar);
       return;
     }
@@ -4742,6 +4829,10 @@ function Game() {
       },
       // (tests) is the player blocked at this spot (a headless browser moves no keys)
       blocked: (x: number, y: number) => blocked(x, y),
+      // (tests) the steps on foot from one tile to another (null: no way)
+      way: (from: Pt, to: Pt) => walkPath(to, 'cat', from, Math.max(MAP_W, MAP_H))?.length ?? null,
+      // (tests) what [F] offers at the boat, and landing there
+      boat: () => boatPrompt,
       // (tests) where the shoes stand off the player's tile (ch, lines)
       foot: () => ({ ...playerRef.current, off: playerNudge(playerRef.current.x, playerRef.current.y) }),
       place: (ownedId: string) => {
@@ -5605,10 +5696,29 @@ function Game() {
   // They leave the crown at once as the very objects that end up on the
   // ground, so nothing is swapped when they land; the tree shows bare until it
   // regrows (shaken set). Returns how long the longest fall takes (ms).
-  function dropFruit(tree: Ent): number {
-    const fruit = fruitEnts(tree, true);
+  // `lower`: rows a fruit hangs lower as it comes off (the crown is swinging).
+  function dropFruit(tree: Ent, only: number[], lower = 0): number {
+    const fruit = fruitEnts(tree, true, only).map((f) => ({ ...f, fallFrom: Math.max(0.1, (f.fallFrom ?? 0) - lower) }));
+    const ids = new Set(fruit.map((f) => f.id));
     setDynamicEnts((es) => [...es, ...fruit]);
-    return Math.max(...fruit.map((f) => f.fallFrom ?? 0)) * FRUIT_MS_PER_ROW;
+    const ms = Math.max(...fruit.map((f) => fallMs(f.fallFrom * (f.scale ?? 1))));
+    // landed: they can be picked up, and don't fall again if redrawn
+    window.setTimeout(() => setDynamicEnts((es) => es.map((e) => (ids.has(e.id) ? { ...e, fallFrom: undefined } : e))), ms + 60);
+    return ms;
+  }
+
+  // Run into: one coconut comes off, the outermost on the side the bump went
+  // (EnvReactions decides whether it was hard enough).
+  function knockTree(tree: Ent, dx: number, drop: number[] | undefined) {
+    if (shaking === tree.id) return;
+    const left = hangingFruit(tree, shaken, growthWindow);
+    if (!left.length) return;
+    const mid = Math.max(...tree.sprite.map((l) => l.length)) / 2;
+    const at = (g: number) => tree.overlay!.reduce((a, b) => (b.g === g && (a.g !== g || b.s > a.s) ? b : a)).x;
+    const out = (g: number) => (dx ? dx * (at(g) - mid) : Math.abs(at(g) - mid));
+    const g = left.reduce((a, b) => (out(b) > out(a) ? b : a));
+    setShaken((s) => new Set(s).add(left.length === 1 ? `${tree.id}@${growthWindow}` : fruitKey(tree.id, g, growthWindow)));
+    dropFruit(tree, [g], drop?.[Math.round(at(g))] ?? 0);
   }
 
   function shakeTree(tree: Ent) {
@@ -5627,11 +5737,9 @@ function Game() {
     const hasDates = (isPalm || hasFruit) && !shaken.has(shakeKey);
     if (hasFruit && hasDates) {
       setShaken((s) => new Set(s).add(shakeKey));
-      const ms = dropFruit(tree);
+      const ms = dropFruit(tree, hangingFruit(tree, shaken, growthWindow));
       window.setTimeout(() => {
         setShaking(null);
-        // landed: they can be picked up, and don't fall again if redrawn
-        setDynamicEnts((es) => es.map((e) => (e.fallFrom ? { ...e, fallFrom: undefined } : e)));
       }, ms + 60);
       return;
     }
@@ -5989,12 +6097,13 @@ function Game() {
     if (riding) {
       const box = sailingBoatBox(player.x, player.y);
       if (!box) return null;
-      const R = Math.ceil(LAND_REACH);
+      const R = Math.ceil(DECK_REACH);
       let best: { x: number; y: number; d: number } | null = null;
       for (let y = box.y0 - R; y <= box.y1 + R; y++)
         for (let x = box.x0 - R; x <= box.x1 + R; x++) {
           const d = Math.hypot(Math.max(box.x0 - x, 0, x - box.x1), Math.max(box.y0 - y, 0, y - box.y1));
-          if (d > LAND_REACH || (best && d >= best.d) || isOpenWater(x, y)) continue;
+          if (d > DECK_REACH || (best && d >= best.d)) continue;
+          if (d > LAND_REACH || isOpenWater(x, y) ? !onDeck(x, y) : false) continue;
           best = { x, y, d };
         }
       // the same landing questLand makes there
@@ -6954,7 +7063,7 @@ function Game() {
           </div>
         ),
         box: { ...box, x: box.x - view.x, y: box.y - view.y },
-      }), box.on ? 3 : door ? 2 : 0); // a door's F lies over the building, as in the game
+      }), pondOutline(e)?.crown ? 3 : door ? 2 : 0); // a door's F lies over the building, as in the game
     };
     const first = (pred: (e: Ent) => boolean) => ents.find(pred) ?? structEnts.find(pred);
     entCell('flowerplus', first((e) => e.kind === 'flowerplus'));
@@ -7747,11 +7856,13 @@ function Game() {
                     // in reach: its F, under it (a door on a building: see below)
                     const a = iaNearId === e.id ? iaAsset(e) : null;
                     const box = iaEntBox(e);
-                    return a && !IA_DOORS.has(a) && !box.on ? iaBadgeEl('ia-f', box, a, place.zIndex) : null;
+                    return a && !IA_DOORS.has(a) && !pondOutline(e)?.crown ? iaBadgeEl('ia-f', box, a, place.zIndex) : null;
                   })()}
                   <EntSprite
                     key={e.id}
+                    envId={anim || bare || shaking === e.id ? undefined : e.id}
                     kind={e.kind}
+                    asset={e.asset}
                     charW={dims.charW}
                     lineH={dims.lineH}
                     res={dims.scale * zoom * k * (window.devicePixelRatio || 1)}
@@ -7767,9 +7878,10 @@ function Game() {
                     }
                     style={{
                       ...place,
+                      ...(assetOf(e.asset)?.sunk ? { opacity: 0.28 } : {}),
                       ...(iaOutlined.has(e.id) && !IA_DOORS.has(iaAsset(e) ?? '') && !pondOutline(e) ? { filter: iaFilterUrl(iaCol, iaAsset(e)!, k) } : {}),
                       ...(e.fallFrom
-                        ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${e.fallFrom * FRUIT_MS_PER_ROW}ms` } as React.CSSProperties)
+                        ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${fallMs(e.fallFrom * k)}ms`, '--fall-bounce': BOUNCE_HEIGHT } as React.CSSProperties)
                         : {}),
                       // Intro Part B's arrival hop — a plain translateY tween
                       // (see mitchyHop() below), not a new animation
@@ -7791,10 +7903,8 @@ function Game() {
                       anim || bare
                         ? undefined
                         : e.overlay?.some((o) => o.g !== undefined)
-                          ? shaken.has(`${e.id}@${growthWindow}`)
-                            ? // shaken: its fruit are objects of their own (dropFruit)
-                              bareOverlay(e.overlay)
-                            : e.overlay
+                          ? // fruit that came down are objects of their own (dropFruit)
+                            hangingOverlay(e, shaken, growthWindow)
                           : e.overlay
                     }
                     palette={themedPalette(e.palette)}
@@ -7849,12 +7959,13 @@ function Game() {
                   {iaNearId === e.id && pondOutline(e)?.crown && iaBadgeEl('ia-f', iaEntBox(e), 'pond', place.zIndex)}
                   {(() => {
                     // a pier's front posts again, over the player standing behind them
-                    const front = pierFront(e);
+                    const front = pierFront(e, feetRect(player.x, player.y).y1 + rigNudge.y);
                     const pier = front && piersOf([e])[0];
                     if (!front || !pier || feetRect(player.x, player.y).y1 + rigNudge.y > pier.foot) return null;
                     return (
                       <EntSprite
                         kind={e.kind}
+                        asset={e.asset}
                         charW={dims.charW}
                         lineH={dims.lineH}
                         res={dims.scale * zoom * k * (window.devicePixelRatio || 1)}
@@ -7925,6 +8036,17 @@ function Game() {
 
               {/* drifting cloud shadows over the world (the new design; src/CloudShadows.tsx) */}
               {NEW_DESIGN && <CloudShadows />}
+              {/* plants answer the feet, running steps kick up the ground (src/EnvReactions.tsx) */}
+              <EnvReactions
+                ents={ents}
+                doc={collisionDocRef.current}
+                drawn={drawnRef}
+                held={heldDelta}
+                off={!!rideBoat || !!sitting || equipped?.equip?.mode === 'vehicle'}
+                step={{ dir: cycle ? walkDir : null, frame: walkFrame, run: dash, shoe: shoeCentre(displaySprite) * playerK }}
+                playerZ={PLAYER_Z_INDEX}
+                onKnock={knockTree}
+              />
               {iaDefs(iaCol)}
 
               {/* The world editor's layers (dev only): the tile grid, what's
@@ -10043,6 +10165,12 @@ function PlacedItemView({
   );
 }
 
+// the middle column of the shoe standing on the ground (a sprite's last drawn row)
+function shoeCentre(sprite: string[]): number {
+  const row = [...sprite].reverse().find((l) => l.trim()) ?? '';
+  return (row.length - row.trimStart().length + row.trimEnd().length) / 2;
+}
+
 // The big static sprites — house (~3,400 DOM nodes as spans), garden bed
 // (~2,500), bridge (~1,200), palms (~160 each) — drawn on one canvas each.
 // As spans they were ~8,000 of the world's ~8,300 nodes, and every camera
@@ -10056,14 +10184,40 @@ function PlacedItemView({
 // each, so a canvas too. 'grasshalm': the grass tuft, filled like them (still
 // walked through: its collision mask is blank).
 const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'gardenslot', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
-function EntSprite({
+// The sprite at rest, or in the pose of its reaction to the player
+// (envReact.ts); with the player wading through it, its lower rows once more
+// over the shoes.
+function EntSprite({ envId, ...p }: React.ComponentProps<typeof EntSpriteAt> & { envId?: string }) {
+  const { pose, front } = useSyncExternalStore(
+    useCallback((f: () => void) => onEnvFx(envId, f), [envId]),
+    () => envFx(envId),
+  );
+  if (!pose && front === null) return <EntSpriteAt {...p} />;
+  return (
+    <>
+      <EntSpriteAt {...p} pose={pose} />
+      {front !== null && (
+        <EntSpriteAt
+          {...p}
+          pose={pose}
+          onClick={undefined}
+          onMouseEnter={undefined}
+          onMouseLeave={undefined}
+          style={{ ...p.style, zIndex: PLAYER_Z_INDEX + 1, pointerEvents: 'none', clipPath: `inset(${(pose ? (pose.py + front * (pose.h - pose.py)) / pose.h : front) * 100}% 0 0 0)` }}
+        />
+      )}
+    </>
+  );
+}
+function EntSpriteAt({
+  pose,
   kind,
   asset,
   charW,
   lineH,
   res,
   ...p
-}: React.ComponentProps<typeof ColoredSprite> & { kind: string; asset?: string; charW: number; lineH: number; res: number }) {
+}: React.ComponentProps<typeof ColoredSprite> & { kind: string; asset?: string; charW: number; lineH: number; res: number; pose?: Pose | null }) {
   // a sprite with water (a glyph pond): the old pond's animated water, on a canvas
   if (p.sway && p.colors && p.palette) {
     return (
@@ -10112,6 +10266,7 @@ function EntSprite({
         shade={kind === 'cat' ? PLAYER_SHADE : kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
         outline={null}
         look={look}
+        pose={pose}
         // Mitchy's vector details (his glasses); other kinds keep their
         // overlays on the DOM path
         overlay={kind === 'cat' ? p.overlay : undefined}
@@ -10121,6 +10276,33 @@ function EntSprite({
         onClick={p.onClick}
         onMouseEnter={p.onMouseEnter}
         onMouseLeave={p.onMouseLeave}
+      />
+    );
+  }
+  // drawn as text: the pose as rows of its own (the grid grows evenly round
+  // the sprite, so its foot stays)
+  if (pose?.rects && p.style) {
+    const w0 = pose.w0;
+    return (
+      <pre className={p.className} style={{ ...p.style, width: `${w0}ch`, height: `${p.sprite.length}em` }} onClick={p.onClick} onMouseEnter={p.onMouseEnter} onMouseLeave={p.onMouseLeave}>
+        {pose.rects.map((r, i) => {
+          const x = r.of % w0, y = Math.floor(r.of / w0), bg = p.bg?.[y]?.[x];
+          return <span key={i} style={{ position: 'absolute', left: `${r.x}ch`, top: `${r.y}em`, width: `${r.w}ch`, height: `${r.h}em`, background: p.palette?.[bg && bg !== '.' ? bg : (p.colors?.[y]?.[x] ?? '')] ?? p.color }} />;
+        })}
+      </pre>
+    );
+  }
+  if (pose && p.style) {
+    // fruit goes along with the leaves it hangs on, each as one
+    const hang = (o: Overlay) => pose.drop?.[Math.round(p.overlay!.reduce((a, b) => (b.g === o.g && b.s > a.s ? b : a), o).x)] ?? 0;
+    return (
+      <ColoredSprite
+        {...p}
+        sprite={poseRows(pose, p.sprite, ' ')!}
+        colors={poseRows(pose, p.colors, '.')}
+        bg={poseRows(pose, p.bg, '.')}
+        overlay={p.overlay?.map((o) => ({ ...o, x: o.x + pose.px, y: o.y + pose.py + hang(o) }))}
+        style={{ ...p.style, left: `calc(${p.style.left} - ${pose.px}ch)`, top: `calc(${p.style.top} - ${pose.py}em)` }}
       />
     );
   }

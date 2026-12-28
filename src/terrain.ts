@@ -35,15 +35,23 @@ import {
   islandClass,
 } from './world';
 import { RAMP_DEFAULT } from './craft/materials';
-import { TERRAIN_GLYPHS, TERRAIN_LOOK, type TerrainGlyphs } from './artDirection';
+import { CLIFF_GRASS, CLIFF_ROCKS, CLIFF_STEPS, TERRAIN_GLYPHS, TERRAIN_LOOK, type TerrainGlyphs } from './artDirection';
+import { CLIFF_CLIMB, CLIFF_RIM, CLIFF_RIM_SOFT, CLIFF_STEP } from './cliffBrush';
+import { PATH_CORE, PATH_DUST, PATH_PAVE, PATH_PAVE_EDGE, PATH_RIM } from './pathBrush';
 import { WORLD_ASPECT } from './font';
 import { onThemeChange, themeRgb, groundShadow } from './theme';
 import { MAT_DIRT, MAT_MEADOW, MAT_STONE, MAT_SAND, MAT_GRASS, groundMat, groundWgt, groundPaintsSand, onGroundEdit, onLandEdit, slabAt } from './ground';
+import { NEW_LAYOUT } from './layout';
+import { onStrokeEdit, pathThin, pathZone, strokeParam } from './terrainStrokes';
 import {
+  cliffBlock,
+  cliffMark,
+  cliffShade,
   CONN_SLOPE,
   CONN_STAIRS,
   LEV_BEACH,
   LEV_L1,
+  LEV_L2,
   LEV_L3,
   elevConn,
   elevFace,
@@ -446,12 +454,18 @@ export const KIND_STONEGROUND = 7;
 export const KIND_SLAB = 8; // a stepping stone
 
 // wet: a stone lying in the water (boats pass over it)
-// elev: 0 · 1 a rock face of the terraces · 2 stairs · 3 a slope (elevation.ts)
-const out = { r: 0, g: 0, b: 0, kind: 0, ndv: 0, lit: 0, patch: 0, edge: 1, wet: false, elev: 0, faceK: 0 };
+// elev: 0 · 1 a rock face of the terraces · 2 stairs · 3 a slope (elevation.ts) · 4 the light grass on a cliff's edge
+// path: the zone of a painted path (pathBrush.ts PATH_*)
+const out = { r: 0, g: 0, b: 0, kind: 0, ndv: 0, lit: 0, patch: 0, edge: 1, wet: false, elev: 0, faceK: 0, path: 0 };
 
 // `jit` nudges the coast distance per cell (a few thousandths of an nd), so
 // every colour boundary breaks into a ragged, dithered mosaic edge.
 function sample(fx: number, fy: number, jit: number) {
+  out.path = 0;
+  sampleGround(fx, fy, jit);
+  if (calm()) paintPath(fx, fy);
+}
+function sampleGround(fx: number, fy: number, jit: number) {
   const ndv = visualNd(fx, fy);
   out.ndv = ndv;
   out.wet = false;
@@ -573,8 +587,78 @@ function sampleMain(mc: string, fx: number, fy: number, n: number) {
     out.wet = mc === 'r';
     return;
   }
-  grassMain(fx, fy, n);
+  if (calm()) grassCalm(fx, fy, n);
+  else grassMain(fx, fy, n);
   paintGround(fx, fy);
+}
+
+// The new layout's map (layout.ts) has the calm transitions below; the start map
+// (its paint covers the beach: ground.ts paintsSand) and the other links keep their look.
+const calm = () => NEW_LAYOUT && !groundPaintsSand();
+
+// ---- high ground → lower ground -----------------------------------------------
+// The high ground's grass is a lighter green. Not the levels themselves are
+// drawn but their average round each spot, so the light green runs out over
+// `width` tiles (terrainStrokes.ts, artDirection.ts TERRAIN_LOOK.height) in a few
+// broken steps, close together in tone. Painted meadow counts as high ground.
+let HIGH: { v: Float64Array; w: Float64Array } | null = null; // summed over the map from its top left, so any box's average is four reads
+let GRASSY: Uint8Array | null = null; // is the cell grass (of the baked or a round island)?
+const HW = GROUND_W + 1;
+function highSums() {
+  if (HIGH) return HIGH;
+  if (!GRASSY) {
+    GRASSY = new Uint8Array(GROUND_W * GROUND_H);
+    for (let y = 0; y < GROUND_H; y++) for (let x = 0; x < GROUND_W; x++) GRASSY[y * GROUND_W + x] = islandClass(x, y) === 'g' ? 1 : 0;
+  }
+  const v = new Float64Array(HW * (GROUND_H + 1)), w = new Float64Array(HW * (GROUND_H + 1));
+  const on = elevationOn();
+  for (let y = 0; y < GROUND_H; y++) {
+    let rv = 0, rw = 0;
+    for (let x = 0; x < GROUND_W; x++) {
+      const i = y * GROUND_W + x;
+      const e = on ? elevIndex(x, y) : -1;
+      if (GRASSY[i] && elevFace(e) < 0) {
+        const l = elevLevel(e);
+        rw += 1;
+        rv += (l === LEV_L2 ? 1 : l === LEV_L3 ? 1.6 : 0) + (groundMat(i) === MAT_MEADOW ? (groundWgt(i) / 255) * 0.8 : 0);
+      }
+      const k = (y + 1) * HW + x + 1;
+      v[k] = v[k - HW] + rv;
+      w[k] = w[k - HW] + rw;
+    }
+  }
+  return (HIGH = { v, w });
+}
+function highBox(cx: number, cy: number, rx: number, ry: number): number {
+  const { v, w } = highSums();
+  const x0 = Math.max(0, Math.round(cx - rx)), x1 = Math.min(GROUND_W, Math.max(Math.round(cx + rx), Math.round(cx - rx) + 1));
+  const y0 = Math.max(0, Math.round(cy - ry)), y1 = Math.min(GROUND_H, Math.max(Math.round(cy + ry), Math.round(cy - ry) + 1));
+  if (x1 <= x0 || y1 <= y0) return 0;
+  const box = (a: Float64Array) => a[y1 * HW + x1] - a[y0 * HW + x1] - a[y1 * HW + x0] + a[y0 * HW + x0];
+  const n = box(w);
+  return n > 0 ? box(v) / n : 0;
+}
+const HIGH_STEPS = 7;
+// how much lighter the grass is here (0 … about 1, the contrast included)
+function highAt(fx: number, fy: number): number {
+  const cx = fx * TILE_CH, cy = fy * TILE_LN;
+  const i = Math.min(GROUND_H - 1, Math.max(0, Math.floor(cy))) * GROUND_W + Math.min(GROUND_W - 1, Math.max(0, Math.floor(cx)));
+  const W = strokeParam('height', 0, i);
+  // the transition swings in and out a little, so it never runs parallel to the edge
+  const a = Math.min(1.6, W * 0.3);
+  const x = cx + (vnoise(fx * 0.32, fy * 0.32, 811) - 0.5) * 2 * a * TILE_CH;
+  const y = cy + (vnoise(fx * 0.32, fy * 0.32, 813) - 0.5) * 2 * a * TILE_LN;
+  const h = highBox(x, y, (W / 2) * TILE_CH, (W / 2) * TILE_LN) * 0.55 + highBox(x, y, (W / 4) * TILE_CH, (W / 4) * TILE_LN) * 0.45;
+  if (h <= 0.004) return 0;
+  const g = strokeParam('height', 2, i);
+  const nz = vnoise(fx * 2.1, fy * 2.1, 815) * 0.6 + hash2(Math.floor(cx) * 1.7 + 3, Math.floor(cy * WORLD_ASPECT) * 2.3) * 0.4 - 0.5;
+  return (Math.max(0, Math.floor(h * HIGH_STEPS + 0.5 + nz * 2 * g)) / HIGH_STEPS) * strokeParam('height', 1, i);
+}
+// the calm lawn: one green in soft patches, lighter on the high ground
+function grassCalm(fx: number, fy: number, n: number) {
+  grassMain(fx, fy, Math.min(n, 0.9));
+  const h = highAt(fx, fy);
+  if (h > 0) mixInto(P.meadow, Math.min(1, h));
 }
 
 // grass, with the broad light/dark patches
@@ -605,14 +689,15 @@ const LIGHT: RGB = [255, 255, 222];
 function sampleTerrace(mc: string, fx: number, fy: number, n: number): boolean {
   const cx = fx * TILE_CH;
   const cy = fy * TILE_LN;
+  if (calm() && sampleCliff(fx, fy, n)) return true;
   const i = elevIndex(cx, cy);
   const L = elevLevel(i);
   const k = elevFace(i);
   if (!L && k < 0) return false;
   const sub = cy - Math.floor(cy); // where in the cell's row, 0 top … 1 bottom
-  if (k >= 0) {
-    // a rock face: the island's rock in horizontal strata
+  if (k >= 0 && !calm()) {
     const fn = elevFaceN(i);
+    // a rock face: the island's rock in horizontal strata
     const band = vnoise(fx * 0.6, (Math.floor(cy) - k) * 0.4 + k * 0.85, 505);
     const grain = vnoise(fx * 3.1, fy * 3.1, 17);
     let t = 0.3 + 0.45 * band + 0.15 * grain;
@@ -638,12 +723,16 @@ function sampleTerrace(mc: string, fx: number, fy: number, n: number): boolean {
     stopsAt(SEA_STOPS, Math.min(nn, WATERLINE_ND - 0.01));
     out.kind = KIND_SAND;
   } else {
-    grassMain(fx, fy, n);
-    // each level its own shade of the same grass
-    if (L === LEV_L1) mixRgb([0, 0, 0], TERRAIN_LOOK.levelShadeL1);
-    else if (L === LEV_L3) mixRgb(LIGHT, TERRAIN_LOOK.levelLightL3);
+    if (calm()) grassCalm(fx, fy, n); // the levels show in the grass by how light it is (highAt)
+    else {
+      grassMain(fx, fy, n);
+      // each level its own shade of the same grass
+      if (L === LEV_L1) mixRgb([0, 0, 0], TERRAIN_LOOK.levelShadeL1);
+      else if (L === LEV_L3) mixRgb(LIGHT, TERRAIN_LOOK.levelLightL3);
+    }
     paintGround(fx, fy);
   }
+  if (calm()) return true; // the cliff brush has drawn the edges
   const iy = Math.floor(cy);
   const ix = Math.floor(cx);
   if (C === CONN_STAIRS) {
@@ -685,6 +774,68 @@ function sampleTerrace(mc: string, fx: number, fy: number, n: number): boolean {
       if (elevLevel(j) && elevFace(j) < 0 && cj !== CONN_STAIRS && cj !== CONN_SLOPE && elevHeight(j) < h - 0.5) mixRgb(P.rockDark, 0.55);
     }
   return true;
+}
+
+// ... on the new layout the cliff brush has worked out every block (cliffBrush.ts):
+// rock, the light grass over it, stairs. false: ordinary ground here.
+const hexRgb = (c: string): RGB => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) as RGB;
+const ROCKS = CLIFF_ROCKS.map(hexRgb), STEPS = CLIFF_STEPS.map(hexRgb), EDGE_GRASS = hexRgb(CLIFF_GRASS);
+function sampleCliff(fx: number, fy: number, n: number): boolean {
+  const m = cliffMark(cliffBlock(fx * TILE_CH, fy * TILE_LN));
+  if (!m) return false;
+  if (m >= CLIFF_STEP || m < CLIFF_RIM) {
+    const c = m < CLIFF_RIM ? ROCKS[m - 1] : STEPS[m - CLIFF_STEP];
+    out.r = c[0];
+    out.g = c[1];
+    out.b = c[2];
+    out.kind = m < CLIFF_RIM ? KIND_ROCK : KIND_DIRT;
+    out.elev = m < CLIFF_RIM ? 1 : 2;
+    out.faceK = 1;
+    return true;
+  }
+  grassCalm(fx, fy, n);
+  if (m === CLIFF_CLIMB) mixInto(P.bushMid, 0.4);
+  else {
+    mixInto(P.meadow, 0.7);
+    mixInto(EDGE_GRASS, m === CLIFF_RIM ? 0.3 : m === CLIFF_RIM_SOFT ? 0.13 : 0);
+  }
+  out.elev = 4;
+  return true;
+}
+
+// ---- painted paths (pathBrush.ts, terrainStrokes.ts) ---------------------------
+// Trodden earth on grass and sand: a light core, darker earth with small stones
+// round it, and a broken rim where grass and earth mix. No outline.
+function paintPath(fx: number, fy: number) {
+  if (out.kind !== KIND_GRASS && out.kind !== KIND_MEADOW && out.kind !== KIND_BUSH && out.kind !== KIND_SAND && out.kind !== KIND_DIRT) return;
+  if (out.elev === 1 || out.elev === 2) return;
+  const cx = fx * TILE_CH, cy = fy * TILE_LN;
+  const z = pathZone(cx, cy);
+  if (!z) return;
+  out.path = z;
+  if (z === PATH_RIM) {
+    mixInto(P.dirt, out.kind === KIND_SAND ? 0.16 : 0.4);
+    return;
+  }
+  const g: RGB = [out.r, out.g, out.b];
+  const v = 1 + (fbm(fx * 0.35, fy * 0.35, 701) - 0.5) * 0.09;
+  const c = z === PATH_PAVE || z === PATH_PAVE_EDGE ? P.sandOuter : P.dirt;
+  out.r = c[0] * v;
+  out.g = c[1] * v;
+  out.b = c[2] * v;
+  if (z === PATH_CORE) mixInto(P.dirtPebble, 0.16 + 0.12 * vnoise(cx * 0.16, cy * 0.27, 703));
+  else if (z === PATH_PAVE) mixInto(P.dirt, 0.18 + 0.2 * hash2(Math.floor(cx / 4), Math.floor((cy * WORLD_ASPECT) / 3)));
+  else if (z === PATH_PAVE_EDGE) mixInto(P.dirtRim, 0.62);
+  else {
+    mixInto(P.dirtRim, 0.02 + 0.13 * vnoise(cx * 0.2, cy * 0.33, 705));
+    // single small stones
+    const p = hash2(Math.floor(cx) * 1.37 + 5, Math.floor(cy * WORLD_ASPECT) * 2.11);
+    if (p > 0.965) mixInto(p > 0.985 ? P.dirtPebble : P.dirtRim, 0.5);
+  }
+  const t = z === PATH_DUST ? Math.max(0.35, pathThin(cx, cy)) : pathThin(cx, cy);
+  if (t) mixInto(g, t);
+  out.kind = KIND_DIRT;
+  out.edge = 1;
 }
 
 // ---- painted ground (ground.ts) ----------------------------------------------
@@ -740,8 +891,9 @@ function paintGround(fx: number, fy: number) {
     out.patch = t;
     out.kind = KIND_GRASS;
   } else if (m === MAT_MEADOW) {
-    // a lighter, sunnier grass, melting into the ground around it
-    mixInto([P.meadow[0] * v, P.meadow[1] * v, P.meadow[2] * v], 0.35 + 0.5 * edge);
+    // a lighter, sunnier grass, melting into the ground around it (on the game's map
+    // that is part of the high ground's light green: highAt)
+    if (!calm()) mixInto([P.meadow[0] * v, P.meadow[1] * v, P.meadow[2] * v], 0.35 + 0.5 * edge);
     out.kind = KIND_MEADOW;
   } else if (m === MAT_DIRT) {
     out.r = P.dirt[0] * v;
@@ -802,7 +954,7 @@ function buildSeam(bgW: number, bgH: number, x0 = 0, y0 = 0, x1 = bgW - 1, y1 = 
         keep.kind[k / 3] = out.kind | (out.wet ? 128 : 0);
       }
       if (out.kind === KIND_WATER) dw[i] = 0;
-      else if (out.elev === 1 || out.elev === 2) continue; // rock and stairs stay crisp; slopes blend
+      else if (out.elev === 1 || out.elev === 2 || out.elev === 4) continue; // rock, its edge and stairs stay crisp; slopes blend
       else if (out.kind === KIND_GRASS || out.kind === KIND_MEADOW) (type[i] = 1), (dg[i] = 0);
       else if (out.kind === KIND_SAND) (type[i] = 2), (ds[i] = 0);
     }
@@ -846,8 +998,50 @@ function buildSeam(bgW: number, bgH: number, x0 = 0, y0 = 0, x1 = bgW - 1, y1 = 
     }
 }
 
+// The clear edge of the game's map: where the line runs, in blocks from this
+// one (+ in sand, - in grass, null: no edge near). Broad bows, and teeth like the
+// tips of grass blades: two blocks wide, each its own length.
+function seamLine(bx: number, by: number, bgW: number): number | null {
+  const d = SEAM ? SEAM[by * bgW + bx] : 0;
+  if (!d) return null;
+  const i = Math.min(GROUND_H - 1, Math.floor((by + 0.5) / WORLD_ASPECT)) * GROUND_W + bx;
+  const bow = (vnoise(bx * 0.075, by * 0.075, 431) - 0.5) * 2;
+  const col = hash2(Math.floor((bx + (by >> 3)) / 2) * 1.93, 5) - 0.5, row = hash2(7, Math.floor((by + (bx >> 3)) / 2) * 2.17) - 0.5;
+  const tooth = col * 1.1 + row * 0.7 + (vnoise(bx * 0.45, by * 0.45, 437) - 0.5) * 1.2;
+  return d + bow * strokeParam('edge', 1, i) + tooth * strokeParam('edge', 0, i);
+}
+function clearSeam(bx: number, by: number, bgW: number, fx: number, fy: number) {
+  const s = seamLine(bx, by, bgW);
+  if (s === null) return;
+  const i = Math.min(GROUND_H - 1, Math.floor((by + 0.5) / WORLD_ASPECT)) * GROUND_W + bx;
+  const rim = strokeParam('edge', 2, i);
+  if (s < 0) {
+    if (out.kind === KIND_SAND) grassCalm(fx, fy, out.ndv);
+    if (s > -1.15) mixInto(P.bushMid, 0.75 * rim);
+    else if (s > -2.3) mixInto(P.bushMid, 0.22 * rim);
+  } else {
+    if (out.kind !== KIND_SAND) {
+      stopsAt(SEA_STOPS, SAND_START_ND);
+      out.kind = KIND_SAND;
+    }
+    if (s < 1) mixInto(P.sandDamp, 0.6 * rim); // the blades' little shade on the sand
+  }
+}
+// ... for the editor's edge brush: a ground cell's distance (blocks) to the line
+export function edgeDistance(cx: number, cy: number): number | null {
+  if (cx < 0 || cy < 0 || cx >= GROUND_W || cy >= GROUND_H) return null;
+  const F = terrainField();
+  return seamLine(Math.floor(cx), Math.min(F.bgH - 1, Math.floor(cy * WORLD_ASPECT)), F.bgW);
+}
+// what the ground is at a cell (KIND_*), with the transitions
+export function terrainKindAt(cx: number, cy: number): number {
+  if (cx < 0 || cy < 0 || cx >= GROUND_W || cy >= GROUND_H) return KIND_WATER;
+  return terrainField().kind[Math.floor(cy) * GROUND_W + Math.floor(cx)];
+}
+
 // The sampled spot (`out`), moved into the transition
 function blendSeam(bx: number, by: number, bgW: number, fx: number, fy: number) {
+  if (calm()) return clearSeam(bx, by, bgW, fx, fy);
   const d = SEAM ? SEAM[by * bgW + bx] : 0;
   if (!d) return;
   // the bays: the border swings a few blocks, more into the grass than into
@@ -941,6 +1135,8 @@ export function resetTerrainStructs(): void {
   AO_FIELD = null;
   GLYPH_MASK = null;
   BUSHES = null;
+  HIGH = null;
+  GRASSY = null;
   FIELD = null;
 }
 
@@ -1004,8 +1200,9 @@ function computeCell(F: TerrainField, x: number, y: number) {
       tint([0, 1, 2].map((i) => c[i] + (P.fringeGlyph[i] - c[i]) * fringe) as RGB);
     }
   } else if (out.kind === KIND_DIRT) {
-    // paths stay quieter than what they lead to: rare crumbs
-    if (pick(TG.dirt)) tint(h2 < 0.6 ? P.dirtPebble : P.dirtRim);
+    // paths stay quieter than what they lead to: rare crumbs, more of them beside the trodden middle
+    if (out.path === PATH_PAVE || out.path === PATH_PAVE_EDGE) g = 0;
+    else if (pick(TG.dirt, !out.path ? 1 : out.path === PATH_CORE ? 0.4 : 6)) tint(h2 < 0.6 ? P.dirtPebble : P.dirtRim);
   } else if (out.kind === KIND_MEADOW) {
     if (pick(TG.meadow, 0.4 + 1.6 * cluster)) tint(P.meadowGlyph);
   } else if (out.kind === KIND_STONEGROUND) {
@@ -1073,7 +1270,7 @@ function computeCell(F: TerrainField, x: number, y: number) {
       tint(P.rockGlyph);
       m = 0.35;
     }
-  } else if (out.elev === 2) {
+  } else if (out.elev === 2 || out.elev === 4) {
     g = 0;
     tr = -1;
   }
@@ -1112,7 +1309,9 @@ function computeBlock(F: TerrainField, blockWater: Uint8Array | null, bx: number
   if (blockWater) blockWater[by * bgW + bx] = out.kind === KIND_WATER || out.wet ? 1 : 0;
   const k4 = (by * bgW + bx) * 4;
   // the shade around objects: steps of the ground's own colour, darker
-  const sh = out.kind === KIND_WATER || out.kind === KIND_ROCK ? 1 : 1 - aoStep(bx, by) * AO.dark * groundShadow();
+  let sh = out.kind === KIND_WATER || out.kind === KIND_ROCK ? 1 : 1 - aoStep(bx, by) * AO.dark * groundShadow();
+  // a cliff's shadow on the ground at its foot
+  if (calm() && out.kind !== KIND_WATER && elevationOn()) sh *= 1 - cliffShade(cliffBlock(bx, (by + 0.5) / WORLD_ASPECT));
   bg[k4] = (out.r + v) * sh;
   bg[k4 + 1] = (out.g + v) * sh;
   bg[k4 + 2] = (out.b + v * 0.8) * sh;
@@ -1198,6 +1397,7 @@ export function onTerrainRegion(fn: (x0: number, y0: number, x1: number, y1: num
   return () => regionListeners.delete(fn);
 }
 function updateTerrainRegion(x0: number, y0: number, x1: number, y1: number) {
+  HIGH = null;
   const F = FIELD;
   if (!F) return; // not built yet: the first build reads the paint anyway
   // the sand/grass transition reaches a little past the stroke
@@ -1217,8 +1417,17 @@ function updateTerrainRegion(x0: number, y0: number, x1: number, y1: number) {
   for (let by = by0; by <= by1; by++) for (let bx = x0; bx <= x1; bx++) computeBlock(F, null, bx, by);
   for (const fn of [...regionListeners]) fn(x0, y0, x1, y1);
 }
-onGroundEdit(updateTerrainRegion);
-onElevationEdit(updateTerrainRegion);
+// (the high ground's light green reaches past what changed: half the widest transition round there)
+function updateWide(x0: number, y0: number, x1: number, y1: number) {
+  let W = 0;
+  for (let y = Math.max(0, y0 - 12); y <= Math.min(GROUND_H - 1, y1 + 12); y += 2)
+    for (let x = Math.max(0, x0 - 24); x <= Math.min(GROUND_W - 1, x1 + 24); x += 2) W = Math.max(W, strokeParam('height', 0, y * GROUND_W + x));
+  const r = calm() ? W / 2 + 1.6 : 0;
+  updateTerrainRegion(x0 - Math.ceil(r * TILE_CH), y0 - Math.ceil(r * TILE_LN), x1 + Math.ceil(r * TILE_CH), y1 + Math.ceil(r * TILE_LN));
+}
+onGroundEdit(updateWide);
+onElevationEdit(updateWide);
+onStrokeEdit(updateTerrainRegion);
 // The island's painted shape changed (the start map, ground.ts land): the
 // coast moved, so everything derived from it is rebuilt and the whole map
 // redrawn (TerrainCanvas repaints what onTerrainRegion reports).

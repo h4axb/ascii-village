@@ -25,9 +25,10 @@ import {
   type ElevationReport,
 } from '../elevation';
 import { PLAYER_SPAWN, TILE_CH, TILE_LN, footprint, liveStructEnts } from '../world';
+import { NEW_LAYOUT, saveUrl } from '../layout';
 import { LEVEL_TINT, elevationOverlayOn, onOverlayToggle, setElevationOverlay } from './ElevationOverlay';
 
-const TOOLS: { tool: ElevTool; label: string; hint: string; swatch?: string }[] = [
+const ALL_TOOLS: { tool: ElevTool; label: string; hint: string; swatch?: string }[] = [
   { tool: 'beach', label: 'Beach', hint: 'the bottom: sand down at the sea', swatch: LEVEL_TINT[1] },
   { tool: 'l1', label: 'L1', hint: 'the low ground above the beach', swatch: LEVEL_TINT[2] },
   { tool: 'l2', label: 'L2', hint: 'the middle terrace (the pond)', swatch: LEVEL_TINT[3] },
@@ -38,6 +39,8 @@ const TOOLS: { tool: ElevTool; label: string; hint: string; swatch?: string }[] 
   { tool: 'clear-conn', label: 'Clear marks', hint: 'take stairs, slopes and painted cliffs away (a stairs’ rock face comes back)' },
   { tool: 'erase', label: 'Erase level', hint: 'take the level away: the island is drawn as it was made there again' },
 ];
+// (on the new layout the cliff brush builds every wall round its high ground: Brushes tab)
+const TOOLS = ALL_TOOLS.filter((t) => !NEW_LAYOUT || t.tool !== 'cliff');
 
 let rev = 0;
 onElevationEdit(() => {
@@ -86,7 +89,7 @@ export function ElevationTab() {
     setSaving(true);
     setStatus(null);
     try {
-      const res = await fetch('/__dev/save-elevation', {
+      const res = await fetch(saveUrl('/__dev/save-elevation'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(elevationDoc()),

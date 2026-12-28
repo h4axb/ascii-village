@@ -256,6 +256,80 @@ lime island grass (`#c9d77a`) — they do, by value.
    `scale`, `interactable`, seats/overlays; describe the refinement in
    `generated.refined`; commit only the asset's path.
 
+## 0b. Perspective and embedding (every asset that stands in the world)
+
+An asset is finished when it stands IN the island, not when it looks good on
+its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
+
+### One perspective
+
+- **Seen from the front and from above** (3/4 view). Uprights are drawn
+  upright: a post shows its cut top and its front, never a side wall, never an
+  isometric diagonal. A reference drawn isometrically (or from the side) is
+  turned into this view: keep its parts, proportions and character, not its
+  angles.
+- **Higher on the screen = further away.** Far parts are drawn first, near
+  posts last; the player walks behind the near posts (`front` rects).
+- **A bridge that bows** (`stone-bridge`, `scripts/build-stone-bridge.mjs`):
+  the near side shows its wall, tall where it stands square to the eye and
+  narrowing to an edge where it turns away. `strips` are the walkable rows
+  between the rails, `solid` the rails' feet; a fifth number in a `front` rect
+  is the row that piece stands on, and it covers only who stands behind it. The
+  end towards us is wider.
+- **Stairs** in a cliff (src/cliffBrush.ts) lie in a cut through the rock and
+  nowhere beyond it: from the dark line under the edge to the wall's foot. Light
+  treads, dark fronts; the left rock in shade, the right one lit, and the left
+  one's shadow broader towards the foot, where the rock stands higher.
+- The **bridge's stone** is cool and pale, the sand and earth round it warm.
+  Its rails run on past the paving in the same curve, so that the end posts stand in the ground.
+- **Flat stones** by the bridge (`scripts/build-river-stones.mjs`): round, no
+  outline, no glyphs. `river-stones-*` are only shadows on the river's bed, drawn
+  faintly (`sunk`), so the water moves over them; `shore-stones-*` lie in the
+  bank in the sand's tones. Together they lead from the sand into the river.
+- What **slopes** changes its depth, not its direction: boards sloping towards
+  us look deeper, boards rising towards us shallower. What **sags** moves down
+  on the screen, a little outwards, and is a pixel narrower and darker.
+- **Light from the upper left**: light left edge and top, dark right edge.
+- **One pixel size**: 5 x 3 characters at `scale` .1 with `fixedScale` (half a
+  ground block, square on screen).
+
+### Every foot meets what is under it
+
+Decide it foot by foot, from the map, before drawing:
+
+| Under the foot | Drawn | Where |
+|---|---|---|
+| water | wood turns dark, then takes the water's colour row by row; collar and rings come from the game | asset, plus the foot in `legs` |
+| sand | a low heap of sand hides the foot, lit upper left, broken lower edge | `mound(..., SANDY)` |
+| soil, path | the same in soil | `mound(..., SOIL)` |
+| grass | soil heap or a few blades in front of the foot | `mound` / `tuft` |
+
+- **No foot ends in a straight cut line** on the ground.
+- **Ends of bridges and piers lie in the ground**: the way's soil runs up over
+  the last board, highest where people walk, with a broken edge. No straight
+  edge between boards and terrain.
+- The ground's colours in an asset are the terrain's **as seen on screen**
+  (pick them from a screenshot), and the asset gets `structure: 0` in
+  `SLUG_LOOK`, or merging paints the soil in the wood's colour.
+
+### The ground comes to meet it
+
+- The **path aims at the middle** of the bridge and is as wide there as its
+  deck; bridge and stairs share one axis.
+- Both ends stand on **firm land** (a small bank reaches out if the shore is
+  too far), only the middle is over water.
+- A shore under a pier runs on unbroken; rocks, reeds and bushes stand beside
+  the ends, never on them.
+- What lies flat (a pond) sorts by its upper edge, so plants and the player on
+  its bank are drawn over it.
+
+### Check
+
+1. `python3 scripts/check-embedding.py`: legs in the water, ends on land,
+   `structure: 0`, pixel size.
+2. In-game screenshots at 2x: every end alone, and one with the player on it
+   and behind its near posts. Look at each foot and ask: what is it standing in?
+
 ## 1. The grid
 
 Everything is drawn on a monospace character grid, and the grid is **not
@@ -541,7 +615,8 @@ design the mask for how the *space* should feel to walk through.
 
 0. **Follow §0a** (refined style, one pass): preserve what works, shared
    vegetation palette, clusters over texture, ≤ ~10 % glyph cells, grounding,
-   pixel edges, check in game.
+   pixel edges, check in game. Then **§0b**: perspective, every foot in its
+   ground, `python3 scripts/check-embedding.py`.
 1. **Pick a technique.** Small and fully-specified reference → hand-transcribe.
    Large/dense (hundreds of cells) or you want tunable variants → write a
    generator under `scripts/lib/` and a `scripts/build-*.mjs` baker.

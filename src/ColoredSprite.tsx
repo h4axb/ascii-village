@@ -4,6 +4,7 @@
 // back to the base `color`. With no colour data it's just a mono <pre>, so it's
 // a drop-in replacement for `<pre style={{ color }}>{sprite.join('\n')}</pre>`.
 import React from 'react';
+import type { Pose } from './envReact';
 import { type AssetLook, type CellRect, simplifyStructure, patchNoise, cellHash, materialOf, materialGlyph, glyphTone } from './artDirection';
 
 // The four crafting "finish" effects a player's prompt can imply (see
@@ -480,6 +481,9 @@ interface SolidCanvasProps {
   look?: AssetLook;
   // big single glyphs over the cells (flat vector shapes, see Overlay)
   overlay?: Overlay[];
+  // a plant's reaction (envReact.ts): the same cells, each drawn where the
+  // pose puts it — every cell keeps the glyph and colours it has at rest
+  pose?: Pose | null;
   onClick?: (e: React.MouseEvent) => void;
   onMouseEnter?: (e: React.MouseEvent) => void;
   onMouseLeave?: (e: React.MouseEvent) => void;
@@ -512,12 +516,17 @@ function renderSolid(
   bg?: string[],
   look?: AssetLook,
   overlay?: Overlay[],
+  pose?: Pose | null,
 ): HTMLCanvasElement {
   const cols = Math.max(0, ...sprite.map((l) => l.length));
   const rows = sprite.length;
   const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.ceil(cols * charW * r));
-  c.height = Math.max(1, Math.ceil(rows * lineH * r));
+  // a pose may reach past the sprite: whole backing pixels round it, so the
+  // cells that don't move land on exactly the pixels they have at rest
+  const ox = pose ? Math.ceil(pose.px * charW * r) : 0;
+  const oy = pose ? Math.ceil(pose.py * lineH * r) : 0;
+  c.width = Math.max(1, Math.ceil(cols * charW * r)) + 2 * ox;
+  c.height = Math.max(1, Math.ceil(rows * lineH * r)) + oy;
   const ctx = c.getContext('2d');
   if (!ctx) return c;
   ctx.font = `${lineH * r}px ${font}`;
@@ -540,12 +549,18 @@ function renderSolid(
   const glyphs: [string, number, number, string][] = [];
   const fixed: [string, number, number, string][] = []; // collectible glyphs, as drawn
   const eyeSet = new Set(eyes ? eyes.split(' ') : []);
-  for (let y = 0; y < rows; y++) {
-    const line = sprite[y];
-    const crow = colors[y] ?? '';
-    const y0 = Math.floor(y * lineH * r);
-    const y1 = Math.floor((y + 1) * lineH * r);
-    for (let x = 0; x < line.length; x++) {
+  // ty, tx: where a cell is drawn; y, x: which cell of the sprite it is
+  const top = pose ? -pose.py : 0, left = pose ? -pose.px : 0;
+  for (let ty = top; ty < rows; ty++) {
+    const y0 = oy + Math.floor(ty * lineH * r);
+    const y1 = oy + Math.floor((ty + 1) * lineH * r);
+    for (let tx = left; tx < cols - left; tx++) {
+      const from = pose ? pose.src[(ty - top) * pose.w + tx - left] : ty * cols + tx;
+      if (from < 0) continue;
+      const y = Math.floor(from / cols), x = from % cols;
+      const line = sprite[y];
+      if (x >= line.length) continue;
+      const crow = colors[y] ?? '';
       const ch = line[x];
       const key = crow[x];
       const hex = key ? palette[key] : undefined;
@@ -553,8 +568,8 @@ function renderSolid(
       const bk = bg?.[y]?.[x];
       const bgHex = bk && bk !== '.' ? palette[bk] : undefined;
       if (ch === ' ' && !eye && !bgHex) continue;
-      const x0 = Math.floor(x * charW * r);
-      const x1 = Math.floor((x + 1) * charW * r);
+      const x0 = ox + Math.floor(tx * charW * r);
+      const x1 = ox + Math.floor((tx + 1) * charW * r);
       let back: string | undefined;
       if (solid && bgHex && !eye) {
         // the cell's own background colour
@@ -669,6 +684,7 @@ export function SolidSpriteCanvas({
   bare = '',
   look,
   overlay,
+  pose,
   onClick,
   onMouseEnter,
   onMouseLeave,
@@ -691,7 +707,9 @@ export function SolidSpriteCanvas({
     let byPalette = byColors.get(colors);
     if (!byPalette) byColors.set(colors, (byPalette = new WeakMap()));
     let cached = byPalette.get(palette);
-    if (!cached || cached.key !== key) {
+    // a pose is on show for a few frames only: drawn, never kept
+    if (pose) cached = { key: '', img: renderSolid(sprite, colors, palette, eyeRow, eyes, charW, lineH, r, font, base, ring, solid, shade, bare, bg, look, overlay, pose) };
+    else if (!cached || cached.key !== key) {
       if (cached) cached.img.width = cached.img.height = 0; // old resolution: free it now
       cached = { key, img: renderSolid(sprite, colors, palette, eyeRow, eyes, charW, lineH, r, font, base, ring, solid, shade, bare, bg, look, overlay) };
       byPalette.set(palette, cached);
@@ -702,12 +720,25 @@ export function SolidSpriteCanvas({
       c.height = img.height;
     } else ctx.clearRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0);
-  }, [sprite, colors, palette, eyeRow, eyes, charW, lineH, r, outline, solid, shade, bare, bg, look, overlay]);
+  }, [sprite, colors, palette, eyeRow, eyes, charW, lineH, r, outline, solid, shade, bare, bg, look, overlay, pose]);
+  // the canvas grows round the resting one, which stays where it is: in px of
+  // the sprite's own scale, and turning (scale) about the same foot
+  const grown = (): React.CSSProperties => {
+    const W = Math.max(1, Math.ceil(cols * charW * r)), H = Math.max(1, Math.ceil(rows * lineH * r));
+    const kx = (cols * charW) / W, ky = (rows * lineH) / H;
+    const ox = Math.ceil(pose!.px * charW * r) * kx, oy = Math.ceil(pose!.py * lineH * r) * ky;
+    return {
+      width: `${cols * charW + 2 * ox}px`,
+      height: `${rows * lineH + oy}px`,
+      marginLeft: `${-ox}px`,
+      marginTop: `${-oy}px`,
+    };
+  };
   return (
     <canvas
       ref={ref}
       className={className}
-      style={{ position: 'absolute', width: `${cols}ch`, height: `${rows}em`, ...style }}
+      style={{ position: 'absolute', width: `${cols}ch`, height: `${rows}em`, ...style, ...(pose ? grown() : {}) }}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}

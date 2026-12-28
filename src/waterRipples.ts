@@ -310,8 +310,9 @@ export function drawRipples(
 
   // the piers' shade on the water in front of them, moved right (light from
   // the upper left)
-  for (const { deck, bounds } of piers) {
+  for (const { deck, bounds, strips } of piers) {
     if (bounds.x1 < x0 || bounds.x0 > x1 || bounds.y1 < y0 || bounds.y0 > y1) continue;
+    if (strips.length > 1) continue; // (a bowed bridge draws its own, along its edge)
     const deep = deck.y1 + (bounds.y1 - deck.y1) * 0.62;
     for (let y = deck.y1 - 0.5; y < deep; y += PY) for (let x = deck.x0 + 1; x < deck.x1 + 1; x += PX) dot(x, y, 1);
     for (let y = deck.y0 + 1; y < deck.y1; y += PY) for (let x = deck.x1 - 0.5; x < deck.x1 + 1; x += PX) dot(x, y, 1);

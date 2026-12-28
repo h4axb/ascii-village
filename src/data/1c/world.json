@@ -1,0 +1,3142 @@
+{
+  "version": 2,
+  "moved": {
+    "house": {
+      "x": 28.18,
+      "y": 15.21
+    },
+    "shop": {
+      "x": 89.2,
+      "y": 17.4
+    },
+    "cat": {
+      "x": 38,
+      "y": 49
+    }
+  },
+  "removed": [
+    "cliff",
+    "flowerplus1",
+    "flowerplus2",
+    "flowerplus3",
+    "flowerplus4",
+    "flowerplus5",
+    "flowerplus6",
+    "flowerplus7",
+    "flowerplus8",
+    "grasshalm1",
+    "grasshalm2",
+    "grasshalm3",
+    "grasshalm4",
+    "grasshalm5",
+    "grasshalm6",
+    "grasshalm7",
+    "grasshalm8",
+    "palm1",
+    "palm2",
+    "palm3",
+    "palm4",
+    "palm5",
+    "garden-bed"
+  ],
+  "added": [
+    {
+      "id": "pond-island-l1",
+      "asset": "pond-island",
+      "x": 24.73,
+      "y": 58.41,
+      "scale": 0.7
+    },
+    {
+      "id": "bench-l1",
+      "asset": "bench",
+      "x": 29.11,
+      "y": 50.33,
+      "scale": 0.15
+    },
+    {
+      "id": "river-stones-1-l1",
+      "asset": "river-stones-1",
+      "x": 28.25,
+      "y": 32.1,
+      "scale": 0.1
+    },
+    {
+      "id": "river-stones-2-l1",
+      "asset": "river-stones-2",
+      "x": 35.0,
+      "y": 29.1,
+      "scale": 0.1
+    },
+    {
+      "id": "shore-stones-1-l1",
+      "asset": "shore-stones-1",
+      "x": 28.5,
+      "y": 31.8,
+      "scale": 0.1
+    },
+    {
+      "id": "shore-stones-2-l1",
+      "asset": "shore-stones-2",
+      "x": 34.75,
+      "y": 28.2,
+      "scale": 0.1
+    },
+    {
+      "id": "shore-stones-3-l1",
+      "asset": "shore-stones-3",
+      "x": 29.0,
+      "y": 35.7,
+      "scale": 0.1
+    },
+    {
+      "id": "shore-stones-4-l1",
+      "asset": "shore-stones-4",
+      "x": 36.0,
+      "y": 34.5,
+      "scale": 0.1
+    },
+    {
+      "id": "shore-stones-5-l1",
+      "asset": "shore-stones-5",
+      "x": 30.5,
+      "y": 29.1,
+      "scale": 0.1
+    },
+    {
+      "id": "stone-bridge-l1",
+      "asset": "stone-bridge",
+      "x": 29.75,
+      "y": 27.6,
+      "scale": 0.1
+    },
+    {
+      "id": "boardwalk-tiles-l1",
+      "asset": "boardwalk-tiles",
+      "x": 51.21,
+      "y": 70.03,
+      "scale": 0.5,
+      "rotation": 3
+    },
+    {
+      "id": "boardwalk-tiles-l2",
+      "asset": "boardwalk-tiles",
+      "x": 74.44,
+      "y": 23.19,
+      "scale": 0.5,
+      "rotation": 3
+    },
+    {
+      "id": "stone-mossy-3-l1",
+      "asset": "stone-mossy-3",
+      "x": 27.25,
+      "y": 4.43,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-7-l1",
+      "asset": "stone-mossy-7",
+      "x": 41.63,
+      "y": 9.83,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l2",
+      "asset": "stone-mossy-3",
+      "x": 18.5,
+      "y": 18.98,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l3",
+      "asset": "stone-mossy-3",
+      "x": 10.5,
+      "y": 28.43,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l4",
+      "asset": "stone-mossy-3",
+      "x": 6.75,
+      "y": 46.88,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-7-l2",
+      "asset": "stone-mossy-7",
+      "x": 5.0,
+      "y": 51.83,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l5",
+      "asset": "stone-mossy-3",
+      "x": 6.25,
+      "y": 53.03,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l6",
+      "asset": "stone-mossy-3",
+      "x": 12.0,
+      "y": 77.93,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l7",
+      "asset": "stone-mossy-3",
+      "x": 14.88,
+      "y": 79.88,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-7-l3",
+      "asset": "stone-mossy-7",
+      "x": 22.25,
+      "y": 87.08,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-10-l1",
+      "asset": "stone-mossy-10",
+      "x": 31.0,
+      "y": 86.93,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l8",
+      "asset": "stone-mossy-3",
+      "x": 48.13,
+      "y": 83.78,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l9",
+      "asset": "stone-mossy-3",
+      "x": 49.25,
+      "y": 82.73,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l10",
+      "asset": "stone-mossy-3",
+      "x": 51.63,
+      "y": 56.93,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l11",
+      "asset": "stone-mossy-3",
+      "x": 52.63,
+      "y": 30.98,
+      "scale": 0.3333
+    },
+    {
+      "id": "fence-rail-light-l1",
+      "asset": "fence-rail-light",
+      "x": 27.0,
+      "y": 18.0
+    },
+    {
+      "id": "fence-rail-light-l2",
+      "asset": "fence-rail-light",
+      "x": 26.0,
+      "y": 18.0
+    },
+    {
+      "id": "fence-rail-light-l3",
+      "asset": "fence-rail-light",
+      "x": 28.0,
+      "y": 24.0
+    },
+    {
+      "id": "fence-rail-light-l4",
+      "asset": "fence-rail-light",
+      "x": 27.0,
+      "y": 24.0
+    },
+    {
+      "id": "fence-rail-light-l5",
+      "asset": "fence-rail-light",
+      "x": 26.0,
+      "y": 24.0
+    },
+    {
+      "id": "fence-rail-light-l6",
+      "asset": "fence-rail-light",
+      "x": 25.0,
+      "y": 19.0
+    },
+    {
+      "id": "fence-rail-light-l7",
+      "asset": "fence-rail-light",
+      "x": 25.0,
+      "y": 23.0
+    },
+    {
+      "id": "fence-post-light-l1",
+      "asset": "fence-post-light",
+      "x": 25.5,
+      "y": 18.0
+    },
+    {
+      "id": "fence-post-light-l2",
+      "asset": "fence-post-light",
+      "x": 25.5,
+      "y": 19.0
+    },
+    {
+      "id": "fence-post-light-l3",
+      "asset": "fence-post-light",
+      "x": 25.5,
+      "y": 24.0
+    },
+    {
+      "id": "fence-post-light-l4",
+      "asset": "fence-post-light",
+      "x": 25.5,
+      "y": 23.0
+    },
+    {
+      "id": "fence-post-light-l5",
+      "asset": "fence-post-light",
+      "x": 24.5,
+      "y": 19.0
+    },
+    {
+      "id": "fence-post-light-l6",
+      "asset": "fence-post-light",
+      "x": 24.5,
+      "y": 23.0
+    },
+    {
+      "id": "fence-upright-light-l1",
+      "asset": "fence-upright-light",
+      "x": 24.5,
+      "y": 20.0
+    },
+    {
+      "id": "fence-upright-light-l2",
+      "asset": "fence-upright-light",
+      "x": 24.5,
+      "y": 21.0
+    },
+    {
+      "id": "fence-upright-light-l3",
+      "asset": "fence-upright-light",
+      "x": 24.5,
+      "y": 22.0
+    },
+    {
+      "id": "fence-post-light-l7",
+      "asset": "fence-post-light",
+      "x": 28.5,
+      "y": 24.0
+    },
+    {
+      "id": "fence-rail-light-l8",
+      "asset": "fence-rail-light",
+      "x": 36.0,
+      "y": 18.0
+    },
+    {
+      "id": "fence-rail-light-l9",
+      "asset": "fence-rail-light",
+      "x": 37.0,
+      "y": 18.0
+    },
+    {
+      "id": "fence-rail-light-l10",
+      "asset": "fence-rail-light",
+      "x": 35.0,
+      "y": 24.0
+    },
+    {
+      "id": "fence-rail-light-l11",
+      "asset": "fence-rail-light",
+      "x": 36.0,
+      "y": 24.0
+    },
+    {
+      "id": "fence-rail-light-l12",
+      "asset": "fence-rail-light",
+      "x": 37.0,
+      "y": 24.0
+    },
+    {
+      "id": "fence-rail-light-l13",
+      "asset": "fence-rail-light",
+      "x": 38.0,
+      "y": 19.0
+    },
+    {
+      "id": "fence-rail-light-l14",
+      "asset": "fence-rail-light",
+      "x": 38.0,
+      "y": 23.0
+    },
+    {
+      "id": "fence-post-light-l8",
+      "asset": "fence-post-light",
+      "x": 37.5,
+      "y": 18.0
+    },
+    {
+      "id": "fence-post-light-l9",
+      "asset": "fence-post-light",
+      "x": 37.5,
+      "y": 19.0
+    },
+    {
+      "id": "fence-post-light-l10",
+      "asset": "fence-post-light",
+      "x": 37.5,
+      "y": 24.0
+    },
+    {
+      "id": "fence-post-light-l11",
+      "asset": "fence-post-light",
+      "x": 37.5,
+      "y": 23.0
+    },
+    {
+      "id": "fence-post-light-l12",
+      "asset": "fence-post-light",
+      "x": 38.5,
+      "y": 19.0
+    },
+    {
+      "id": "fence-post-light-l13",
+      "asset": "fence-post-light",
+      "x": 38.5,
+      "y": 23.0
+    },
+    {
+      "id": "fence-upright-light-l4",
+      "asset": "fence-upright-light",
+      "x": 38.5,
+      "y": 20.0
+    },
+    {
+      "id": "fence-upright-light-l5",
+      "asset": "fence-upright-light",
+      "x": 38.5,
+      "y": 21.0
+    },
+    {
+      "id": "fence-upright-light-l6",
+      "asset": "fence-upright-light",
+      "x": 38.5,
+      "y": 22.0
+    },
+    {
+      "id": "fence-post-light-l14",
+      "asset": "fence-post-light",
+      "x": 34.5,
+      "y": 24.0
+    },
+    {
+      "id": "fence-rail-light-l15",
+      "asset": "fence-rail-light",
+      "x": 38.0,
+      "y": 34.0
+    },
+    {
+      "id": "fence-rail-light-l16",
+      "asset": "fence-rail-light",
+      "x": 39.0,
+      "y": 34.0
+    },
+    {
+      "id": "fence-rail-light-l17",
+      "asset": "fence-rail-light",
+      "x": 40.0,
+      "y": 34.0
+    },
+    {
+      "id": "fence-rail-light-l18",
+      "asset": "fence-rail-light",
+      "x": 41.0,
+      "y": 34.0
+    },
+    {
+      "id": "fence-post-light-l15",
+      "asset": "fence-post-light",
+      "x": 37.5,
+      "y": 34.0
+    },
+    {
+      "id": "fence-post-light-l16",
+      "asset": "fence-post-light",
+      "x": 41.5,
+      "y": 34.0
+    },
+    {
+      "id": "fence-rail-light-l19",
+      "asset": "fence-rail-light",
+      "x": 50.0,
+      "y": 39.0
+    },
+    {
+      "id": "fence-rail-light-l20",
+      "asset": "fence-rail-light",
+      "x": 51.0,
+      "y": 39.0
+    },
+    {
+      "id": "fence-rail-light-l21",
+      "asset": "fence-rail-light",
+      "x": 52.0,
+      "y": 39.0
+    },
+    {
+      "id": "fence-rail-light-l22",
+      "asset": "fence-rail-light",
+      "x": 53.0,
+      "y": 39.0
+    },
+    {
+      "id": "fence-post-light-l17",
+      "asset": "fence-post-light",
+      "x": 49.5,
+      "y": 39.0
+    },
+    {
+      "id": "fence-post-light-l18",
+      "asset": "fence-post-light",
+      "x": 53.5,
+      "y": 39.0
+    },
+    {
+      "id": "fence-post-light-l19",
+      "asset": "fence-post-light",
+      "x": 39.15,
+      "y": 52.92
+    },
+    {
+      "id": "fence-post-light-l20",
+      "asset": "fence-post-light",
+      "x": 44.99,
+      "y": 59.77
+    },
+    {
+      "id": "fence-post-light-l21",
+      "asset": "fence-post-light",
+      "x": 47.02,
+      "y": 62.78
+    },
+    {
+      "id": "fence-post-light-l22",
+      "asset": "fence-post-light",
+      "x": 50.01,
+      "y": 66.77
+    },
+    {
+      "id": "stone-mossy-3-l12",
+      "asset": "stone-mossy-3",
+      "x": 41.02,
+      "y": 32.04,
+      "scale": 0.2
+    },
+    {
+      "id": "stone-mossy-3-l13",
+      "asset": "stone-mossy-3",
+      "x": 44.08,
+      "y": 31.07,
+      "scale": 0.2
+    },
+    {
+      "id": "stone-mossy-3-l14",
+      "asset": "stone-mossy-3",
+      "x": 10.2,
+      "y": 59.9,
+      "scale": 0.2
+    },
+    {
+      "id": "stone-mossy-3-l15",
+      "asset": "stone-mossy-3",
+      "x": 27.58,
+      "y": 77.66,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l1",
+      "asset": "bush-simple",
+      "x": 15.64,
+      "y": 36.35,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l2",
+      "asset": "bush-simple",
+      "x": 17.39,
+      "y": 36.65,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l3",
+      "asset": "bush-simple",
+      "x": 30.88,
+      "y": 10.73,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l4",
+      "asset": "bush-simple",
+      "x": 28.51,
+      "y": 11.88,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l5",
+      "asset": "bush-simple",
+      "x": 37.93,
+      "y": 13.67,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l6",
+      "asset": "bush-simple",
+      "x": 39.67,
+      "y": 16.14,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l7",
+      "asset": "bush-simple",
+      "x": 37.49,
+      "y": 16.98,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l8",
+      "asset": "bush-simple",
+      "x": 19.54,
+      "y": 23.11,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l9",
+      "asset": "bush-simple",
+      "x": 22.34,
+      "y": 24.28,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l10",
+      "asset": "bush-simple",
+      "x": 51.75,
+      "y": 31.42,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l11",
+      "asset": "bush-simple",
+      "x": 49.2,
+      "y": 32.4,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l12",
+      "asset": "bush-simple",
+      "x": 13.07,
+      "y": 34.02,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l13",
+      "asset": "bush-simple",
+      "x": 36.95,
+      "y": 35.06,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l14",
+      "asset": "bush-simple",
+      "x": 41.7,
+      "y": 41.7,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l15",
+      "asset": "bush-simple",
+      "x": 43.37,
+      "y": 43.54,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l16",
+      "asset": "bush-simple",
+      "x": 16.51,
+      "y": 41.55,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l17",
+      "asset": "bush-simple",
+      "x": 19.31,
+      "y": 42.46,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l18",
+      "asset": "bush-simple",
+      "x": 40.16,
+      "y": 45.6,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l19",
+      "asset": "bush-simple",
+      "x": 41.4,
+      "y": 50.73,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l20",
+      "asset": "bush-simple",
+      "x": 26.04,
+      "y": 50.85,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l21",
+      "asset": "bush-simple",
+      "x": 18.63,
+      "y": 52.77,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l22",
+      "asset": "bush-simple",
+      "x": 15.79,
+      "y": 53.75,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l23",
+      "asset": "bush-simple",
+      "x": 12.3,
+      "y": 78.85,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l24",
+      "asset": "bush-simple",
+      "x": 14.84,
+      "y": 79.76,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l25",
+      "asset": "bush-simple",
+      "x": 40.68,
+      "y": 81.44,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l26",
+      "asset": "bush-simple",
+      "x": 43.02,
+      "y": 82.69,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l27",
+      "asset": "bush-simple",
+      "x": 30.96,
+      "y": 84.67,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l28",
+      "asset": "bush-simple",
+      "x": 27.57,
+      "y": 85.28,
+      "scale": 0.3003
+    },
+    {
+      "id": "grass-new-meadow-b-l1",
+      "asset": "grass-new-meadow-b",
+      "x": 22.46,
+      "y": 20.25,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l1",
+      "asset": "grass-new-meadow-c",
+      "x": 22.7,
+      "y": 20.54,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l2",
+      "asset": "grass-new-meadow-c",
+      "x": 21.25,
+      "y": 20.56,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l1",
+      "asset": "grass-new-meadow-a",
+      "x": 20.74,
+      "y": 20.33,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l3",
+      "asset": "grass-new-meadow-c",
+      "x": 21.47,
+      "y": 21.14,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l4",
+      "asset": "grass-new-meadow-c",
+      "x": 22.48,
+      "y": 21.28,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l2",
+      "asset": "grass-new-meadow-b",
+      "x": 20.56,
+      "y": 21.38,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l3",
+      "asset": "grass-new-meadow-b",
+      "x": 22.63,
+      "y": 21.82,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l4",
+      "asset": "grass-new-meadow-b",
+      "x": 51.81,
+      "y": 30.98,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l5",
+      "asset": "grass-new-meadow-b",
+      "x": 50.74,
+      "y": 31.37,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l2",
+      "asset": "grass-new-meadow-a",
+      "x": 11.35,
+      "y": 33.63,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l5",
+      "asset": "grass-new-meadow-c",
+      "x": 11.67,
+      "y": 34.84,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l3",
+      "asset": "grass-new-meadow-a",
+      "x": 42.33,
+      "y": 38.96,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l6",
+      "asset": "grass-new-meadow-b",
+      "x": 43.54,
+      "y": 39.56,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l6",
+      "asset": "grass-new-meadow-c",
+      "x": 44.04,
+      "y": 40.1,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l7",
+      "asset": "grass-new-meadow-b",
+      "x": 43.12,
+      "y": 40.24,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l7",
+      "asset": "grass-new-meadow-c",
+      "x": 43.2,
+      "y": 49.77,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l8",
+      "asset": "grass-new-meadow-c",
+      "x": 45.22,
+      "y": 50.47,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l4",
+      "asset": "grass-new-meadow-a",
+      "x": 43.62,
+      "y": 50.05,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l9",
+      "asset": "grass-new-meadow-c",
+      "x": 45.9,
+      "y": 50.6,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l5",
+      "asset": "grass-new-meadow-a",
+      "x": 44.45,
+      "y": 50.22,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l8",
+      "asset": "grass-new-meadow-b",
+      "x": 45.49,
+      "y": 51.12,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l6",
+      "asset": "grass-new-meadow-a",
+      "x": 24.56,
+      "y": 58.82,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l7",
+      "asset": "grass-new-meadow-a",
+      "x": 25.23,
+      "y": 58.88,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l9",
+      "asset": "grass-new-meadow-b",
+      "x": 23.24,
+      "y": 59.49,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l10",
+      "asset": "grass-new-meadow-c",
+      "x": 24.06,
+      "y": 60.13,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l11",
+      "asset": "grass-new-meadow-c",
+      "x": 24.69,
+      "y": 60.18,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l12",
+      "asset": "grass-new-meadow-c",
+      "x": 9.06,
+      "y": 61.33,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l9",
+      "asset": "grass-new-meadow-a",
+      "x": 7.87,
+      "y": 61.24,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l10",
+      "asset": "grass-new-meadow-a",
+      "x": 8.5,
+      "y": 61.27,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l13",
+      "asset": "grass-new-meadow-c",
+      "x": 51.54,
+      "y": 63.88,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l11",
+      "asset": "grass-new-meadow-a",
+      "x": 52.55,
+      "y": 63.48,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l10",
+      "asset": "grass-new-meadow-b",
+      "x": 50.85,
+      "y": 64.11,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l12",
+      "asset": "grass-new-meadow-a",
+      "x": 51.5,
+      "y": 64.15,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l13",
+      "asset": "grass-new-meadow-a",
+      "x": 35.82,
+      "y": 67.0,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l16",
+      "asset": "grass-new-meadow-a",
+      "x": 26.59,
+      "y": 75.06,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l14",
+      "asset": "grass-new-meadow-b",
+      "x": 27.21,
+      "y": 76.12,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l17",
+      "asset": "grass-new-meadow-a",
+      "x": 28.74,
+      "y": 75.78,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l15",
+      "asset": "grass-new-meadow-b",
+      "x": 26.21,
+      "y": 76.31,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l18",
+      "asset": "grass-new-meadow-a",
+      "x": 27.81,
+      "y": 75.94,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l14",
+      "asset": "grass-new-meadow-c",
+      "x": 25.3,
+      "y": 76.41,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l19",
+      "asset": "grass-new-meadow-a",
+      "x": 27.38,
+      "y": 76.55,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l20",
+      "asset": "grass-new-meadow-a",
+      "x": 26.24,
+      "y": 76.56,
+      "scale": 0.425
+    },
+    {
+      "id": "palm-coconut-l1",
+      "asset": "palm-coconut",
+      "x": 9.8,
+      "y": 41.71,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l2",
+      "asset": "palm-coconut",
+      "x": 13.54,
+      "y": 43.17,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l3",
+      "asset": "palm-coconut",
+      "x": 8.38,
+      "y": 48.79,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l4",
+      "asset": "palm-coconut",
+      "x": 11.23,
+      "y": 65.41,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l5",
+      "asset": "palm-coconut",
+      "x": 14.76,
+      "y": 66.47,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l6",
+      "asset": "palm-coconut",
+      "x": 18.49,
+      "y": 75.92,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l7",
+      "asset": "palm-coconut",
+      "x": 46.8,
+      "y": 71.44,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l8",
+      "asset": "palm-coconut",
+      "x": 43.88,
+      "y": 76.41,
+      "scale": 0.25
+    },
+    {
+      "id": "flowerplus-white-l1",
+      "asset": "flowerplus-white",
+      "x": 20.13,
+      "y": 21.78,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l2",
+      "asset": "flowerplus-white",
+      "x": 38.32,
+      "y": 16.56,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l3",
+      "asset": "flowerplus-white",
+      "x": 23.52,
+      "y": 75.06,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l4",
+      "asset": "flowerplus-white",
+      "x": 24.27,
+      "y": 75.63,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l5",
+      "asset": "flowerplus-white",
+      "x": 24.88,
+      "y": 74.57,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l1",
+      "asset": "flowerplus",
+      "x": 40.77,
+      "y": 36.6,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l2",
+      "asset": "flowerplus",
+      "x": 42.33,
+      "y": 35.63,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l3",
+      "asset": "flowerplus",
+      "x": 43.28,
+      "y": 36.77,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l4",
+      "asset": "flowerplus",
+      "x": 44.09,
+      "y": 34.89,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l5",
+      "asset": "flowerplus",
+      "x": 44.97,
+      "y": 35.95,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l6",
+      "asset": "flowerplus",
+      "x": 46.06,
+      "y": 34.57,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l7",
+      "asset": "flowerplus",
+      "x": 46.47,
+      "y": 36.03,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l8",
+      "asset": "flowerplus",
+      "x": 47.76,
+      "y": 35.14,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-l9",
+      "asset": "flowerplus",
+      "x": 49.25,
+      "y": 34.41,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l6",
+      "asset": "flowerplus-white",
+      "x": 51.76,
+      "y": 36.93,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l7",
+      "asset": "flowerplus-white",
+      "x": 52.78,
+      "y": 36.12,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l8",
+      "asset": "flowerplus-white",
+      "x": 53.19,
+      "y": 37.5,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-white-l9",
+      "asset": "flowerplus-white",
+      "x": 54.34,
+      "y": 36.77,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l1",
+      "asset": "flowerplus-orange",
+      "x": 44.7,
+      "y": 38.07,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l2",
+      "asset": "flowerplus-orange",
+      "x": 45.93,
+      "y": 38.56,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-orange-l3",
+      "asset": "flowerplus-orange",
+      "x": 48.98,
+      "y": 36.44,
+      "scale": 0.5
+    },
+    {
+      "id": "flowerplus-purple-l1",
+      "asset": "flowerplus-purple",
+      "x": 50.41,
+      "y": 35.63,
+      "scale": 0.5
+    },
+    {
+      "id": "palm-coconut-l9",
+      "asset": "palm-coconut",
+      "x": 8.38,
+      "y": 56.77,
+      "scale": 0.25
+    },
+    {
+      "id": "grass-new-meadow-c-l15",
+      "asset": "grass-new-meadow-c",
+      "x": 14.9,
+      "y": 37.67,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l21",
+      "asset": "grass-new-meadow-a",
+      "x": 17.38,
+      "y": 37.55,
+      "scale": 0.425
+    },
+    {
+      "id": "palm-coconut-l10",
+      "asset": "palm-coconut",
+      "x": 103.33,
+      "y": 27.23,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l11",
+      "asset": "palm-coconut",
+      "x": 100.48,
+      "y": 32.45,
+      "scale": 0.23
+    },
+    {
+      "id": "palm-coconut-l12",
+      "asset": "palm-coconut",
+      "x": 82.6,
+      "y": 13.24,
+      "scale": 0.24
+    },
+    {
+      "id": "palm-coconut-l13",
+      "asset": "palm-coconut",
+      "x": 85.4,
+      "y": 34.04,
+      "scale": 0.24
+    },
+    {
+      "id": "bush-simple-l29",
+      "asset": "bush-simple",
+      "x": 99.36,
+      "y": 17.8,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l30",
+      "asset": "bush-simple",
+      "x": 87.16,
+      "y": 36.4,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l31",
+      "asset": "bush-simple",
+      "x": 103.56,
+      "y": 25.8,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l32",
+      "asset": "bush-simple",
+      "x": 99.66,
+      "y": 33.6,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l33",
+      "asset": "bush-simple",
+      "x": 86.36,
+      "y": 16.4,
+      "scale": 0.3003
+    },
+    {
+      "id": "bush-simple-l34",
+      "asset": "bush-simple",
+      "x": 94.16,
+      "y": 36.6,
+      "scale": 0.3003
+    },
+    {
+      "id": "grass-new-meadow-c-l16",
+      "asset": "grass-new-meadow-c",
+      "x": 92.12,
+      "y": 32.25,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l17",
+      "asset": "grass-new-meadow-c",
+      "x": 102.12,
+      "y": 32.55,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l23",
+      "asset": "grass-new-meadow-a",
+      "x": 103.73,
+      "y": 31.73,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l18",
+      "asset": "grass-new-meadow-c",
+      "x": 101.32,
+      "y": 23.55,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l19",
+      "asset": "grass-new-meadow-c",
+      "x": 99.92,
+      "y": 24.55,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l17",
+      "asset": "grass-new-meadow-b",
+      "x": 90.33,
+      "y": 37.55,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l24",
+      "asset": "grass-new-meadow-a",
+      "x": 83.83,
+      "y": 33.33,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l25",
+      "asset": "grass-new-meadow-a",
+      "x": 93.03,
+      "y": 14.53,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l26",
+      "asset": "grass-new-meadow-a",
+      "x": 94.63,
+      "y": 13.92,
+      "scale": 0.425
+    },
+    {
+      "id": "stone-mossy-3-l16",
+      "asset": "stone-mossy-3",
+      "x": 97.73,
+      "y": 12.23,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-9-l1",
+      "asset": "stone-mossy-9",
+      "x": 105.95,
+      "y": 20.23,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l17",
+      "asset": "stone-mossy-3",
+      "x": 81.73,
+      "y": 36.03,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-7-l4",
+      "asset": "stone-mossy-7",
+      "x": 95.08,
+      "y": 39.43,
+      "scale": 0.3333
+    },
+    {
+      "id": "stone-mossy-3-l18",
+      "asset": "stone-mossy-3",
+      "x": 107.13,
+      "y": 33.23,
+      "scale": 0.3333
+    },
+    {
+      "id": "flowerplus-white-l10",
+      "asset": "flowerplus-white",
+      "x": 88.2,
+      "y": 28.6,
+      "scale": 0.5
+    },
+    {
+      "id": "edge-1",
+      "asset": "grass-new-meadow-c",
+      "x": 47.9,
+      "y": 70.33,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-2",
+      "asset": "grass-new-meadow-c",
+      "x": 83.21,
+      "y": 16.84,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-3",
+      "asset": "grass-new-meadow-c",
+      "x": 41.66,
+      "y": 31.35,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-4",
+      "asset": "grass-new-meadow-a",
+      "x": 106.98,
+      "y": 25.59,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-5",
+      "asset": "grass-new-meadow-b",
+      "x": 101.83,
+      "y": 32.31,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-6",
+      "asset": "grass-new-meadow-a",
+      "x": 18.75,
+      "y": 45.65,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-7",
+      "asset": "grass-new-meadow-c",
+      "x": 81.94,
+      "y": 30.98,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-8",
+      "asset": "grass-new-meadow-c",
+      "x": 101.95,
+      "y": 14.61,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-9",
+      "asset": "grass-new-meadow-c",
+      "x": 29.17,
+      "y": 41.25,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-10",
+      "asset": "grass-new-meadow-a",
+      "x": 17.99,
+      "y": 57.18,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-11",
+      "asset": "grass-new-meadow-a",
+      "x": 39.85,
+      "y": 31.41,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-12",
+      "asset": "grass-new-meadow-c",
+      "x": 89.99,
+      "y": 39.62,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-13",
+      "asset": "grass-new-meadow-c",
+      "x": 24.42,
+      "y": 85.02,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-14",
+      "asset": "grass-new-meadow-c",
+      "x": 47.51,
+      "y": 73.06,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-15",
+      "asset": "grass-new-meadow-b",
+      "x": 38.58,
+      "y": 32.27,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-16",
+      "asset": "grass-new-meadow-c",
+      "x": 47.7,
+      "y": 50.55,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-17",
+      "asset": "grass-new-meadow-b",
+      "x": 31.48,
+      "y": 39.86,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-18",
+      "asset": "grass-new-meadow-b",
+      "x": 83.45,
+      "y": 29.32,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-19",
+      "asset": "grass-new-meadow-c",
+      "x": 49.4,
+      "y": 30.48,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-20",
+      "asset": "grass-new-meadow-c",
+      "x": 47.34,
+      "y": 52.14,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-21",
+      "asset": "grass-new-meadow-a",
+      "x": 55.69,
+      "y": 37.6,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-22",
+      "asset": "grass-new-meadow-a",
+      "x": 17.38,
+      "y": 48.09,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-23",
+      "asset": "grass-new-meadow-b",
+      "x": 49.53,
+      "y": 58.07,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-24",
+      "asset": "grass-new-meadow-c",
+      "x": 37.86,
+      "y": 8.33,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-25",
+      "asset": "grass-new-meadow-b",
+      "x": 14.11,
+      "y": 30.51,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-26",
+      "asset": "grass-new-meadow-b",
+      "x": 49.28,
+      "y": 72.78,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-27",
+      "asset": "grass-new-meadow-a",
+      "x": 33.63,
+      "y": 87.52,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-28",
+      "asset": "grass-new-meadow-a",
+      "x": 51.93,
+      "y": 58.38,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-29",
+      "asset": "grass-new-meadow-b",
+      "x": 106.37,
+      "y": 30.27,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-30",
+      "asset": "grass-new-meadow-c",
+      "x": 16.12,
+      "y": 40.42,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-31",
+      "asset": "grass-new-meadow-b",
+      "x": 25.85,
+      "y": 87.1,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-32",
+      "asset": "grass-new-meadow-c",
+      "x": 107.17,
+      "y": 27.62,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-33",
+      "asset": "grass-new-meadow-a",
+      "x": 15.21,
+      "y": 63.88,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-34",
+      "asset": "grass-new-meadow-a",
+      "x": 16.36,
+      "y": 59.11,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-35",
+      "asset": "grass-new-meadow-a",
+      "x": 45.86,
+      "y": 29.59,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-36",
+      "asset": "grass-new-meadow-c",
+      "x": 40.91,
+      "y": 31.78,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-37",
+      "asset": "grass-new-meadow-a",
+      "x": 104.15,
+      "y": 16.01,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-38",
+      "asset": "grass-new-meadow-a",
+      "x": 97.46,
+      "y": 12.59,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-39",
+      "asset": "grass-new-meadow-a",
+      "x": 19.11,
+      "y": 69.61,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-40",
+      "asset": "grass-new-meadow-c",
+      "x": 15.01,
+      "y": 25.31,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-41",
+      "asset": "grass-new-meadow-a",
+      "x": 99.02,
+      "y": 12.48,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-42",
+      "asset": "grass-new-meadow-b",
+      "x": 93.29,
+      "y": 38.79,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-43",
+      "asset": "grass-new-meadow-c",
+      "x": 21.8,
+      "y": 11.25,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-44",
+      "asset": "grass-new-meadow-a",
+      "x": 83.33,
+      "y": 32.2,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-45",
+      "asset": "grass-new-meadow-b",
+      "x": 13.6,
+      "y": 26.11,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-46",
+      "asset": "grass-new-meadow-c",
+      "x": 43.18,
+      "y": 29.98,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-47",
+      "asset": "grass-new-meadow-c",
+      "x": 106.46,
+      "y": 24.86,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-48",
+      "asset": "grass-new-meadow-b",
+      "x": 85.88,
+      "y": 15.14,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-49",
+      "asset": "grass-new-meadow-b",
+      "x": 16.26,
+      "y": 66.59,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-50",
+      "asset": "grass-new-meadow-a",
+      "x": 90.94,
+      "y": 39.21,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-51",
+      "asset": "grass-new-meadow-c",
+      "x": 13.97,
+      "y": 28.92,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-52",
+      "asset": "grass-new-meadow-a",
+      "x": 47.94,
+      "y": 53.71,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-53",
+      "asset": "grass-new-meadow-a",
+      "x": 41.6,
+      "y": 22.04,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-54",
+      "asset": "grass-new-meadow-c",
+      "x": 13.23,
+      "y": 32.45,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-55",
+      "asset": "grass-new-meadow-b",
+      "x": 18.25,
+      "y": 40.28,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-56",
+      "asset": "grass-new-meadow-b",
+      "x": 82.67,
+      "y": 19.42,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-57",
+      "asset": "grass-new-meadow-a",
+      "x": 46.06,
+      "y": 72.0,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-58",
+      "asset": "grass-new-meadow-a",
+      "x": 20.16,
+      "y": 14.91,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-59",
+      "asset": "grass-new-meadow-a",
+      "x": 27.93,
+      "y": 41.87,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-60",
+      "asset": "grass-new-meadow-c",
+      "x": 25.42,
+      "y": 82.98,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-61",
+      "asset": "grass-new-meadow-b",
+      "x": 13.59,
+      "y": 31.41,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-62",
+      "asset": "grass-new-meadow-c",
+      "x": 92.05,
+      "y": 39.47,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-63",
+      "asset": "grass-new-meadow-a",
+      "x": 16.75,
+      "y": 24.97,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-64",
+      "asset": "grass-new-meadow-a",
+      "x": 104.85,
+      "y": 21.12,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-65",
+      "asset": "grass-new-meadow-a",
+      "x": 40.29,
+      "y": 22.92,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-66",
+      "asset": "grass-new-meadow-c",
+      "x": 82.6,
+      "y": 30.36,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-67",
+      "asset": "grass-new-meadow-c",
+      "x": 104.11,
+      "y": 18.51,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-68",
+      "asset": "grass-new-meadow-c",
+      "x": 26.19,
+      "y": 86.27,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-69",
+      "asset": "grass-new-meadow-b",
+      "x": 17.31,
+      "y": 68.38,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-70",
+      "asset": "grass-new-meadow-a",
+      "x": 21.77,
+      "y": 12.01,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-71",
+      "asset": "grass-new-meadow-b",
+      "x": 83.17,
+      "y": 18.14,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-72",
+      "asset": "grass-new-meadow-c",
+      "x": 15.12,
+      "y": 61.81,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-73",
+      "asset": "grass-new-meadow-c",
+      "x": 84.06,
+      "y": 15.96,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-74",
+      "asset": "grass-new-meadow-a",
+      "x": 19.99,
+      "y": 16.03,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-75",
+      "asset": "grass-new-meadow-a",
+      "x": 23.16,
+      "y": 9.7,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-76",
+      "asset": "grass-new-meadow-c",
+      "x": 47.68,
+      "y": 30.47,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-77",
+      "asset": "grass-new-meadow-a",
+      "x": 43.34,
+      "y": 79.86,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-78",
+      "asset": "grass-new-meadow-a",
+      "x": 20.88,
+      "y": 13.49,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-79",
+      "asset": "grass-new-meadow-b",
+      "x": 83.45,
+      "y": 21.13,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-80",
+      "asset": "grass-new-meadow-c",
+      "x": 13.63,
+      "y": 33.5,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-81",
+      "asset": "grass-new-meadow-c",
+      "x": 47.1,
+      "y": 49.32,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-82",
+      "asset": "grass-new-meadow-c",
+      "x": 100.44,
+      "y": 13.81,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-83",
+      "asset": "grass-new-meadow-c",
+      "x": 16.56,
+      "y": 67.54,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-84",
+      "asset": "grass-new-meadow-c",
+      "x": 44.03,
+      "y": 18.25,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-85",
+      "asset": "grass-new-meadow-a",
+      "x": 12.91,
+      "y": 26.41,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-86",
+      "asset": "grass-new-meadow-a",
+      "x": 100.06,
+      "y": 32.69,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-87",
+      "asset": "grass-new-meadow-b",
+      "x": 105.84,
+      "y": 23.33,
+      "scale": 0.425
+    },
+    {
+      "id": "edge-88",
+      "asset": "grass-new-meadow-a",
+      "x": 81.95,
+      "y": 19.62,
+      "scale": 0.425
+    },
+    {
+      "id": "wayfinder-v4-1",
+      "asset": "wayfinder-v4",
+      "x": 37.75,
+      "y": 37.4,
+      "scale": 0.12,
+      "look": {
+        "sat": 110,
+        "bright": 110,
+        "tint": -5
+      },
+      "sign": {
+        "panels": [
+          {
+            "flip": true,
+            "tilt": 19
+          },
+          {
+            "tilt": -8
+          },
+          {
+            "flip": true,
+            "tilt": 11
+          }
+        ]
+      }
+    }
+  ],
+  "colliders": {
+    "house": [
+      "  ##########  ",
+      "  ##########  ",
+      "  ##########  ",
+      "  ##########    ",
+      "  ##########                                                            ",
+      "  ##########                                                            ",
+      "        ################################################################",
+      "        ##################################################################",
+      "        ##################################################################",
+      "        ##################################################################",
+      "        ##################################################################",
+      "      ####################################################################",
+      "      ####################################################################",
+      "      ####################################################################",
+      "      ######################################################################",
+      "      ######################################################################",
+      "    ########################################################################",
+      "    ########################################################################",
+      "    ########################################################################",
+      "    ##########################################################################",
+      "    ##########################################################################",
+      "  ############################################################################",
+      "  ############################################################################",
+      "    ########################################################################",
+      "    ##########################################################################",
+      "    ########################################################################",
+      "    ########################################################################",
+      "    #####################################################            #######",
+      "    #####################################################            #######",
+      "    #####################################################            #######",
+      "    #####################################################            #######",
+      "    #####################################################            #######",
+      "    #####################################################            #######",
+      "  #############################################          ###################",
+      "  #############################################          ###################",
+      "  #############################################          ###################",
+      "  #############################################          ###################### ",
+      "  #############################################          ###################### ",
+      "  ##########                                                         ########## ",
+      "                                                                     ########## ",
+      "                                                                     ########## ",
+      "                                                                     ########## ",
+      "  ##########                                                         ########## ",
+      "  ##########                                                         ##########   ",
+      "  ##########                                                         ##########   ",
+      "  ########## ##########                                              ########## ",
+      "  ########## ##########                                              ########## ",
+      "  ########## ##########                                              ########## ",
+      "  ########## ##########                                              ########## ",
+      "          ## ##########                                              ###",
+      "                                                            ",
+      "                                                            "
+    ],
+    "palm": [
+      "                               ",
+      "                               ",
+      "                               ",
+      "                               ",
+      "                               ",
+      "                               ",
+      "          #    #    #          ",
+      "          #    #    #          ",
+      "          #    #    #          ",
+      "          #    #    #          ",
+      "        # #### # ## # ##       ",
+      "         ###### ###### #       ",
+      "        ##### ###### ##        ",
+      "                               ",
+      "         ### ## ## ###         ",
+      "          ##  ###  # #         ",
+      "          #   # #####          ",
+      "               #####           ",
+      "               #               ",
+      "            ####               ",
+      "           #####  ##           ",
+      "           ###########         ",
+      "           ###########         "
+    ],
+    "pond-island": [
+      "                                                                        ",
+      "                                                                        ",
+      "                                                                        ",
+      "                                                                        ",
+      "                                                                        ",
+      "          #############################################                 ",
+      "          #############################################                 ",
+      "          #############################################                 ",
+      "          #############################################                 ",
+      "          #############################################                 ",
+      "          ##################################################            ",
+      "          ##################################################            ",
+      "          ##################################################            ",
+      "          #######################################################       ",
+      "          #######################################################       ",
+      "          ############################################################  ",
+      "          ############################################################  ",
+      "          ############################################################  ",
+      "     #################################################################  ",
+      "     #################################################################  ",
+      "     ############################################################       ",
+      "     ############################################################       ",
+      "     #######################################################            ",
+      "     #######################################################            ",
+      "     #######################################################            ",
+      "          ##################################################            ",
+      "          ##################################################            ",
+      "          #####          ###################################            ",
+      "          #####          ###################################            ",
+      "          #####          ###################################            ",
+      "                                                                        ",
+      "                                                                        ",
+      "                                                                        "
+    ],
+    "decoration-wooden-directional-sign": [
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                                                                                ",
+      "                                            ##########                                          ",
+      "                                        ###############                                         ",
+      "                                        ###############                                         ",
+      "                                    ###################                                         ",
+      "                                #######################                                         ",
+      "                          #############################                                         ",
+      "                    ###################################                                         ",
+      "                    ###################################                                         ",
+      "                #######################################                                         ",
+      "                ######################################                                          ",
+      "                #######################################                                         ",
+      "                #######################################                                         ",
+      "                #######################################                                         ",
+      "                #######################################                                         ",
+      "                #######################################                                         ",
+      "                #######################################                                         ",
+      "                #######################################                                         ",
+      "                #######################################                                         ",
+      "                #######################################                                         ",
+      "                #######################################                                         ",
+      "                  ##################################################################            ",
+      "                    ##############################################################              ",
+      "                    ##############################################################              ",
+      "                    ############################################################                ",
+      "                    ############################################################                ",
+      "                      ##########################################################                ",
+      "                    ##########################################################                  ",
+      "                      ########################################################                  ",
+      "                      ########################################################                  ",
+      "                      ####      ############################################                    ",
+      "                      ####      ############################################                    ",
+      "                                    ########################################                    ",
+      "                                        ################################                        ",
+      "                                        ################################                        ",
+      "                                        ##############################                          ",
+      "                                        ##############################                          ",
+      "                                        ##############################                          ",
+      "                                        ################    ##########                          ",
+      "                                      ##################    ########                            ",
+      "                  ####################################################                          ",
+      "                  ######################################################                        ",
+      "                  ######################################################                        ",
+      "                  ##########################################################                    ",
+      "                  ############################################################                  ",
+      "                  ##############################################################                ",
+      "                  ################################################################              ",
+      "                  ################################################################              ",
+      "                  ################################################################              ",
+      "                  ##################################################################            ",
+      "                  ####################################################################          ",
+      "                  ######################################################################        ",
+      "                  ####################################################################          ",
+      "                  ####################################################################          ",
+      "                  ####################################################################          ",
+      "                  ##################################################################            ",
+      "                  ################################################################              ",
+      "                  ##############################################################                ",
+      "                  ############################################################                  ",
+      "                  ############################################################                  ",
+      "                  ############################################################                  ",
+      "                  ##########################################################                    ",
+      "                  ########################################################                      ",
+      "                    ##########          ################  ############                          ",
+      "                                        ############################                            ",
+      "                                        ############################                            ",
+      "                                        ############################                            ",
+      "                                        ##############################                          ",
+      "                                        ##############################                          ",
+      "                                        ################################                        ",
+      "                                        ################################                        ",
+      "                                      ##################################                        ",
+      "                                  ########################################                      ",
+      "                      ####    ##############################################                    ",
+      "                        ####################################################                    ",
+      "                      ########################################################                  ",
+      "                      ########################################################                  ",
+      "                    ##########################################################                  ",
+      "                    ############################################################                ",
+      "                  ##############################################################                ",
+      "                  ################################################################              ",
+      "                  ################################################################              ",
+      "                  ################################################################              ",
+      "                  ################################################################              ",
+      "                ################################################################                ",
+      "                ############################################################                    ",
+      "                ########################################################                        ",
+      "                ########################################################                        ",
+      "                ####################################################                            ",
+      "                ##################################################                              ",
+      "                ##############################################                                  ",
+      "                ##########################################                                      ",
+      "                ########################################                                        ",
+      "                ########################################                                        ",
+      "                ########################################                                        ",
+      "                  ####################################                                          ",
+      "                  ##    ##############################                                          ",
+      "                        ##############################                                          ",
+      "                                ######  ##############                                          ",
+      "                                ######  ##############                                          ",
+      "                                        ##############                                          ",
+      "                                        ##############                                          ",
+      "                                        ##############                                          ",
+      "                                        ##############                                          ",
+      "                                        ##############                                          ",
+      "                                        ##############                                          ",
+      "                                        ##############                                          ",
+      "                                        ###############                                         ",
+      "                                        ###############                                         ",
+      "                                        ###############                                         ",
+      "                                        ###############                                         ",
+      "                                        ###############                                         ",
+      "                                        ###############                                         ",
+      "                                        ###############                                         ",
+      "                                          ############                                          "
+    ],
+    "stone-mossy-5": [
+      "        ##############    ",
+      "        ##############    ",
+      "    ####################  ",
+      "  ########################",
+      "  ########################",
+      "  ########################",
+      "  ########################",
+      "##########################",
+      "##########################",
+      "##########################",
+      "                          "
+    ],
+    "bush-simple": [
+      "                ####",
+      "                ####",
+      "              ##########",
+      "              ############",
+      "              ############    ",
+      "              ############      ",
+      "              ############      ",
+      "    ############################",
+      "    ############################",
+      "  ################################",
+      "  ##################################",
+      "##################################",
+      "####################################",
+      "####################################",
+      "  ################################",
+      "  ################################",
+      "      ############################",
+      "                      ##"
+    ],
+    "stone-mossy-4": [
+      "              ####          ",
+      "              ####          ",
+      "              ########      ",
+      "              ########      ",
+      "              ########      ",
+      "              ########      ",
+      "              ########      ",
+      "        ################    ",
+      "  ########################  ",
+      "  ########################  ",
+      "  ########################  ",
+      "##########################  ",
+      "##########################  ",
+      "                            ",
+      "                            ",
+      "                            "
+    ],
+    "prop-wooden-directional-sign-3": [
+      "                                                                                                          ",
+      "                                                                                                          ",
+      "                                                                                                          ",
+      "                                                                                                          ",
+      "                                                                                                          ",
+      "                                                                                                          ",
+      "                                                                                                          ",
+      "                                                                                                          ",
+      "                                                                                                          ",
+      "                                                                                                          ",
+      "                                              ##############                                              ",
+      "                                              ##############                                              ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                      ########################                                            ",
+      "                              ################################                                            ",
+      "                    ######  ##################################                                            ",
+      "                    ######  ##################################                                            ",
+      "              ################################################                                            ",
+      "              ################################################                                            ",
+      "              ################################################                                            ",
+      "              ################################################                                            ",
+      "              ################################################                                            ",
+      "              ################################################                                            ",
+      "                ##############################################                                            ",
+      "              ################################################                                            ",
+      "              ################################################                                            ",
+      "                ##############################################                                            ",
+      "                ##############################################                                            ",
+      "                  ############################################                                            ",
+      "                ##############################################                                            ",
+      "                  ############################################                                            ",
+      "                  ############################################                                            ",
+      "                  ############################################                                            ",
+      "                    ##########################################                                            ",
+      "                  ################################################################################        ",
+      "                    ##############################################################################        ",
+      "                      ############################################################################        ",
+      "                      ##########################################################################          ",
+      "                      ##########################################################################          ",
+      "                      ##########################################################################          ",
+      "                      ########################################################################            ",
+      "                      ######    ##########################################################                ",
+      "                      ######      ########################################################                ",
+      "                      ######      ########################################################                ",
+      "                      ####        ######################################################                  ",
+      "                                      ##################################################                  ",
+      "                                          ############################################                    ",
+      "                                            ########################################                      ",
+      "                                            ########################################                      ",
+      "                                            ########################################                      ",
+      "                                            ######################################                        ",
+      "                                            ######################################                        ",
+      "                                            ####################################                          ",
+      "                                          ####################  ##############                            ",
+      "                                          ####################  ##############                            ",
+      "                  ##############################################################                          ",
+      "              ####################################################################                        ",
+      "              ######################################################################                      ",
+      "              ########################################################################                    ",
+      "              ##########################################################################                  ",
+      "              ##########################################################################                  ",
+      "              ############################################################################                ",
+      "              ##############################################################################              ",
+      "              ################################################################################            ",
+      "              ##################################################################################          ",
+      "              ##################################################################################          ",
+      "              ####################################################################################        ",
+      "              ######################################################################################      ",
+      "              ######################################################################################      ",
+      "              ####################################################################################        ",
+      "                ################################################################################          ",
+      "                ################################################################################          ",
+      "                ##############################################################################            ",
+      "                ##############################################################################            ",
+      "                ############################################################################              ",
+      "                ##########################################################################                ",
+      "                ##########################################################################                ",
+      "                ########################################################################                  ",
+      "                ######################################################################                    ",
+      "                ####################################################################                      ",
+      "                ##################################################################                        ",
+      "                ##################################################################                        ",
+      "                ################################################################                          ",
+      "                                            ####################################                          ",
+      "                                            ####################################                          ",
+      "                                            ####################################                          ",
+      "                                            ######################################                        ",
+      "                                            ######################################                        ",
+      "                                            ######################################                        ",
+      "                                          ##########################################                      ",
+      "                                      ##############################################                      ",
+      "                        ######    ####################################################                    ",
+      "                        ######    ####################################################                    ",
+      "                      ##########  ####################################################                    ",
+      "                        ################################################################                  ",
+      "                      ##################################################################                  ",
+      "                      ####################################################################                ",
+      "                      ####################################################################                ",
+      "                      ####################################################################                ",
+      "                    ########################################################################              ",
+      "                  ##########################################################################              ",
+      "                  ############################################################################            ",
+      "                ##############################################################################            ",
+      "                ##############################################################################            ",
+      "                ################################################################################          ",
+      "                ##############################################################################            ",
+      "                ##############################################################################            ",
+      "              ############################################################################                ",
+      "             #################################################                                            ",
+      "             #################################################                                            ",
+      "             #################################################                                            ",
+      "             #################################################                                            ",
+      "             #################################################                                            ",
+      "             #################################################                                            ",
+      "             #################################################                                            ",
+      "             #################################################                                            ",
+      "             #################################################                                            ",
+      "                  ############################################                                            ",
+      "                  ############################################                                            ",
+      "                        ######################################                                            ",
+      "                        ######################################                                            ",
+      "                                ##############################                                            ",
+      "                                  ######  ####################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                            ##################                                            ",
+      "                                              ##############                                              "
+    ],
+    "bench": [
+      "                                                                                            ",
+      "                                                                                            ",
+      "                                                                                              ",
+      "                                                                                                ",
+      "                                                                                                                  ",
+      "                                                                                                                  ",
+      "                                                                                                                  ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                  ",
+      "                                                                                                                  ",
+      "                                                                                                                  ",
+      "                                                                                                                ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                    ",
+      "                                                                                                                      ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                        ",
+      "                                                                                                                    ",
+      "                                                                                                                  ",
+      "      ############################################################################################################",
+      "        ########################################################################################################",
+      "        ########################################################################################################",
+      "      ##########                                                                                        ##########",
+      "      ##########                                                                                        ##########",
+      "                                                                                                                ",
+      "                                                                                                                ",
+      "                                                                                                                ",
+      "                                                                                                                ",
+      "                                                                                                                ",
+      "                                                                                                                ",
+      "                                                                                                                "
+    ]
+  },
+  "blockedTiles": [],
+  "mitchyLook": "mitchy-glyph",
+  "colliderBoxes": [
+    {
+      "id": "box-mv83y8nl",
+      "x": 3.4,
+      "y": 5.75,
+      "w": 2.75,
+      "h": 1.5,
+      "owner": "house"
+    }
+  ],
+  "islands": {},
+  "groups": [],
+  "collision": {
+    "masks": {
+      "house": {
+        "w": 82,
+        "h": 52,
+        "rows": [
+          "..........####....................................................................",
+          "..........####....................................................................",
+          "........######....................................................................",
+          "........########..................................................................",
+          "........########........................####........................####..........",
+          "........################################################################..........",
+          "........################################################################..........",
+          "........##################################################################........",
+          "........##################################################################........",
+          "........##################################################################........",
+          "........##################################################################........",
+          "......####################################################################........",
+          "......####################################################################........",
+          "......####################################################################........",
+          "......######################################################################......",
+          "......######################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....##########################################################################....",
+          "....##########################################################################....",
+          "..############################################################################....",
+          "..############################################################################....",
+          "....########################################################################......",
+          "....##########################################################################....",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "....########################################################################......",
+          "..##############################################################################..",
+          "..##############################################################################..",
+          "..##############################################################################..",
+          "..##############################################################################..",
+          "..##############################################################################..",
+          "..#########################################........................#############..",
+          "..##############################....................................############..",
+          "################....................................................##############",
+          "############........................................................##############",
+          "..############################..........................########################..",
+          "..############################..........................########################..",
+          "..############################..........................########################..",
+          "..############################..........................########################..",
+          "........######################..........................##################........",
+          "..........................####..........................####......................",
+          "..........................####..........................####......................"
+        ],
+        "sprite": "82x52:f04m2u"
+      }
+    }
+  },
+  "strokes": [
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          128,
+          45.0
+        ],
+        [
+          128,
+          46.8
+        ],
+        [
+          128.6,
+          49.2
+        ],
+        [
+          129.6,
+          51.6
+        ],
+        [
+          130,
+          53.4
+        ]
+      ],
+      "w": [
+        1.75,
+        1.4,
+        1.15,
+        1.1,
+        1.1
+      ],
+      "ends": [
+        "round",
+        "round"
+      ]
+    },
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          131,
+          57.0
+        ],
+        [
+          131.5,
+          59.4
+        ]
+      ],
+      "w": [
+        1.45,
+        1.5
+      ],
+      "ends": [
+        "round",
+        "round"
+      ]
+    },
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          133,
+          72.6
+        ],
+        [
+          133.5,
+          74.7
+        ],
+        [
+          135.5,
+          78.0
+        ],
+        [
+          140,
+          82.8
+        ],
+        [
+          138.5,
+          88.8
+        ],
+        [
+          135,
+          94.2
+        ],
+        [
+          135.5,
+          100.2
+        ],
+        [
+          139,
+          105.6
+        ],
+        [
+          142,
+          111.0
+        ]
+      ],
+      "w": [
+        1.9,
+        1.5,
+        1.03,
+        0.98,
+        0.92,
+        0.95,
+        1.02,
+        1.08,
+        1.25
+      ],
+      "ends": [
+        "round",
+        "round"
+      ]
+    },
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          142,
+          111.0
+        ],
+        [
+          149,
+          114.0
+        ],
+        [
+          158,
+          118.2
+        ],
+        [
+          168,
+          122.4
+        ],
+        [
+          177,
+          127.2
+        ],
+        [
+          185,
+          132.6
+        ],
+        [
+          193,
+          137.4
+        ],
+        [
+          202,
+          141.6
+        ],
+        [
+          212,
+          145.8
+        ]
+      ],
+      "w": [
+        1.2,
+        1.1,
+        1,
+        0.95,
+        0.92,
+        1,
+        1.02,
+        1.05,
+        1.15
+      ],
+      "ends": [
+        "round",
+        "sand"
+      ]
+    },
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          150,
+          114.6
+        ],
+        [
+          159,
+          120.0
+        ],
+        [
+          161,
+          126.6
+        ],
+        [
+          157,
+          133.2
+        ],
+        [
+          149,
+          138.6
+        ],
+        [
+          139,
+          141.6
+        ],
+        [
+          127,
+          142.2
+        ],
+        [
+          116,
+          144.0
+        ],
+        [
+          106,
+          144.3
+        ],
+        [
+          98,
+          141.0
+        ],
+        [
+          96,
+          135.6
+        ],
+        [
+          98,
+          130.2
+        ],
+        [
+          93,
+          124.8
+        ],
+        [
+          86,
+          119.4
+        ],
+        [
+          92,
+          114.0
+        ],
+        [
+          104,
+          112.2
+        ],
+        [
+          116,
+          111.6
+        ],
+        [
+          127,
+          111.0
+        ],
+        [
+          142,
+          111.0
+        ]
+      ],
+      "w": [
+        0.95,
+        0.82,
+        0.76,
+        0.74,
+        0.82,
+        0.84,
+        0.74,
+        0.8,
+        0.85,
+        0.8,
+        0.72,
+        0.7,
+        0.78,
+        0.84,
+        0.8,
+        0.76,
+        0.85,
+        0.95,
+        1.1
+      ],
+      "ends": [
+        "round",
+        "round"
+      ]
+    },
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          117,
+          108.3
+        ],
+        [
+          124,
+          109.2
+        ],
+        [
+          132,
+          108.6
+        ]
+      ],
+      "w": [
+        0.85,
+        1.15,
+        0.95
+      ],
+      "ends": [
+        "round",
+        "round"
+      ]
+    },
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          320,
+          49.2
+        ],
+        [
+          330,
+          50.4
+        ],
+        [
+          338,
+          54.0
+        ],
+        [
+          343,
+          58.8
+        ],
+        [
+          349,
+          64.2
+        ],
+        [
+          358,
+          68.1
+        ],
+        [
+          369,
+          69.6
+        ],
+        [
+          380,
+          69.6
+        ],
+        [
+          389,
+          67.8
+        ],
+        [
+          394,
+          64.2
+        ]
+      ],
+      "w": [
+        1.15,
+        1.05,
+        1,
+        1,
+        1.05,
+        1,
+        0.95,
+        1,
+        1.1,
+        1.35
+      ],
+      "ends": [
+        "sand",
+        "round"
+      ]
+    },
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          394,
+          60.0
+        ],
+        [
+          393.5,
+          57.6
+        ],
+        [
+          390.5,
+          55.2
+        ],
+        [
+          384,
+          55.2
+        ],
+        [
+          376,
+          55.2
+        ],
+        [
+          370,
+          53.4
+        ]
+      ],
+      "w": [
+        1.1,
+        1.1,
+        1,
+        1,
+        1.1,
+        1.35
+      ],
+      "ends": [
+        "round",
+        "round"
+      ]
+    },
+    {
+      "tool": "path",
+      "size": 1.18,
+      "soft": 0,
+      "p": null,
+      "pts": [
+        [
+          143,
+          24.6
+        ],
+        [
+          147,
+          22.2
+        ],
+        [
+          146,
+          19.2
+        ],
+        [
+          141,
+          16.8
+        ],
+        [
+          138,
+          14.1
+        ]
+      ],
+      "w": [
+        0.75,
+        0.72,
+        0.7,
+        0.7,
+        0.7
+      ],
+      "ends": [
+        "round",
+        "sand"
+      ]
+    }
+  ]
+}

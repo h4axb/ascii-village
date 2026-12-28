@@ -151,8 +151,14 @@ const EDITOR_FILES = {
 } as const;
 type EditorFile = keyof typeof EDITOR_FILES;
 
+// The new island layout (/1c, src/layout.ts) keeps its world data in src/data/1c/:
+// a save with ?layout=1c goes there
+const LAYOUT_FILES = new Set(['world', 'sceneMarkers', 'ground', 'elevation'].map((f) => `src/data/${f}.json`));
+const layoutFile = (file: string, url: string | undefined) =>
+  LAYOUT_FILES.has(file) && new URL(url ?? '', 'http://x').searchParams.get('layout') === '1c' ? file.replace('src/data/', 'src/data/1c/') : file;
+const layoutFiles = (file: string) => [file, layoutFile(file, '?layout=1c')].map((f) => path.resolve(__dirname, f));
+
 function worldEditorSavePlugin(): Plugin {
-  const abs = (f: EditorFile) => path.resolve(__dirname, EDITOR_FILES[f]);
   const files = Object.keys(EDITOR_FILES) as EditorFile[];
   return {
     name: 'world-editor-save',
@@ -161,11 +167,12 @@ function worldEditorSavePlugin(): Plugin {
     // the editing session. The editor already shows what it saved; the next
     // page load reads the new files.
     handleHotUpdate(ctx) {
-      if (files.some((f) => ctx.file === abs(f))) return [];
+      if (files.some((f) => layoutFiles(EDITOR_FILES[f]).includes(ctx.file))) return [];
     },
     configureServer(server) {
       server.middlewares.use('/__dev/save-world', (req, res, next) => {
         if (req.method !== 'POST') return next();
+        const relOf = (f: EditorFile) => layoutFile(EDITOR_FILES[f], req.url);
         let body = '';
         req.on('data', (chunk) => {
           body += chunk;
@@ -193,11 +200,11 @@ function worldEditorSavePlugin(): Plugin {
                 if (parsed.docs?.[f] === undefined) continue;
                 let onDisk: unknown = {};
                 try {
-                  onDisk = JSON.parse(await readFile(abs(f), 'utf-8'));
+                  onDisk = JSON.parse(await readFile(path.resolve(__dirname, relOf(f)), 'utf-8'));
                 } catch {
                   // missing file: counts as empty
                 }
-                if (docHash(onDisk) !== parsed.base?.[f]) conflicts.push(EDITOR_FILES[f]);
+                if (docHash(onDisk) !== parsed.base?.[f]) conflicts.push(relOf(f));
               }
               if (conflicts.length) return reply(409, { error: 'changed on disk', files: conflicts });
               const hashes: Partial<Record<EditorFile, string>> = {};
@@ -205,11 +212,11 @@ function worldEditorSavePlugin(): Plugin {
               for (const f of files) {
                 const doc = parsed.docs?.[f];
                 if (doc === undefined) continue;
-                writes.push({ rel: EDITOR_FILES[f], data: JSON.stringify(doc, null, 2) + '\n' });
+                writes.push({ rel: relOf(f), data: JSON.stringify(doc, null, 2) + '\n' });
                 hashes[f] = docHash(doc);
               }
               if (writes.length) await saveTracked(writes);
-              reply(200, { saved: Object.keys(hashes).map((f) => EDITOR_FILES[f as EditorFile]), hashes });
+              reply(200, { saved: Object.keys(hashes).map((f) => relOf(f as EditorFile)), hashes });
             } catch (err) {
               reply(400, { error: String(err) });
             }
@@ -373,11 +380,10 @@ function introCinematicEditPlugin(): Plugin {
 // writes one data file (src/theme.ts / src/ground.ts read them). Not
 // hot-reloaded on write, so the editing session stays.
 function jsonSavePlugin(name: string, route: string, file: string, valid: (v: unknown) => boolean): Plugin {
-  const filePath = path.resolve(__dirname, file);
   return {
     name,
     handleHotUpdate(ctx) {
-      if (ctx.file === filePath) return [];
+      if (layoutFiles(file).includes(ctx.file)) return [];
     },
     configureServer(server) {
       server.middlewares.use(route, (req, res, next) => {
@@ -391,7 +397,7 @@ function jsonSavePlugin(name: string, route: string, file: string, valid: (v: un
             try {
               const parsed = JSON.parse(body);
               if (!valid(parsed)) throw new Error(`not a valid ${file}`);
-              await saveTracked([{ rel: file, data: JSON.stringify(parsed, null, 2) + '\n' }]);
+              await saveTracked([{ rel: layoutFile(file, req.url), data: JSON.stringify(parsed, null, 2) + '\n' }]);
               res.statusCode = 204;
               res.end();
             } catch (err) {

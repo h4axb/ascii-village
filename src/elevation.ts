@@ -20,10 +20,16 @@
 // each column's run of it is one face. Levels and cliffs go on any island's
 // land. terrain.ts draws all of it and ignores the baked cliff cells ('c')
 // wherever a level is set; without levels nothing changes.
+// On the new layout (/1c) the cliff brush draws the terraces instead
+// (cliffBrush.ts): the outline is worn like a coast, the wall has one height all
+// round and runs out where a slope is painted. What it draws is what counts for
+// walking, too: `eff` holds the levels with that outline.
 // Walking: face cells block, and a step between two levels is only allowed
 // through stairs or a slope (App.tsx).
 // ---------------------------------------------------------------------------
-import elevationData from './data/elevation.json';
+import { NEW_LAYOUT, elevationData } from './layout';
+import { cliffReach, drawCliff, type CliffInput, type CliffStairs } from './cliffBrush';
+import { CLIFF_LOOK } from './artDirection';
 import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, mainIslandShift, islandClass, isWater } from './world';
 import { WORLD_ASPECT } from './font';
 import { START_EDITOR } from './mapSource';
@@ -56,6 +62,7 @@ const N = GROUND_W * GROUND_H;
 const lev = new Uint8Array(N);
 const conn = new Uint8Array(N);
 // derived (see derive())
+const eff = NEW_LAYOUT ? new Uint8Array(N) : lev; // the levels as drawn
 const face = new Int8Array(N).fill(-1); // row of the rock face below a drop, -1 none
 const faceN = new Uint8Array(N); // the face's height in rows
 let any = false;
@@ -109,7 +116,8 @@ function isLand(x: number, y: number): boolean {
 // rock as many as the levels are apart, drawn down onto the lower ground. Into
 // the sea a coastal face, half the height (none below the beach). Not where a
 // connection crosses.
-function derive() {
+function derive(rect?: [number, number, number, number]): [number, number, number, number] | null {
+  if (NEW_LAYOUT) return deriveCliffs(rect);
   face.fill(-1);
   faceN.fill(0);
   any = false;
@@ -118,7 +126,7 @@ function derive() {
       any = true;
       break;
     }
-  if (!any) return;
+  if (!any) return null;
   for (let x = 0; x < W; x++)
     for (let y = 1; y < GROUND_H; y++) {
       const i = y * W + x;
@@ -155,7 +163,121 @@ function derive() {
       }
       y += n - 1;
     }
+  return null;
 }
+
+// ---- the cliff brush (new layout) ------------------------------------------------
+// Square ground blocks, WORLD_ASPECT to a cell row, on the stored grid.
+const BH = Math.round(GROUND_H * WORLD_ASPECT);
+const rowOf = (by: number) => Math.min(GROUND_H - 1, Math.floor((by + 0.5) / WORLD_ASPECT));
+let cliffMarks: Uint8Array | null = null; // cliffBrush.ts CLIFF_*
+let cliffShades: Float32Array | null = null;
+let cliffHighs: Uint8Array | null = null; // 1: high ground as drawn
+let stairList: CliffStairs[] = [];
+function findStairs() {
+  stairList = [];
+  const seen = new Uint8Array(N);
+  for (let s = 0; s < N; s++) {
+    if (conn[s] !== CONN_STAIRS || seen[s]) continue;
+    const q = [s];
+    seen[s] = 1;
+    let xa = W, xb = 0, edge = 0, k = 0;
+    for (let i = 0; i < q.length; i++) {
+      const c = q[i], x = c % W;
+      xa = Math.min(xa, x);
+      xb = Math.max(xb, x);
+      if (lev[c] >= LEV_L2 && lev[c + W] < lev[c]) (edge += (c - x) / W + 1), k++;
+      for (const d of [1, -1, W, -W]) if (conn[c + d] === CONN_STAIRS && !seen[c + d]) (seen[c + d] = 1), q.push(c + d);
+    }
+    if (k && xb - xa >= 3) stairList.push({ x0: xa, x1: xb + 1, y: Math.round((edge / k) * WORLD_ASPECT) });
+  }
+}
+// (gives back the part, in stored cells, that looks different now)
+function deriveCliffs(rect?: [number, number, number, number]): [number, number, number, number] | null {
+  cliffMarks ??= new Uint8Array(W * BH);
+  cliffShades ??= new Float32Array(W * BH);
+  cliffHighs ??= new Uint8Array(W * BH);
+  any = conn.some((v) => v) || lev.some((v) => v);
+  findStairs();
+  const R = cliffReach(CLIFF_LOOK);
+  // what changes (blocks), and round it what is needed to work it out
+  const x0 = rect ? Math.max(0, rect[0] - R) : 0, x1 = rect ? Math.min(W - 1, rect[2] + R) : W - 1;
+  const y0 = rect ? Math.max(0, Math.floor(rect[1] * WORLD_ASPECT) - R) : 0, y1 = rect ? Math.min(BH - 1, Math.ceil(rect[3] * WORLD_ASPECT) + R) : BH - 1;
+  const cell = (x: number, y: number) => rowOf(y) * W + x;
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < BH;
+  const landAt = new Int8Array(N).fill(-1); // asked once a cell
+  const land = (x: number, y: number) => {
+    if (!on(x, y)) return false;
+    const i = cell(x, y);
+    if (landAt[i] < 0) landAt[i] = lev[i] || isLand(x, rowOf(y)) ? 1 : 0;
+    return landAt[i] === 1;
+  };
+  const s = mainIslandShift();
+  const was = rect ? { m: cliffMarks.slice(), s: cliffShades.slice(), h: cliffHighs.slice() } : null;
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const b = y * W + x;
+      cliffMarks[b] = 0;
+      cliffShades[b] = 0;
+      cliffHighs[b] = 0;
+    }
+  const walls = new Uint8Array(W * BH);
+  for (const L of [LEV_L2, LEV_L3]) {
+    if (!lev.some((v) => v >= L)) continue;
+    const inp: CliffInput = {
+      high: (x, y) => on(x, y) && lev[cell(x, y)] >= L,
+      open: (x, y) => on(x, y) && conn[cell(x, y)] === CONN_SLOPE,
+      land,
+      meadow: (x, y) => land(x, y) && islandClass(x + s.x, rowOf(y) + s.y) !== 's',
+      stairs: stairList,
+    };
+    const ax = x0 - R, ay = y0 - R;
+    const c = drawCliff(inp, CLIFF_LOOK, ax, ay, x1 + R - ax + 1, y1 + R - ay + 1);
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const b = y * W + x, k = (y - ay) * c.w + x - ax;
+        if (c.mark[k]) cliffMarks[b] = c.mark[k];
+        if (c.high[k]) (cliffHighs[b] = L), (cliffShades[b] = 0);
+        cliffShades[b] = Math.max(cliffShades[b], c.shade[k]);
+        if (c.wall[k]) walls[b] = 1;
+      }
+  }
+  // the levels and faces as drawn, for walking
+  const cy0 = Math.floor(y0 / WORLD_ASPECT), cy1 = Math.min(GROUND_H - 1, Math.floor(y1 / WORLD_ASPECT));
+  for (let y = cy0; y <= cy1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const i = y * W + x, b = Math.min(y1, Math.max(y0, Math.floor((y + 0.5) * WORLD_ASPECT))) * W + x;
+      const h = cliffHighs[b];
+      // (a painted high cell the worn outline left out is the low ground beside it)
+      eff[i] = h ? h : lev[i] >= LEV_L2 ? (islandClass(x + s.x, y + s.y) === 'g' ? LEV_L1 : LEV_NONE) : lev[i];
+      face[i] = walls[b] ? 1 : -1;
+      faceN[i] = walls[b] ? 3 : 0;
+    }
+  if (!was || !rect) return null;
+  const r: [number, number, number, number] = [...rect];
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const b = y * W + x;
+      if (was.m[b] === cliffMarks[b] && was.h[b] === cliffHighs[b] && was.s[b] === cliffShades[b]) continue;
+      r[0] = Math.min(r[0], x);
+      r[1] = Math.min(r[1], rowOf(y));
+      r[2] = Math.max(r[2], x);
+      r[3] = Math.max(r[3], rowOf(y));
+    }
+  return r;
+}
+// ... read by terrain.ts, at a world ground cell (y fractional): the block there, -1 off the map
+export function cliffBlock(cx: number, cy: number): number {
+  if (!cliffMarks || !shown) return -1;
+  const s = mainIslandShift();
+  const x = Math.floor(cx) - s.x, y = Math.floor((cy - s.y) * WORLD_ASPECT + 1e-6);
+  return x < 0 || y < 0 || x >= W || y >= BH ? -1 : y * W + x;
+}
+export const cliffMark = (b: number) => (b < 0 ? 0 : cliffMarks![b]);
+export const cliffShade = (b: number) => (b < 0 ? 0 : cliffShades![b]);
+export const cliffHigh = (b: number) => (b < 0 ? 0 : cliffHighs![b]);
+// the stairs between their two walls, in world ground cells (the path brush fits its width to them)
+export const stairsAt = () => { const s = mainIslandShift(); return stairList.map((q) => ({ x0: q.x0 + 1 + s.x, x1: q.x1 - 1 + s.x, y: q.y / WORLD_ASPECT + s.y })); };
 
 let saved = '';
 function load(d: ElevationDoc | null) {
@@ -201,11 +323,11 @@ export function elevIndex(cx: number, cy: number): number {
   if (x < 0 || y < 0 || x >= GROUND_W || y >= GROUND_H) return -1;
   return y * W + x;
 }
-export const elevLevel = (i: number) => (i < 0 ? 0 : lev[i]);
+export const elevLevel = (i: number) => (i < 0 ? 0 : eff[i]);
 export const elevConn = (i: number) => (i < 0 ? 0 : conn[i]);
 export const elevFace = (i: number) => (i < 0 ? -1 : face[i]);
 export const elevFaceN = (i: number) => (i < 0 ? 0 : faceN[i]);
-export const elevHeight = (i: number) => (i < 0 ? -1 : HEIGHT[lev[i]]);
+export const elevHeight = (i: number) => (i < 0 ? -1 : HEIGHT[eff[i]]);
 // the cell's neighbour in the stored grid (-1 off the map)
 export function elevNb(i: number, dx: number, dy: number): number {
   if (i < 0) return -1;
@@ -232,7 +354,7 @@ export function elevTileControlled(tx: number, ty: number): boolean {
   for (let dy = 0; dy < TILE_LN; dy++)
     for (let dx = 0; dx < TILE_CH; dx++) {
       const i = elevIndex(tx * TILE_CH + dx, ty * TILE_LN + dy);
-      if (i >= 0 && (lev[i] || face[i] >= 0)) return true;
+      if (i >= 0 && (eff[i] || face[i] >= 0)) return true;
     }
   return false;
 }
@@ -244,10 +366,10 @@ function tileGround(tx: number, ty: number): { h: number; conn: boolean } {
   for (let dy = 0; dy < TILE_LN; dy++)
     for (let dx = 0; dx < TILE_CH; dx++) {
       const i = elevIndex(tx * TILE_CH + dx, ty * TILE_LN + dy);
-      if (i < 0 || !lev[i]) continue;
+      if (i < 0 || !eff[i]) continue;
       if (pass(conn[i])) c = true;
       if (face[i] >= 0) continue;
-      const h = HEIGHT[lev[i]];
+      const h = HEIGHT[eff[i]];
       count.set(h, (count.get(h) ?? 0) + 1);
     }
   let h = -1;
@@ -346,9 +468,10 @@ export function elevationStrokeTo(wx: number, wy: number) {
   }
   last = { x, y };
   if (!rect) return;
-  derive();
+  const seen = derive(rect);
   // faces reach up to 12 rows below an edge, and an edge's face from above
-  emit(rect[0] - 1, rect[1] - 14, rect[2] + 1, rect[3] + 14);
+  if (seen) emit(seen[0] - 1, seen[1] - 1, seen[2] + 1, seen[3] + 1);
+  else emit(rect[0] - 1, rect[1] - 14, rect[2] + 1, rect[3] + 14);
 }
 const LEVEL_OF: Partial<Record<ElevTool, number>> = { beach: LEV_BEACH, l1: LEV_L1, l2: LEV_L2, l3: LEV_L3 };
 function dab(cx: number, cy: number): [number, number, number, number] | null {
@@ -408,8 +531,8 @@ export interface ElevationReport {
 // change needs a connection on one of the two cells
 export function elevationReport(sx: number, sy: number): ElevationReport {
   const cells = [0, 0, 0, 0, 0];
-  const walk = (i: number) => lev[i] > 0 && face[i] < 0;
-  for (let i = 0; i < N; i++) if (walk(i)) cells[lev[i]]++;
+  const walk = (i: number) => eff[i] > 0 && face[i] < 0;
+  for (let i = 0; i < N; i++) if (walk(i)) cells[eff[i]]++;
   const seen = new Uint8Array(N);
   const start = elevIndex(sx, sy);
   const q: number[] = [];
@@ -432,7 +555,7 @@ export function elevationReport(sx: number, sy: number): ElevationReport {
       if (nx < 0 || ny < 0 || nx >= W || ny >= GROUND_H) continue;
       const j = ny * W + nx;
       if (seen[j] || !walk(j)) continue;
-      if (lev[i] !== lev[j] && !(pass(conn[i]) || pass(conn[j]))) continue;
+      if (eff[i] !== eff[j] && !(pass(conn[i]) || pass(conn[j]))) continue;
       seen[j] = 1;
       q.push(j);
     }
@@ -447,9 +570,9 @@ export function elevationReport(sx: number, sy: number): ElevationReport {
     }
   let l3NextToL1 = 0;
   for (let i = 0; i < N; i++) {
-    if (lev[i] !== LEV_L3) continue;
+    if (eff[i] !== LEV_L3) continue;
     const x = i % W;
-    if ((x > 0 && lev[i - 1] === LEV_L1) || (x < W - 1 && lev[i + 1] === LEV_L1) || (i >= W && lev[i - W] === LEV_L1) || (i + W < N && lev[i + W] === LEV_L1))
+    if ((x > 0 && eff[i - 1] === LEV_L1) || (x < W - 1 && eff[i + 1] === LEV_L1) || (i >= W && eff[i - W] === LEV_L1) || (i + W < N && eff[i + W] === LEV_L1))
       l3NextToL1++;
   }
   return { cells, unreachable, unreachableAt: q.length ? at : null, l3NextToL1 };

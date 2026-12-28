@@ -147,7 +147,7 @@ Image models cannot write transparency. Asked for "no background", they paint th
 
 ## In the game: link /1b
 
-`/1b` is `/1` (same quests, clarify questions, intro) with its own save. Its crafting is version 3 of the Stil-Test (`src/craft/imageCraft.ts`, called first by `craftItem` in `src/llm.ts`):
+`/1b` is `/1` (same quests, clarify questions, intro) with its own save. `/1c` is `/1b` on the new island layout, again with its own save (docs/Editor.md). Its crafting is version 3 of the Stil-Test (`src/craft/imageCraft.ts`, called first by `craftItem` in `src/llm.ts`):
 1. The game's text model reads the wish (size on the ladder, kind, name; franchise names are always made generic) and writes the image prompt from `src/craft/image/style.md`.
 2. The image model gets the prompt with the reference picture `src/craft/image/ref.webp` (`/images/edits`, transparent background). The model is `VITE_LLM_IMAGE_MODEL`, by default `azure/openai/gpt-image-1.5` (Requesty's id; the plain `openai/…` id answers 404). If the provider takes no picture for the model, it is asked on `/images/generations` without the reference picture (the console says `[craft] image via …`).
 3. The background is cut and the picture rendered in the game look (S2), sized by the ladder. The item keeps its cell fills (`ShopItem.bg`); held, ridden, placed and inventory views draw them.

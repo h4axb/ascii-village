@@ -9,7 +9,7 @@
 
 import type { ItemType } from './world';
 import type { Category, ShopItem } from './llm';
-import worldDoc from './data/world.json';
+import { worldData as worldDoc } from './layout';
 import cropsData from './data/crops.json';
 
 // ---- garden geometry (tile coordinates) -----------------------------------

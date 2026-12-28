@@ -79,13 +79,22 @@ export interface AssetDef {
   // a pier (src/pier.ts), in sprite cells: the boards that carry a walker over
   // the water [c0, r0, c1, r1], and where its posts stand in it [c, r]
   deck?: [number, number, number, number];
+  // a bridge that is no box: what you walk on, strip by strip (each a box)
+  strips?: [number, number, number, number][];
   // a pond (src/pondOutline.ts): bg keys of what rises over its water's edge,
   // and of what floats on it
   over?: string;
   afloat?: string;
   legs?: [number, number][];
+  // lies flat on the ground: below whatever stands there (and a bridge placed
+  // after it); `sunk`: under water, drawn faintly
+  flat?: boolean;
+  sunk?: boolean;
   // its posts in front, which cover whoever stands behind them [c0, r0, c1, r1]
-  front?: [number, number, number, number][];
+  // (a fifth number: the row a piece stands on, it covers only who is behind
+  // that; frontKeys: only cells of these colours belong to them)
+  front?: ([number, number, number, number] | [number, number, number, number, number])[];
+  frontKeys?: string;
 }
 
 export interface AssetMeta {
@@ -238,7 +247,11 @@ interface AssetFile extends AssetMeta {
   over?: string;
   afloat?: string;
   legs?: AssetDef['legs'];
+  flat?: boolean;
+  sunk?: boolean;
   front?: AssetDef['front'];
+  frontKeys?: string;
+  strips?: AssetDef['strips'];
   generated?: { grass?: unknown };
 }
 const FILES = import.meta.glob<{ default: AssetFile }>('./data/assets/*.json', { eager: true });
@@ -303,7 +316,11 @@ function fileAssets(): AssetDef[] {
       ...(d.afloat ? { afloat: d.afloat } : {}),
       ...(d.deck ? { deck: d.deck } : {}),
       ...(d.legs ? { legs: d.legs } : {}),
+      ...(d.flat ? { flat: true } : {}),
+      ...(d.sunk ? { sunk: true } : {}),
       ...(d.front ? { front: d.front } : {}),
+      ...(d.frontKeys ? { frontKeys: d.frontKeys } : {}),
+      ...(d.strips ? { strips: d.strips } : {}),
       ...(deco ? { deco } : {}),
     });
   }

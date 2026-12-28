@@ -18,6 +18,7 @@
 // ---------------------------------------------------------------------------
 import themeData from './data/theme.json';
 import { NEW_DESIGN } from './design';
+import { NEW_LAYOUT } from './layout';
 
 export interface Grade {
   saturation: number; // 1 = as is, 0 = grey
@@ -220,7 +221,8 @@ export const NEUTRAL_GRADE: Grade = {
   tintAmount: 0,
 };
 
-const SAVED = themeData as ThemeDoc;
+// (the new layout, /1c, has its own preset; `active` in the file is the other links')
+const SAVED = (NEW_LAYOUT ? { ...themeData, active: 'island_ref' } : themeData) as unknown as ThemeDoc;
 // The new design's colours for the palm (variant A "Wiese") and the grass tufts (a shade darker than
 // the meadow): UMSETZUNGSPLAN 1d and 1f. They win over the preset's own values; /alt keeps the old ones.
 const NEW_DESIGN_SWATCHES: Record<string, string> = NEW_DESIGN
@@ -436,7 +438,8 @@ export function revertTheme() {
 export const themeDirty = () => JSON.stringify(doc) !== JSON.stringify(SAVED);
 // What Save writes; afterwards it is the new saved state
 export function themeForSave(): ThemeDoc {
-  return clone(doc);
+  const d = clone(doc);
+  return NEW_LAYOUT ? { ...d, active: (themeData as unknown as ThemeDoc).active } : d;
 }
 export function markThemeSaved() {
   const d = clone(doc);

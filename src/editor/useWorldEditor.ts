@@ -52,9 +52,9 @@ import type { CustomMask, MaskMode } from '../collision';
 import { resetTerrainStructs } from '../terrain';
 import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit, onLandEdit } from '../ground';
 import { setTerrainStrokes, strokesOf } from '../terrainStrokes';
-import { brushState, eraseAlong, plantAlong, terrainStroke, type BrushState } from './plantBrush';
-import { beginElevationStroke, elevationStrokeTo, endElevationStroke } from '../elevation';
-import { markerData, saveUrl } from '../layout';
+import { brushState, changePaths, eraseAlong, finishPath, plantAlong, terrainStroke, type BrushState } from './plantBrush';
+import { beginElevationStroke, elevationDirty, elevationDoc, elevationStrokeTo, endElevationStroke, markElevationSaved, redoElevation, undoElevation } from '../elevation';
+import { NEW_LAYOUT, markerData, saveUrl } from '../layout';
 import { ALL_MARKER_IDS } from '../sceneMarkers';
 import type { MarkerPositions } from '../sceneMarkers';
 import type { CamSnapshot } from '../coords';
@@ -1184,10 +1184,22 @@ export function useWorldEditor(opts: {
       let { doc } = s;
       if (t && (d.done < d.pts.length || d.first)) {
         const strokes = strokesOf(doc);
-        doc = { ...doc, strokes: [...(d.first ? strokes : strokes.slice(0, -1)), { ...t, pts: d.pts.slice() }] };
+        // (a path's last point is only there once it is long enough to have a direction)
+        const now = { ...t, pts: d.pts.slice(), ...(t.tool === 'path' ? { w: d.pts.map(() => d.b.values.path.width) } : {}) };
+        doc = { ...doc, strokes: [...(d.first ? strokes : strokes.slice(0, -1)), now] };
         setTerrainStrokes(strokesOf(doc));
       }
-      if (plantsNow) {
+      if (d.b.tool === 'path') {
+        const strokes = strokesOf(doc);
+        if (!t) {
+          // the eraser and the width tool work on the paths that are there
+          const next = d.done < d.pts.length ? changePaths(d.b, strokes, d.pts, d.done) : null;
+          if (next) doc = { ...doc, strokes: next };
+        } else if (end && !d.first && d.pts.length > 1) {
+          doc = { ...doc, strokes: [...strokes.slice(0, -1), finishPath(strokes[strokes.length - 1], d.b, structRef.current)] };
+        } else if (end && !d.first) doc = { ...doc, strokes: strokes.slice(0, -1) }; // a click draws no path
+        if (strokesOf(doc) !== strokes) setTerrainStrokes(strokesOf(doc));
+      } else if (plantsNow) {
         const added = d.b.erase
           ? eraseAlong(d.b, d.pts, from, doc.added, assetMap)
           : [...doc.added, ...plantAlong(d.b, d.pts, from, doc.added, structRef.current, assetMap)];
@@ -1257,8 +1269,20 @@ export function useWorldEditor(opts: {
         return setStatus({ kind: 'error', text: `Ground not saved: ${String(err)}` });
       }
     }
+    // the cliff brush's ground
+    let cliffs = false;
+    if (NEW_LAYOUT && elevationDirty()) {
+      try {
+        const res = await fetch(saveUrl('/__dev/save-elevation'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(elevationDoc()) });
+        if (!res.ok) throw new Error(await res.text());
+        markElevationSaved();
+        cliffs = true;
+      } catch (err) {
+        return setStatus({ kind: 'error', text: `Cliffs not saved: ${String(err)}` });
+      }
+    }
     if (!dirtyRef.current) {
-      setStatus({ kind: 'info', text: 'Nothing to save.' });
+      setStatus(cliffs ? { kind: 'ok', text: 'Saved the cliffs (elevation.json) — commit & push to update the game.' } : { kind: 'info', text: 'Nothing to save.' });
       return;
     }
     setSaving(true);
@@ -1354,13 +1378,15 @@ export function useWorldEditor(opts: {
     if (typing) return;
     if (mod && k === 'z') {
       ev.preventDefault();
-      if (ev.shiftKey) redo();
+      if (tab === 'brushes' && brushState.tool === 'cliff') ev.shiftKey ? redoElevation() : undoElevation();
+      else if (ev.shiftKey) redo();
       else undo();
       return;
     }
     if (mod && k === 'y') {
       ev.preventDefault();
-      redo();
+      if (tab === 'brushes' && brushState.tool === 'cliff') redoElevation();
+      else redo();
       return;
     }
     // Ctrl+G groups the selection, Ctrl+Shift+G ungroups (Cmd on a Mac)
@@ -1572,7 +1598,12 @@ export function useWorldEditor(opts: {
         dragRef.current = { type: 'ground' };
         return;
       }
-      // Brushes tab: grass, transitions, bushes (plantBrush.ts)
+      // Brushes tab: cliffs, paths, grass, transitions, bushes (plantBrush.ts)
+      if (tab === 'brushes' && brushState.tool === 'cliff') {
+        beginElevationStroke(w.wx, w.wy);
+        dragRef.current = { type: 'elevation' };
+        return;
+      }
       if (tab === 'brushes') {
         const d: Drag = { type: 'brush', b: clone(brushState), pts: [[r1(w.wx), r1(w.wy)]], done: 0, first: true };
         dragRef.current = d;
@@ -1852,7 +1883,7 @@ export function useWorldEditor(opts: {
       } else if (d.type === 'brush') {
         const [x, y] = d.pts[d.pts.length - 1];
         // a point every quarter of the brush is enough for an even stroke
-        const far = d.b.values[d.b.tool].size;
+        const far = d.b.values[d.b.tool].size * (d.b.tool === 'path' ? 4 : 1); // (a path's line stays easy to bend)
         if (Math.hypot(w.wx - x, (w.wy - y) * 1.67) < Math.max(1, far)) return;
         d.pts.push([r1(w.wx), r1(w.wy)]);
         brushMore(d, false);
@@ -1900,7 +1931,7 @@ export function useWorldEditor(opts: {
       }
       if (d?.type === 'brush') {
         brushMore(d, true);
-        if (d.b.tool === 'height') return; // (no object changed)
+        if (d.b.tool === 'height' || d.b.tool === 'path') return; // (no object changed)
       }
       if (d?.type === 'objects' && !d.moved && d.drill) {
         setSelected(d.drill);

@@ -12,8 +12,14 @@ import { MAP_W, MAP_H, TILE_CH, TILE_LN, bbox, type Ent, type WorldAdded } from 
 import type { AssetDef } from '../assets';
 import { edgeDistance, hash2, terrainKindAt, vnoise, KIND_BUSH, KIND_GRASS, KIND_MEADOW, KIND_SAND } from '../terrain';
 import { STROKE_PARAMS, alongStroke, strokeRadius, type TerrainStroke } from '../terrainStrokes';
+import { WORLD_ASPECT } from '../font';
+import { PATH_LOOK } from '../artDirection';
+import { cutLine, fitWidth, type PathEnd } from '../pathBrush';
+import { stairsAt, type ElevTool } from '../elevation';
+import { piersOf } from '../pier';
+import { NEW_LAYOUT } from '../layout';
 
-export type BrushToolId = 'grass' | 'height' | 'edge' | 'bush';
+export type BrushToolId = 'cliff' | 'path' | 'grass' | 'height' | 'edge' | 'bush';
 export interface BrushParam {
   key: string;
   label: string;
@@ -34,7 +40,50 @@ const DENSITY: BrushParam = { key: 'density', label: 'density', min: 0.05, max: 
 const CLUMP: BrushParam = { key: 'clump', label: 'groups', min: 0, max: 1, step: 0.01, hint: '0 spread evenly … 1 loose groups with gaps between them' };
 const SCALE: BrushParam = { key: 'scale', label: 'plant size', min: 0.4, max: 2, step: 0.01, hint: '1 as drawn' };
 const VARY: BrushParam = { key: 'vary', label: 'size variation', min: 0, max: 1, step: 0.01, hint: 'how much the plants differ in size' };
+// (the cliff and the path brush draw the new layout's ground, /1c)
+const NEW_BRUSHES: BrushDef[] = [
+  {
+    id: 'cliff',
+    label: 'Cliff',
+    hint: 'Paint the ground that is high. The worn outline, the rock wall, its light grass edge and its shadow follow by themselves.',
+    params: [SIZE],
+  },
+  {
+    id: 'path',
+    label: 'Path',
+    hint: 'Drag the middle of the path. Both edges, the trodden core, the darker earth and the grass growing in follow by themselves. At stairs and bridges it takes their width.',
+    params: [
+      { key: 'size', label: 'half width', min: 0.5, max: 4, step: 0.01, hint: 'of the normal path, in map tiles; Width: how far round the pointer it works' },
+      { key: 'width', label: 'width here', min: 0.6, max: 2, step: 0.01, hint: '1 = the normal path' },
+      { key: 'vary', label: 'width swing', min: 0, max: 0.3, step: 0.01, hint: 'how much each edge swings on its own, over 5 – 10 tiles' },
+      { key: 'bumps', label: 'small bumps', min: 0, max: 2, step: 0.05, hint: 'ground pixels, over 2 – 4 tiles' },
+      { key: 'tufts', label: 'grass tufts', min: 0, max: 1, step: 0.01, hint: 'how often grass grows 1 – 3 pixels into the path' },
+      { key: 'soil', label: 'darker zone', min: 0, max: 4, step: 0.05, hint: 'width of the darker earth between core and grass, ground pixels' },
+    ],
+  },
+];
+// how wide a path is, by how much it is walked on
+export const PATH_WIDTHS: { label: string; w: number; hint: string }[] = [
+  { label: 'Normal', w: 1, hint: '100 %' },
+  { label: 'House door', w: 1.3, hint: '130 %' },
+  { label: 'Crossing', w: 1.4, hint: '140 % (where two paths meet the corners fill up anyway)' },
+  { label: 'Stroll', w: 0.78, hint: '78 %: round the pond' },
+];
+export const PATH_ENDS: { id: 'auto' | PathEnd; label: string; hint: string }[] = [
+  { id: 'auto', label: 'Auto', hint: 'by what lies there: paving stones at a bridge on grass, running out at a pier on sand, else rounded' },
+  { id: 'round', label: 'Round', hint: 'worn, rounded end' },
+  { id: 'stone', label: 'Stones', hint: 'breaks up into the paving stones of a bridge' },
+  { id: 'sand', label: 'Sand', hint: 'runs out gradually' },
+];
+export const CLIFF_TOOLS: { tool: ElevTool; label: string; hint: string }[] = [
+  { tool: 'l2', label: 'High ground', hint: 'raise it: the wall grows round it' },
+  { tool: 'l1', label: 'Low ground', hint: 'take it down again' },
+  { tool: 'slope', label: 'Run out', hint: 'paint over an edge: the wall gets lower towards it and ends softly; the player can walk up there' },
+  { tool: 'stairs', label: 'Stairs', hint: 'paint across an edge that faces down' },
+  { tool: 'clear-conn', label: 'Close edge', hint: 'take stairs and run-outs away: the wall closes' },
+];
 export const BRUSHES: BrushDef[] = [
+  ...(NEW_LAYOUT ? NEW_BRUSHES : []),
   {
     id: 'grass',
     label: 'Tall grass',
@@ -86,26 +135,93 @@ export interface BrushState {
   seed: number;
   values: Record<BrushToolId, Record<string, number>>;
   off: string[]; // shapes switched off
+  pathMode: 'draw' | 'width'; // draw a path, or change the width of one
+  ends: ['auto' | PathEnd, 'auto' | PathEnd];
 }
 export const brushState: BrushState = {
-  tool: 'grass',
+  tool: NEW_LAYOUT ? 'cliff' : 'grass',
   erase: false,
   seed: 1,
   values: {
+    cliff: { size: 3 },
+    path: { size: 1.18, width: 1, ...PATH_LOOK },
     grass: { size: 2.5, density: 0.45, clump: 0.6, scale: 1, vary: 0.4 },
     height: { size: 3, soft: 0.5, width: 7, contrast: 0.2, grain: 0.5 },
     edge: { size: 2, soft: 0.3, teeth: 1.5, sway: 2.2, rim: 0.6, density: 0.5, band: 0.8, scale: 1, vary: 0.4 },
     bush: { size: 3, density: 0.35, clump: 0.4, scale: 1, vary: 0.35 },
   },
   off: [],
+  pathMode: 'draw',
+  ends: ['auto', 'auto'],
 };
-export const brushRadius = () => strokeRadius(brushState.values[brushState.tool].size);
+// (a path's pointer shows its width; erasing and widening reach a little further)
+const pathRadius = (b: BrushState) => (b.erase || b.pathMode === 'width' ? Math.max(1.6, b.values.path.size * 1.3) : b.values.path.size * b.values.path.width);
+export const brushRadius = () => strokeRadius(brushState.tool === 'path' ? pathRadius(brushState) : brushState.values[brushState.tool].size);
 
 // the terrain stroke a tool paints (null: it only plants)
 export function terrainStroke(b: BrushState): TerrainStroke | null {
+  if (b.tool === 'path') return b.erase || b.pathMode === 'width' ? null : { tool: 'path', size: b.values.path.size, soft: 0, p: STROKE_PARAMS.path.map((k) => b.values.path[k]), pts: [], ends: [b.ends[0], b.ends[1]].map((e) => (e === 'auto' ? 'round' : e)) as [PathEnd, PathEnd] };
   if (b.tool !== 'height' && b.tool !== 'edge') return null;
   const v = b.values[b.tool];
   return { tool: b.tool, size: v.size, soft: v.soft, p: b.erase ? null : STROKE_PARAMS[b.tool].map((k) => v[k]), pts: [] };
+}
+
+// ---- the path brush ---------------------------------------------------------------
+const inBlocks = (p: [number, number][]): [number, number][] => p.map(([x, y]) => [x, y * WORLD_ASPECT]);
+// a finished path fits what it leads to: the width of stairs, a bridge or a pier, and how it stops there
+export function finishPath(s: TerrainStroke, b: BrushState, ents: Ent[]): TerrainStroke {
+  if (s.pts.length < 2) return s;
+  const pts = inBlocks(s.pts), r = strokeRadius(s.size).rx;
+  let w = s.w ?? pts.map(() => 1);
+  const ends = [...(s.ends ?? ['round', 'round'])] as [PathEnd, PathEnd];
+  for (const e of [0, 1] as const) {
+    const [x, y] = pts[e ? pts.length - 1 : 0], [ax, ay] = pts[e ? pts.length - 2 : 1];
+    const down = Math.abs(y - ay) > Math.abs(x - ax); // does it arrive from above or below?
+    const near = (x0: number, y0: number, x1: number, y1: number) => Math.hypot(Math.max(0, x0 - x, x - x1), Math.max(0, y0 - y, y - y1)) < 7;
+    const pier = piersOf(ents).find(({ deck: d }) => near(d.x0, d.y0 * WORLD_ASPECT, d.x1, d.y1 * WORLD_ASPECT));
+    const stairs = stairsAt().find((q) => near(q.x0, q.y * WORLD_ASPECT - 2, q.x1, q.y * WORLD_ASPECT + 8));
+    const wide = pier ? (down ? pier.deck.x1 - pier.deck.x0 : (pier.deck.y1 - pier.deck.y0) * WORLD_ASPECT) : stairs ? stairs.x1 - stairs.x0 : 0;
+    if (wide) w = fitWidth(pts, w, e === 1, Math.max(0.7, Math.min(1.6, wide / (2 * r))));
+    if (b.ends[e] === 'auto') ends[e] = !pier ? 'round' : terrainKindAt(ax, ay / WORLD_ASPECT) === KIND_SAND || !down ? 'sand' : 'stone';
+  }
+  return { ...s, w, ends };
+}
+// the paths after the eraser or the width tool has passed along `pts`; null: nothing changed
+export function changePaths(b: BrushState, strokes: TerrainStroke[], pts: [number, number][], from: number): TerrainStroke[] | null {
+  const { rx, ry } = strokeRadius(pathRadius(b));
+  const way: [number, number][] = [];
+  alongStroke(pts, from, pathRadius(b), (x, y) => way.push([x, y]));
+  // how near the pointer came, 0 … 1 (0: out of reach)
+  const hit = (x: number, y: number) => way.reduce((m, [a, c]) => Math.max(m, 1 - Math.hypot((x - a) / rx, (y - c) / ry)), 0);
+  let any = false;
+  const out: TerrainStroke[] = [];
+  for (const s of strokes) {
+    if (s.tool !== 'path' || !s.pts.some(([x, y], i) => hit(x, y) > 0 || (i > 0 && hit((x + s.pts[i - 1][0]) / 2, (y + s.pts[i - 1][1]) / 2) > 0))) {
+      out.push(s);
+      continue;
+    }
+    // points close enough together to work on
+    const p: [number, number][] = [], w: number[] = [];
+    s.pts.forEach(([x, y], i) => {
+      const v = s.w?.[i] ?? 1;
+      if (i) {
+        const [ax, ay] = s.pts[i - 1], av = s.w?.[i - 1] ?? 1, n = Math.ceil(Math.hypot(x - ax, (y - ay) * WORLD_ASPECT) / 6);
+        for (let k = 1; k < n; k++) p.push([ax + ((x - ax) * k) / n, ay + ((y - ay) * k) / n]), w.push(av + ((v - av) * k) / n);
+      }
+      p.push([x, y]);
+      w.push(v);
+    });
+    const line = { ...s, pts: p, w, ends: s.ends ?? (['round', 'round'] as [PathEnd, PathEnd]) };
+    if (b.erase) {
+      const cut = cutLine(line, (x, y) => hit(x, y) > 0);
+      if (cut) (any = true), out.push(...cut);
+      else out.push(s);
+      continue;
+    }
+    any = true;
+    out.push({ ...line, w: w.map((v, i) => Math.round((v + (b.values.path.width - v) * Math.min(1, hit(...p[i]) * 0.8)) * 100) / 100) });
+  }
+  return any ? out : null;
 }
 
 // what a tool's eraser takes away
@@ -126,7 +242,7 @@ const apart = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax 
 
 // The plants a stretch of a stroke sets, given what already stands there
 export function plantAlong(b: BrushState, pts: [number, number][], from: number, have: WorldAdded[], ents: Ent[], assets: Map<string, AssetDef>): WorldAdded[] {
-  if (b.tool === 'height' || b.erase) return [];
+  if (b.tool === 'height' || b.tool === 'path' || b.tool === 'cliff' || b.erase) return [];
   const v = b.values[b.tool];
   if (b.tool === 'edge' && v.density <= 0) return [];
   const { rx, ry } = strokeRadius(v.size);

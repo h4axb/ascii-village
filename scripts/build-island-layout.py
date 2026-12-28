@@ -3,7 +3,7 @@ sketch: Haus, Beet, Flowers, Bench, Pond, Beach, Steg, Shop) into the data of th
 new layout, the link /1c (src/layout.ts). It uses only assets that the game's island (/1b) has, too:
 
     src/data/1c/mainIsland.json, shopIsland.json   the coast and the beaches (baked)
-    src/data/1c/ground.json                        paths, bed soil, meadows
+    src/data/1c/ground.json                        meadows
     src/data/1c/elevation.json                     the terraces: hills, rock faces, stairs, slopes
     src/data/1c/world.json                         where every object stands
     src/data/1c/pierBeach.json                     emptied (the old pier's coast)
@@ -14,9 +14,10 @@ All positions below are in the sketch's pixels, so they can be checked against i
 island is drawn here by hand, in map tiles (SHOP ISLAND below): it is wider than the sketch's.
 
 What is made in the editor stays on a new run: brush strokes (`strokes`) and every object the editor
-added (ids other than `...-l<n>` and `edge-<n>`). Ground-tab paint and moved `-l<n>` objects do not.
+added (ids other than `...-l<n>` and `edge-<n>`). Ground-tab paint and moved `-l<n>` objects do not. The paths are
+brush strokes, too (PATHS): they are laid once, and what the editor made of them stays.
 """
-import base64, json, math, random, struct, sys
+import base64, json, math, os, random, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
@@ -31,7 +32,7 @@ SH = 7                    # ... and everything this much further down: room for 
 GW, GH = 520, 290         # ground cells (4 x 2 per tile)
 SHOP_C, SHOP_K = (1317, 276), 1.25  # the shop island is drawn 1.25x round its middle
 random.seed(7)
-SEED = int(sys.argv[1]) if len(sys.argv) > 1 else 6    # of the placement logic
+SEED = next((int(a) for a in sys.argv[1:] if a.isdigit()), 6)    # of the placement logic
 
 def T(x, y):              # sketch px -> tiles
     if x > 1100:
@@ -183,7 +184,7 @@ def tshape(pts, k=6):       # a smooth closed outline through tile points, swing
     return ndi.map_coordinates(np.asarray(m, float), [sy_g + sn1 * k, sx_g + sn2 * k], order=1) > .5
 S_LAND = tshape([(80.6, 22), (81.6, 17.6), (84.6, 14.4), (89.5, 12.6), (94, 11.4), (99.5, 11.8), (103.6, 13.8), (106.4, 17.4), (106.6, 21.6), (108.4, 25.6),
                  (109.2, 30.4), (107.6, 35.2), (103.4, 38.6), (98.6, 39.4), (94, 41.6), (88.6, 41.2), (84.6, 38), (82.4, 33.8), (80.4, 30.4), (79.8, 26)])
-S_HILL = tshape([(87.6, 19), (89.6, 16.2), (94, 15), (99, 15.2), (102.4, 17.2), (103.4, 21), (103, 26), (102.4, 29.8), (98, 30.6), (93, 30.2), (88.6, 30.4), (87, 27.4), (86.8, 23)], 4)
+S_HILL = tshape([(88.4, 18.8), (90, 16.4), (94, 15), (99, 15.2), (102.4, 17), (104.4, 20.6), (103.4, 24.4), (103.6, 27.4), (101.8, 30.2), (98, 30.6), (93.4, 29.6), (89.4, 30.2), (87.6, 27.6), (86, 23.6), (86.6, 21)], 4)
 _in = ndi.distance_transform_edt(S_LAND)
 S_SAND = S_LAND & ~S_HILL & ((_in < 23 + 9 * sn1) | tshape([(79, 21), (83.4, 21.4), (84.6, 25), (84, 29.4), (80.4, 31.4), (78, 27)]) |      # a rim, the landing,
                              tshape([(98, 35.4), (103, 33.4), (108, 32), (111, 36), (104, 41), (97, 41)]))                                 # and a beach in the south-east
@@ -279,9 +280,12 @@ inner = ndi.distance_transform_edt(hill)
 lay(MEADOW, cells(np.clip(.14 + .42 * field(48) + .16 * n2 + .5 * np.exp(-inner / 11) * hill + .3 * np.exp(-bank / 16), 0, 1),
                   np.clip(.14 + .42 * snoise(48) + .5 * np.exp(-ndi.distance_transform_edt(S_HILL) / 11) * S_HILL, 0, 1)))
 # (no soil where the bed goes: the player places it)
+# where the first paths ran: the planting below keeps clear of it (the paths themselves: PATHS, at the end)
+_keep = mat.copy(), wgt.copy()
 for pts, w in WAYS[:3]: lay(DIRT, path(pts, w))
 for pts, w in SHOP_WAYS: lay(DIRT, path(pts, w, True))
 lay(DIRT, path(NORTH, 1.15))
+trod = mat == DIRT; mat, wgt = _keep
 
 def runs(vals):
     out = bytearray(); i = 0; N = len(vals)
@@ -527,7 +531,7 @@ add(Y_, 88.2, 28.6, scale=.5)
 # ---- grass along the line between grass and sand, and only there: loose groups with gaps, most of it small
 gc, sc = cells(turf, S_LAND & ~S_SAND), cells(land & ~turf, S_SAND)
 line = (gc & (ndi.distance_transform_edt(~sc, sampling=(2 * PY / PX * 1.0, 1)) < 1.8))
-nc = cells(never, None) | (mat == DIRT) | ndi.binary_dilation(conn == STAIRS, iterations=3) | (ndi.binary_dilation(hc, iterations=1) & ~hc)
+nc = cells(never, None) | trod | ndi.binary_dilation(conn == STAIRS, iterations=3) | (ndi.binary_dilation(hc, iterations=1) & ~hc)
 nc[int(SHOP_XY[1] * 2):int((SHOP_XY[1] + 11.5) * 2), int(SHOP_XY[0] * 4) - 2:int((SHOP_XY[0] + 10.4) * 4)] = True
 nc[22 * 2:27 * 2, 72 * 4:84 * 4] = True                                 # the shop dock's landing
 rg = np.random.default_rng(9); wave = ndi.gaussian_filter(rg.standard_normal((GH, GW)), (5, 10)); wave /= wave.std()
@@ -551,6 +555,45 @@ old = {a['id']: a for a in doc['added']}
 sign = dict(old['wayfinder-v4-1']); a, b = T(556, 352); sign.update(x=round(a, 2), y=round(b - 3, 2)); added.append(sign)
 import re
 added += [a for a in doc['added'] if not re.search(r'-l\d+$|^edge-\d+$|^wayfinder-v4-1$', a['id'])]   # what the editor added stays
+# ---- the paths: centre lines for the path brush (src/pathBrush.ts), in ground blocks (4 a tile across; a cell
+# row is 5/3 of one), with the width at every point. 1 = the normal path, PATH_R blocks to either side
+PATH_R, ASP = 4.2, 5 / 3
+PATHS = [   # points (x, y, width), how it starts and ends
+    ([(128, 75, 1.75), (128, 78, 1.55), (128.2, 82, 1.28), (128, 86, 1.3), (128, 89, 1.35)], 'round', 'round'),                             # the porch, opening like a funnel - the stairs
+    ([(129, 114, 1.35), (131, 121, 1.12), (136, 129, 1), (140, 138, .98), (138.5, 148, .92), (135, 157, .95), (135.5, 167, 1.02), (139, 176, 1.08), (142, 185, 1.25)], 'stone', 'round'),   # the bridge - past the bench - the pond
+    ([(142, 185, 1.2), (149, 190, 1.1), (158, 197, 1), (168, 204, .95), (177, 212, .92), (185, 221, 1), (193, 229, 1.02), (202, 236, 1.05), (212, 243, 1.15)], 'round', 'sand'),       # ... - the Steg
+    ([(150, 191, .95), (159, 200, .82), (161, 211, .76), (157, 222, .74), (149, 231, .82), (139, 236, .84), (127, 237, .74), (116, 240, .8), (106, 240.5, .85), (98, 235, .8),
+      (96, 226, .72), (98, 217, .7), (93, 208, .78), (86, 199, .84), (92, 190, .8), (104, 187, .76), (116, 186, .85), (127, 185, .95), (142, 185, 1.1)], 'round', 'round'),   # round the pond: now close to the water, now with grass between
+    ([(117, 180.5, .85), (124, 182, 1.15), (132, 181, .95)], 'round', 'round'),                                                          # worn ground at the bench
+    ([(320, 82, 1.15), (330, 84, 1.05), (338, 90, 1), (343, 98, 1), (349, 107, 1.05), (358, 113.5, 1), (369, 116, .95), (380, 116, 1), (389, 113, 1.1), (394, 107, 1.35)], 'sand', 'round'),   # the shop's dock - down - its stairs
+    ([(394, 100, 1.35), (393.5, 96, 1.15), (390.5, 92.5, 1), (384, 92, 1), (376, 92, 1.1), (370, 89, 1.35)], 'round', 'round'),      # ... stairs - the door
+    ([(143, 41, .75), (147, 37, .72), (146, 32, .7), (141, 28, .7), (138, 23.5, .7)], 'round', 'sand'),                                     # a trodden way down to the north beach
+]
+if '--paths' in sys.argv: doc['strokes'] = [q for q in doc.get('strokes', []) if q['tool'] != 'path']      # lay them anew
+if not any(q['tool'] == 'path' for q in doc.get('strokes', [])):
+    doc['strokes'] = doc.get('strokes', []) + [{'tool': 'path', 'size': 1.18, 'soft': 0, 'p': None, 'pts': [[x, round(y / ASP, 1)] for x, y, _ in q], 'w': [w for *_, w in q], 'ends': [a, b]}
+                                               for q, a, b in PATHS]
+# what the layout planted on them makes way (the foot's middle within the trodden earth)
+def on_path(a):
+    if not re.match(r'(grass|bush|flower|palm|stone)', a['asset']): return False
+    f = f"{ASSETS}{a['asset']}.json"
+    d = json.load(open(f)) if os.path.exists(f) else {'sprite': ['    '] * 2}; k = a.get('scale') or d.get('scale') or 1   # (a flower: one tile)
+    fx, fy = a['x'] * 4 + max(map(len, d['sprite'])) * k / 2, (a['y'] * 2 + len(d['sprite']) * k) * ASP
+    for q in doc['strokes']:
+        if q['tool'] != 'path': continue
+        for ((x0, y0), (x1, y1)), w in zip(zip(q['pts'], q['pts'][1:]), q['w']):
+            for t in np.linspace(0, 1, 6):
+                if np.hypot(x0 + (x1 - x0) * t - fx, (y0 + (y1 - y0) * t) * ASP - fy) < PATH_R * w + (3 if a['asset'][0] in 'bp' else .5): return True
+    return False
+off = [a for a in added if on_path(a)]
+print('made way for a path:', [(a['id'], a['x'], a['y']) for a in off])
+added = [a for a in added if a not in off]
+for a in added:      # a bush of the layout never stands in a rock wall: it moves down to its foot
+    if re.search(r'^bush.*-l\d+$', a['id']):
+        d = json.load(open(f"{ASSETS}{a['asset']}.json")); k = a.get('scale') or d.get('scale') or 1
+        cx, cy = int(a['x'] * 4 + max(map(len, d['sprite'])) * k / 2), int(a['y'] * 2 + len(d['sprite']) * k)
+        if not hc[cy, cx] and hc[cy - 5:cy, cx].any() and not (conn[cy - 5:cy, cx] == SLOPE).any():
+            a['y'] = round(a['y'] + (6 - next(n for n in range(1, 6) if hc[cy - n, cx])) / 2 + .5, 2); print('off the rock:', a['id'], a['x'], a['y'])
 doc['added'] = added
 json.dump(doc, open(D + 'world.json', 'w'), indent=2, ensure_ascii=False)
 # the crossing to the shop: the boat waits off the Steg's end, and lands at the shop's dock (on its boards)

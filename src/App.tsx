@@ -131,6 +131,7 @@ import {
   type TestSession,
 } from './quest/session';
 import { groundBare, showGround, type GroundDoc } from './ground';
+import { trodden } from './terrainStrokes';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
 import { PLAYER_FEET, feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
@@ -2259,7 +2260,7 @@ function Game() {
       // doesn't end up with flora growing through it
       ...wildSpawns(growthWindow, plot.rect).filter(
         // nothing grows on painted dirt, stone ground or stepping stones
-        (e) => !removed.has(e.id) && !inGarden(e.x, e.y, plot) && !groundBare(e.x, e.y),
+        (e) => !removed.has(e.id) && !inGarden(e.x, e.y, plot) && !groundBare(e.x, e.y) && !trodden(e.x, e.y),
       ),
       ...dynamicEnts.filter((e) => !removed.has(e.id)),
       // player-placed decorations — permanent, NOT subject to the growth-window

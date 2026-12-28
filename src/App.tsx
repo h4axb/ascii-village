@@ -10172,14 +10172,27 @@ function EntSpriteAt({
   }
   // drawn as text: the pose as rows of its own (the grid grows evenly round
   // the sprite, so its foot stays)
+  if (pose?.rects && p.style) {
+    const w0 = pose.w0;
+    return (
+      <pre className={p.className} style={{ ...p.style, width: `${w0}ch`, height: `${p.sprite.length}em` }} onClick={p.onClick} onMouseEnter={p.onMouseEnter} onMouseLeave={p.onMouseLeave}>
+        {pose.rects.map((r, i) => {
+          const x = r.of % w0, y = Math.floor(r.of / w0), bg = p.bg?.[y]?.[x];
+          return <span key={i} style={{ position: 'absolute', left: `${r.x}ch`, top: `${r.y}em`, width: `${r.w}ch`, height: `${r.h}em`, background: p.palette?.[bg && bg !== '.' ? bg : (p.colors?.[y]?.[x] ?? '')] ?? p.color }} />;
+        })}
+      </pre>
+    );
+  }
   if (pose && p.style) {
+    // fruit goes along with the leaves it hangs on, each as one
+    const hang = (o: Overlay) => pose.drop?.[Math.round(p.overlay!.reduce((a, b) => (b.g === o.g && b.s > a.s ? b : a), o).x)] ?? 0;
     return (
       <ColoredSprite
         {...p}
         sprite={poseRows(pose, p.sprite, ' ')!}
         colors={poseRows(pose, p.colors, '.')}
         bg={poseRows(pose, p.bg, '.')}
-        overlay={p.overlay && pose.px ? p.overlay.map((o) => ({ ...o, x: o.x + pose.px, y: o.y + pose.py })) : p.overlay}
+        overlay={p.overlay?.map((o) => ({ ...o, x: o.x + pose.px, y: o.y + pose.py + hang(o) }))}
         style={{ ...p.style, left: `calc(${p.style.left} - ${pose.px}ch)`, top: `calc(${p.style.top} - ${pose.py}em)` }}
       />
     );

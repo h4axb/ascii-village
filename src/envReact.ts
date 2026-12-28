@@ -3,9 +3,10 @@
 //
 // One system for every plant: an asset only belongs to a FAMILY (familyOf),
 // and a family is a duration plus one function that says where its art cells
-// are at a moment of the reaction. No sprite is ever skewed, scaled, turned or
-// blurred: whole art cells move by whole cells, in a few held poses (like the
-// player's walk cycle), and the rows at the base never move.
+// are at a moment of the reaction. No sprite is ever skewed, turned or blurred:
+// whole art cells move by whole cells, in a few held poses (like the player's
+// walk cycle), and the rows at the base never move. Only a flower, three rows
+// of big pixels, has petals that change their length (Pose.rects).
 //
 // Pure: poseOf() depends only on its arguments. EnvReactions.tsx decides when
 // a reaction starts and plays it; ColoredSprite.tsx draws a pose.
@@ -23,6 +24,11 @@ export interface Pose {
   py: number;
   w0: number; // the resting sprite's columns
   src: Int32Array;
+  // art finer than a cell (a flower's petals): plain rectangles instead of the
+  // grid, in cells from the sprite's corner, each in the colour of a cell
+  rects?: { x: number; y: number; w: number; h: number; of: number }[];
+  // rows each resting column hangs lower: what hangs on it (fruit) goes along
+  drop?: number[];
 }
 
 // ms from the first touch to the resting pose, and how long one pose is held
@@ -38,17 +44,7 @@ export function familyOf(e: { kind: string; asset?: string }): Family | null {
 }
 
 // which part of the sprite the feet touch (share of its height, from the base)
-export const TOUCH: Record<Family, number> = { tuft: 0.5, flower: 1, bush: 0.7, crown: 0 };
-
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-// a curve through [time 0..1, value] points
-function curve(pts: [number, number][], t: number): number {
-  for (let i = 1; i < pts.length; i++) {
-    const [t0, a] = pts[i - 1], [t1, b] = pts[i];
-    if (t <= t1) return lerp(a, b, Math.max(0, (t - t0) / (t1 - t0)));
-  }
-  return pts[pts.length - 1][1];
-}
+export const TOUCH: Record<Family, number> = { tuft: 0.9, flower: 1, bush: 0.7, crown: 0 };
 
 const grid = (w0: number, h0: number, px: number, py: number): Pose => ({
   w: w0 + 2 * px,
@@ -73,113 +69,97 @@ const drawn = (s: PoseInput, x: number, y: number) => {
   return (s.sprite[y]?.[x] ?? ' ') !== ' ' || (!!b && b !== '.' && b !== ' ');
 };
 
-// ---- grass: every blade (a column of cells) on its own ----------------------
-// The blades the feet reach first bend first. Sideways the tips lean over and
-// dip; walking up or down the blades part to both sides of the feet, and
-// coming down on them (towards the viewer) they are pressed lower as well.
+// Which of a family's held frames is on show (null: the resting one)
+function frameAt(t: number, total: number, ms: number[]): number | null {
+  let left = t * total;
+  for (let i = 0; i < ms.length; i++) if ((left -= ms[i]) < 0) return i;
+  return null;
+}
+const size = (s: PoseInput) => ({ h0: s.sprite.length, w0: Math.max(...s.sprite.map((l) => l.length)) });
+// the way the plant gives: with the feet; walking up or down, away from them
+const sideOf = (s: PoseInput, x: number) => s.dx || (x < s.at ? -1 : 1);
+
+// ---- grass: the foot stands, the loose tips tip over and come back up --------
 function tuft(s: PoseInput): Pose {
-  const h0 = s.sprite.length, w0 = Math.max(...s.sprite.map((l) => l.length));
+  const { h0, w0 } = size(s);
   const P = grid(w0, h0, 3, 0);
-  for (let x = 0; x < w0; x++) {
-    const along = s.dx > 0 ? x / w0 : s.dx < 0 ? 1 - x / w0 : Math.min(1, Math.abs(x + 0.5 - s.at) / w0);
-    const a = curve([[0, 0], [0.12, 0.6], [0.24, 1], [0.44, 1], [0.86, 0]], s.t - along * 0.14);
-    const side = s.dx || (x + 0.5 < s.at ? -1 : 1);
-    for (let y = h0 - 1; y >= 0; y--) {
-      if (!drawn(s, x, y)) continue;
-      const k = Math.max(0, h0 - 2 - y) / Math.max(1, h0 - 2); // the lowest rows stand
-      const lean = Math.round(a * k * (s.dx ? 2.6 : 1.4)) * side;
-      const dip = s.dx ? Math.round(a * Math.max(0, k - 0.45) * 1.8) : s.dy > 0 ? Math.round(a * k * 1.4) : 0;
-      const i = (y + dip) * P.w + x + P.px + lean;
-      if (P.src[i] < 0) P.src[i] = y * w0 + x;
+  const f = frameAt(s.t, REACT_MS.tuft, [160, 120]);
+  const body = new Set<number>(); // the lower rows, standing on the ground
+  for (let y = h0 - 1; y >= Math.max(1, h0 - 3); y--)
+    for (let x = 0; x < w0; x++) if (drawn(s, x, y) && (y === h0 - 1 || body.has((y + 1) * w0 + x))) body.add(y * w0 + x);
+  const put = (x: number, y: number, of: number) => (P.src[y * P.w + x + P.px] = of);
+  for (const i of body) put(i % w0, Math.floor(i / w0), i);
+  const loose = s.sprite.findIndex((_, y) => Array.from({ length: w0 }, (_, x) => x).some((x) => drawn(s, x, y) && !body.has(y * w0 + x))); // the tallest tips
+  for (let y = h0 - 1; y >= 0; y--)
+    for (let x = 0; x < w0; x++) {
+      const i = y * w0 + x;
+      if (body.has(i) || !drawn(s, x, y)) continue;
+      const d = sideOf(s, x + 0.5);
+      if (f === 0) {
+        const lean = y === loose ? 2 : 1;
+        const free = [[lean, 1], [lean + 1, 1], [lean, 0], [0, 0]].find(([a, b]) => y + b < h0 - 1 && !body.has((y + b) * w0 + x + a * d))!;
+        put(x + free[0] * d, y + free[1], i);
+      } else put(x + (f === 1 && y === loose ? d : 0), y, i);
     }
+  return P;
+}
+
+// ---- flowers: the petals press flat, stretch, settle; the heart stays --------
+const PETALS = [[0.7, 7 / 6], [1.3, 11 / 12], [0.8, 13 / 12]]; // up and down, sideways
+function flower(s: PoseInput): Pose {
+  const { h0, w0 } = size(s);
+  const P = grid(w0, h0, 0, 0);
+  const f = frameAt(s.t, REACT_MS.flower, [120, 120, 120]);
+  const [v, u] = f === null ? [1, 1] : PETALS[f];
+  const my = Math.floor(h0 / 2), top = [...s.sprite[0]].findIndex((_, x) => drawn(s, x, 0));
+  const wide = w0 - 2 * top; // the heart's columns
+  const at = (x: number, y: number) => y * w0 + x;
+  P.rects = [
+    { x: top, y: my - my * v, w: wide, h: my * v, of: at(top, 0) },
+    { x: top, y: my + 1, w: wide, h: my * v, of: at(top, h0 - 1) },
+    { x: top - top * u, y: my, w: top * u, h: 1, of: at(0, my) },
+    { x: top + wide, y: my, w: top * u, h: 1, of: at(w0 - 1, my) },
+    { x: top, y: my, w: wide, h: 1, of: at(top, my) },
+  ];
+  return P;
+}
+
+// ---- bushes: the foot stands, the leaves slide with the feet, more towards the
+// top, swing a little past and settle. Drawn in big pixels, two rows each.
+const BAND = 2;
+const SLIDE = [[0, 0, 1, 1, 2, 2], [0, 1, 2, 4, 5, 5], [0, 0, 0, 1, 2, 2], [0, 0, 0, -1, -1, -1]]; // cells, from the foot up
+function bush(s: PoseInput): Pose {
+  const { h0, w0 } = size(s);
+  const P = grid(w0, h0, 5, 0);
+  const f = frameAt(s.t, REACT_MS.bush, [80, 120, 120, 80]);
+  const bands = Math.ceil(h0 / BAND), side = sideOf(s, w0 / 2);
+  for (let y = 0; y < h0; y++) {
+    const k = Math.floor((h0 - 1 - y) / BAND) / Math.max(1, bands - 1);
+    const by = f === null ? 0 : SLIDE[f][Math.round(k * 5)] * side;
+    for (let x = 0; x < w0; x++) if (drawn(s, x, y)) P.src[y * P.w + x + P.px + by] = y * w0 + x;
   }
   return P;
 }
 
-// ---- flowers: the head tips over, sways back past upright, stands -----------
-// The bottom row is the base. Rows are few (the flower is 3 rows of big
-// pixels), so the head moves by half petals (one cell) and drops by one row.
-function flower(s: PoseInput): Pose {
-  const h0 = s.sprite.length, w0 = Math.max(...s.sprite.map((l) => l.length));
-  const P = grid(w0, h0, 2, 0);
-  const a = curve([[0, 0], [0.09, 0.6], [0.18, 1], [0.4, 1], [0.52, 0.5], [0.64, -0.6], [0.76, -0.6], [0.88, 0]], s.t);
-  const pressed = a > 0.85;
-  const side = s.dx || (s.dy < 0 ? -1 : 1); // up / down: sways to either side
-  for (let y = 0; y < h0; y++)
-    for (let x = 0; x < w0; x++) {
-      // the head pressed down: its far petal is out of sight
-      if ((pressed && y === 0) || !drawn(s, x, y)) continue;
-      const k = (h0 - 1 - y) / Math.max(1, h0 - 1); // 0 base .. 1 top
-      const lean = pressed ? (y < h0 - 1 ? s.dx : 0) : Math.round(a * k * (s.dx ? 2 : 1)) * side;
-      P.src[y * P.w + x + P.px + lean] = y * w0 + x;
-    }
-  return P;
-}
-
-// ---- bushes and crowns: masses of leaves ------------------------------------
-// Filled the other way round (each drawn cell looks up where its art comes
-// from), so a mass never opens a gap and never tears.
-type Look = (x: number, y: number) => [number, number];
-function mass(s: PoseInput, px: number, py: number, look: Look): Pose {
-  const h0 = s.sprite.length, w0 = Math.max(...s.sprite.map((l) => l.length));
-  const P = grid(w0, h0, px, py);
-  for (let y = 0; y < P.h; y++)
-    for (let x = 0; x < P.w; x++) {
-      const [sx, sy] = look(x - px, y - py);
-      if (sx >= 0 && sx < w0 && sy >= 0 && sy < h0 && drawn(s, sx, sy)) P.src[y * P.w + x] = sy * w0 + sx;
-    }
-  return P;
-}
-
-// The bush is drawn in big pixels, two rows each: heights change by whole big
-// pixels. It is pressed down and its sides give way; then the
-// leaves rustle row by row while it springs back.
-const BAND = 2;
-function bush(s: PoseInput): Pose {
-  const h0 = s.sprite.length, w0 = Math.max(...s.sprite.map((l) => l.length));
-  const bands = Math.ceil(h0 / BAND);
-  const press = curve([[0, 0], [0.08, 0.6], [0.16, 1], [0.38, 1], [0.56, 0]], s.t);
-  const lean = curve([[0, 0], [0.12, 1], [0.38, 1], [0.54, 0], [0.64, -0.7], [0.76, -0.4], [0.86, 0]], s.t);
-  const rustle = s.t > 0.16 && s.t < 0.84 ? 1 : 0;
-  const step = Math.floor((s.t * REACT_MS.bush) / (POSE_MS * 2));
-  const side = s.dx || (s.at < w0 / 2 ? 1 : -1);
-  return mass(s, 4, 0, (x, y) => {
-    const band = Math.floor((h0 - 1 - y) / BAND); // 0 = the base
-    if (band === 0) return [x, y];
-    const k = band / (bands - 1);
-    // the leaves lean the way the feet go; up and down only half as far
-    let dx = Math.round(lean * k * (s.dx ? 3.4 : 1.6)) * side;
-    if (rustle) dx += ((band + step) % 3) - 1;
-    const drop = press > 0.8 ? 2 : press > 0.3 ? 1 : 0;
-    // pressed: the bands right above the base are the ones that give
-    const sb = band + drop;
-    const sy = h0 - 1 - (sb * BAND + ((h0 - 1 - y) % BAND));
-    // and the sides bulge a cell
-    const mid = Math.floor(w0 / 2);
-    const from = x - dx;
-    return [press > 0.8 && band <= 2 && from !== mid ? from + Math.sign(mid - from) : from, sy];
-  });
-}
-
-// The crown only shivers: its outer leaves dip a cell and come back, the side
-// the push comes from first. Trunk, heart of the crown and fruit are still —
-// nothing like the shake that brings the fruit down.
+// ---- trees: the crown tips one way, then the other; the trunk stands ---------
+// [rows the ends tip, columns the top goes along]
+const TIP = [[0, 1], [1.5, 2], [-1.5, -1], [0.6, 1], [-0.6, 0]];
 function crown(s: PoseInput): Pose {
-  const h0 = s.sprite.length, w0 = Math.max(...s.sprite.map((l) => l.length));
-  const cx = w0 / 2;
-  const foot = h0 * 0.47; // below: trunk
-  return mass(s, 1, 0, (x, y) => {
-    if (y > foot) return [x, y];
-    const out = Math.min(1, Math.abs(x + 0.5 - cx) / cx);
-    const high = Math.max(0, 1 - y / (h0 * 0.28));
-    const far = Math.max(out, high * 0.9);
-    const lag = (s.dx ? (s.dx * (x - cx)) / w0 : -y / h0) * 0.2 + 0.1;
-    const t = s.t - lag;
-    const a = t <= 0 || t >= 0.8 ? 0 : Math.sin((t / 0.8) * Math.PI * 3) * (1 - (t / 0.8) * 0.35);
-    const dip = out > 0.42 ? Math.round(a * 1.2 * out) : 0;
-    const sway = far > 0.5 && !dip ? Math.round(a * 1.1 * far) * (s.dx || 1) : 0;
-    return [x - sway, y - dip];
-  });
+  const { h0, w0 } = size(s);
+  const P = grid(w0, h0, 2, 0);
+  const f = frameAt(s.t, REACT_MS.crown, [80, 120, 120, 80, 80]);
+  const [tip, go] = f === null ? [0, 0] : TIP[f];
+  const side = sideOf(s, w0 / 2), cx = w0 / 2, foot = Math.round(h0 * 0.465); // below: trunk
+  P.drop = Array.from({ length: w0 }, (_, x) => Math.round((tip * side * (x + 0.5 - cx)) / (w0 * 0.45)));
+  for (let y = 0; y < h0; y++)
+    for (let x = -P.px; x < w0 + P.px; x++) {
+      const sx = x - Math.round(go * side * Math.max(0, 1 - y / foot));
+      const sy = y - (P.drop[sx] ?? 0);
+      const i = y * P.w + x + P.px;
+      if (sx >= 0 && sx < w0 && sy >= 0 && sy < foot && drawn(s, sx, sy)) P.src[i] = sy * w0 + sx;
+      else if (y >= foot && drawn(s, x, y)) P.src[i] = y * w0 + x;
+    }
+  return P;
 }
 
 const FAMILY: Record<Family, (s: PoseInput) => Pose> = { tuft, flower, bush, crown };

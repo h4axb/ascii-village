@@ -1,6 +1,6 @@
 // Checks the plants' poses (src/envReact.ts) for every reacting asset, in all
 // four directions:  node scripts/test-env-reactions.mjs
-//  - the base row never moves; before and after a reaction there is no pose
+//  - the base row never moves (a flower: its heart); before and after a reaction there is no pose
 //    (the sprite at rest is drawn), the visible motion lasts as long as asked
 //  - every drawn cell is a cell of the sprite, a mass of leaves has no holes
 //  - sideways the art above the base moves the way the player goes
@@ -23,6 +23,14 @@ for (const a of things) {
       const p = E.poseOf(f, { sprite: a.sprite, bg: a.bg, dx, dy, at: w / 2 }, ms);
       if (!p) continue;
       let moved = false;
+      if (p.rects) { // a flower: its heart (the last one) stays, the petals always touch it
+        const [up, down, left, right, heart] = p.rects;
+        if (heart.x !== 2 || heart.y !== 1 || heart.w !== 2 || heart.h !== 1) base = false;
+        const near = (a, b) => Math.abs(a - b) < 1e-9;
+        if (!near(up.y + up.h, 1) || down.y !== 2 || !near(left.x + left.w, 2) || right.x !== 4) holes++;
+        if (up.h !== 1 || left.w !== 2) last = ms + 5;
+        continue;
+      }
       for (let y = 0; y < p.h; y++) {
         const run = [];
         for (let x = 0; x < p.w; x++) {
@@ -40,7 +48,7 @@ for (const a of things) {
     check(`${name}: only its own cells`, real);
     check(`${name}: no holes`, !holes);
     check(`${name}: visible motion in range`, last >= RANGE[f][0] && last <= RANGE[f][1], `${last} ms, wanted ${RANGE[f]}`);
-    if (dx && f !== 'crown' && f !== 'bush') check(`${name}: bends the way you go`, Math.sign(lean) === dx, `${lean}`);
+    if (dx && f === 'tuft') check(`${name}: bends the way you go`, Math.sign(lean) === dx, `${lean}`);
     console.log(name, 'visible', last, 'ms, lean', lean);
   }
 }

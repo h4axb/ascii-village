@@ -1,6 +1,6 @@
 // The stone bridge below the house (src/data/assets/stone-bridge.json), after
 // assets/refs/bridge/stone-bridge-ref.webp: a paved deck that bows to the east,
-// a brick arch over dark water on its west side, wooden rails on both.
+// a brick arch on its west side, wooden rails on both.
 // Its pixel is half a ground square (5 characters x 3 lines at scale .1), so
 // it lies on the ground's own grid. Loose stones at both ends break up into
 // the path (the path brush draws the earth).
@@ -22,7 +22,6 @@ const PALETTE = {
   m: '#968a84', n: '#7f746f', // the joints
   e: '#c2b7ac', f: '#a89d94', g: '#8a7f79', h: '#6e6461', // the arch's stones
   p: '#d2ab80', q: '#a07958', r: '#7d5c47', s: '#674b3d', // the rails, in the boardwalk's wood
-  u: '#57aab8', v: '#7cc6d0', // the water in the bridge's shade
 };
 const px = Array.from({ length: UP + H }, () => Array(W).fill('.'));
 const inside = (x, y) => y >= -UP && y < H && x >= 0 && x < W;
@@ -77,18 +76,8 @@ for (let x = WX; x < WE; x++)
     const joint = [9, 13, 15, 17].includes(x);
     set(x, y, n === 0 ? 'h' : j === 0 ? 'd' : j === 1 && drop(x) > 6 ? 'e' : joint ? 'g' : n === 1 ? 'f' : 'e');
   }
-// the bridge's shade on the water: a full band all along each side, thin towards
-// the banks, that frays out across the water in short flat streaks (lighter, two
-// rows each, the lower one drawn in). The light comes from the upper left, so the
-// east one is the broader. Per two rows: [the band, its streak].
-const shade = (y0, rows, at) => rows.forEach(([band, streak], b) => {
-  for (let j = 0; j < 2; j++) for (let i = 0; i < band + Math.max(0, streak - j); i++) at(i, y0 + b * 2 + j, i < band ? 'u' : 'v');
-});
-shade(20, [[1, 1], [2, 2], [2, 1], [3, 2], [3, 1], [3, 2], [2, 1], [2, 2], [2, 1], [1, 2], [1, 1], [1, 0]], (i, y, k) => { const x = L(y) - 1 - i; if (x >= WE || y >= under(Math.max(WX, x))) set(x, y, k); });
-// the lower abutment, on the sand
+// the lower abutment (east only: in the west the rail stands before it)
 const wall = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) set(x, y, 'h'); };
-wall(6, 47, 6, 6);
-[[5, 46, 5, 3], [8, 48, 4, 3], [5, 50, 6, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
 for (let y = 30; y < 47; y++) set(L(y) - 1, y, y < 40 ? 'h' : 'g');
 
 // ---- the deck: joints first, then the stones in rows that follow the bow
@@ -116,8 +105,7 @@ for (let y = T0; y < T1; row++) {
 // the last stones, lone in the earth
 [[17, 3, 5, 2, 'c'], [27, 3, 4, 2, 'd'], [12, 55, 6, 3, 'c'], [21, 55, 7, 4, 'b'], [31, 55, 5, 3, 'c'], [39, 55, 6, 3, 'b'], [26, 60, 3, 2, 'd'], [36, 59, 4, 2, 'd']].forEach(([x, y, w, h, k]) => stone(x, y, w, h, k, k === 'b' ? 'c' : 'd'));
 
-// ---- the deck's east edge and its shade on the water; the wall it rests on
-shade(15, [[1, 1], [2, 1], [3, 2], [3, 1], [4, 3], [4, 1], [4, 2], [4, 4], [4, 2], [3, 3], [3, 1], [2, 2], [1, 1]], (i, y, k) => set(R(y) + 2 + i, y, k));
+// ---- the deck's east edge; the wall it rests on
 for (let y = 12; y <= 47; y++) set(R(y) + 1, y, 'g');
 wall(46, 45, 5, 6);
 [[48, 41, 4, 3], [48, 45, 5, 3], [46, 49, 6, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
@@ -134,13 +122,15 @@ for (const [side, X] of [L, R].entries()) {
     const ya = POSTS[i - 1], yb = POSTS[i], xa = X(ya), xb = X(yb);
     // (its shade on the paving)
     for (let y = ya; y <= yb; y++) if (!side && y >= TOP && y <= END) set(X(y) + 1, y, 'n');
-    for (const [up, k, under] of [[0.35, 'r', 's'], [0.8, 'q', 'r']]) // (shares of the posts' height)
+    // two thin bars side by side, one along each side of the posts, so that the
+    // gap between them stays the same all along: [side, share of the posts' height, colour]
+    for (const [dx, up, k] of [[1, 0.55, 'r'], [-1, 0.55, 'q']])
       for (let y = ya; y <= yb; y++) {
-        const x = Math.round(xa + ((xb - xa) * (y - ya)) / (yb - ya));
+        const x = Math.round(xa + ((xb - xa) * (y - ya)) / (yb - ya)) + dx;
         const t = (y - ya) / (yb - ya), v = y - Math.round(up * (tall(ya) + (tall(yb) - tall(ya)) * t));
         set(x, v, k);
-        set(x + 1, v, under);
-        front.push([x, v, x + 2, v + 1, y]);
+        front.push([x, v, x + 1, v + 1, y]);
+        if (dx > 0 && 'mnefgh'.includes(get(x - 1, v))) set(x - 1, v, 'c'); // through the gap: plain pale stone, no joints
       }
   }
   for (const y of POSTS) {

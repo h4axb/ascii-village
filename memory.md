@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1046 commits, 87 merged pull requests, 77 days.
+1047 commits, 87 merged pull requests, 77 days.
 
 ## 2026-12-28
 
 | Time | Commit | Change |
 |---|---|---|
+| 18:46 | `ea8a211` | Stone bridge: wider far end; its shoots dangle and swing, with their shade below the water |
 | 18:39 | `b7f2628` | Stone bridge: calmer bow, wider near end, narrow side wall, shoots hanging into the water with ripples, grass at its feet |
 | 18:30 | `22ead5a` | Stone bridge: plants of broad heart leaves in three tiers, the rail stands in front of them |
 | 18:23 | `87a7785` | Stone bridge below the house on /1c: paved bow, brick arch, wooden rails, river running under it |

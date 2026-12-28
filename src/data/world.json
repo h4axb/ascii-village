@@ -3,15 +3,15 @@
   "moved": {
     "house": {
       "x": 28.18,
-      "y": 8.21
+      "y": 15.21
     },
     "shop": {
       "x": 80.84,
-      "y": 20.97
+      "y": 27.97
     },
     "cat": {
       "x": 38,
-      "y": 42
+      "y": 49
     }
   },
   "removed": [
@@ -44,698 +44,745 @@
       "id": "pond-island-large-l1",
       "asset": "pond-island-large",
       "x": 16.97,
-      "y": 46.6,
+      "y": 53.6,
       "scale": 0.85
     },
     {
       "id": "bench-l1",
       "asset": "bench",
       "x": 29.11,
-      "y": 43.33,
+      "y": 50.33,
       "scale": 0.15
+    },
+    {
+      "id": "pier-house-l1",
+      "asset": "pier-house",
+      "x": 29.31,
+      "y": 26.52,
+      "scale": 0.1
     },
     {
       "id": "boardwalk-tiles-l1",
       "asset": "boardwalk-tiles",
-      "x": 29.81,
-      "y": 21.4,
-      "scale": 0.5
-    },
-    {
-      "id": "boardwalk-tiles-l2",
-      "asset": "boardwalk-tiles",
       "x": 51.21,
-      "y": 63.02,
+      "y": 70.03,
       "scale": 0.5,
       "rotation": 3
     },
     {
-      "id": "boardwalk-tiles-mirrored-l1",
-      "asset": "boardwalk-tiles-mirrored",
-      "x": 74.44,
-      "y": 15.71,
-      "scale": 0.5,
-      "rotation": 1
+      "id": "pier-shop-l1",
+      "asset": "pier-shop",
+      "x": 73.84,
+      "y": 22.85,
+      "scale": 0.1
     },
     {
-      "id": "palm-coconut-l1",
-      "asset": "palm-coconut",
-      "x": 9.8,
-      "y": 34.71,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-coconut-l2",
-      "asset": "palm-coconut",
-      "x": 13.54,
-      "y": 36.17,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-coconut-l3",
-      "asset": "palm-coconut",
-      "x": 8.38,
-      "y": 41.79,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-coconut-l4",
-      "asset": "palm-coconut",
-      "x": 11.23,
-      "y": 58.41,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-coconut-l5",
-      "asset": "palm-coconut",
-      "x": 14.76,
-      "y": 59.47,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-coconut-l6",
-      "asset": "palm-coconut",
-      "x": 18.49,
-      "y": 68.92,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-coconut-l7",
-      "asset": "palm-coconut",
-      "x": 46.8,
-      "y": 64.44,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-coconut-l8",
-      "asset": "palm-coconut",
-      "x": 43.88,
-      "y": 69.41,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-coconut-l9",
-      "asset": "palm-coconut",
-      "x": 81.97,
-      "y": 40.0,
-      "scale": 0.25
-    },
-    {
-      "id": "palm-coconut-l10",
-      "asset": "palm-coconut",
-      "x": 85.91,
-      "y": 37.64,
-      "scale": 0.25
-    },
-    {
-      "id": "stone-mossy-9-l1",
-      "asset": "stone-mossy-9",
-      "x": 22.88,
-      "y": 5.98,
-      "scale": 0.3333
-    },
-    {
-      "id": "stone-mossy-7-l1",
-      "asset": "stone-mossy-7",
-      "x": 37.25,
-      "y": 4.78,
-      "scale": 0.3333
+      "id": "boulder-b-l1",
+      "asset": "boulder-b",
+      "x": 23.62,
+      "y": 4.85,
+      "scale": 0.1
     },
     {
       "id": "stone-mossy-3-l1",
       "asset": "stone-mossy-3",
-      "x": 18.5,
-      "y": 11.98,
+      "x": 27.25,
+      "y": 4.43,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-10-l1",
-      "asset": "stone-mossy-10",
-      "x": 42.25,
-      "y": 14.08,
-      "scale": 0.3333
+      "id": "boulder-a-l1",
+      "asset": "boulder-a",
+      "x": 38.19,
+      "y": 4.25,
+      "scale": 0.1
     },
     {
-      "id": "stone-mossy-7-l2",
+      "id": "stone-mossy-7-l1",
       "asset": "stone-mossy-7",
-      "x": 28.88,
-      "y": 3.58,
+      "x": 41.63,
+      "y": 9.83,
       "scale": 0.3333
     },
     {
       "id": "stone-mossy-3-l2",
       "asset": "stone-mossy-3",
-      "x": 10.5,
-      "y": 21.43,
+      "x": 18.5,
+      "y": 18.98,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-9-l2",
-      "asset": "stone-mossy-9",
-      "x": 7.88,
-      "y": 37.93,
-      "scale": 0.3333
+      "id": "boulder-b-l2",
+      "asset": "boulder-b",
+      "x": 41.5,
+      "y": 19.4,
+      "scale": 0.1
     },
     {
       "id": "stone-mossy-3-l3",
       "asset": "stone-mossy-3",
-      "x": 6.75,
-      "y": 39.88,
+      "x": 10.5,
+      "y": 28.43,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-10-l2",
-      "asset": "stone-mossy-10",
-      "x": 19.88,
-      "y": 37.63,
-      "scale": 0.3333
-    },
-    {
-      "id": "stone-mossy-7-l3",
-      "asset": "stone-mossy-7",
-      "x": 5.0,
-      "y": 44.83,
-      "scale": 0.3333
+      "id": "boulder-a-l2",
+      "asset": "boulder-a",
+      "x": 7.31,
+      "y": 43.55,
+      "scale": 0.1
     },
     {
       "id": "stone-mossy-3-l4",
       "asset": "stone-mossy-3",
-      "x": 6.25,
-      "y": 46.03,
+      "x": 6.75,
+      "y": 46.88,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-9-l3",
-      "asset": "stone-mossy-9",
-      "x": 7.0,
-      "y": 60.88,
+      "id": "boulder-b-l3",
+      "asset": "boulder-b",
+      "x": 19.12,
+      "y": 43.25,
+      "scale": 0.1
+    },
+    {
+      "id": "stone-mossy-7-l2",
+      "asset": "stone-mossy-7",
+      "x": 5.0,
+      "y": 51.83,
       "scale": 0.3333
     },
     {
       "id": "stone-mossy-3-l5",
       "asset": "stone-mossy-3",
-      "x": 12.0,
-      "y": 70.93,
+      "x": 6.25,
+      "y": 53.03,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-9-l4",
-      "asset": "stone-mossy-9",
-      "x": 12.75,
-      "y": 72.58,
-      "scale": 0.3333
+      "id": "boulder-b-l4",
+      "asset": "boulder-b",
+      "x": 6.35,
+      "y": 66.75,
+      "scale": 0.09
     },
     {
       "id": "stone-mossy-3-l6",
       "asset": "stone-mossy-3",
-      "x": 14.88,
-      "y": 72.88,
+      "x": 12.0,
+      "y": 77.93,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-10-l3",
-      "asset": "stone-mossy-10",
-      "x": 22.25,
-      "y": 76.33,
-      "scale": 0.3333
-    },
-    {
-      "id": "stone-mossy-7-l4",
-      "asset": "stone-mossy-7",
-      "x": 22.25,
-      "y": 80.08,
-      "scale": 0.3333
-    },
-    {
-      "id": "stone-mossy-9-l5",
-      "asset": "stone-mossy-9",
-      "x": 35.25,
-      "y": 81.73,
-      "scale": 0.3333
-    },
-    {
-      "id": "stone-mossy-10-l4",
-      "asset": "stone-mossy-10",
-      "x": 31.0,
-      "y": 79.93,
-      "scale": 0.3333
+      "id": "boulder-a-l3",
+      "asset": "boulder-a",
+      "x": 12.19,
+      "y": 78.2,
+      "scale": 0.1
     },
     {
       "id": "stone-mossy-3-l7",
       "asset": "stone-mossy-3",
-      "x": 48.13,
-      "y": 76.78,
+      "x": 14.88,
+      "y": 79.88,
+      "scale": 0.3333
+    },
+    {
+      "id": "boulder-a-l4",
+      "asset": "boulder-a",
+      "x": 21.94,
+      "y": 81.95,
+      "scale": 0.1
+    },
+    {
+      "id": "stone-mossy-7-l3",
+      "asset": "stone-mossy-7",
+      "x": 22.25,
+      "y": 87.08,
+      "scale": 0.3333
+    },
+    {
+      "id": "boulder-b-l5",
+      "asset": "boulder-b",
+      "x": 34.25,
+      "y": 87.2,
+      "scale": 0.1
+    },
+    {
+      "id": "stone-mossy-10-l1",
+      "asset": "stone-mossy-10",
+      "x": 31.0,
+      "y": 86.93,
       "scale": 0.3333
     },
     {
       "id": "stone-mossy-3-l8",
       "asset": "stone-mossy-3",
-      "x": 49.25,
-      "y": 75.73,
-      "scale": 0.3333
-    },
-    {
-      "id": "stone-mossy-9-l6",
-      "asset": "stone-mossy-9",
-      "x": 49.75,
-      "y": 70.18,
-      "scale": 0.3333
-    },
-    {
-      "id": "stone-mossy-7-l5",
-      "asset": "stone-mossy-7",
-      "x": 49.25,
-      "y": 48.88,
+      "x": 48.13,
+      "y": 83.78,
       "scale": 0.3333
     },
     {
       "id": "stone-mossy-3-l9",
       "asset": "stone-mossy-3",
-      "x": 51.63,
-      "y": 49.93,
+      "x": 49.25,
+      "y": 82.73,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-7-l6",
-      "asset": "stone-mossy-7",
-      "x": 45.63,
-      "y": 40.33,
-      "scale": 0.3333
+      "id": "boulder-c-l1",
+      "asset": "boulder-c",
+      "x": 50.0,
+      "y": 76.55,
+      "scale": 0.1
     },
     {
-      "id": "stone-mossy-9-l7",
-      "asset": "stone-mossy-9",
-      "x": 53.25,
-      "y": 36.13,
-      "scale": 0.3333
-    },
-    {
-      "id": "stone-mossy-7-l7",
-      "asset": "stone-mossy-7",
-      "x": 50.88,
-      "y": 22.63,
-      "scale": 0.3333
+      "id": "boulder-a-l5",
+      "asset": "boulder-a",
+      "x": 48.69,
+      "y": 54.5,
+      "scale": 0.1
     },
     {
       "id": "stone-mossy-3-l10",
       "asset": "stone-mossy-3",
-      "x": 52.63,
-      "y": 23.98,
+      "x": 51.63,
+      "y": 56.93,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-7-l8",
-      "asset": "stone-mossy-7",
-      "x": 89.27,
-      "y": 7.41,
-      "scale": 0.3333
+      "id": "boulder-a-l6",
+      "asset": "boulder-a",
+      "x": 45.24,
+      "y": 46.2,
+      "scale": 0.09
+    },
+    {
+      "id": "boulder-c-l2",
+      "asset": "boulder-c",
+      "x": 53.5,
+      "y": 42.35,
+      "scale": 0.1
+    },
+    {
+      "id": "boulder-a-l7",
+      "asset": "boulder-a",
+      "x": 50.44,
+      "y": 28.4,
+      "scale": 0.1
     },
     {
       "id": "stone-mossy-3-l11",
       "asset": "stone-mossy-3",
-      "x": 87.8,
-      "y": 7.03,
+      "x": 52.63,
+      "y": 30.98,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-7-l9",
-      "asset": "stone-mossy-7",
-      "x": 88.95,
-      "y": 18.66,
-      "scale": 0.3333
+      "id": "boulder-b-l6",
+      "asset": "boulder-b",
+      "x": 88.21,
+      "y": 13.28,
+      "scale": 0.09
     },
     {
       "id": "stone-mossy-3-l12",
       "asset": "stone-mossy-3",
-      "x": 91.7,
-      "y": 26.53,
+      "x": 87.8,
+      "y": 14.03,
       "scale": 0.3333
     },
     {
-      "id": "stone-mossy-9-l8",
-      "asset": "stone-mossy-9",
-      "x": 84.14,
-      "y": 47.72,
-      "scale": 0.3333
+      "id": "boulder-c-l3",
+      "asset": "boulder-c",
+      "x": 89.08,
+      "y": 25.02,
+      "scale": 0.1
     },
     {
       "id": "stone-mossy-3-l13",
       "asset": "stone-mossy-3",
+      "x": 91.7,
+      "y": 33.53,
+      "scale": 0.3333
+    },
+    {
+      "id": "boulder-a-l8",
+      "asset": "boulder-a",
+      "x": 83.92,
+      "y": 53.59,
+      "scale": 0.09
+    },
+    {
+      "id": "stone-mossy-3-l14",
+      "asset": "stone-mossy-3",
       "x": 86.08,
-      "y": 47.16,
+      "y": 54.16,
       "scale": 0.3333
     },
     {
       "id": "fence-rail-light-l1",
       "asset": "fence-rail-light",
       "x": 27.0,
-      "y": 11.0
+      "y": 18.0
     },
     {
       "id": "fence-rail-light-l2",
       "asset": "fence-rail-light",
       "x": 26.0,
-      "y": 11.0
+      "y": 18.0
     },
     {
       "id": "fence-rail-light-l3",
       "asset": "fence-rail-light",
       "x": 28.0,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-rail-light-l4",
       "asset": "fence-rail-light",
       "x": 27.0,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-rail-light-l5",
       "asset": "fence-rail-light",
       "x": 26.0,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-rail-light-l6",
       "asset": "fence-rail-light",
       "x": 25.0,
-      "y": 12.0
+      "y": 19.0
     },
     {
       "id": "fence-rail-light-l7",
       "asset": "fence-rail-light",
       "x": 25.0,
-      "y": 16.0
+      "y": 23.0
     },
     {
       "id": "fence-post-light-l1",
       "asset": "fence-post-light",
       "x": 25.5,
-      "y": 11.0
+      "y": 18.0
     },
     {
       "id": "fence-post-light-l2",
       "asset": "fence-post-light",
       "x": 25.5,
-      "y": 12.0
+      "y": 19.0
     },
     {
       "id": "fence-post-light-l3",
       "asset": "fence-post-light",
       "x": 25.5,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-post-light-l4",
       "asset": "fence-post-light",
       "x": 25.5,
-      "y": 16.0
+      "y": 23.0
     },
     {
       "id": "fence-post-light-l5",
       "asset": "fence-post-light",
       "x": 24.5,
-      "y": 12.0
+      "y": 19.0
     },
     {
       "id": "fence-post-light-l6",
       "asset": "fence-post-light",
       "x": 24.5,
-      "y": 16.0
+      "y": 23.0
     },
     {
       "id": "fence-upright-light-l1",
       "asset": "fence-upright-light",
       "x": 24.5,
-      "y": 13.0
+      "y": 20.0
     },
     {
       "id": "fence-upright-light-l2",
       "asset": "fence-upright-light",
       "x": 24.5,
-      "y": 14.0
+      "y": 21.0
     },
     {
       "id": "fence-upright-light-l3",
       "asset": "fence-upright-light",
       "x": 24.5,
-      "y": 15.0
+      "y": 22.0
     },
     {
       "id": "fence-post-light-l7",
       "asset": "fence-post-light",
       "x": 28.5,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-rail-light-l8",
       "asset": "fence-rail-light",
       "x": 36.0,
-      "y": 11.0
+      "y": 18.0
     },
     {
       "id": "fence-rail-light-l9",
       "asset": "fence-rail-light",
       "x": 37.0,
-      "y": 11.0
+      "y": 18.0
     },
     {
       "id": "fence-rail-light-l10",
       "asset": "fence-rail-light",
       "x": 35.0,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-rail-light-l11",
       "asset": "fence-rail-light",
       "x": 36.0,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-rail-light-l12",
       "asset": "fence-rail-light",
       "x": 37.0,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-rail-light-l13",
       "asset": "fence-rail-light",
       "x": 38.0,
-      "y": 12.0
+      "y": 19.0
     },
     {
       "id": "fence-rail-light-l14",
       "asset": "fence-rail-light",
       "x": 38.0,
-      "y": 16.0
+      "y": 23.0
     },
     {
       "id": "fence-post-light-l8",
       "asset": "fence-post-light",
       "x": 37.5,
-      "y": 11.0
+      "y": 18.0
     },
     {
       "id": "fence-post-light-l9",
       "asset": "fence-post-light",
       "x": 37.5,
-      "y": 12.0
+      "y": 19.0
     },
     {
       "id": "fence-post-light-l10",
       "asset": "fence-post-light",
       "x": 37.5,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-post-light-l11",
       "asset": "fence-post-light",
       "x": 37.5,
-      "y": 16.0
+      "y": 23.0
     },
     {
       "id": "fence-post-light-l12",
       "asset": "fence-post-light",
       "x": 38.5,
-      "y": 12.0
+      "y": 19.0
     },
     {
       "id": "fence-post-light-l13",
       "asset": "fence-post-light",
       "x": 38.5,
-      "y": 16.0
+      "y": 23.0
     },
     {
       "id": "fence-upright-light-l4",
       "asset": "fence-upright-light",
       "x": 38.5,
-      "y": 13.0
+      "y": 20.0
     },
     {
       "id": "fence-upright-light-l5",
       "asset": "fence-upright-light",
       "x": 38.5,
-      "y": 14.0
+      "y": 21.0
     },
     {
       "id": "fence-upright-light-l6",
       "asset": "fence-upright-light",
       "x": 38.5,
-      "y": 15.0
+      "y": 22.0
     },
     {
       "id": "fence-post-light-l14",
       "asset": "fence-post-light",
       "x": 34.5,
-      "y": 17.0
+      "y": 24.0
     },
     {
       "id": "fence-rail-light-l15",
       "asset": "fence-rail-light",
       "x": 38.0,
-      "y": 27.0
+      "y": 34.0
     },
     {
       "id": "fence-rail-light-l16",
       "asset": "fence-rail-light",
       "x": 39.0,
-      "y": 27.0
+      "y": 34.0
     },
     {
       "id": "fence-rail-light-l17",
       "asset": "fence-rail-light",
       "x": 40.0,
-      "y": 27.0
+      "y": 34.0
     },
     {
       "id": "fence-rail-light-l18",
       "asset": "fence-rail-light",
       "x": 41.0,
-      "y": 27.0
+      "y": 34.0
     },
     {
       "id": "fence-post-light-l15",
       "asset": "fence-post-light",
       "x": 37.5,
-      "y": 27.0
+      "y": 34.0
     },
     {
       "id": "fence-post-light-l16",
       "asset": "fence-post-light",
       "x": 41.5,
-      "y": 27.0
+      "y": 34.0
     },
     {
       "id": "fence-rail-light-l19",
       "asset": "fence-rail-light",
       "x": 50.0,
-      "y": 32.0
+      "y": 39.0
     },
     {
       "id": "fence-rail-light-l20",
       "asset": "fence-rail-light",
       "x": 51.0,
-      "y": 32.0
+      "y": 39.0
     },
     {
       "id": "fence-rail-light-l21",
       "asset": "fence-rail-light",
       "x": 52.0,
-      "y": 32.0
+      "y": 39.0
     },
     {
       "id": "fence-rail-light-l22",
       "asset": "fence-rail-light",
       "x": 53.0,
-      "y": 32.0
+      "y": 39.0
     },
     {
       "id": "fence-post-light-l17",
       "asset": "fence-post-light",
       "x": 49.5,
-      "y": 32.0
+      "y": 39.0
     },
     {
       "id": "fence-post-light-l18",
       "asset": "fence-post-light",
       "x": 53.5,
-      "y": 32.0
+      "y": 39.0
     },
     {
-      "id": "garden-slot-l1",
-      "asset": "garden-slot",
-      "x": 21.0,
-      "y": 21.0,
-      "scale": 0.3333
+      "id": "path-post-a-l1",
+      "asset": "path-post-a",
+      "x": 39.27,
+      "y": 51.82,
+      "scale": 0.1
     },
     {
-      "id": "garden-slot-l2",
-      "asset": "garden-slot",
-      "x": 23.0,
-      "y": 21.0,
-      "scale": 0.3333
+      "id": "path-post-b-l1",
+      "asset": "path-post-b",
+      "x": 45.11,
+      "y": 58.82,
+      "scale": 0.1
     },
     {
-      "id": "garden-slot-l3",
-      "asset": "garden-slot",
-      "x": 25.0,
-      "y": 21.0,
-      "scale": 0.3333
+      "id": "path-post-a-l2",
+      "asset": "path-post-a",
+      "x": 47.15,
+      "y": 61.68,
+      "scale": 0.1
     },
     {
-      "id": "garden-slot-l4",
-      "asset": "garden-slot",
-      "x": 19.0,
-      "y": 23.0,
-      "scale": 0.3333
+      "id": "path-post-b-l2",
+      "asset": "path-post-b",
+      "x": 50.13,
+      "y": 65.82,
+      "scale": 0.1
     },
     {
-      "id": "garden-slot-l5",
-      "asset": "garden-slot",
-      "x": 21.0,
-      "y": 23.0,
-      "scale": 0.3333
+      "id": "bush-simple-l1",
+      "asset": "bush-simple",
+      "x": 21.14,
+      "y": 22.51,
+      "scale": 0.24,
+      "look": {
+        "sat": 9,
+        "bright": 104
+      }
     },
     {
-      "id": "garden-slot-l6",
-      "asset": "garden-slot",
-      "x": 23.0,
-      "y": 23.0,
-      "scale": 0.3333
+      "id": "stone-mossy-3-l15",
+      "asset": "stone-mossy-3",
+      "x": 41.02,
+      "y": 32.04,
+      "scale": 0.2
     },
     {
-      "id": "garden-slot-l7",
-      "asset": "garden-slot",
-      "x": 25.0,
-      "y": 23.0,
-      "scale": 0.3333
+      "id": "stone-mossy-3-l16",
+      "asset": "stone-mossy-3",
+      "x": 44.08,
+      "y": 31.07,
+      "scale": 0.2
     },
     {
-      "id": "garden-slot-l8",
-      "asset": "garden-slot",
-      "x": 21.0,
-      "y": 25.0,
-      "scale": 0.3333
+      "id": "bush-simple-l2",
+      "asset": "bush-simple",
+      "x": 43.31,
+      "y": 51.73,
+      "scale": 0.23,
+      "look": {
+        "sat": 9,
+        "bright": 104
+      }
     },
     {
-      "id": "garden-slot-l9",
-      "asset": "garden-slot",
-      "x": 23.0,
-      "y": 25.0,
-      "scale": 0.3333
+      "id": "stone-mossy-3-l17",
+      "asset": "stone-mossy-3",
+      "x": 10.2,
+      "y": 59.9,
+      "scale": 0.2
     },
     {
-      "id": "garden-slot-l10",
-      "asset": "garden-slot",
-      "x": 25.0,
-      "y": 25.0,
-      "scale": 0.3333
+      "id": "bush-simple-l3",
+      "asset": "bush-simple",
+      "x": 25.17,
+      "y": 76.7,
+      "scale": 0.25,
+      "look": {
+        "sat": 9,
+        "bright": 104
+      }
+    },
+    {
+      "id": "stone-mossy-3-l18",
+      "asset": "stone-mossy-3",
+      "x": 27.58,
+      "y": 77.66,
+      "scale": 0.2
+    },
+    {
+      "id": "bush-simple-l4",
+      "asset": "bush-simple",
+      "x": 86.04,
+      "y": 20.06,
+      "scale": 0.24,
+      "look": {
+        "sat": 9,
+        "bright": 104
+      }
+    },
+    {
+      "id": "bush-simple-l5",
+      "asset": "bush-simple",
+      "x": 84.77,
+      "y": 50.98,
+      "scale": 0.22,
+      "look": {
+        "sat": 9,
+        "bright": 104
+      }
+    },
+    {
+      "id": "palm-coconut-l1",
+      "asset": "palm-coconut",
+      "x": 9.8,
+      "y": 41.71,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l2",
+      "asset": "palm-coconut",
+      "x": 13.54,
+      "y": 43.17,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l3",
+      "asset": "palm-coconut",
+      "x": 8.38,
+      "y": 48.79,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l4",
+      "asset": "palm-coconut",
+      "x": 11.23,
+      "y": 65.41,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l5",
+      "asset": "palm-coconut",
+      "x": 14.76,
+      "y": 66.47,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l6",
+      "asset": "palm-coconut",
+      "x": 18.49,
+      "y": 75.92,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l7",
+      "asset": "palm-coconut",
+      "x": 46.8,
+      "y": 71.44,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l8",
+      "asset": "palm-coconut",
+      "x": 43.88,
+      "y": 76.41,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l9",
+      "asset": "palm-coconut",
+      "x": 81.97,
+      "y": 47.0,
+      "scale": 0.25
+    },
+    {
+      "id": "palm-coconut-l10",
+      "asset": "palm-coconut",
+      "x": 85.91,
+      "y": 44.64,
+      "scale": 0.25
     },
     {
       "id": "grass-new-meadow-c-l1",
       "asset": "grass-new-meadow-c",
       "x": 20.61,
-      "y": 13.02,
+      "y": 20.02,
       "scale": 0.884,
       "look": {
         "tint": 24,
@@ -747,7 +794,7 @@
       "id": "grass-new-meadow-c-l2",
       "asset": "grass-new-meadow-c",
       "x": 21.76,
-      "y": 13.08,
+      "y": 20.08,
       "scale": 0.856,
       "look": {
         "tint": 24,
@@ -759,7 +806,7 @@
       "id": "grass-new-meadow-a-l1",
       "asset": "grass-new-meadow-a",
       "x": 21.57,
-      "y": 11.87,
+      "y": 18.87,
       "scale": 0.977,
       "look": {
         "tint": 24,
@@ -771,7 +818,7 @@
       "id": "grass-new-meadow-a-l2",
       "asset": "grass-new-meadow-a",
       "x": 21.37,
-      "y": 11.72,
+      "y": 18.72,
       "scale": 1.031,
       "look": {
         "tint": 24,
@@ -783,7 +830,7 @@
       "id": "grass-new-meadow-c-l3",
       "asset": "grass-new-meadow-c",
       "x": 20.39,
-      "y": 13.43,
+      "y": 20.43,
       "scale": 0.701,
       "look": {
         "tint": 24,
@@ -795,7 +842,7 @@
       "id": "grass-new-meadow-a-l3",
       "asset": "grass-new-meadow-a",
       "x": 21.87,
-      "y": 12.34,
+      "y": 19.34,
       "scale": 0.858,
       "look": {
         "tint": 24,
@@ -807,7 +854,7 @@
       "id": "grass-new-meadow-a-l4",
       "asset": "grass-new-meadow-a",
       "x": 20.59,
-      "y": 13.15,
+      "y": 20.15,
       "scale": 0.628,
       "look": {
         "tint": 24,
@@ -819,7 +866,7 @@
       "id": "grass-new-meadow-a-l5",
       "asset": "grass-new-meadow-a",
       "x": 21.21,
-      "y": 12.38,
+      "y": 19.38,
       "scale": 0.912,
       "look": {
         "tint": 24,
@@ -831,7 +878,7 @@
       "id": "grass-new-meadow-c-l4",
       "asset": "grass-new-meadow-c",
       "x": 20.49,
-      "y": 13.96,
+      "y": 20.96,
       "scale": 0.602,
       "look": {
         "tint": 24,
@@ -843,7 +890,7 @@
       "id": "grass-new-meadow-a-l6",
       "asset": "grass-new-meadow-a",
       "x": 21.23,
-      "y": 12.64,
+      "y": 19.64,
       "scale": 0.861,
       "look": {
         "tint": 24,
@@ -855,7 +902,7 @@
       "id": "grass-new-meadow-a-l7",
       "asset": "grass-new-meadow-a",
       "x": 21.62,
-      "y": 13.01,
+      "y": 20.01,
       "scale": 0.789,
       "look": {
         "tint": 24,
@@ -864,77 +911,11 @@
       }
     },
     {
-      "id": "bush-simple-l1",
-      "asset": "bush-simple",
-      "x": 21.14,
-      "y": 15.51,
-      "scale": 0.24,
-      "look": {
-        "sat": 9,
-        "bright": 104
-      }
-    },
-    {
-      "id": "bush-simple-l2",
-      "asset": "bush-simple",
-      "x": 21.25,
-      "y": 16.43,
-      "scale": 0.275,
-      "look": {
-        "tint": -28,
-        "sat": 150,
-        "bright": 92
-      }
-    },
-    {
-      "id": "bush-simple-l3",
-      "asset": "bush-simple",
-      "x": 22.93,
-      "y": 17.0,
-      "scale": 0.185,
-      "look": {
-        "tint": -28,
-        "sat": 150,
-        "bright": 92
-      }
-    },
-    {
-      "id": "bush-simple-l4",
-      "asset": "bush-simple",
-      "x": 19.02,
-      "y": 17.06,
-      "scale": 0.179,
-      "look": {
-        "tint": -28,
-        "sat": 150,
-        "bright": 92
-      }
-    },
-    {
-      "id": "bush-simple-l5",
-      "asset": "bush-simple",
-      "x": 19.93,
-      "y": 16.53,
-      "scale": 0.276,
-      "look": {
-        "tint": -20,
-        "sat": 145,
-        "bright": 82
-      }
-    },
-    {
-      "id": "flowerplus-white-l1",
-      "asset": "flowerplus-white",
-      "x": 20.13,
-      "y": 14.78,
-      "scale": 0.5
-    },
-    {
       "id": "bush-simple-l6",
       "asset": "bush-simple",
-      "x": 39.3,
-      "y": 7.03,
-      "scale": 0.183,
+      "x": 22.93,
+      "y": 24.0,
+      "scale": 0.185,
       "look": {
         "tint": -28,
         "sat": 150,
@@ -944,21 +925,28 @@
     {
       "id": "bush-simple-l7",
       "asset": "bush-simple",
-      "x": 37.48,
-      "y": 7.52,
-      "scale": 0.197,
+      "x": 19.02,
+      "y": 24.06,
+      "scale": 0.179,
       "look": {
-        "tint": -20,
-        "sat": 145,
-        "bright": 82
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
       }
+    },
+    {
+      "id": "flowerplus-white-l1",
+      "asset": "flowerplus-white",
+      "x": 20.13,
+      "y": 21.78,
+      "scale": 0.5
     },
     {
       "id": "bush-simple-l8",
       "asset": "bush-simple",
-      "x": 40.31,
-      "y": 9.62,
-      "scale": 0.186,
+      "x": 39.3,
+      "y": 14.03,
+      "scale": 0.183,
       "look": {
         "tint": -28,
         "sat": 150,
@@ -968,8 +956,32 @@
     {
       "id": "bush-simple-l9",
       "asset": "bush-simple",
+      "x": 37.48,
+      "y": 14.52,
+      "scale": 0.197,
+      "look": {
+        "tint": -20,
+        "sat": 145,
+        "bright": 82
+      }
+    },
+    {
+      "id": "bush-simple-l10",
+      "asset": "bush-simple",
+      "x": 40.31,
+      "y": 16.62,
+      "scale": 0.186,
+      "look": {
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
+      }
+    },
+    {
+      "id": "bush-simple-l11",
+      "asset": "bush-simple",
       "x": 37.97,
-      "y": 9.89,
+      "y": 16.89,
       "scale": 0.192,
       "look": {
         "tint": -28,
@@ -978,10 +990,10 @@
       }
     },
     {
-      "id": "bush-simple-l10",
+      "id": "bush-simple-l12",
       "asset": "bush-simple",
       "x": 38.58,
-      "y": 9.22,
+      "y": 16.22,
       "scale": 0.325,
       "look": {
         "tint": -28,
@@ -993,51 +1005,27 @@
       "id": "flowerplus-white-l2",
       "asset": "flowerplus-white",
       "x": 38.32,
-      "y": 9.56,
+      "y": 16.56,
       "scale": 0.5
-    },
-    {
-      "id": "bush-simple-l11",
-      "asset": "bush-simple",
-      "x": 29.09,
-      "y": 4.42,
-      "scale": 0.124,
-      "look": {
-        "tint": -28,
-        "sat": 150,
-        "bright": 92
-      }
-    },
-    {
-      "id": "bush-simple-l12",
-      "asset": "bush-simple",
-      "x": 30.26,
-      "y": 4.47,
-      "scale": 0.201,
-      "look": {
-        "tint": -28,
-        "sat": 150,
-        "bright": 92
-      }
     },
     {
       "id": "bush-simple-l13",
       "asset": "bush-simple",
-      "x": 32.08,
-      "y": 5.01,
+      "x": 29.09,
+      "y": 11.42,
       "scale": 0.124,
       "look": {
-        "tint": -20,
-        "sat": 145,
-        "bright": 82
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
       }
     },
     {
       "id": "bush-simple-l14",
       "asset": "bush-simple",
-      "x": 17.71,
-      "y": 34.49,
-      "scale": 0.248,
+      "x": 32.08,
+      "y": 12.01,
+      "scale": 0.124,
       "look": {
         "tint": -20,
         "sat": 145,
@@ -1047,8 +1035,20 @@
     {
       "id": "bush-simple-l15",
       "asset": "bush-simple",
+      "x": 17.71,
+      "y": 41.49,
+      "scale": 0.248,
+      "look": {
+        "tint": -20,
+        "sat": 145,
+        "bright": 82
+      }
+    },
+    {
+      "id": "bush-simple-l16",
+      "asset": "bush-simple",
       "x": 19.1,
-      "y": 35.05,
+      "y": 42.05,
       "scale": 0.159,
       "look": {
         "tint": -28,
@@ -1057,10 +1057,10 @@
       }
     },
     {
-      "id": "bush-simple-l16",
+      "id": "bush-simple-l17",
       "asset": "bush-simple",
       "x": 17.06,
-      "y": 35.62,
+      "y": 42.62,
       "scale": 0.16,
       "look": {
         "tint": -28,
@@ -1072,7 +1072,7 @@
       "id": "grass-new-meadow-c-l5",
       "asset": "grass-new-meadow-c",
       "x": 51.67,
-      "y": 23.13,
+      "y": 30.13,
       "scale": 0.727,
       "look": {
         "tint": 24,
@@ -1084,7 +1084,7 @@
       "id": "grass-new-meadow-c-l6",
       "asset": "grass-new-meadow-c",
       "x": 51.04,
-      "y": 22.89,
+      "y": 29.89,
       "scale": 0.862,
       "look": {
         "tint": 24,
@@ -1096,7 +1096,7 @@
       "id": "grass-new-meadow-c-l7",
       "asset": "grass-new-meadow-c",
       "x": 50.78,
-      "y": 22.92,
+      "y": 29.92,
       "scale": 0.861,
       "look": {
         "tint": 24,
@@ -1108,7 +1108,7 @@
       "id": "grass-new-meadow-a-l8",
       "asset": "grass-new-meadow-a",
       "x": 52.57,
-      "y": 23.15,
+      "y": 30.15,
       "scale": 0.527,
       "look": {
         "tint": 24,
@@ -1120,7 +1120,7 @@
       "id": "grass-new-meadow-c-l8",
       "asset": "grass-new-meadow-c",
       "x": 50.89,
-      "y": 23.16,
+      "y": 30.16,
       "scale": 0.823,
       "look": {
         "tint": 24,
@@ -1132,7 +1132,7 @@
       "id": "grass-new-meadow-c-l9",
       "asset": "grass-new-meadow-c",
       "x": 50.9,
-      "y": 23.26,
+      "y": 30.26,
       "scale": 0.799,
       "look": {
         "tint": 24,
@@ -1144,7 +1144,7 @@
       "id": "grass-new-meadow-c-l10",
       "asset": "grass-new-meadow-c",
       "x": 50.98,
-      "y": 23.48,
+      "y": 30.48,
       "scale": 0.759,
       "look": {
         "tint": 24,
@@ -1156,7 +1156,7 @@
       "id": "grass-new-meadow-c-l11",
       "asset": "grass-new-meadow-c",
       "x": 51.25,
-      "y": 23.7,
+      "y": 30.7,
       "scale": 0.694,
       "look": {
         "tint": 24,
@@ -1168,7 +1168,7 @@
       "id": "grass-new-meadow-c-l12",
       "asset": "grass-new-meadow-c",
       "x": 51.08,
-      "y": 23.75,
+      "y": 30.75,
       "scale": 0.704,
       "look": {
         "tint": 24,
@@ -1177,10 +1177,10 @@
       }
     },
     {
-      "id": "bush-simple-l17",
+      "id": "bush-simple-l18",
       "asset": "bush-simple",
       "x": 50.98,
-      "y": 24.3,
+      "y": 31.3,
       "scale": 0.247,
       "look": {
         "tint": -28,
@@ -1189,10 +1189,10 @@
       }
     },
     {
-      "id": "bush-simple-l18",
+      "id": "bush-simple-l19",
       "asset": "bush-simple",
       "x": 52.97,
-      "y": 24.95,
+      "y": 31.95,
       "scale": 0.143,
       "look": {
         "tint": -20,
@@ -1201,10 +1201,10 @@
       }
     },
     {
-      "id": "bush-simple-l19",
+      "id": "bush-simple-l20",
       "asset": "bush-simple",
       "x": 49.83,
-      "y": 25.56,
+      "y": 32.56,
       "scale": 0.147,
       "look": {
         "tint": -28,
@@ -1213,37 +1213,11 @@
       }
     },
     {
-      "id": "stone-mossy-3-l14",
-      "asset": "stone-mossy-3",
-      "x": 41.02,
-      "y": 25.04,
-      "scale": 0.2
-    },
-    {
-      "id": "stone-mossy-3-l15",
-      "asset": "stone-mossy-3",
-      "x": 44.08,
-      "y": 24.07,
-      "scale": 0.2
-    },
-    {
-      "id": "bush-simple-l20",
-      "asset": "bush-simple",
-      "x": 39.7,
-      "y": 34.3,
-      "scale": 0.217,
-      "look": {
-        "tint": -20,
-        "sat": 145,
-        "bright": 82
-      }
-    },
-    {
       "id": "bush-simple-l21",
       "asset": "bush-simple",
-      "x": 42.02,
-      "y": 34.02,
-      "scale": 0.313,
+      "x": 39.7,
+      "y": 41.3,
+      "scale": 0.217,
       "look": {
         "tint": -20,
         "sat": 145,
@@ -1254,7 +1228,7 @@
       "id": "bush-simple-l22",
       "asset": "bush-simple",
       "x": 40.7,
-      "y": 34.11,
+      "y": 41.11,
       "scale": 0.305,
       "look": {
         "tint": -20,
@@ -1266,7 +1240,7 @@
       "id": "bush-simple-l23",
       "asset": "bush-simple",
       "x": 43.87,
-      "y": 34.9,
+      "y": 41.9,
       "scale": 0.193,
       "look": {
         "tint": -20,
@@ -1278,7 +1252,7 @@
       "id": "grass-new-meadow-a-l9",
       "asset": "grass-new-meadow-a",
       "x": 43.11,
-      "y": 32.14,
+      "y": 39.14,
       "scale": 0.625,
       "look": {
         "tint": 24,
@@ -1290,7 +1264,7 @@
       "id": "grass-new-meadow-a-l10",
       "asset": "grass-new-meadow-a",
       "x": 42.77,
-      "y": 32.05,
+      "y": 39.05,
       "scale": 0.657,
       "look": {
         "tint": 24,
@@ -1302,7 +1276,7 @@
       "id": "grass-new-meadow-a-l11",
       "asset": "grass-new-meadow-a",
       "x": 42.56,
-      "y": 32.4,
+      "y": 39.4,
       "scale": 0.548,
       "look": {
         "tint": 24,
@@ -1314,7 +1288,7 @@
       "id": "grass-new-meadow-c-l13",
       "asset": "grass-new-meadow-c",
       "x": 42.63,
-      "y": 32.87,
+      "y": 39.87,
       "scale": 0.626,
       "look": {
         "tint": 24,
@@ -1326,7 +1300,7 @@
       "id": "grass-new-meadow-a-l12",
       "asset": "grass-new-meadow-a",
       "x": 43.06,
-      "y": 32.51,
+      "y": 39.51,
       "scale": 0.586,
       "look": {
         "tint": 24,
@@ -1338,7 +1312,7 @@
       "id": "bush-simple-l24",
       "asset": "bush-simple",
       "x": 26.32,
-      "y": 44.65,
+      "y": 51.65,
       "scale": 0.185,
       "look": {
         "tint": -20,
@@ -1350,7 +1324,7 @@
       "id": "bush-simple-l25",
       "asset": "bush-simple",
       "x": 27.97,
-      "y": 44.78,
+      "y": 51.78,
       "scale": 0.182,
       "look": {
         "tint": -28,
@@ -1362,7 +1336,7 @@
       "id": "grass-new-meadow-c-l14",
       "asset": "grass-new-meadow-c",
       "x": 26.56,
-      "y": 44.05,
+      "y": 51.05,
       "scale": 0.555,
       "look": {
         "tint": 24,
@@ -1374,7 +1348,7 @@
       "id": "grass-new-meadow-c-l15",
       "asset": "grass-new-meadow-c",
       "x": 26.67,
-      "y": 44.32,
+      "y": 51.32,
       "scale": 0.545,
       "look": {
         "tint": 24,
@@ -1386,7 +1360,7 @@
       "id": "grass-new-meadow-c-l16",
       "asset": "grass-new-meadow-c",
       "x": 27.1,
-      "y": 44.51,
+      "y": 51.51,
       "scale": 0.489,
       "look": {
         "tint": 24,
@@ -1398,7 +1372,7 @@
       "id": "grass-new-meadow-a-l13",
       "asset": "grass-new-meadow-a",
       "x": 27.01,
-      "y": 44.27,
+      "y": 51.27,
       "scale": 0.5,
       "look": {
         "tint": 24,
@@ -1410,7 +1384,7 @@
       "id": "grass-new-meadow-a-l14",
       "asset": "grass-new-meadow-a",
       "x": 44.82,
-      "y": 42.38,
+      "y": 49.38,
       "scale": 0.637,
       "look": {
         "tint": 24,
@@ -1422,7 +1396,7 @@
       "id": "grass-new-meadow-a-l15",
       "asset": "grass-new-meadow-a",
       "x": 44.23,
-      "y": 42.04,
+      "y": 49.04,
       "scale": 0.767,
       "look": {
         "tint": 24,
@@ -1434,7 +1408,7 @@
       "id": "grass-new-meadow-c-l17",
       "asset": "grass-new-meadow-c",
       "x": 43.97,
-      "y": 42.93,
+      "y": 49.93,
       "scale": 0.756,
       "look": {
         "tint": 24,
@@ -1446,7 +1420,7 @@
       "id": "grass-new-meadow-a-l16",
       "asset": "grass-new-meadow-a",
       "x": 43.8,
-      "y": 41.95,
+      "y": 48.95,
       "scale": 0.833,
       "look": {
         "tint": 24,
@@ -1458,7 +1432,7 @@
       "id": "grass-new-meadow-a-l17",
       "asset": "grass-new-meadow-a",
       "x": 45.0,
-      "y": 42.77,
+      "y": 49.77,
       "scale": 0.561,
       "look": {
         "tint": 24,
@@ -1470,7 +1444,7 @@
       "id": "grass-new-meadow-c-l18",
       "asset": "grass-new-meadow-c",
       "x": 43.33,
-      "y": 42.94,
+      "y": 49.94,
       "scale": 0.767,
       "look": {
         "tint": 24,
@@ -1482,7 +1456,7 @@
       "id": "grass-new-meadow-c-l19",
       "asset": "grass-new-meadow-c",
       "x": 43.17,
-      "y": 43.21,
+      "y": 50.21,
       "scale": 0.668,
       "look": {
         "tint": 24,
@@ -1494,7 +1468,7 @@
       "id": "grass-new-meadow-a-l18",
       "asset": "grass-new-meadow-a",
       "x": 45.6,
-      "y": 43.37,
+      "y": 50.37,
       "scale": 0.404,
       "look": {
         "tint": 24,
@@ -1506,7 +1480,7 @@
       "id": "grass-new-meadow-a-l19",
       "asset": "grass-new-meadow-a",
       "x": 43.35,
-      "y": 42.77,
+      "y": 49.77,
       "scale": 0.628,
       "look": {
         "tint": 24,
@@ -1518,7 +1492,7 @@
       "id": "grass-new-meadow-c-l20",
       "asset": "grass-new-meadow-c",
       "x": 44.47,
-      "y": 43.58,
+      "y": 50.58,
       "scale": 0.578,
       "look": {
         "tint": 24,
@@ -1529,19 +1503,8 @@
     {
       "id": "bush-simple-l26",
       "asset": "bush-simple",
-      "x": 43.31,
-      "y": 44.73,
-      "scale": 0.23,
-      "look": {
-        "sat": 9,
-        "bright": 104
-      }
-    },
-    {
-      "id": "bush-simple-l27",
-      "asset": "bush-simple",
       "x": 42.75,
-      "y": 44.62,
+      "y": 51.62,
       "scale": 0.152,
       "look": {
         "tint": -28,
@@ -1550,10 +1513,10 @@
       }
     },
     {
-      "id": "bush-simple-l28",
+      "id": "bush-simple-l27",
       "asset": "bush-simple",
       "x": 41.27,
-      "y": 44.87,
+      "y": 51.87,
       "scale": 0.149,
       "look": {
         "tint": -20,
@@ -1565,7 +1528,7 @@
       "id": "grass-new-meadow-c-l21",
       "asset": "grass-new-meadow-c",
       "x": 20.06,
-      "y": 50.12,
+      "y": 57.12,
       "scale": 1.116,
       "look": {
         "tint": 24,
@@ -1577,7 +1540,7 @@
       "id": "grass-new-meadow-a-l20",
       "asset": "grass-new-meadow-a",
       "x": 20.96,
-      "y": 49.71,
+      "y": 56.71,
       "scale": 0.89,
       "look": {
         "tint": 24,
@@ -1589,7 +1552,7 @@
       "id": "grass-new-meadow-c-l22",
       "asset": "grass-new-meadow-c",
       "x": 20.03,
-      "y": 50.31,
+      "y": 57.31,
       "scale": 1.038,
       "look": {
         "tint": 24,
@@ -1601,7 +1564,7 @@
       "id": "grass-new-meadow-c-l23",
       "asset": "grass-new-meadow-c",
       "x": 20.38,
-      "y": 50.84,
+      "y": 57.84,
       "scale": 0.921,
       "look": {
         "tint": 24,
@@ -1613,7 +1576,7 @@
       "id": "grass-new-meadow-c-l24",
       "asset": "grass-new-meadow-c",
       "x": 20.66,
-      "y": 51.03,
+      "y": 58.03,
       "scale": 0.833,
       "look": {
         "tint": 24,
@@ -1625,7 +1588,7 @@
       "id": "grass-new-meadow-a-l21",
       "asset": "grass-new-meadow-a",
       "x": 20.98,
-      "y": 50.48,
+      "y": 57.48,
       "scale": 0.77,
       "look": {
         "tint": 24,
@@ -1637,7 +1600,7 @@
       "id": "grass-new-meadow-a-l22",
       "asset": "grass-new-meadow-a",
       "x": 20.24,
-      "y": 50.63,
+      "y": 57.63,
       "scale": 0.724,
       "look": {
         "tint": 24,
@@ -1649,7 +1612,7 @@
       "id": "grass-new-meadow-a-l23",
       "asset": "grass-new-meadow-a",
       "x": 20.95,
-      "y": 50.61,
+      "y": 57.61,
       "scale": 0.756,
       "look": {
         "tint": 24,
@@ -1661,7 +1624,7 @@
       "id": "grass-new-meadow-a-l24",
       "asset": "grass-new-meadow-a",
       "x": 21.34,
-      "y": 50.97,
+      "y": 57.97,
       "scale": 0.639,
       "look": {
         "tint": 24,
@@ -1673,7 +1636,7 @@
       "id": "grass-new-meadow-a-l25",
       "asset": "grass-new-meadow-a",
       "x": 20.26,
-      "y": 50.97,
+      "y": 57.97,
       "scale": 0.659,
       "look": {
         "tint": 24,
@@ -1685,7 +1648,7 @@
       "id": "grass-new-meadow-c-l25",
       "asset": "grass-new-meadow-c",
       "x": 38.5,
-      "y": 61.95,
+      "y": 68.95,
       "scale": 0.811,
       "look": {
         "tint": 24,
@@ -1697,7 +1660,7 @@
       "id": "grass-new-meadow-a-l26",
       "asset": "grass-new-meadow-a",
       "x": 36.89,
-      "y": 60.88,
+      "y": 67.88,
       "scale": 0.899,
       "look": {
         "tint": 24,
@@ -1709,7 +1672,7 @@
       "id": "grass-new-meadow-a-l27",
       "asset": "grass-new-meadow-a",
       "x": 37.7,
-      "y": 60.44,
+      "y": 67.44,
       "scale": 1.07,
       "look": {
         "tint": 24,
@@ -1721,7 +1684,7 @@
       "id": "grass-new-meadow-c-l26",
       "asset": "grass-new-meadow-c",
       "x": 37.21,
-      "y": 61.4,
+      "y": 68.4,
       "scale": 1.124,
       "look": {
         "tint": 24,
@@ -1733,7 +1696,7 @@
       "id": "grass-new-meadow-c-l27",
       "asset": "grass-new-meadow-c",
       "x": 36.91,
-      "y": 61.71,
+      "y": 68.71,
       "scale": 0.986,
       "look": {
         "tint": 24,
@@ -1745,7 +1708,7 @@
       "id": "grass-new-meadow-c-l28",
       "asset": "grass-new-meadow-c",
       "x": 38.51,
-      "y": 62.18,
+      "y": 69.18,
       "scale": 0.772,
       "look": {
         "tint": 24,
@@ -1757,7 +1720,7 @@
       "id": "grass-new-meadow-a-l28",
       "asset": "grass-new-meadow-a",
       "x": 36.43,
-      "y": 62.1,
+      "y": 69.1,
       "scale": 0.56,
       "look": {
         "tint": 24,
@@ -1769,7 +1732,7 @@
       "id": "grass-new-meadow-a-l29",
       "asset": "grass-new-meadow-a",
       "x": 37.43,
-      "y": 60.86,
+      "y": 67.86,
       "scale": 1.002,
       "look": {
         "tint": 24,
@@ -1781,7 +1744,7 @@
       "id": "grass-new-meadow-a-l30",
       "asset": "grass-new-meadow-a",
       "x": 37.65,
-      "y": 61.0,
+      "y": 68.0,
       "scale": 0.979,
       "look": {
         "tint": 24,
@@ -1793,7 +1756,7 @@
       "id": "grass-new-meadow-c-l29",
       "asset": "grass-new-meadow-c",
       "x": 36.92,
-      "y": 62.59,
+      "y": 69.59,
       "scale": 0.741,
       "look": {
         "tint": 24,
@@ -1805,7 +1768,7 @@
       "id": "grass-new-meadow-a-l31",
       "asset": "grass-new-meadow-a",
       "x": 37.43,
-      "y": 61.55,
+      "y": 68.55,
       "scale": 0.852,
       "look": {
         "tint": 24,
@@ -1817,7 +1780,7 @@
       "id": "grass-new-meadow-a-l32",
       "asset": "grass-new-meadow-a",
       "x": 37.74,
-      "y": 61.56,
+      "y": 68.56,
       "scale": 0.871,
       "look": {
         "tint": 24,
@@ -1826,11 +1789,23 @@
       }
     },
     {
-      "id": "bush-simple-l29",
+      "id": "bush-simple-l28",
       "asset": "bush-simple",
       "x": 19.73,
-      "y": 46.26,
+      "y": 53.26,
       "scale": 0.171,
+      "look": {
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
+      }
+    },
+    {
+      "id": "bush-simple-l29",
+      "asset": "bush-simple",
+      "x": 17.7,
+      "y": 52.59,
+      "scale": 0.284,
       "look": {
         "tint": -28,
         "sat": 150,
@@ -1840,20 +1815,8 @@
     {
       "id": "bush-simple-l30",
       "asset": "bush-simple",
-      "x": 17.7,
-      "y": 45.59,
-      "scale": 0.284,
-      "look": {
-        "tint": -28,
-        "sat": 150,
-        "bright": 92
-      }
-    },
-    {
-      "id": "bush-simple-l31",
-      "asset": "bush-simple",
       "x": 16.6,
-      "y": 46.77,
+      "y": 53.77,
       "scale": 0.172,
       "look": {
         "tint": -20,
@@ -1862,11 +1825,23 @@
       }
     },
     {
-      "id": "bush-simple-l32",
+      "id": "bush-simple-l31",
       "asset": "bush-simple",
       "x": 15.25,
-      "y": 72.39,
+      "y": 79.39,
       "scale": 0.155,
+      "look": {
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
+      }
+    },
+    {
+      "id": "bush-simple-l32",
+      "asset": "bush-simple",
+      "x": 12.56,
+      "y": 79.81,
+      "scale": 0.147,
       "look": {
         "tint": -28,
         "sat": 150,
@@ -1876,20 +1851,8 @@
     {
       "id": "bush-simple-l33",
       "asset": "bush-simple",
-      "x": 12.56,
-      "y": 72.81,
-      "scale": 0.147,
-      "look": {
-        "tint": -28,
-        "sat": 150,
-        "bright": 92
-      }
-    },
-    {
-      "id": "bush-simple-l34",
-      "asset": "bush-simple",
       "x": 13.44,
-      "y": 72.29,
+      "y": 79.29,
       "scale": 0.265,
       "look": {
         "tint": -20,
@@ -1898,17 +1861,10 @@
       }
     },
     {
-      "id": "stone-mossy-3-l16",
-      "asset": "stone-mossy-3",
-      "x": 10.2,
-      "y": 52.9,
-      "scale": 0.2
-    },
-    {
       "id": "grass-new-meadow-a-l33",
       "asset": "grass-new-meadow-a",
       "x": 28.25,
-      "y": 68.05,
+      "y": 75.05,
       "scale": 0.551,
       "look": {
         "tint": 24,
@@ -1920,7 +1876,7 @@
       "id": "grass-new-meadow-c-l30",
       "asset": "grass-new-meadow-c",
       "x": 27.51,
-      "y": 68.45,
+      "y": 75.45,
       "scale": 0.676,
       "look": {
         "tint": 24,
@@ -1932,7 +1888,7 @@
       "id": "grass-new-meadow-a-l34",
       "asset": "grass-new-meadow-a",
       "x": 26.57,
-      "y": 67.1,
+      "y": 74.1,
       "scale": 0.911,
       "look": {
         "tint": 24,
@@ -1944,7 +1900,7 @@
       "id": "grass-new-meadow-c-l31",
       "asset": "grass-new-meadow-c",
       "x": 26.3,
-      "y": 68.1,
+      "y": 75.1,
       "scale": 0.876,
       "look": {
         "tint": 24,
@@ -1956,7 +1912,7 @@
       "id": "grass-new-meadow-a-l35",
       "asset": "grass-new-meadow-a",
       "x": 26.93,
-      "y": 67.38,
+      "y": 74.38,
       "scale": 0.836,
       "look": {
         "tint": 24,
@@ -1968,7 +1924,7 @@
       "id": "grass-new-meadow-c-l32",
       "asset": "grass-new-meadow-c",
       "x": 27.55,
-      "y": 68.73,
+      "y": 75.73,
       "scale": 0.628,
       "look": {
         "tint": 24,
@@ -1980,7 +1936,7 @@
       "id": "grass-new-meadow-c-l33",
       "asset": "grass-new-meadow-c",
       "x": 25.69,
-      "y": 68.97,
+      "y": 75.97,
       "scale": 0.529,
       "look": {
         "tint": 24,
@@ -1992,7 +1948,7 @@
       "id": "grass-new-meadow-c-l34",
       "asset": "grass-new-meadow-c",
       "x": 26.46,
-      "y": 68.95,
+      "y": 75.95,
       "scale": 0.69,
       "look": {
         "tint": 24,
@@ -2004,7 +1960,7 @@
       "id": "grass-new-meadow-a-l36",
       "asset": "grass-new-meadow-a",
       "x": 25.79,
-      "y": 69.07,
+      "y": 76.07,
       "scale": 0.423,
       "look": {
         "tint": 24,
@@ -2013,50 +1969,56 @@
       }
     },
     {
-      "id": "bush-simple-l35",
-      "asset": "bush-simple",
-      "x": 25.17,
-      "y": 69.7,
-      "scale": 0.25,
-      "look": {
-        "sat": 9,
-        "bright": 104
-      }
-    },
-    {
-      "id": "stone-mossy-3-l17",
-      "asset": "stone-mossy-3",
-      "x": 27.58,
-      "y": 70.66,
-      "scale": 0.2
-    },
-    {
       "id": "flowerplus-white-l3",
       "asset": "flowerplus-white",
       "x": 23.52,
-      "y": 68.06,
+      "y": 75.06,
       "scale": 0.5
     },
     {
       "id": "flowerplus-white-l4",
       "asset": "flowerplus-white",
       "x": 24.27,
-      "y": 68.63,
+      "y": 75.63,
       "scale": 0.5
     },
     {
       "id": "flowerplus-white-l5",
       "asset": "flowerplus-white",
       "x": 24.88,
-      "y": 67.57,
+      "y": 74.57,
       "scale": 0.5
+    },
+    {
+      "id": "bush-simple-l34",
+      "asset": "bush-simple",
+      "x": 30.55,
+      "y": 84.17,
+      "scale": 0.242,
+      "look": {
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
+      }
+    },
+    {
+      "id": "bush-simple-l35",
+      "asset": "bush-simple",
+      "x": 32.09,
+      "y": 84.59,
+      "scale": 0.185,
+      "look": {
+        "tint": -20,
+        "sat": 145,
+        "bright": 82
+      }
     },
     {
       "id": "bush-simple-l36",
       "asset": "bush-simple",
-      "x": 30.55,
-      "y": 77.17,
-      "scale": 0.242,
+      "x": 28.22,
+      "y": 84.98,
+      "scale": 0.169,
       "look": {
         "tint": -28,
         "sat": 150,
@@ -2066,44 +2028,8 @@
     {
       "id": "bush-simple-l37",
       "asset": "bush-simple",
-      "x": 32.09,
-      "y": 77.59,
-      "scale": 0.185,
-      "look": {
-        "tint": -20,
-        "sat": 145,
-        "bright": 82
-      }
-    },
-    {
-      "id": "bush-simple-l38",
-      "asset": "bush-simple",
-      "x": 29.16,
-      "y": 77.24,
-      "scale": 0.26,
-      "look": {
-        "tint": -28,
-        "sat": 150,
-        "bright": 92
-      }
-    },
-    {
-      "id": "bush-simple-l39",
-      "asset": "bush-simple",
-      "x": 28.22,
-      "y": 77.98,
-      "scale": 0.169,
-      "look": {
-        "tint": -28,
-        "sat": 150,
-        "bright": 92
-      }
-    },
-    {
-      "id": "bush-simple-l40",
-      "asset": "bush-simple",
       "x": 42.02,
-      "y": 74.57,
+      "y": 81.57,
       "scale": 0.215,
       "look": {
         "tint": -28,
@@ -2112,10 +2038,10 @@
       }
     },
     {
-      "id": "bush-simple-l41",
+      "id": "bush-simple-l38",
       "asset": "bush-simple",
       "x": 43.54,
-      "y": 75.71,
+      "y": 82.71,
       "scale": 0.125,
       "look": {
         "tint": -20,
@@ -2124,10 +2050,10 @@
       }
     },
     {
-      "id": "bush-simple-l42",
+      "id": "bush-simple-l39",
       "asset": "bush-simple",
       "x": 41.19,
-      "y": 75.65,
+      "y": 82.65,
       "scale": 0.137,
       "look": {
         "tint": -28,
@@ -2139,7 +2065,7 @@
       "id": "grass-new-meadow-c-l35",
       "asset": "grass-new-meadow-c",
       "x": 44.37,
-      "y": 77.06,
+      "y": 84.06,
       "scale": 0.493,
       "look": {
         "tint": 24,
@@ -2151,7 +2077,7 @@
       "id": "grass-new-meadow-c-l36",
       "asset": "grass-new-meadow-c",
       "x": 44.16,
-      "y": 77.08,
+      "y": 84.08,
       "scale": 0.496,
       "look": {
         "tint": 24,
@@ -2163,7 +2089,7 @@
       "id": "grass-new-meadow-a-l37",
       "asset": "grass-new-meadow-a",
       "x": 44.14,
-      "y": 76.82,
+      "y": 83.82,
       "scale": 0.425,
       "look": {
         "tint": 24,
@@ -2175,7 +2101,7 @@
       "id": "grass-new-meadow-c-l37",
       "asset": "grass-new-meadow-c",
       "x": 43.7,
-      "y": 77.59,
+      "y": 84.59,
       "scale": 0.259,
       "look": {
         "tint": 24,
@@ -2187,7 +2113,7 @@
       "id": "grass-new-meadow-c-l38",
       "asset": "grass-new-meadow-c",
       "x": 87.59,
-      "y": 10.73,
+      "y": 17.73,
       "scale": 0.73,
       "look": {
         "tint": 24,
@@ -2199,7 +2125,7 @@
       "id": "grass-new-meadow-a-l38",
       "asset": "grass-new-meadow-a",
       "x": 86.64,
-      "y": 9.41,
+      "y": 16.41,
       "scale": 0.936,
       "look": {
         "tint": 24,
@@ -2211,7 +2137,7 @@
       "id": "grass-new-meadow-c-l39",
       "asset": "grass-new-meadow-c",
       "x": 86.79,
-      "y": 10.6,
+      "y": 17.6,
       "scale": 0.868,
       "look": {
         "tint": 24,
@@ -2223,7 +2149,7 @@
       "id": "grass-new-meadow-a-l39",
       "asset": "grass-new-meadow-a",
       "x": 86.47,
-      "y": 10.32,
+      "y": 17.32,
       "scale": 0.731,
       "look": {
         "tint": 24,
@@ -2235,7 +2161,7 @@
       "id": "grass-new-meadow-a-l40",
       "asset": "grass-new-meadow-a",
       "x": 87.32,
-      "y": 10.35,
+      "y": 17.35,
       "scale": 0.737,
       "look": {
         "tint": 24,
@@ -2247,7 +2173,7 @@
       "id": "grass-new-meadow-c-l40",
       "asset": "grass-new-meadow-c",
       "x": 86.69,
-      "y": 11.16,
+      "y": 18.16,
       "scale": 0.773,
       "look": {
         "tint": 24,
@@ -2259,7 +2185,7 @@
       "id": "grass-new-meadow-a-l41",
       "asset": "grass-new-meadow-a",
       "x": 87.53,
-      "y": 10.81,
+      "y": 17.81,
       "scale": 0.643,
       "look": {
         "tint": 24,
@@ -2271,7 +2197,7 @@
       "id": "grass-new-meadow-c-l41",
       "asset": "grass-new-meadow-c",
       "x": 87.36,
-      "y": 11.55,
+      "y": 18.55,
       "scale": 0.628,
       "look": {
         "tint": 24,
@@ -2283,7 +2209,7 @@
       "id": "grass-new-meadow-a-l42",
       "asset": "grass-new-meadow-a",
       "x": 86.91,
-      "y": 10.62,
+      "y": 17.62,
       "scale": 0.732,
       "look": {
         "tint": 24,
@@ -2295,7 +2221,7 @@
       "id": "grass-new-meadow-a-l43",
       "asset": "grass-new-meadow-a",
       "x": 88.38,
-      "y": 11.48,
+      "y": 18.48,
       "scale": 0.456,
       "look": {
         "tint": 24,
@@ -2304,21 +2230,10 @@
       }
     },
     {
-      "id": "bush-simple-l43",
-      "asset": "bush-simple",
-      "x": 86.04,
-      "y": 13.06,
-      "scale": 0.24,
-      "look": {
-        "sat": 9,
-        "bright": 104
-      }
-    },
-    {
-      "id": "bush-simple-l44",
+      "id": "bush-simple-l40",
       "asset": "bush-simple",
       "x": 85.2,
-      "y": 14.09,
+      "y": 21.09,
       "scale": 0.148,
       "look": {
         "tint": -28,
@@ -2327,10 +2242,10 @@
       }
     },
     {
-      "id": "bush-simple-l45",
+      "id": "bush-simple-l41",
       "asset": "bush-simple",
       "x": 83.62,
-      "y": 14.74,
+      "y": 21.74,
       "scale": 0.137,
       "look": {
         "tint": -28,
@@ -2342,25 +2257,14 @@
       "id": "flowerplus-white-l6",
       "asset": "flowerplus-white",
       "x": 84.96,
-      "y": 11.03,
+      "y": 18.03,
       "scale": 0.5
-    },
-    {
-      "id": "bush-simple-l46",
-      "asset": "bush-simple",
-      "x": 84.77,
-      "y": 43.98,
-      "scale": 0.22,
-      "look": {
-        "sat": 9,
-        "bright": 104
-      }
     },
     {
       "id": "grass-new-meadow-c-l42",
       "asset": "grass-new-meadow-c",
       "x": 85.86,
-      "y": 41.99,
+      "y": 48.99,
       "scale": 0.733,
       "look": {
         "tint": 24,
@@ -2372,7 +2276,7 @@
       "id": "grass-new-meadow-c-l43",
       "asset": "grass-new-meadow-c",
       "x": 85.85,
-      "y": 42.14,
+      "y": 49.14,
       "scale": 0.714,
       "look": {
         "tint": 24,
@@ -2384,7 +2288,7 @@
       "id": "grass-new-meadow-a-l44",
       "asset": "grass-new-meadow-a",
       "x": 86.12,
-      "y": 41.55,
+      "y": 48.55,
       "scale": 0.683,
       "look": {
         "tint": 24,
@@ -2396,7 +2300,7 @@
       "id": "grass-new-meadow-c-l44",
       "asset": "grass-new-meadow-c",
       "x": 85.69,
-      "y": 42.43,
+      "y": 49.43,
       "scale": 0.691,
       "look": {
         "tint": 24,
@@ -2408,7 +2312,7 @@
       "id": "grass-new-meadow-c-l45",
       "asset": "grass-new-meadow-c",
       "x": 85.48,
-      "y": 42.7,
+      "y": 49.7,
       "scale": 0.566,
       "look": {
         "tint": 24,
@@ -2420,7 +2324,7 @@
       "id": "grass-new-meadow-a-l45",
       "asset": "grass-new-meadow-a",
       "x": 85.83,
-      "y": 42.18,
+      "y": 49.18,
       "scale": 0.601,
       "look": {
         "tint": 24,
@@ -2432,7 +2336,7 @@
       "id": "grass-new-meadow-c-l46",
       "asset": "grass-new-meadow-c",
       "x": 85.96,
-      "y": 42.96,
+      "y": 49.96,
       "scale": 0.572,
       "look": {
         "tint": 24,
@@ -2441,10 +2345,10 @@
       }
     },
     {
-      "id": "bush-simple-l47",
+      "id": "bush-simple-l42",
       "asset": "bush-simple",
       "x": 86.24,
-      "y": 44.09,
+      "y": 51.09,
       "scale": 0.192,
       "look": {
         "tint": -20,
@@ -2456,126 +2360,387 @@
       "id": "flowerplus-l1",
       "asset": "flowerplus",
       "x": 40.77,
-      "y": 29.6,
+      "y": 36.6,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l2",
       "asset": "flowerplus",
       "x": 42.33,
-      "y": 28.63,
+      "y": 35.63,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l3",
       "asset": "flowerplus",
       "x": 43.28,
-      "y": 29.77,
+      "y": 36.77,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l4",
       "asset": "flowerplus",
       "x": 44.09,
-      "y": 27.89,
+      "y": 34.89,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l5",
       "asset": "flowerplus",
       "x": 44.97,
-      "y": 28.95,
+      "y": 35.95,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l6",
       "asset": "flowerplus",
       "x": 46.06,
-      "y": 27.57,
+      "y": 34.57,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l7",
       "asset": "flowerplus",
       "x": 46.47,
-      "y": 29.03,
+      "y": 36.03,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l8",
       "asset": "flowerplus",
       "x": 47.76,
-      "y": 28.14,
+      "y": 35.14,
       "scale": 0.5
     },
     {
       "id": "flowerplus-l9",
       "asset": "flowerplus",
       "x": 49.25,
-      "y": 27.41,
+      "y": 34.41,
       "scale": 0.5
     },
     {
       "id": "flowerplus-white-l7",
       "asset": "flowerplus-white",
       "x": 51.76,
-      "y": 29.93,
+      "y": 36.93,
       "scale": 0.5
     },
     {
       "id": "flowerplus-white-l8",
       "asset": "flowerplus-white",
       "x": 52.78,
-      "y": 29.12,
+      "y": 36.12,
       "scale": 0.5
     },
     {
       "id": "flowerplus-white-l9",
       "asset": "flowerplus-white",
       "x": 53.19,
-      "y": 30.5,
+      "y": 37.5,
       "scale": 0.5
     },
     {
       "id": "flowerplus-white-l10",
       "asset": "flowerplus-white",
       "x": 54.34,
-      "y": 29.77,
+      "y": 36.77,
       "scale": 0.5
     },
     {
       "id": "flowerplus-orange-l1",
       "asset": "flowerplus-orange",
       "x": 44.7,
-      "y": 31.07,
+      "y": 38.07,
       "scale": 0.5
     },
     {
       "id": "flowerplus-orange-l2",
       "asset": "flowerplus-orange",
       "x": 45.93,
-      "y": 31.56,
+      "y": 38.56,
       "scale": 0.5
     },
     {
       "id": "flowerplus-orange-l3",
       "asset": "flowerplus-orange",
       "x": 48.98,
-      "y": 29.44,
+      "y": 36.44,
       "scale": 0.5
     },
     {
       "id": "flowerplus-purple-l1",
       "asset": "flowerplus-purple",
       "x": 50.41,
-      "y": 28.63,
+      "y": 35.63,
       "scale": 0.5
+    },
+    {
+      "id": "bush-simple-l43",
+      "asset": "bush-simple",
+      "x": 27.63,
+      "y": 85.74,
+      "scale": 0.26,
+      "look": {
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
+      }
+    },
+    {
+      "id": "bush-simple-l44",
+      "asset": "bush-simple",
+      "x": 21.36,
+      "y": 22.67,
+      "scale": 0.275,
+      "look": {
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
+      }
+    },
+    {
+      "id": "bush-simple-l45",
+      "asset": "bush-simple",
+      "x": 19.99,
+      "y": 22.76,
+      "scale": 0.276,
+      "look": {
+        "tint": -20,
+        "sat": 145,
+        "bright": 82
+      }
+    },
+    {
+      "id": "bush-simple-l46",
+      "asset": "bush-simple",
+      "x": 42.22,
+      "y": 41.85,
+      "scale": 0.313,
+      "look": {
+        "tint": -20,
+        "sat": 145,
+        "bright": 82
+      }
+    },
+    {
+      "id": "bush-simple-l47",
+      "asset": "bush-simple",
+      "x": 30.37,
+      "y": 10.61,
+      "scale": 0.201,
+      "look": {
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
+      }
+    },
+    {
+      "id": "bush-low-l1",
+      "asset": "bush-low",
+      "x": 38.73,
+      "y": 44.8,
+      "scale": 0.097,
+      "look": {
+        "tint": -20,
+        "sat": 145,
+        "bright": 82
+      }
+    },
+    {
+      "id": "grass-new-meadow-a-l46",
+      "asset": "grass-new-meadow-a",
+      "x": 41.4,
+      "y": 44.92,
+      "scale": 0.673,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 70
+      }
+    },
+    {
+      "id": "grass-new-meadow-a-l47",
+      "asset": "grass-new-meadow-a",
+      "x": 41.18,
+      "y": 44.79,
+      "scale": 0.669,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 82
+      }
+    },
+    {
+      "id": "grass-new-meadow-a-l48",
+      "asset": "grass-new-meadow-a",
+      "x": 40.88,
+      "y": 44.67,
+      "scale": 0.822,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 79
+      }
+    },
+    {
+      "id": "palm-coconut-l11",
+      "asset": "palm-coconut",
+      "x": 7.92,
+      "y": 59.26,
+      "scale": 0.211
+    },
+    {
+      "id": "grass-new-meadow-c-l47",
+      "asset": "grass-new-meadow-c",
+      "x": 10.62,
+      "y": 62.59,
+      "scale": 0.65
+    },
+    {
+      "id": "grass-new-meadow-a-l49",
+      "asset": "grass-new-meadow-a",
+      "x": 10.39,
+      "y": 60.72,
+      "scale": 0.704
+    },
+    {
+      "id": "grass-new-meadow-a-l50",
+      "asset": "grass-new-meadow-a",
+      "x": 51.37,
+      "y": 61.17,
+      "scale": 1.001,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 71
+      }
+    },
+    {
+      "id": "grass-new-meadow-a-l51",
+      "asset": "grass-new-meadow-a",
+      "x": 50.96,
+      "y": 61.39,
+      "scale": 0.99,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 69
+      }
+    },
+    {
+      "id": "grass-new-meadow-a-l52",
+      "asset": "grass-new-meadow-a",
+      "x": 51.19,
+      "y": 61.99,
+      "scale": 0.812,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 81
+      }
+    },
+    {
+      "id": "grass-new-meadow-c-l48",
+      "asset": "grass-new-meadow-c",
+      "x": 50.62,
+      "y": 63.25,
+      "scale": 0.615,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 76
+      }
+    },
+    {
+      "id": "grass-new-meadow-c-l49",
+      "asset": "grass-new-meadow-c",
+      "x": 51.06,
+      "y": 62.55,
+      "scale": 0.754,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 75
+      }
+    },
+    {
+      "id": "bush-low-l2",
+      "asset": "bush-low",
+      "x": 35.44,
+      "y": 36.34,
+      "scale": 0.092,
+      "look": {
+        "tint": -20,
+        "sat": 145,
+        "bright": 82
+      }
+    },
+    {
+      "id": "grass-new-meadow-a-l53",
+      "asset": "grass-new-meadow-a",
+      "x": 35.54,
+      "y": 36.76,
+      "scale": 0.613,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 76
+      }
+    },
+    {
+      "id": "grass-new-meadow-c-l50",
+      "asset": "grass-new-meadow-c",
+      "x": 34.64,
+      "y": 36.23,
+      "scale": 0.867,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 78
+      }
+    },
+    {
+      "id": "grass-new-meadow-c-l51",
+      "asset": "grass-new-meadow-c",
+      "x": 35.05,
+      "y": 37.4,
+      "scale": 0.851,
+      "look": {
+        "tint": 24,
+        "sat": 105,
+        "bright": 84
+      }
+    },
+    {
+      "id": "bush-simple-l48",
+      "asset": "bush-simple",
+      "x": 48.35,
+      "y": 39.83,
+      "scale": 0.233,
+      "look": {
+        "tint": -20,
+        "sat": 145,
+        "bright": 82
+      }
+    },
+    {
+      "id": "bush-simple-l49",
+      "asset": "bush-simple",
+      "x": 47.29,
+      "y": 41.01,
+      "scale": 0.177,
+      "look": {
+        "tint": -28,
+        "sat": 150,
+        "bright": 92
+      }
     },
     {
       "id": "wayfinder-v4-1",
       "asset": "wayfinder-v4",
       "x": 37.75,
-      "y": 30.4,
+      "y": 37.4,
       "scale": 0.12,
       "look": {
         "sat": 110,

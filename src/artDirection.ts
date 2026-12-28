@@ -163,7 +163,12 @@ export function assetLook(kind: string, slug?: string): AssetLook | undefined {
   return KIND_LOOK[kind];
 }
 // per-asset exceptions (by slug) over the kind's look
-export const SLUG_LOOK: Record<string, AssetLook> = {};
+export const SLUG_LOOK: Record<string, AssetLook> = {
+  // these carry the ground they stand in (sand, soil, grass, the wet foot of a post) in their own
+  // cells: tones close to the wood's, which merging would swallow
+  'pier-house': look('A', { structure: 0, density: 0.4, opacity: 0.35, contrast: 0.18 }, { material: 'wood' }),
+  'pier-shop': look('A', { structure: 0, density: 0.4, opacity: 0.35, contrast: 0.18 }, { material: 'wood' }),
+};
 
 // ---- the terrain ------------------------------------------------------------
 // The ground and the sea are category A at its quietest (targets 1/1/1). Per

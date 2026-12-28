@@ -42,7 +42,8 @@ function pierOf(e: Ent): Pier | null {
       deck: { x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) },
       bounds,
       legs,
-      foot: Math.max(-Infinity, ...legs.map((l) => l.y)),
+      // (a hanging bridge has no legs: its near posts' own feet)
+      foot: Math.max(-Infinity, ...(legs.length ? legs.map((l) => l.y) : (def.front ?? []).map((f) => at(f[2], f[3]).y))),
     };
   }
   CACHE.set(e, pier);

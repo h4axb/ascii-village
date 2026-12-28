@@ -1152,6 +1152,10 @@ function entPlacement(e: Ent): React.CSSProperties {
           // over the building it's supposed to be underneath.
           e.kind === 'cliff' || e.kind === 'gardenslot'
           ? 1
+          : pondOutline(e)
+            ? // a glyph pond is ground too: whatever stands on its bank (reeds, a
+              // palm, the player) draws over it, not only what stands south of it
+              Math.max(1, Math.floor(e.y))
           : e.kind === 'grasshalm'
             ? // 2, not 1: ground tufts still lose to every
               // real entity (all positive footprint rows) but
@@ -7816,6 +7820,7 @@ function Game() {
                   <EntSprite
                     key={e.id}
                     kind={e.kind}
+                    asset={e.asset}
                     charW={dims.charW}
                     lineH={dims.lineH}
                     res={dims.scale * zoom * k * (window.devicePixelRatio || 1)}
@@ -7919,6 +7924,7 @@ function Game() {
                     return (
                       <EntSprite
                         kind={e.kind}
+                        asset={e.asset}
                         charW={dims.charW}
                         lineH={dims.lineH}
                         res={dims.scale * zoom * k * (window.devicePixelRatio || 1)}

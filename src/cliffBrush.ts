@@ -9,7 +9,7 @@
 //   · one even block of light grass over the rock, no dark fringe
 //   · towards an open end (a slope) the wall gets lower, its buttresses smaller,
 //     its shadow weaker, and it ends softly rounded
-//   · stairs cut through the wall
+//   · stone stairs in a cut through the rock
 // Every noise is read at the block's place in the world, so painting on never
 // changes what is already there. Pure: no imports from the game.
 // ---------------------------------------------------------------------------
@@ -20,7 +20,7 @@ export const CLIFF_ROCK = 1; // 1 … 5: the five rock tones, dark → light
 export const CLIFF_RIM = 6; // light grass: over the rock and along the edge
 export const CLIFF_RIM_SOFT = 7; // ... fading into the lawn
 export const CLIFF_CLIMB = 8; // the lower meadow growing up the foot
-export const CLIFF_STEP = 9; // 9 … 11: stairs, light · middle · dark
+export const CLIFF_STEP = 9; // 9 … 13: stairs, a tread · its joints, a front, tread · front in the cut's shadow
 
 export interface CliffLook {
   height: number; // blocks of rock below the edge
@@ -208,7 +208,7 @@ export function drawCliff(inp: CliffInput, L: CliffLook, x0: number, y0: number,
         if (y + k - 1 < h) M[(y + k - 1) * w + x] = 0;
       }
     steps.push({ x0: a, x1: b, y });
-    for (let yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + L.height); yy++) for (let x = a; x < b; x++) gate[yy * w + x] = 1;
+    for (let yy = Math.max(0, y - 1); yy < Math.min(h, y + L.height); yy++) for (let x = a; x < b; x++) gate[yy * w + x] = 1;
   }
 
   // ---- towards an open end: k eases 1 → 0, p is the share of the height left, rounded off over the last blocks
@@ -333,9 +333,26 @@ export function drawCliff(inp: CliffInput, L: CliffLook, x0: number, y0: number,
       const i = y * w + x;
       if (wall[i] && !turf[i] && !wall[i + w] && !M[i + w] && !gate[i + w] && !gate[i - 1] && !gate[i + 1] && K[i] > 0.6 && h2(Math.floor((x0 + x) / 4), 5, 0) > 0.6 && inp.meadow(x0 + x, y0 + y + 1)) mark[i] = CLIFF_CLIMB;
     }
+  // the stairs lie in a cut through the rock and nowhere beyond it: from the dark
+  // line under the edge down to the wall's foot. Every step is a dark front and a
+  // light tread. Rock stands on both sides, the left in shade, the right in the
+  // light; and as it rises higher over the lower steps, the left one's shadow gets
+  // broader towards the foot.
   for (const s of steps)
-    for (let j = -1; j <= L.height; j++)
-      for (let x = s.x0; x < s.x1; x++) if (s.y + j < h && s.y + j >= 0) mark[(s.y + j) * w + x] = CLIFF_STEP + (x === s.x0 || x === s.x1 - 1 ? 2 : (j + 1) % 3);
+    for (let j = 1; j < L.height; j++) {
+      const y = s.y + j, tread = j % 2 === 0, dark = 1 + Math.floor(((j - 1) * 3) / (L.height - 1)); // the shadow's columns
+      if (y >= h) break;
+      for (let x = s.x0; x < s.x1; x++) {
+        const i = y * w + x, c = x - s.x0;
+        if (c === 0 || x === s.x1 - 1) {
+          mark[i] = CLIFF_ROCK + (j === 1 || !c ? 0 : j < L.height - 2 ? 4 : 3);
+          wall[i] = 1;
+          continue;
+        }
+        const joint = (c + j) % 4 === 0 && c > dark + 1 && x < s.x1 - 3; // between two slabs
+        mark[i] = CLIFF_STEP + (tread ? (c <= dark ? 3 : joint ? 1 : 0) : c <= dark ? 4 : 2);
+      }
+    }
   // the shadow on the ground, down and to the right
   const high = (x: number, y: number) => x >= 0 && y >= 0 && (wall[y * w + x] || (gate[y * w + x] && !M[y * w + x]));
   for (let y = 0, i = 0; y < h; y++)

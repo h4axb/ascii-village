@@ -59,9 +59,10 @@ export const SHADOW_SHAPES: Record<string, ShadowShape> = {
   // high up behind the walls (hidden by them) and is moved right, so it shows
   // as a strip down the right wall, tapering at the top under the eaves, and
   // as a band in front of the base that is stepped in at its ends (penumbra).
-  // The house's foot is its stone base, not only the steps (hence 0.1); its
+  // The house's foot is its stone base, not only the steps' posts, which reach
+  // further down into the ground (hence 0.13 and the higher lift); its
   // shadow is narrower, with an uneven edge, so it reads as cast, not drawn.
-  house: { rows: [5, 4, 3, 2, 1, 1, 0, 0, 0, 0, 1, 3], pad: 0, foot: 0.1, minFoot: 2, lift: 5.4, shift: 1.25, ragged: 2 },
+  house: { rows: [5, 4, 3, 2, 1, 1, 0, 0, 0, 0, 1, 3], pad: 0, foot: 0.13, minFoot: 2, lift: 6.6, shift: 1.25, ragged: 2 },
   shop: { rows: [4, 3, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2], pad: 0.25, foot: 0.04, minFoot: 2, lift: 6.25, shift: 2.5 },
   // a palm: a small oval round the base of the trunk only (its fronds droop
   // low beside it and must not count as foot)

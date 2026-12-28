@@ -776,7 +776,8 @@ export function near(
 // startmap.json) store the same scale; keep them in step.
 export const PALM_SCALE = 0.25;
 
-// The cottage HOUSE sprite (82x52 chars, doubled from house_simplified.svg's
+// The cottage HOUSE sprite (82x52 chars and 2 more rows in which only the
+// steps' posts run on into the ground, doubled from house_simplified.svg's
 // full 41x52 glyph grid — this replaces the earlier house_taller.svg-derived
 // house). 0.36 -> 82*0.36/4 = 7.38 by 52*0.36/2 = 9.36 tiles, chosen to match
 // the OLD house's footprint (7.35 x 9.45) as closely as this new art's own

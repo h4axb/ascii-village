@@ -233,11 +233,11 @@ export const TERRAIN_LOOK = {
 // The cliff brush (the new layout: cliffBrush.ts, elevation.ts), all in ground
 // blocks: how high its wall is, how wide at the sides, over how many blocks it
 // runs out towards a slope, how far its outline swings in broad coves and in
-// small ones. Its rock: five close tones of taupe, dark → light; its stairs:
-// light, middle and dark wood; the light grass on its edge.
+// small ones. Its rock: five close tones of taupe, dark → light; its stairs,
+// paler stone: a tread and its joints, a front, and both in the cut's shadow; the light grass on its edge.
 export const CLIFF_LOOK = { height: 7, side: 3, taper: 22, sway: 2.4, ripple: 0.7 };
 export const CLIFF_ROCKS = ['#75644f', '#87755d', '#98866b', '#a59377', '#b19e7f'];
-export const CLIFF_STEPS = ['#dcc49a', '#c9a26c', '#8d6a48'];
+export const CLIFF_STEPS = ['#e6d3ab', '#cbb48c', '#7f6b54', '#b09b78', '#5f4f40'];
 export const CLIFF_GRASS = '#eaf0a0';
 // The path brush (pathBrush.ts): how much each edge swings (share of the width),
 // its small bumps and its darker zone (blocks), how often grass grows into it

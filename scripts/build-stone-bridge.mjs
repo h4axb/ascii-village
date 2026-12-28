@@ -16,9 +16,10 @@ import { writeFileSync } from 'node:fs';
 
 const W = 55, H = 62, CX = 5, CY = 3;
 const PALETTE = {
-  a: '#f3d3a8', b: '#e9c8a0', c: '#dfbd97', d: '#d3b08c', // paving, light to dark
-  m: '#b99d80', n: '#a68b72', // the joints
-  e: '#cdb394', f: '#b59b80', g: '#9a826c', h: '#7f6b5b', // the arch's stones
+  // cool pale stone, so that it stands out from the warm sand and earth round it
+  a: '#efe6da', b: '#dfd5ca', c: '#cfc4ba', d: '#bdb1a8', // paving, light to dark
+  m: '#968a84', n: '#7f746f', // the joints
+  e: '#c2b7ac', f: '#a89d94', g: '#8a7f79', h: '#6e6461', // the arch's stones
   p: '#dc9a66', q: '#a8694a', r: '#87553b', s: '#6b412f', // the rails
   t: '#1f7480', u: '#2f8f9c', v: '#4fb0bd', w: '#74cfdb', // the water in the arch's shade
 };

@@ -276,8 +276,8 @@ export function cliffBlock(cx: number, cy: number): number {
 export const cliffMark = (b: number) => (b < 0 ? 0 : cliffMarks![b]);
 export const cliffShade = (b: number) => (b < 0 ? 0 : cliffShades![b]);
 export const cliffHigh = (b: number) => (b < 0 ? 0 : cliffHighs![b]);
-// the stairs, in world ground cells (the path brush fits its width to them)
-export const stairsAt = () => { const s = mainIslandShift(); return stairList.map((q) => ({ x0: q.x0 + s.x, x1: q.x1 + s.x, y: q.y / WORLD_ASPECT + s.y })); };
+// the stairs between their two walls, in world ground cells (the path brush fits its width to them)
+export const stairsAt = () => { const s = mainIslandShift(); return stairList.map((q) => ({ x0: q.x0 + 1 + s.x, x1: q.x1 - 1 + s.x, y: q.y / WORLD_ASPECT + s.y })); };
 
 let saved = '';
 function load(d: ElevationDoc | null) {

@@ -572,7 +572,7 @@ added += [a for a in doc['added'] if not re.search(r'-l\d+$|^edge-\d+$|^wayfinde
 # row is 5/3 of one), with the width at every point. 1 = the normal path, PATH_R blocks to either side
 PATH_R, ASP = 4.2, 5 / 3
 PATHS = [   # points (x, y, width), how it starts and ends
-    ([(128, 75, 1.75), (128, 78, 1.55), (128.2, 82, 1.28), (128, 86, 1.3), (128, 89, 1.35)], 'round', 'round'),                             # the porch, opening like a funnel - the stairs
+    ([(128, 75, 1.75), (128, 78, 1.4), (128, 82, 1.15), (128, 86, 1.1), (128, 89, 1.1)], 'round', 'round'),                             # the porch, opening like a funnel - the stairs
     ([(129.5, 95, 1.45), (130, 99, 1.5)], 'round', 'round'),                                                                               # the stairs - the stone bridge
     ([(131, 121, 1.9), (132, 124.5, 1.5), (135.5, 130, 1.03), (140, 138, .98), (138.5, 148, .92), (135, 157, .95), (135.5, 167, 1.02), (139, 176, 1.08), (142, 185, 1.25)], 'round', 'round'),   # the bridge - past the bench - the pond
     ([(142, 185, 1.2), (149, 190, 1.1), (158, 197, 1), (168, 204, .95), (177, 212, .92), (185, 221, 1), (193, 229, 1.02), (202, 236, 1.05), (212, 243, 1.15)], 'round', 'sand'),       # ... - the Steg
@@ -580,7 +580,7 @@ PATHS = [   # points (x, y, width), how it starts and ends
       (96, 226, .72), (98, 217, .7), (93, 208, .78), (86, 199, .84), (92, 190, .8), (104, 187, .76), (116, 186, .85), (127, 185, .95), (142, 185, 1.1)], 'round', 'round'),   # round the pond: now close to the water, now with grass between
     ([(117, 180.5, .85), (124, 182, 1.15), (132, 181, .95)], 'round', 'round'),                                                          # worn ground at the bench
     ([(320, 82, 1.15), (330, 84, 1.05), (338, 90, 1), (343, 98, 1), (349, 107, 1.05), (358, 113.5, 1), (369, 116, .95), (380, 116, 1), (389, 113, 1.1), (394, 107, 1.35)], 'sand', 'round'),   # the shop's dock - down - its stairs
-    ([(394, 100, 1.35), (393.5, 96, 1.15), (390.5, 92.5, 1), (384, 92, 1), (376, 92, 1.1), (370, 89, 1.35)], 'round', 'round'),      # ... stairs - the door
+    ([(394, 100, 1.1), (393.5, 96, 1.1), (390.5, 92, 1), (384, 92, 1), (376, 92, 1.1), (370, 89, 1.35)], 'round', 'round'),      # ... stairs - the door
     ([(143, 41, .75), (147, 37, .72), (146, 32, .7), (141, 28, .7), (138, 23.5, .7)], 'round', 'sand'),                                     # a trodden way down to the north beach
 ]
 if '--paths' in sys.argv: doc['strokes'] = [q for q in doc.get('strokes', []) if q['tool'] != 'path']      # lay them anew

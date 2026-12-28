@@ -276,6 +276,11 @@ its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
   between the rails, `solid` the rails' feet; a fifth number in a `front` rect
   is the row that piece stands on, and it covers only who stands behind it. The
   end towards us is wider.
+- **Stairs** in a cliff (src/cliffBrush.ts) lie in a cut through the rock and
+  nowhere beyond it: from the dark line under the edge to the wall's foot. Light
+  treads, dark fronts; the left rock in shade, the right one lit, and the left
+  one's shadow broader towards the foot, where the rock stands higher.
+- The **bridge's stone** is cool and pale, the sand and earth round it warm.
 - **Flat stones** by the bridge (`scripts/build-river-stones.mjs`): round, no
   outline, no glyphs. `river-stones-*` are only shadows on the river's bed, drawn
   half through (`sunk`), so the water moves over them; `shore-stones-*` lie in the

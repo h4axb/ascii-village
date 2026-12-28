@@ -83,6 +83,27 @@
       "scale": 0.1
     },
     {
+      "id": "shore-stones-3-l1",
+      "asset": "shore-stones-3",
+      "x": 29.0,
+      "y": 35.7,
+      "scale": 0.1
+    },
+    {
+      "id": "shore-stones-4-l1",
+      "asset": "shore-stones-4",
+      "x": 36.0,
+      "y": 34.5,
+      "scale": 0.1
+    },
+    {
+      "id": "shore-stones-5-l1",
+      "asset": "shore-stones-5",
+      "x": 30.5,
+      "y": 29.1,
+      "scale": 0.1
+    },
+    {
       "id": "stone-bridge-l1",
       "asset": "stone-bridge",
       "x": 29.75,
@@ -2083,41 +2104,6 @@
           }
         ]
       }
-    },
-    {
-      "id": "grass-new-meadow-b-l901",
-      "asset": "grass-new-meadow-b",
-      "x": 28.9,
-      "y": 35.9,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l902",
-      "asset": "grass-new-meadow-a",
-      "x": 29.9,
-      "y": 36.5,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-c-l903",
-      "asset": "grass-new-meadow-c",
-      "x": 35.75,
-      "y": 35.7,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-a-l904",
-      "asset": "grass-new-meadow-a",
-      "x": 36.5,
-      "y": 34.95,
-      "scale": 0.425
-    },
-    {
-      "id": "grass-new-meadow-b-l905",
-      "asset": "grass-new-meadow-b",
-      "x": 35.2,
-      "y": 36.7,
-      "scale": 0.425
     }
   ],
   "colliders": {

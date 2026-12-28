@@ -339,7 +339,7 @@ pb = json.load(open(D + 'pierBeach.json')); pb.update(west=0, east=0, coast={});
 doc = json.load(open(D + 'world.json'))
 added, count = [], {}
 # only assets that stand on the game's own island (src/data/world.json, the link /1b)
-PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']} | {'stone-bridge', 'river-stones-1', 'river-stones-2', 'shore-stones-1', 'shore-stones-2'}
+PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']} | {'stone-bridge', 'river-stones-1', 'river-stones-2', *(f'shore-stones-{i}' for i in range(1, 6))}
 TALL = ['grass-new-meadow-a', 'grass-new-meadow-c', 'grass-new-meadow-b']
 def add(asset, x, y, **kw):
     assert asset in PLACED, asset
@@ -367,6 +367,7 @@ add('pond-island', T(PDX, PDY)[0] - POND_W * POND_K / 8, T(PDX, PDY)[1] - POND_H
 stand('bench', *F(462, 577), .15)
 add('river-stones-1', 113 / 4, 107 * .3, scale=.1); add('river-stones-2', 140 / 4, 97 * .3, scale=.1)
 add('shore-stones-1', 114 / 4, 106 * .3, scale=.1); add('shore-stones-2', 139 / 4, 94 * .3, scale=.1)   # on the bank and the river's bed, on under the bridge (so: before it)
+add('shore-stones-3', 116 / 4, 119 * .3, scale=.1); add('shore-stones-4', 144 / 4, 115 * .3, scale=.1); add('shore-stones-5', 122 / 4, 97 * .3, scale=.1)   # ... in the sand at its lower ends, and along the rock's foot
 add('stone-bridge', 29.75, 27.6, scale=.1)   # the bridge below the house (its pixels on the ground's grid), before the stairs, its posts clear of the rock on the left
 x, y = T(797, 795); add('boardwalk-tiles', x - 1.6, y - 3.6, scale=.5, rotation=3)   # Steg
 x, y = T(*F(1176, 222)); add('boardwalk-tiles', x - 5.4, y - 1.9, scale=.5, rotation=3)  # the shop's dock
@@ -604,8 +605,6 @@ for a in added:      # (the shrub beside the bridge keeps clear of its wall)
 off = [a for a in added if on_path(a)]
 # the bridge stays free: no grass grows through it
 added = [a for a in added if not (a['asset'].startswith('grass') and 28.4 < a['x'] < 36.3 and 28 < a['y'] < 37.5)]
-for i, (a, x, y) in enumerate([('b', 28.9, 35.9), ('a', 29.9, 36.5), ('c', 35.75, 35.7), ('a', 36.5, 34.95), ('b', 35.2, 36.7)]):   # tufts at its lower ends
-    added.append(dict(id=f'grass-new-meadow-{a}-l{901 + i}', asset=f'grass-new-meadow-{a}', x=x, y=y, scale=.425))
 print('made way for a path:', [(a['id'], a['x'], a['y']) for a in off])
 added = [a for a in added if a not in off]
 for a in added:      # a bush of the layout never stands in a rock wall: it moves down to its foot

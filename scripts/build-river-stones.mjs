@@ -1,7 +1,7 @@
 // Flat round stones, no outline: on the river's bed beside and under the bridge
 // (src/data/assets/river-stones-*.json), seen only as soft shadows through the
 // water, which moves over them (`sunk`, src/assets.ts); and half buried in the
-// bank at the bridge's far end (shore-stones-*.json), in the sand's own tones.
+// sand at the bridge's ends (shore-stones-*.json), in the sand's own tones.
 // Together they lead from the sand into the river.
 // One pixel is half a ground square (5 x 3 characters at scale .1), as in the
 // stone bridge.
@@ -28,6 +28,9 @@ const BEDS = [
   ['shore-stones-2', 'Shore stones (right)', 8, 9, [
     [2.6, 3, 1.1, 0.7, 0, SAND], [6.1, 3.2, 1.2, 0.8, -0.15, SAND], [4.5, 5.2, 1.1, 0.7, 0.1, SAND], [4, 7, 0.8, 0.55, 0, SAND],
   ]],
+  ['shore-stones-3', 'Shore stones (lower left)', 10, 11, [[4.6, 6.6, 1.4, 0.85, -0.15, SAND], [2.2, 5, 0.95, 0.6, 0, SAND], [4.2, 2.4, 1, 0.6, 0.1, SAND], [6.6, 8.6, 0.95, 0.6, 0, SAND]]],
+  ['shore-stones-4', 'Shore stones (lower right)', 8, 9, [[3.3, 4.1, 1.15, 0.7, -0.1, SAND], [4.5, 1.9, 0.9, 0.55, 0, SAND], [2, 6.7, 0.9, 0.55, 0, SAND]]],
+  ['shore-stones-5', 'Shore stones (by the rock)', 5, 11, [[1.6, 3.5, 0.85, 0.55, 0, SAND], [1.4, 6.9, 1.05, 0.65, 0.1, SAND]]],
 ];
 for (const [slug, label, w, h, stones] of BEDS) {
   const W = w * 2, H = h * 2, g = Array.from({ length: H }, () => Array(W).fill('.'));

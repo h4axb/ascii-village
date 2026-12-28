@@ -310,8 +310,9 @@ export function drawRipples(
 
   // the piers' shade on the water in front of them, moved right (light from
   // the upper left)
-  for (const { deck, bounds } of piers) {
+  for (const { deck, bounds, strips } of piers) {
     if (bounds.x1 < x0 || bounds.x0 > x1 || bounds.y1 < y0 || bounds.y0 > y1) continue;
+    if (strips.length > 1) continue; // (a bowed bridge draws its own, along its edge)
     const deep = deck.y1 + (bounds.y1 - deck.y1) * 0.62;
     for (let y = deck.y1 - 0.5; y < deep; y += PY) for (let x = deck.x0 + 1; x < deck.x1 + 1; x += PX) dot(x, y, 1);
     for (let y = deck.y0 + 1; y < deck.y1; y += PY) for (let x = deck.x1 - 0.5; x < deck.x1 + 1; x += PX) dot(x, y, 1);
@@ -330,6 +331,14 @@ export function drawRipples(
       sunkPost(ctx, t, l.x, l.y, charW, lineH);
       stepBody(b, t, dt, l.x, l.y, 1, 0.5, W.pEvery, 7 * W.pSpray, 0.8);
       drawBody(b, t, l.x, l.y, 1, 0.5, 2.9 * W.pReach, W.pRing, 0.95 * W.pCollar, W.pHit);
+    });
+  // a shoot's tip hanging in: the same rings, small and slow
+  for (const p of piers)
+    p.dips.forEach((l, i) => {
+      if (!inView(l.x, l.y)) return;
+      const b = bodyAt(`dip:${p.id}:${i}`, l.x, l.y, t);
+      stepBody(b, t, dt, l.x, l.y, 0.5, 0.25, W.pEvery * 1.6, 0, 0.6);
+      drawBody(b, t, l.x, l.y, 0.5, 0.25, 2.9 * W.pReach, 1.3 * W.pRing, 0.6 * W.pCollar, W.pHit);
     });
   for (const h of boats) if (inView(h.x, h.y) || inView(h.x + 20, h.y + 10)) stepBoat(h, t, dt);
 

@@ -564,7 +564,7 @@ PATH_R, ASP = 4.2, 5 / 3
 PATHS = [   # points (x, y, width), how it starts and ends
     ([(128, 75, 1.75), (128, 78, 1.55), (128.2, 82, 1.28), (128, 86, 1.3), (128, 89, 1.35)], 'round', 'round'),                             # the porch, opening like a funnel - the stairs
     ([(129.5, 95, 1.45), (130, 99, 1.5)], 'round', 'round'),                                                                               # the stairs - the stone bridge
-    ([(130, 121, 1.62), (131.5, 124, 1.35), (135.5, 130, 1.03), (140, 138, .98), (138.5, 148, .92), (135, 157, .95), (135.5, 167, 1.02), (139, 176, 1.08), (142, 185, 1.25)], 'round', 'round'),   # the bridge - past the bench - the pond
+    ([(131, 121, 1.9), (132, 124.5, 1.5), (135.5, 130, 1.03), (140, 138, .98), (138.5, 148, .92), (135, 157, .95), (135.5, 167, 1.02), (139, 176, 1.08), (142, 185, 1.25)], 'round', 'round'),   # the bridge - past the bench - the pond
     ([(142, 185, 1.2), (149, 190, 1.1), (158, 197, 1), (168, 204, .95), (177, 212, .92), (185, 221, 1), (193, 229, 1.02), (202, 236, 1.05), (212, 243, 1.15)], 'round', 'sand'),       # ... - the Steg
     ([(150, 191, .95), (159, 200, .82), (161, 211, .76), (157, 222, .74), (149, 231, .82), (139, 236, .84), (127, 237, .74), (116, 240, .8), (106, 240.5, .85), (98, 235, .8),
       (96, 226, .72), (98, 217, .7), (93, 208, .78), (86, 199, .84), (92, 190, .8), (104, 187, .76), (116, 186, .85), (127, 185, .95), (142, 185, 1.1)], 'round', 'round'),   # round the pond: now close to the water, now with grass between
@@ -592,6 +592,8 @@ def on_path(a):
 off = [a for a in added if on_path(a)]
 # the bridge stays free: no grass grows through it, and the two shrubs beside it keep clear of its wall
 added = [a for a in added if not (a['asset'].startswith('grass') and 28.4 < a['x'] < 36.3 and 28 < a['y'] < 37.5)]
+for i, (a, x, y) in enumerate([('b', 28.9, 35.9), ('a', 29.9, 36.5), ('c', 35.75, 35.7), ('a', 36.5, 34.95), ('b', 35.2, 36.7)]):   # tufts at its lower ends
+    added.append(dict(id=f'grass-new-meadow-{a}-l{901 + i}', asset=f'grass-new-meadow-{a}', x=x, y=y, scale=.425))
 for a in added:
     if a['asset'] == 'bush-simple' and 34 < a['x'] < 38.5 and 34 < a['y'] < 36: a['x'] = round(a['x'] + 1.6, 2)
 print('made way for a path:', [(a['id'], a['x'], a['y']) for a in off])

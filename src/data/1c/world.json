@@ -2055,6 +2055,41 @@
           }
         ]
       }
+    },
+    {
+      "id": "grass-new-meadow-b-l901",
+      "asset": "grass-new-meadow-b",
+      "x": 28.9,
+      "y": 35.9,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l902",
+      "asset": "grass-new-meadow-a",
+      "x": 29.9,
+      "y": 36.5,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-c-l903",
+      "asset": "grass-new-meadow-c",
+      "x": 35.75,
+      "y": 35.7,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-a-l904",
+      "asset": "grass-new-meadow-a",
+      "x": 36.5,
+      "y": 34.95,
+      "scale": 0.425
+    },
+    {
+      "id": "grass-new-meadow-b-l905",
+      "asset": "grass-new-meadow-b",
+      "x": 35.2,
+      "y": 36.7,
+      "scale": 0.425
     }
   ],
   "colliders": {
@@ -2693,12 +2728,12 @@
       "p": null,
       "pts": [
         [
-          130,
+          131,
           72.6
         ],
         [
-          131.5,
-          74.4
+          132,
+          74.7
         ],
         [
           135.5,
@@ -2730,8 +2765,8 @@
         ]
       ],
       "w": [
-        1.62,
-        1.35,
+        1.9,
+        1.5,
         1.03,
         0.98,
         0.92,

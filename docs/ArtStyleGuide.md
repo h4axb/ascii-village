@@ -274,7 +274,9 @@ its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
   the near side shows its wall, tall where it stands square to the eye and
   narrowing to an edge where it turns away. `strips` are the walkable rows
   between the rails, `solid` the rails' feet; a fifth number in a `front` rect
-  is the row that piece stands on, and it covers only who stands behind it.
+  is the row that piece stands on, and it covers only who stands behind it. The
+  end towards us is wider. What hangs over the side is seen from the side, leaf
+  by leaf; `dips` are the tips in the water (small ripples, waterRipples.ts).
 - What **slopes** changes its depth, not its direction: boards sloping towards
   us look deeper, boards rising towards us shallower. What **sags** moves down
   on the screen, a little outwards, and is a pixel narrower and darker.

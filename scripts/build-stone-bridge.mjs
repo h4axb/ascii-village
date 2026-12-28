@@ -10,6 +10,7 @@
 //   deck    the box round everything you walk on
 //   strips  the paving, row by row, between the rails (src/pier.ts)
 //   solid   the rails' feet
+//   dips    where the climber's tips hang into the water (ripples)
 //   front   the rails in pieces, each with the row it stands on: a piece
 //           covers whoever stands behind it; `frontKeys` its colours
 import { writeFileSync } from 'node:fs';
@@ -21,6 +22,7 @@ const PALETTE = {
   e: '#cdb394', f: '#b59b80', g: '#9a826c', h: '#7f6b5b', // the arch's stones
   p: '#dc9a66', q: '#a8694a', r: '#87553b', s: '#6b412f', // the rails
   t: '#1f7480', u: '#2f8f9c', v: '#4fb0bd', w: '#74cfdb', // the water in the arch's shade
+  A: '#c6eeee', B: '#86d5df', // the rings round what hangs into the water
   // leaves, each tone as rim, light, mid, vein: sunlit (the meadow's straw and lime), green, and in shade (bush and palm)
   1: '#f0efbd', 2: '#d6de84', 3: '#b9d16c', 4: '#97b95a',
   5: '#cfe08e', 6: '#98c573', 7: '#7bb06a', 8: '#5e9664',
@@ -36,13 +38,19 @@ const rnd = (a, b, n = 0) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
-// ---- the shape: the west rail's line; the east one runs 27 pixels beside it
+// ---- the shape: the west rail's line; the east one runs beside it, 26 pixels away at the far end, 34 at the near one
 const TOP = 13, END = 49, MID = 31, SPAN = 27;
+// the end towards us is nearer and spreads onto the bank: it opens up, 0 at the crown to 1
+const near = (y) => Math.max(0, (Math.min(END, y) - 33) / 16) ** 1.3;
+const CROWN = 23, BOW = 10; // how far east the west edge reaches in the middle, and how much further than at its ends
 const L = (y) => {
   const t = (Math.max(TOP, Math.min(END, y)) - MID) / 18;
-  return Math.round(24 - 14 * t * t);
+  return Math.round(CROWN - BOW * t * t - 2 * near(y));
 };
-const R = (y) => L(y) + SPAN;
+const R = (y) => {
+  const t = (Math.max(TOP, Math.min(END, y)) - MID) / 18;
+  return Math.round(CROWN - BOW * t * t + SPAN - (y < MID ? (MID - Math.max(TOP, y)) / 12 : 0) + 5 * near(y));
+};
 const T0 = 6, T1 = 54; // the paving's first and last row
 
 // a round-cornered stone: lit above, in shade below
@@ -53,45 +61,39 @@ const stone = (x, y, w, h, k, dark, corner = true) => {
       set(x + i, y + j, j === h - 1 && h > 2 ? dark : k);
     }
 };
-// ---- the west face, seen at a slant: the arch is a quarter of an ellipse. Far
-// away (above) the wall stands almost square to the eye and is tall; it turns
-// with the bow and narrows until, nearest to us, only its edge is left.
-const AX = 3, AY = 39, RX = 16.5, RY = 17.5, RING = 4.2;
-const FAR = 9, NEAR = 41; // the face's first and last row
-const ell = (x, y) => Math.hypot((x + 0.5 - AX) / RX, (y + 0.5 - AY) / RY);
-const west = (y) => (y < 13 ? 5 : 4); // the abutment's outer edge
-for (let y = FAR; y <= 47; y++)
-  for (let x = west(y); x < L(y); x++) {
-    const e = ell(x, y), ty = Math.min(y, AY); // (below the springing the pier goes straight down)
-    const e2 = y > AY ? Math.abs((x + 0.5 - AX) / RX) : e;
-    if (e2 < 1) {
-      // the water in the arch's shade: deepest right under the ring
-      const under = (1 - e2) * RX, fade = y > AY ? (y - AY) * 0.75 : 0;
-      const d = under + fade + (rnd(x >> 1, y >> 1, 21) - 0.5) * 1.2;
-      if (y > 21 && d < 8.6) set(x, y, d < 2.6 ? 't' : d < 4.8 ? 'u' : d < 6.8 ? 'v' : 'w');
-      continue;
-    }
-    if (y > NEAR + 2) continue;
-    const ang = Math.atan2((AY - ty - 0.5) / RY, (x + 0.5 - AX) / RX), out = (e2 - 1) * (RX + (RY - RX) * Math.sin(ang));
-    if (out < RING && x >= 5) {
-      // the ring: wedge stones, their joints point away from the opening
-      const n = (ang / (Math.PI / 2)) * 6.2, i = Math.floor(n), f = n - i;
-      set(x, y, out < 1 ? 'h' : f < 0.27 ? 'g' : i % 2 ? 'd' : 'e');
-    } else set(x, y, out < RING + 1 ? 'h' : 'f');
+// ---- the west face, in the game's view from the south and above: a wall is
+// only seen where it turns towards us, so it shows below the edge's far half,
+// as tall as the wall is, and gets narrow by itself where the edge runs
+// towards us. (On the near half it turns away: only the edge is left.)
+const edge = (x) => Math.min(31, MID - 18 * Math.sqrt(Math.max(0, CROWN - x) / BOW)); // the row where the edge crosses this column
+const WX = 6, WE = CROWN; // the face's columns
+const drop = (x) => (x < 13 ? 8 - (x < 7 ? 1 : 0) : 4.6 + 3.4 * ((WE - x) / BOW) ** 1.6); // tall at the bank, thin at the crown
+const top = (x) => (x < 13 ? 12 : Math.round(edge(x)));
+const under = (x) => Math.round(top(x) + drop(x)); // the first row of water
+for (let x = WX; x < WE; x++)
+  for (let y = top(x); y < under(x); y++) {
+    if (x >= L(y) && y >= TOP) continue;
+    const j = y - top(x), n = under(x) - 1 - y;
+    // coping, its joint, then the arch's stones: their joints come closer as the wall turns
+    const joint = [9, 13, 16, 18, 20, 22].includes(x);
+    set(x, y, n === 0 ? 'h' : j === 0 ? 'd' : j === 1 && drop(x) > 6 ? 'e' : j === 2 && drop(x) > 6 ? 'h' : joint ? 'g' : n === 1 ? 'f' : 'e');
   }
-// the wall above the ring: laid stones, only where it is wide enough to see them
-const face = (x, y) => y >= FAR && y < 34 && x >= west(y) && x < L(y) && 'fh'.includes(get(x, y)) && (ell(x, y) - 1) * RX >= RING;
-[[4, 8, 5, 4, 'd'], [10, 9, 4, 3, 'e'], [4, 13, 5, 4, 'e'], [10, 13, 4, 3, 'd'], [15, 15, 3, 3, 'e'], [17, 19, 3, 3, 'd'], [20, 22, 3, 3, 'e']].forEach(([x, y, w, h, k]) => {
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    if (w > 2 && (i === 0 || i === w - 1) && (j === 0 || j === h - 1)) continue;
-    if (y + j < FAR || face(x + i, y + j)) set(x + i, y + j, j === h - 1 ? 'g' : 'e');
+// the water in its shade, darkest close under the wall and along the edge
+const solidAt = [];
+for (let y = 12; y <= 46; y++) for (let x = WX; x <= 25; x++) if ((x < WE && y >= top(x) && y < under(x)) || x >= L(y)) solidAt.push([x, y]);
+for (let y = 19; y <= 45; y++)
+  for (let x = WX; x < L(y); x++) {
+    if (x < WE && y < under(x)) continue;
+    let d = 99;
+    for (const [a, b] of solidAt) if (b <= y) d = Math.min(d, Math.hypot(a - x, (b - y) * 0.85));
+    d += y > 34 ? (y - 34) * 0.35 : 0;
+    if (d < 7.6) set(x, y, d < 2.3 ? 't' : d < 4.2 ? 'u' : d < 6 ? 'v' : 'w');
   }
-});
 // the lower abutment, on the sand
 const wall = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) set(x, y, 'h'); };
-wall(8, 47, 6, 6);
-[[7, 46, 5, 3], [10, 48, 4, 3], [7, 50, 5, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
-for (let y = NEAR + 1; y < 47; y++) set(L(y) - 1, y, 'g');
+wall(6, 47, 6, 6);
+[[5, 46, 5, 3], [8, 48, 4, 3], [5, 50, 6, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
+for (let y = 30; y < 47; y++) set(L(y) - 1, y, y < 40 ? 'h' : 'g');
 
 // ---- the deck: joints first, then the stones in rows that follow the bow
 const flare = (y) => (y < 9 ? 9 - y : y > 50 ? y - 50 : 0); // both ends fray
@@ -116,40 +118,15 @@ for (let y = T0; y < T1; row++) {
   y += h + 1;
 }
 // the last stones, lone in the earth
-[[17, 3, 5, 2, 'c'], [27, 3, 4, 2, 'd'], [14, 55, 5, 3, 'c'], [21, 55, 7, 4, 'b'], [31, 55, 5, 3, 'c'], [38, 53, 5, 3, 'd'], [26, 60, 3, 2, 'd']].forEach(([x, y, w, h, k]) => stone(x, y, w, h, k, k === 'b' ? 'c' : 'd'));
+[[17, 3, 5, 2, 'c'], [27, 3, 4, 2, 'd'], [12, 55, 6, 3, 'c'], [21, 55, 7, 4, 'b'], [31, 55, 5, 3, 'c'], [39, 55, 6, 3, 'b'], [26, 60, 3, 2, 'd'], [36, 59, 4, 2, 'd']].forEach(([x, y, w, h, k]) => stone(x, y, w, h, k, k === 'b' ? 'c' : 'd'));
 
 // ---- the deck's east edge and its shade on the water; the wall it rests on
 for (let y = 12; y <= 47; y++) {
   set(R(y) + 1, y, 'g');
   if (y > 14 && y < 37) { set(R(y) + 2, y, 'u'); if (y > 18 && y < 35) set(R(y) + 3, y, 'v'); }
 }
-wall(41, 45, 5, 6);
-[[45, 41, 4, 3], [43, 45, 5, 3], [41, 49, 5, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
-
-// ---- plants of broad heart leaves: two round lobes with a notch, a vein, and
-// a light rim along the lower edge. Few and large, each turned its own way;
-// they lie in tiers, sunlit ones on top.
-const SUN = '1234', GREEN = '5678', SHADE = '9ijk'; // rim, light, mid, vein
-// middle, half its length, the way it points (degrees; 90 = down, towards us)
-const leaf = (cx, cy, r, deg, tone) => {
-  const ca = Math.cos((deg * Math.PI) / 180), sa = Math.sin((deg * Math.PI) / 180);
-  const uv = (x, y) => [((x - cx) * ca + (y - cy) * sa) / r, (-(x - cx) * sa + (y - cy) * ca) / r];
-  const on = (x, y) => {
-    const [u, v] = uv(x, y);
-    return Math.hypot((u - 0.05) / 0.9, (Math.abs(v) - 0.5) / 0.58) < 1;
-  };
-  for (let y = Math.floor(cy - r * 1.4); y <= cy + r * 1.4; y++)
-    for (let x = Math.floor(cx - r * 1.4); x <= cx + r * 1.4; x++) {
-      if (!on(x, y)) continue;
-      const [u, v] = uv(x, y);
-      const rim = !on(x, y + 1), vein = Math.abs(v) * r < 0.5 && u > -0.35 && u < 0.3;
-      set(x, y, tone[rim ? 0 : vein ? 3 : (x - cx) * 0.5 + (y - cy) < 0.12 * r ? 1 : 2]);
-    }
-};
-// hanging over the wall beside the arch, behind the rail
-leaf(4, 21.5, 4.6, 105, SHADE); leaf(12, 20.5, 4.4, 70, SHADE);
-leaf(9.5, 17, 5, 82, GREEN); leaf(2.5, 16, 4.4, 110, GREEN);
-leaf(6, 12, 5, 98, SUN);
+wall(46, 45, 5, 6);
+[[48, 41, 4, 3], [48, 45, 5, 3], [46, 49, 6, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
 
 // ---- the rails: posts on the line, two bars between them
 const POSTS = [13, 20, 29, 40, 48], TALL = 9;
@@ -174,9 +151,39 @@ for (const [side, X] of [L, R].entries()) {
     front.push([x, y - TALL, x + 3, y + 1, y]);
   }
 }
-// ---- the small plants at the lower abutments
-leaf(51, 53, 3.6, 72, SHADE); leaf(44, 53, 3.6, 105, GREEN); leaf(48, 49.5, 4, 88, SUN);
-leaf(8.5, 57, 3.6, 75, SHADE); leaf(4, 54, 4, 100, SUN);
+// ---- a climber on the west side: its shoots hang down over the wall, each
+// leaf on its own and seen from the side (half a heart, a light rim below).
+// The tips reach into the water: `dips`, where the game draws the ripples.
+const TONES = ['1234', '5678', '9ijk']; // sunlit, green, in shade: rim, light, mid, stem
+const LEAVES = {
+  l: ['..LLM', '.LLLM', 'LLLMM', 'LLLMM', 'LLMMV', 'RMMV.', '.RR..'], // to the stem's left, its fold on the right
+  r: ['LLM..', 'VLLM.', 'VLLMM', 'VLLMM', 'VLMMM', '.VMMR', '..RR.'],
+  s: ['.LLM', 'LLMM', 'LLMV', 'RMM.', '.RR.'],
+  t: ['LLM.', 'VLMM', 'VLMM', '.MMR', '.RR.'],
+};
+const SHOOTS = [ // the stem's points, then its leaves: shape, corner, tone
+  { stem: [[7, 11], [5, 14], [5, 20], [6, 26]], leaves: [['s', 4, 26, 2], ['t', 6, 20, 1], ['s', 1, 20, 1], ['l', 0, 12, 0]] },
+  { stem: [[15, 15], [15, 22], [14, 28]], leaves: [['s', 12, 28, 2], ['t', 15, 23, 1], ['l', 10, 17, 0]] },
+];
+const dips = [[5, 30], [13, 32]];
+for (const { stem, leaves } of SHOOTS) {
+  for (let i = 1; i < stem.length; i++) {
+    const [[xa, ya], [xb, yb]] = [stem[i - 1], stem[i]];
+    for (let y = ya; y <= yb; y++) set(Math.round(xa + ((xb - xa) * (y - ya)) / (yb - ya)), y, y > 20 ? 'k' : '8');
+  }
+  for (const [shape, x, y, tone] of leaves) LEAVES[shape].forEach((l, j) => [...l].forEach((c, i) => c !== '.' && set(x + i, y + j, TONES[tone]['RLMV'.indexOf(c)])));
+}
+
+// the rings round the tips: a pale one close by, a darker one further out, both
+// open here and there, and only on the water
+const RINGS = [[dips[0], 0.35, 3.4], [dips[1], 0, 6.28]]; // (the first tip hangs close to the bank: no ring behind it)
+for (const [[cx, cy], from, to] of RINGS)
+  for (const [rx, ry, k, gaps] of [[3.6, 1.5, 'A', [[1.9, 2.5], [3.6, 4.6]]], [6.3, 3, 'B', [[0.5, 1.2], [2.1, 2.6], [3.4, 4.3], [5, 5.8]]]])
+    for (let a = from; a < to; a += 0.02) {
+      if (gaps.some(([g, h]) => a > g && a < h)) continue;
+      const x = Math.round(cx + Math.cos(a) * rx), y = Math.round(cy + Math.sin(a) * ry);
+      if (x < L(y) - 3 && '.tuvwAB'.includes(get(x, y))) set(x, y, k);
+    }
 
 // ---- into sprite cells
 const grid = (at) => Array.from({ length: H * CY }, (_, r) => Array.from({ length: W * CX }, (_, c) => at(Math.floor(c / CX), Math.floor(r / CY))).join(''));
@@ -197,6 +204,7 @@ const out = {
   strips,
   front: front.map(([x0, y0, x1, y1, y]) => [x0 * CX, y0 * CY, x1 * CX, y1 * CY, (y + 1) * CY]),
   frontKeys: 'pqrs',
+  dips: dips.map(([x, y]) => [Math.round((x + 0.5) * CX), y * CY]),
   palette: PALETTE,
   sprite: grid(() => ' '),
   colors: grid(() => '.'),

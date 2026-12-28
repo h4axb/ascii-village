@@ -86,6 +86,8 @@ export interface AssetDef {
   over?: string;
   afloat?: string;
   legs?: [number, number][];
+  // where something light (a shoot's tip) hangs into the water: small ripples
+  dips?: [number, number][];
   // its posts in front, which cover whoever stands behind them [c0, r0, c1, r1]
   // (a fifth number: the row a piece stands on, it covers only who is behind
   // that; frontKeys: only cells of these colours belong to them)
@@ -243,6 +245,7 @@ interface AssetFile extends AssetMeta {
   over?: string;
   afloat?: string;
   legs?: AssetDef['legs'];
+  dips?: AssetDef['dips'];
   front?: AssetDef['front'];
   frontKeys?: string;
   strips?: AssetDef['strips'];
@@ -310,6 +313,7 @@ function fileAssets(): AssetDef[] {
       ...(d.afloat ? { afloat: d.afloat } : {}),
       ...(d.deck ? { deck: d.deck } : {}),
       ...(d.legs ? { legs: d.legs } : {}),
+      ...(d.dips ? { dips: d.dips } : {}),
       ...(d.front ? { front: d.front } : {}),
       ...(d.frontKeys ? { frontKeys: d.frontKeys } : {}),
       ...(d.strips ? { strips: d.strips } : {}),

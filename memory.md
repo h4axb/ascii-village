@@ -6,7 +6,7 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1062 commits, 87 merged pull requests, 77 days.
+1070 commits, 87 merged pull requests, 77 days.
 
 ## 2026-12-28
 
@@ -39,11 +39,19 @@ always matches the history: to go back to any state, use its hash
 | 14:16 | `9581330` | Island: north coast by the house, rope bridge, own dock for the shop, boulders, posts and organic planting |
 | 14:16 | `6678407` | Style guide: perspective and embedding (§0b), mandatory step in glyph-asset, check-embedding.py |
 | 14:16 | `c2af0c2` | Editor: water surface of a pond can be enlarged by hand (islet, lilies and edge keep their size) |
+| 13:35 | `4732b36` | Palme: beim Gehen langsamer mit schnellem Ende, beim Rennen stärker und schneller |
+| 13:29 | `734c39e` | Palme: Schwung und Fall nach Physik, beim Dagegenrennen fällt eine Kokosnuss |
+| 13:21 | `ac065a6` | Pflanzen: neue Bewegungen nach den Vorlagen (Blume, Busch, Gras, Palme) |
+| 12:32 | `38d4f1a` | Bewegung: Gras, Büsche, Blumen und Palmen reagieren auf die Spielfigur, Laufstaub nach Untergrund |
+| 12:03 | `3cac137` | 2.5D prototype: water, ground and light on a visible pixel raster |
 
 ## 2026-12-27
 
 | Time | Commit | Change |
 |---|---|---|
+| 14:19 | `996cc28` | 2.5D prototype: fixed camera, flat assets, natural ground |
+| 14:00 | `5b0090e` | 2.5D prototype: camera panel at the bottom on phones |
+| 13:59 | `af40674` | 2.5D prototype: the island with a tilted camera and the game's own assets |
 | 02:16 | `2bee64c` | Island: fewer flowers, the pond in its original style, F above its tree, the shop's dock mirrored |
 | 01:50 | `689181f` | Island: the boat goes from the Steg to the shop's dock and back |
 | 01:34 | `5a031f2` | Island: rebuilt after the reference picture (big pond, open lawn, plant groups) |

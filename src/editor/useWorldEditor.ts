@@ -51,8 +51,10 @@ import type { CustomMask, MaskMode } from '../collision';
 
 import { resetTerrainStructs } from '../terrain';
 import { beginStroke, endStroke, strokeTo, groundDirty, groundDoc, markGroundSaved, onGroundEdit, onLandEdit } from '../ground';
+import { setTerrainStrokes, strokesOf } from '../terrainStrokes';
+import { brushState, eraseAlong, plantAlong, terrainStroke, type BrushState } from './plantBrush';
 import { beginElevationStroke, elevationStrokeTo, endElevationStroke } from '../elevation';
-import markerData from '../data/sceneMarkers.json';
+import { markerData, saveUrl } from '../layout';
 import { ALL_MARKER_IDS } from '../sceneMarkers';
 import type { MarkerPositions } from '../sceneMarkers';
 import type { CamSnapshot } from '../coords';
@@ -66,7 +68,7 @@ export type MaskTarget = { object: string } | { group: string };
 // the islands by index (world.ts ISLANDS), for the Islands tab
 export const ISLAND_NAMES = ['Main island', 'Shop island', 'East islet', 'South-east islet', 'South island'];
 
-export type EditorTab = 'objects' | 'assets' | 'markers' | 'colliders' | 'intro' | 'ground' | 'elevation' | 'start' | 'islands';
+export type EditorTab = 'objects' | 'assets' | 'markers' | 'colliders' | 'intro' | 'ground' | 'elevation' | 'brushes' | 'start' | 'islands';
 
 // The kinds a placed asset can be given in the inspector, with what each
 // one does in the game. (Built-in kinds like 'palm' or 'pond' carry
@@ -100,6 +102,7 @@ const LOCKS: Record<string, Locks> = {
   'garden-bed': { remove: true, duplicate: true, rotate: true },
   house: { rotate: true },
 };
+const r1 = (v: number) => Math.round(v * 10) / 10;
 export function locksOf(id: string): Locks {
   return LOCKS[id] ?? {};
 }
@@ -220,6 +223,9 @@ export interface WorldEditor {
   setSign(id: string, sign: SignSettings | null): void;
   setPondWater(id: string, water: PondWater | null): void;
 
+  // the Brushes tab: the last stroke again, with the values as they are now
+  repaintStroke(): void;
+  canRepaintStroke: boolean;
   undo(): void;
   redo(): void;
   canUndo: boolean;
@@ -415,6 +421,7 @@ type Drag =
   | { type: 'pan'; px0: number; py0: number; pan0: { x: number; y: number } }
   | { type: 'paint'; solid: boolean; done: Set<string> }
   | { type: 'ground' }
+  | { type: 'brush'; b: BrushState; pts: [number, number][]; done: number; first: boolean }
   | { type: 'elevation' }
   // the Start screen tab's frame: moved by its handle, zoomed by its corner;
   // the title + buttons box and the player dragged inside it
@@ -549,7 +556,8 @@ export function useWorldEditor(opts: {
       state.doc === LOADED.doc && state.meta === LOADED.meta && !withStart
         ? STRUCT_ENTS
         : buildLive(state.doc, assetMap, withStart ? 'all' : 'world'),
-    [state.doc, state.meta, assetMap, withStart],
+    // (not the whole doc: painting a transition changes no object)
+    [state.doc.added, state.doc.moved, state.doc.removed, state.doc.colliders, state.doc.mitchyLook, state.meta, assetMap, withStart], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const structRef = useRef(structEnts);
   structRef.current = structEnts;
@@ -578,6 +586,11 @@ export function useWorldEditor(opts: {
     resetTerrainStructs();
     setStructKey((k) => k + 1);
   }, [state.doc.islands]);
+
+  // painted transitions: the ground follows the document (a stroke, undo, discard)
+  useEffect(() => {
+    if (!START_EDITOR) setTerrainStrokes(strokesOf(state.doc));
+  }, [state.doc.strokes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dirty = useMemo(
     () =>
@@ -1158,6 +1171,53 @@ export function useWorldEditor(opts: {
     });
   }
 
+  // ---- the Brushes tab ----
+  // Paints what the stroke has gained since the last call. The plants of the
+  // edge brush come last, when the line they stand along is settled.
+  const lastStroke = useRef<{ tool: BrushState['tool']; pts: [number, number][]; after: WorldDoc } | null>(null);
+  const [, brushDone] = useState(0);
+  function brushMore(d: Extract<Drag, { type: 'brush' }>, end: boolean) {
+    const t = terrainStroke(d.b);
+    const plantsNow = d.b.tool === 'grass' || d.b.tool === 'bush' || d.b.erase || end;
+    const from = d.b.tool === 'edge' && !d.b.erase ? 0 : d.done;
+    commit((s) => {
+      let { doc } = s;
+      if (t && (d.done < d.pts.length || d.first)) {
+        const strokes = strokesOf(doc);
+        doc = { ...doc, strokes: [...(d.first ? strokes : strokes.slice(0, -1)), { ...t, pts: d.pts.slice() }] };
+        setTerrainStrokes(strokesOf(doc));
+      }
+      if (plantsNow) {
+        const added = d.b.erase
+          ? eraseAlong(d.b, d.pts, from, doc.added, assetMap)
+          : [...doc.added, ...plantAlong(d.b, d.pts, from, doc.added, structRef.current, assetMap)];
+        if (added.length !== doc.added.length) {
+          const left = new Set(added.map((a) => a.id));
+          doc = { ...doc, added, ...(d.b.erase && doc.groups ? { groups: doc.groups.map((g) => ({ ...g, members: g.members.filter((m) => left.has(m) || !doc.added.some((a) => a.id === m)) })).filter((g) => g.members.length > 1) } : {}) };
+        }
+      }
+      if (doc === s.doc) return s;
+      if (d.first) firstRef.current = true;
+      return { ...s, doc };
+    }, d.first);
+    if (firstRef.current) d.first = false;
+    firstRef.current = false;
+    d.done = d.pts.length;
+    if (end) {
+      lastStroke.current = d.first ? null : { tool: d.b.tool, pts: d.pts, after: stateRef.current.doc };
+      brushDone((n) => n + 1);
+    }
+  }
+  const firstRef = useRef(false); // the stroke changed something: later parts join its undo step
+  const canRepaintStroke = !!lastStroke.current && lastStroke.current.after === state.doc && undoStack.length > 0;
+  function repaintStroke() {
+    const l = lastStroke.current;
+    if (!l || !canRepaintStroke) return;
+    undo();
+    setTerrainStrokes(strokesOf(stateRef.current.doc));
+    brushMore({ type: 'brush', b: clone({ ...brushState, tool: l.tool }), pts: l.pts, done: 0, first: true }, true);
+  }
+
   // ---- undo / redo ----
   function undo() {
     const prev = undoStack[undoStack.length - 1];
@@ -1204,7 +1264,7 @@ export function useWorldEditor(opts: {
     setSaving(true);
     const s = stateRef.current;
     try {
-      const res = await fetch('/__dev/save-world', {
+      const res = await fetch(saveUrl('/__dev/save-world'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1512,6 +1572,13 @@ export function useWorldEditor(opts: {
         dragRef.current = { type: 'ground' };
         return;
       }
+      // Brushes tab: grass, transitions, bushes (plantBrush.ts)
+      if (tab === 'brushes') {
+        const d: Drag = { type: 'brush', b: clone(brushState), pts: [[r1(w.wx), r1(w.wy)]], done: 0, first: true };
+        dragRef.current = d;
+        brushMore(d, false);
+        return;
+      }
       // Elevation tab: drag paints levels, stairs or slopes (elevation.ts)
       if (tab === 'elevation') {
         beginElevationStroke(w.wx, w.wy);
@@ -1649,7 +1716,7 @@ export function useWorldEditor(opts: {
       const tx = Math.floor(w.wx / TILE_CH);
       const ty = Math.floor(w.wy / TILE_LN);
       setCursor((c) =>
-        c && c.x === tx && c.y === ty && armed?.type !== 'asset' && tab !== 'ground' && tab !== 'elevation' ? c : { x: tx, y: ty, wx: w.wx, wy: w.wy },
+        c && c.x === tx && c.y === ty && armed?.type !== 'asset' && tab !== 'ground' && tab !== 'elevation' && tab !== 'brushes' ? c : { x: tx, y: ty, wx: w.wx, wy: w.wy },
       );
       const d = dragRef.current;
       if (!d) return;
@@ -1782,6 +1849,13 @@ export function useWorldEditor(opts: {
         d.moved = true;
       } else if (d.type === 'ground') {
         strokeTo(w.wx, w.wy);
+      } else if (d.type === 'brush') {
+        const [x, y] = d.pts[d.pts.length - 1];
+        // a point every quarter of the brush is enough for an even stroke
+        const far = d.b.values[d.b.tool].size;
+        if (Math.hypot(w.wx - x, (w.wy - y) * 1.67) < Math.max(1, far)) return;
+        d.pts.push([r1(w.wx), r1(w.wy)]);
+        brushMore(d, false);
       } else if (d.type === 'elevation') {
         elevationStrokeTo(w.wx, w.wy);
       } else if (d.type === 'boxDraw' || d.type === 'boxResize' || d.type === 'boxMove') {
@@ -1823,6 +1897,10 @@ export function useWorldEditor(opts: {
       if (d?.type === 'elevation') {
         endElevationStroke();
         return;
+      }
+      if (d?.type === 'brush') {
+        brushMore(d, true);
+        if (d.b.tool === 'height') return; // (no object changed)
       }
       if (d?.type === 'objects' && !d.moved && d.drill) {
         setSelected(d.drill);
@@ -1940,6 +2018,8 @@ export function useWorldEditor(opts: {
         else d.mitchyLook = slug;
       }),
     undo,
+    repaintStroke,
+    canRepaintStroke,
     redo,
     canUndo: undoStack.length > 0,
     canRedo: redoStack.length > 0,

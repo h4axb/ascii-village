@@ -1,0 +1,6 @@
+{
+  "note": "The beach at the pier (world.ts, the game's main island only, never the start map's): per ground row the first cell of open sea; from `west` on the ground is sand, nothing of the baked coast reaches past `east`.",
+  "west": 0,
+  "east": 0,
+  "coast": {}
+}

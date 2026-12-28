@@ -1703,14 +1703,14 @@ const CINEMATIC_START = (() => {
 })();
 // The test links /1 and /2 (not the players' /intro/1, /intro/2) can skip
 // the intro, in the live game too
-const SKIP_INTRO_LINK = /^\/([12]|1b)\/?$/.test(PATH) || /^\/intro\/1b\/?$/.test(PATH) || REVIEW; // (the review build too)
+const SKIP_INTRO_LINK = /^\/([12]|1[bc])\/?$/.test(PATH) || /^\/intro\/1[bc]\/?$/.test(PATH) || REVIEW; // (the review build too)
 // the review build's last words instead of the survey (review.ts)
 const REVIEW_END = ['That’s the end of the game. Thank you for playing!', 'Finish the game to go back to the start screen.'];
 // /1 and /2 (the study orders) play it like / does: once for a new save,
 // never again once it's done (quest steps autosave)
 const INTRO_LINK: 'skip' | 'force' | 'default' = /^\/([034]|test|start-editor)\/?$/.test(PATH)
   ? 'skip'
-  : /^\/intro(\/([0-4]|1b))?\/?$/.test(PATH) || INTRO_CINEMATIC || INTRO_OLD
+  : /^\/intro(\/([0-4]|1[bc]))?\/?$/.test(PATH) || INTRO_CINEMATIC || INTRO_OLD
     ? 'force'
     : 'default';
 

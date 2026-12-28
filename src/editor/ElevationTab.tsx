@@ -25,6 +25,7 @@ import {
   type ElevationReport,
 } from '../elevation';
 import { PLAYER_SPAWN, TILE_CH, TILE_LN, footprint, liveStructEnts } from '../world';
+import { saveUrl } from '../layout';
 import { LEVEL_TINT, elevationOverlayOn, onOverlayToggle, setElevationOverlay } from './ElevationOverlay';
 
 const TOOLS: { tool: ElevTool; label: string; hint: string; swatch?: string }[] = [
@@ -86,7 +87,7 @@ export function ElevationTab() {
     setSaving(true);
     setStatus(null);
     try {
-      const res = await fetch('/__dev/save-elevation', {
+      const res = await fetch(saveUrl('/__dev/save-elevation'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(elevationDoc()),

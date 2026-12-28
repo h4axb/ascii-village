@@ -10,7 +10,7 @@
 // needs to change: the editor tree, the drag/drop placement, persistence and
 // getMarkerPosition() are all driven off this one array.
 // ---------------------------------------------------------------------------
-import markerData from './data/sceneMarkers.json';
+import { markerData } from './layout';
 
 export interface MarkerDef {
   id: string; // stable semantic id, e.g. 'intro.partB.playerStart' — cinematic

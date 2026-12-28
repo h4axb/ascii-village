@@ -12,6 +12,7 @@ import type { Ent } from '../world';
 import { isEditable, ISLAND_NAMES } from './useWorldEditor';
 import { brushRadiusCells } from '../ground';
 import { elevBrushRadiusCells } from '../elevation';
+import { brushRadius } from './plantBrush';
 import { ElevationOverlay, elevationOverlayOn, onOverlayToggle } from './ElevationOverlay';
 import { NEW_DESIGN } from '../design';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -202,6 +203,14 @@ export function EditorWorldLayers({ ed, ents, startUi }: { ed: WorldEditor; ents
             width: `${elevBrushRadiusCells().rx * 2}ch`,
             height: `${elevBrushRadiusCells().ry * 2}em`,
           }}
+        />
+      )}
+
+      {/* the Brushes tab's brush */}
+      {ed.tab === 'brushes' && ed.pointerAt && (
+        <div
+          className="wed-brush"
+          style={{ left: `${ed.pointerAt.wx}ch`, top: `${ed.pointerAt.wy}em`, width: `${brushRadius().rx * 2}ch`, height: `${brushRadius().ry * 2}em` }}
         />
       )}
 

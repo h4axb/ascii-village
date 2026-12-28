@@ -142,7 +142,7 @@ Beim Einbau: Ein neues B-Asset bekommt seinen Schatten über einen Eintrag in `S
 Maßgeblich ist `docs/ArtStyleGuide.md` **§0b**. Ein Asset ist erst fertig, wenn es **in** der Insel steht.
 - **Vor dem Zeichnen:** Den Zielort im Spiel ansehen (Screenshot) und für **jeden Fuß und jedes Ende** notieren, worin es steht: Wasser, Sand, Erde oder Gras.
 - **Perspektive umrechnen:** Isometrische oder seitliche Referenzen in die Spielansicht (von vorn, leicht von oben) übertragen. Teile, Proportionen und Charakter bleiben, die Winkel nicht. Licht oben links.
-- **Füße:** Im Wasser wird das Holz dunkel und nimmt dann die Wasserfarbe an; der Fuß kommt in `legs` (Tiefe, Kragen und Ringe zeichnet das Spiel). An Land verdeckt ein kleiner Haufen aus Sand oder Erde den Fuß (`mound` in `scripts/build-shore-assets.py`). Nie eine gerade Schnittkante auf dem Boden.
+- **Füße:** Im Wasser wird das Holz dunkel und nimmt dann die Wasserfarbe an; der Fuß kommt in `legs` (Tiefe, Kragen und Ringe zeichnet das Spiel). An Land verdeckt ein kleiner Haufen aus Sand oder Erde den Fuß. Nie eine gerade Schnittkante auf dem Boden.
 - **Enden:** Die Erde des Wegs läuft über das letzte Brett. Weg, Brücke und Treppe liegen auf einer Achse, und das Ufer kommt den Enden entgegen.
 - **Bodenfarben im Asset** aus einem Screenshot ablesen und in `SLUG_LOOK` `structure: 0` setzen.
 - **Prüfen:** `python3 scripts/check-embedding.py`, danach Screenshots im Spiel: jedes Ende einzeln, einmal mit der Figur darauf und einmal hinter den vorderen Pfosten.

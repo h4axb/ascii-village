@@ -1,15 +1,20 @@
 """Build the island layout of assets/refs/island-layout-v3.webp (the labelled
-sketch: Haus, Beet, Flowers, Bench, Pond, Beach, Steg, Shop) into the game's data:
+sketch: Haus, Beet, Flowers, Bench, Pond, Beach, Steg, Shop) into the data of the
+new layout, the link /1c (src/layout.ts). It uses only assets that the game's island (/1b) has, too:
 
-    src/data/mainIsland.json, shopIsland.json   the coast and the beaches (baked)
-    src/data/ground.json                        paths, bed soil, meadows
-    src/data/elevation.json                     the terraces: hills, rock faces, stairs, slopes
-    src/data/world.json                         where every object stands
-    src/data/pierBeach.json                     emptied (the old pier's coast)
+    src/data/1c/mainIsland.json, shopIsland.json   the coast and the beaches (baked)
+    src/data/1c/ground.json                        paths, bed soil, meadows
+    src/data/1c/elevation.json                     the terraces: hills, rock faces, stairs, slopes
+    src/data/1c/world.json                         where every object stands
+    src/data/1c/pierBeach.json                     emptied (the old pier's coast)
 
     python3 scripts/build-island-layout.py      (numpy, scipy, Pillow)
 
-All positions below are in the sketch's pixels, so they can be checked against it.
+All positions below are in the sketch's pixels, so they can be checked against it. Only the shop
+island is drawn here by hand, in map tiles (SHOP ISLAND below): it is wider than the sketch's.
+
+What is made in the editor stays on a new run: brush strokes (`strokes`) and every object the editor
+added (ids other than `...-l<n>` and `edge-<n>`). Ground-tab paint and moved `-l<n>` objects do not.
 """
 import base64, json, math, random, struct, sys
 import numpy as np
@@ -19,7 +24,7 @@ sys.path.insert(0, 'scripts/lib')
 import planting
 
 REF = 'assets/refs/island-layout-v3.webp'
-D = 'src/data/'
+D, ASSETS = 'src/data/1c/', 'src/data/assets/'
 PX, PY = 16.0, 16 / 1.2   # sketch px per map tile, across and down (a tile is 1.2 times as wide as tall)
 OX, OY = 3.0, 7.0         # the sketch's top left corner on the map, tiles
 SH = 7                    # ... and everything this much further down: room for the coast north of the house
@@ -160,13 +165,33 @@ for q in ([(214, 200), (188, 214), (172, 236), (176, 258), (170, 276), (180, 296
     m = ndi.map_coordinates(np.asarray(m, float), [gy_, gx_ + _w], order=1) > .5
     sand &= ~(m & (ndi.distance_transform_edt(land) > 9))
 
-def bake(name, x0, y0, x1, y1):
-    k = SHOP_K if x0 > 1000 else 1
-    tx, ty = T(x0, y0)
+# ---- SHOP ISLAND: by hand, in map tiles -----------------------------------------
+# The dock (its own, on the west side) leads onto a low strip of shore. To the right of it the shop stands
+# on a terrace with a rock face to the south: from the dock the way goes down past the terrace, up the
+# stairs at its right end, and left to the shop's door. (The sketch's own, narrower shop island is still in
+# `land` above: the placement logic sees it, so that the main island's plants stay where they were.)
+SX, SY, SW, SHH = 74, 7, 42, 42                             # its picture: from tile (SX, SY), 42 x 42 tiles, PX x PY px each
+sh, sw = round(SHH * PY), round(SW * PX)
+_sn = np.random.default_rng(23)
+def snoise(sig): a = ndi.gaussian_filter(_sn.standard_normal((sh, sw)), sig); return np.clip(a / (2 * a.std()), -1, 1)
+sy_g, sx_g = np.mgrid[0:sh, 0:sw].astype(float); sn1, sn2 = snoise(17), snoise(17)
+def tshape(pts, k=6):       # a smooth closed outline through tile points, swinging in and out by up to k px
+    from scipy.interpolate import splprep, splev
+    a = np.array(pts + pts[:1], float); t, _ = splprep(a.T, s=0, per=True)
+    m = Image.new('L', (sw, sh), 0)
+    ImageDraw.Draw(m).polygon([((x - SX) * PX, (y - SY) * PY) for x, y in np.array(splev(np.linspace(0, 1, 400), t)).T], fill=1)
+    return ndi.map_coordinates(np.asarray(m, float), [sy_g + sn1 * k, sx_g + sn2 * k], order=1) > .5
+S_LAND = tshape([(80.6, 22), (81.6, 17.6), (84.6, 14.4), (89.5, 12.6), (94, 11.4), (99.5, 11.8), (103.6, 13.8), (106.4, 17.4), (106.6, 21.6), (108.4, 25.6),
+                 (109.2, 30.4), (107.6, 35.2), (103.4, 38.6), (98.6, 39.4), (94, 41.6), (88.6, 41.2), (84.6, 38), (82.4, 33.8), (80.4, 30.4), (79.8, 26)])
+S_HILL = tshape([(87.6, 19), (89.6, 16.2), (94, 15), (99, 15.2), (102.4, 17.2), (103.4, 21), (103, 26), (102.4, 29.8), (98, 30.6), (93, 30.2), (88.6, 30.4), (87, 27.4), (86.8, 23)], 4)
+_in = ndi.distance_transform_edt(S_LAND)
+S_SAND = S_LAND & ~S_HILL & ((_in < 23 + 9 * sn1) | tshape([(79, 21), (83.4, 21.4), (84.6, 25), (84, 29.4), (80.4, 31.4), (78, 27)]) |      # a rim, the landing,
+                             tshape([(98, 35.4), (103, 33.4), (108, 32), (111, 36), (104, 41), (97, 41)]))                                 # and a beach in the south-east
+
+def bake(name, land, sand, tx, ty, sx, sy):      # pictures of the land and its sand -> the cells, from tile (tx, ty)
     c0, r0 = round(tx * 4), round(ty * 2)
-    sx, sy = PX / 4 / k, PY / 2 / k
-    cols, rows = int((x1 - x0) / sx), int((y1 - y0) / sy)
-    f = lambda m: ndi.zoom(ndi.gaussian_filter(m[y0 + UP:y1 + UP, x0:x1].astype(float), 1.8), 1)
+    cols, rows = int(land.shape[1] / sx), int(land.shape[0] / sy)
+    f = lambda m: ndi.gaussian_filter(m.astype(float), 1.8)
     L, S = f(land), f(sand)
     grid = []
     for r in range(rows):
@@ -179,11 +204,12 @@ def bake(name, x0, y0, x1, y1):
     grid += ['.' * cols] * 8      # open sea below, or the engine draws its own shore past the grid
     rows += 8
     json.dump({'source': REF, 'x0': c0, 'y0': r0, 'cols': cols, 'rows': rows,
-               'pic': {'px0': x0, 'py0': y0, 'sx': sx, 'sy': sy}, 'grid': grid}, open(D + name, 'w'), indent=0)
+               'pic': {'px0': 0, 'py0': 0, 'sx': sx, 'sy': sy}, 'grid': grid}, open(D + name, 'w'), indent=0)
     print(name, cols / 4, 'x', rows / 2, 'tiles at', c0 / 4, r0 / 2)
 
-bake('mainIsland.json', 10, -180, 910, 1024)
-bake('shopIsland.json', 1190, 14, 1450, 540)
+part = box(10, UP - 180, 910, UP + 1024)
+bake('mainIsland.json', land[part], sand[part], *T(10, -180), PX / 4, PY / 2)
+bake('shopIsland.json', S_LAND, S_SAND, SX, SY, PX / 4, PY / 2)
 
 # ---- the ground paint ----------------------------------------------------------
 SS = 4
@@ -193,9 +219,9 @@ def mask(draw):           # drawn in tiles, then soft-edged per ground cell
     a = ndi.gaussian_filter(np.asarray(m, float) / 255, 3.2)
     return a[2::SS][:, 1::SS // 2]
 P = lambda pts: [tuple(v * 8 for v in T(*p)) for p in pts]
-def path(pts, w):
+def path(pts, w, tiles=False):
     from scipy.interpolate import splprep, splev
-    a = np.array(P(pts)); t, _ = splprep(a.T, s=0, k=min(3, len(a) - 1))
+    a = np.array(pts, float) * 8 if tiles else np.array(P(pts)); t, _ = splprep(a.T, s=0, k=min(3, len(a) - 1))
     q = np.array(splev(np.linspace(0, 1, 300), t)).T
     def go(d):
         for x, y in q: d.ellipse([x - w * 4, y - w * 4.8, x + w * 4, y + w * 4.8], fill=255)
@@ -209,12 +235,15 @@ def lay(m, a):
     mat[keep] = m; wgt[keep] = np.clip(a[keep] * 255, 0, 255)
 DIRT, MEADOW = 1, 2
 PDX, PDY = F(457, 702)        # the pond's middle: the middle of the island
-def cells(m):             # a sketch-px picture, read at every ground cell
+def cells(m, shop=None):  # a sketch-px picture (and the shop island's own), read at every ground cell
     out = np.zeros((GH, GW), m.dtype)
     for cy in range(GH):
         for cx in range(GW):
             x, y = ((cx + .5) / 4 - OX) * PX, ((cy + .5) / 2 - OY - SH) * PY
-            if x > 1100: x, y = SHOP_C[0] + (x - SHOP_C[0]) / SHOP_K, SHOP_C[1] + (y - SHOP_C[1]) / SHOP_K
+            if x > 1100:
+                x, y = int(((cx + .5) / 4 - SX) * PX), int(((cy + .5) / 2 - SY) * PY)
+                if shop is not None and 0 <= x < sw and 0 <= y < sh: out[cy, cx] = shop[y, x]
+                continue
             x, y = int(x), int(y) + UP
             if 0 <= x < W and 0 <= y < H: out[cy, cx] = m[y, x]
     return out
@@ -225,8 +254,11 @@ NORTH = [(524, -22), (541, -38), (538, -58), (516, -74), (504, -92)]            
 WAYS = [([(462, 138), (470, 165), (473, 192)], 1.6),                                                  # house - bridge
         ([(465, 270), (465, 292)] + FF([(507, 398), (513, 430), (496, 466), (472, 508), (463, 545)]), 1.9),           # bridge - bench
         (FF([(498, 556), (540, 570), (588, 604), (638, 655), (698, 716), (752, 778)]), 1.7),           # bench - Steg
-        (FF([(1176, 225), (1210, 224), (1233, 236), (1228, 260), (1212, 288)]), 1.6),                  # dock - shop
-        ([(1326, 306), (1324, 322)], 1.5)]                                                             # shop - stairs
+        (FF([(1176, 225), (1210, 224), (1233, 236), (1228, 260), (1212, 288)]), 1.6), ([(1326, 306), (1324, 322)], 1.5)]   # (the sketch's shop island)
+STAIR_X = 98.5                                                   # the terrace's stairs, tiles
+SHOP_XY = (89.2, 17.4)                                           # the shop's top left corner; its door is 4.9 tiles further right, its foot 9.5 below
+SHOP_WAYS = [([(81, 25), (83.6, 25.6), (85, 28.6), (86.4, 32.4), (90, 34.8), (95, 35.2), (98.2, 34.2), (98.5, 32.6)], 1.7),   # dock - down - stairs
+             ([(98.5, 30.4), (98.2, 28.7), (96, 28.1), (94.1, 27.4)], 1.7)]                                              # stairs - left - door
 # ---- the habitat map: how fertile every spot is, 0..1. The ground's colour AND the plants follow it,
 # so lush ground is where things grow and bare ground is left alone
 from scipy.interpolate import splprep, splev
@@ -239,14 +271,16 @@ faces = np.zeros_like(hill)
 for k in range(1, int(FACE) + 1): faces[k:] |= hill[:-k]
 faces &= ~hill
 cliff = ndi.distance_transform_edt(~faces)                          # ... to the nearest rock face
-bank = np.maximum(np.hypot((xx - PDX) / 212, (yy - PDY) / 111) - 1, 0) * 150       # ... to the pond
+bank = np.maximum(np.hypot((xx - PDX) / 101, (yy - PDY) / 77) - 1, 0) * 88       # ... to the pond
 turf = land & ~sand
 beach = ndi.distance_transform_edt(turf)                            # ... to the sand
 inner = ndi.distance_transform_edt(hill)
 # an even lawn: lighter only in a few broad, soft patches, along the hills' edges and round the pond
-lay(MEADOW, cells(np.clip(.14 + .42 * field(48) + .16 * n2 + .5 * np.exp(-inner / 11) * hill + .3 * np.exp(-bank / 16), 0, 1)))
+lay(MEADOW, cells(np.clip(.14 + .42 * field(48) + .16 * n2 + .5 * np.exp(-inner / 11) * hill + .3 * np.exp(-bank / 16), 0, 1),
+                  np.clip(.14 + .42 * snoise(48) + .5 * np.exp(-ndi.distance_transform_edt(S_HILL) / 11) * S_HILL, 0, 1)))
 # (no soil where the bed goes: the player places it)
-for pts, w in WAYS: lay(DIRT, path(pts, w))
+for pts, w in WAYS[:3]: lay(DIRT, path(pts, w))
+for pts, w in SHOP_WAYS: lay(DIRT, path(pts, w, True))
 lay(DIRT, path(NORTH, 1.15))
 
 def runs(vals):
@@ -259,11 +293,11 @@ def runs(vals):
 json.dump({'version': 1, 'w': GW, 'h': GH, 'cells': runs([(int(a), int(b)) for a, b in zip(mat.ravel(), wgt.ravel())]), 'stones': []},
           open(D + 'ground.json', 'w'))
 L1, L2, STAIRS, SLOPE = 2, 3, 1, 2
-hc = cells(hill)
-lev = np.where(hc, L2, np.where(cells(land & ~sand), L1, 0))
+hc = cells(hill, S_HILL)
+lev = np.where(hc, L2, np.where(cells(land & ~sand, S_LAND & ~S_SAND), L1, 0))
 conn = np.zeros_like(lev)
-for x, y in [(465, 165), (1322, 330)]:            # stairs where a path leaves a hill
-    a, b = T(x, y); a, b = round(a * 4), round(b * 2)
+for a, b in [T(465, 165), (STAIR_X, 30.5)]:       # stairs where a path leaves a hill
+    a, b = round(a * 4), round(b * 2)
     for cx in range(a - 6, a + 6):
         edge = max(cy for cy in range(b - 10, b + 10) if hc[cy, cx])
         for cy in range(edge, edge + 6): conn[cy, cx] = STAIRS; lev[cy, cx] = L2 if cy == edge else L1
@@ -274,7 +308,8 @@ def zone(x0, y0, x1, y1):
 soft = zone(545, 262, 850, 482) & ~zone(660, 415, 850, 482)      # the flower hill: a face only in the south-east
 soft |= zone(585, 495, 715, 612) & ~zone(622, 552, 715, 612)     # the knoll
 soft |= zone(315, 825, 665, 970) & ~zone(396, 896, 616, 970)     # the south ridge
-soft |= zone(195, 225, 262, 296) | zone(1140, 205, 1200, 394)    # the ways up to the bed, and from the shop's dock past the shop to its door
+soft |= zone(195, 225, 262, 296)                                 # the way up to the bed
+soft[:17 * 2, 90 * 4:101 * 4] = True                             # the shop's terrace runs out gently behind the shop, to the north
 a, b = T(262, -140); c, d = T(652, 26)                          # from the yard down to the north beach
 soft[round(b * 2):round(d * 2), round(a * 4):round(c * 4)] = True
 a, b = T(228, 26); c, d = T(322, 124)                            # and up from the beach in the west, round the fence
@@ -288,19 +323,15 @@ pb = json.load(open(D + 'pierBeach.json')); pb.update(west=0, east=0, coast={});
 # ---- the objects -----------------------------------------------------------------
 doc = json.load(open(D + 'world.json'))
 added, count = [], {}
-# only assets that the world already placed before this layout (git HEAD's world.json)
-PLACED = {'pond-island-large', 'wayfinder-v4', 'stone-mossy-3', 'stone-mossy-7', 'stone-mossy-9', 'stone-mossy-10', 'bush-simple',
-          'palm-coconut', 'flowerplus', 'flowerplus-white', 'flowerplus-orange', 'flowerplus-purple', 'grass-new-meadow-a',
-          'grass-new-meadow-b', 'grass-new-meadow-c', 'fence-upright-brown', 'bench', 'boardwalk-tiles', 'fence-post-light',
-          'fence-rail-light', 'fence-upright-light', 'fence-gate-light', 'sign-board-notice'}
-# and the ones made for this sketch (scripts/build-shore-assets.py)
-PLACED |= {'pier-shop', 'pier-house', 'boulder-a', 'boulder-b', 'boulder-c', 'path-post-a', 'path-post-b', 'bush-low'}
+# only assets that stand on the game's own island (src/data/world.json, the link /1b)
+PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']}
+TALL = ['grass-new-meadow-a', 'grass-new-meadow-c', 'grass-new-meadow-b']
 def add(asset, x, y, **kw):
     assert asset in PLACED, asset
     count[asset] = count.get(asset, 0) + 1
     added.append({'id': f'{asset}-l{count[asset]}', 'asset': asset, 'x': round(float(x), 2), 'y': round(float(y), 2), **kw})
 def size_of(asset, scale):
-    a = json.load(open(f'{D}assets/{asset}.json'))['sprite']
+    a = json.load(open(f'{ASSETS}{asset}.json'))['sprite']
     return max(map(len, a)) * scale / 4, len(a) * scale / 2
 def stand(asset, px, py, scale, dx=0, dy=0, **kw):     # its foot's middle at a sketch point
     w, h = size_of(asset, scale); x, y = T(px, py)
@@ -309,34 +340,36 @@ def tile(asset, px, py, w, h, scale=None):     # small sprites, centred
     x, y = T(px, py); add(asset, x - w / 2, y - h / 2, **({'scale': scale} if scale else {}))
 
 hx, hy = T(462, 141); house = (round(hx - 3.69, 2), round(hy - 9.36, 2))
-sx_, sy_ = T(1322, 306); shop = (round(sx_ - 108 * .36 / 8, 2), round(sy_ - 53 * .36 / 2, 2))
+shop = SHOP_XY
 cx_, cy_ = T(560, 470)
 doc['moved'] = {'house': {'x': house[0], 'y': house[1]}, 'shop': {'x': shop[0], 'y': shop[1]}, 'cat': {'x': round(cx_), 'y': round(cy_)}}
-doc['islands'] = {'2': {'dx': 3, 'dy': 65}}       # the sketch keeps the sea by the shop island open
+doc['islands'] = {}
+doc['colliders'] = {k: v for k, v in doc['colliders'].items() if k not in ('pond-island-large',)}
 doc['groups'] = []; doc['blockedTiles'] = []
 
-add('pond-island-large', 250 / 14.73, 572 / 12.275 + SH, scale=.85)   # (more water: in the editor, src/pondWater.ts)
+POND_W, POND_H, POND_K = 72, 33, .7            # the pond as it is on /1b
+add('pond-island', T(PDX, PDY)[0] - POND_W * POND_K / 8, T(PDX, PDY)[1] - POND_H * POND_K / 4, scale=POND_K)
 stand('bench', *F(462, 577), .15)
-x, y = T(465, 199); add('pier-house', x - 22 * .125, y - 16 * .15, scale=.1)   # the bridge below the house, straight before the stairs
+x, y = T(465, 199); add('boardwalk-tiles', x - 2.75, y - 1.5, scale=.5)   # the bridge below the house, straight before the stairs
 x, y = T(797, 795); add('boardwalk-tiles', x - 1.6, y - 3.6, scale=.5, rotation=3)   # Steg
-x, y = T(*F(1176, 222)); add('pier-shop', x - 6.0, y - 2.24, scale=.1)  # the shop's dock
+x, y = T(*F(1176, 222)); add('boardwalk-tiles', x - 5.4, y - 1.9, scale=.5, rotation=3)  # the shop's dock
 
 PALMS = []
 for x, y in [(172, 492), (227, 510), (151, 579), (193, 783), (245, 796), (300, 912), (717, 857), (674, 918), (1235, 557), (1293, 528)]:
     PALMS.append((x, y))
 
 ROCKS = []
-# rocks on the coast, as in the sketch (which stone, foot, scale)
-for k, x, y, s in [('b', 366, -88, .1), (2, 402, -112, .15), ('a', 592, -96, .1), (6, 636, -40, .17), (2, 262, 82, .15), ('b', 652, 106, .1), (1, 134, 208, .17),
-                   ('a', 98, 428, .1), (2, 74, 454, .16), ('b', 294, 424, .1), (6, 50, 520, .19), (2, 66, 536, .15),
-                   ('b', 86, 734, .09), (1, 158, 868, .14), ('a', 176, 890, .1), (2, 204, 894, .14), ('a', 332, 940, .1),
-                   (6, 326, 990, .16), ('b', 536, 1010, .1), (4, 470, 988, .24), (2, 736, 946, .16), (1, 754, 932, .14),
-                   ('c', 768, 858, .1), ('a', 760, 574, .1), (2, 792, 588, .16), ('a', 702, 460, .09), ('c', 824, 402, .1),
-                   ('b', 224, 323, .085),            # where the bed's rock face begins
-                   ('a', 788, 226, .1), (2, 808, 242, .15), ('b', 1380, 72, .09), (2, 1360, 68, .14), ('c', 1378, 192, .1),
-                   (1, 1410, 276, .15), ('a', 1320, 502, .09), (2, 1338, 496, .15)]:
+# the mossy stones on the coast (which stone, foot, scale); 0 = left open
+for k, x, y, s in [(0, 366, -88, 0), (2, 402, -112, .15), (0, 592, -96, 0), (6, 636, -40, .17), (2, 262, 82, .15), (0, 652, 106, 0), (1, 134, 208, .17),
+                   (0, 98, 428, 0), (2, 74, 454, .16), (0, 294, 424, 0), (6, 50, 520, .19), (2, 66, 536, .15),
+                   (0, 86, 734, 0), (1, 158, 868, .14), (0, 176, 890, 0), (2, 204, 894, .14), (0, 332, 940, 0),
+                   (6, 326, 990, .16), (0, 536, 1010, 0), (4, 470, 988, .24), (2, 736, 946, .16), (1, 754, 932, .14),
+                   (0, 768, 858, 0), (0, 760, 574, 0), (2, 792, 588, .16), (0, 702, 460, 0), (0, 824, 402, 0),
+                   (0, 224, 323, 0),
+                   (0, 788, 226, 0), (2, 808, 242, .15), (0, 1380, 72, 0), (2, 1360, 68, .14), (0, 1378, 192, 0),
+                   (1, 1410, 276, .15), (0, 1320, 502, 0), (2, 1338, 496, .15)]:
     ROCKS.append((x, y, s))
-    if k in ('a', 'b', 'c'): stand('boulder-' + k, x, y, s); continue   # the sketch's boulders; the mossy stones between them
+    if not k or x > 1100: continue
     stand('stone-mossy-' + {1: '3', 2: '3', 3: '7', 4: '10', 5: '9', 6: '7'}[k], x, y, .3333)
 
 # the yard's fence: two bows round the house, open to the bridge
@@ -359,7 +392,7 @@ for (x, y), n in ((T(556, 280), 4), (T(752, 348), 4)):
     for i in range(n): add('fence-rail-light', x + i, y)
     add('fence-post-light', x - .5, y); add('fence-post-light', x + n - .5, y)
 # the short posts along the way from the bench to the Steg, on its outer side: uneven steps, two of them lean
-for i, (x, y) in enumerate(FF([(584, 576), (670, 660), (700, 697), (744, 746)])): stand('path-post-' + 'abab'[i], x, y, .1)
+for i, (x, y) in enumerate(FF([(584, 576), (670, 660), (700, 697), (744, 746)])): u, v = T(x, y); add('fence-post-light', u - .5, v - 1)
 
 # ---- the planting, as in the reference picture (its pixels): an open lawn, a few composed groups
 # (a rock, high grass behind it, bushes at its feet) and one sweep of flowers on the hill
@@ -371,7 +404,6 @@ def bush(x, y, n=3, w=26, big=.27):        # low bushes pressed against each oth
     for dx, dy in sorted(q, key=lambda v: v[1]):
         k = 1 - .42 * abs(dx) / (w / 2 + 1)
         plant('bush', 'bush-simple', *F(x + dx, y + dy), round(1.3 * big * k * random.uniform(.92, 1.05), 3), look=random.choice([LEAF, LEAF, DEEP]))
-def rock(x, y, k=.26): stand('bush-simple', *F(x, y), k, look={'sat': 9, 'bright': 104})      # the same shape in grey: a boulder
 def reeds(x, y, n=9, w=30, tall=.85):      # one thick tuft: tall in the middle and at the back, short at the hem
     q = sorted(((random.gauss(0, .42), random.random()) for _ in range(n)), key=lambda v: v[1])
     for dx, d in q:
@@ -382,20 +414,20 @@ def pebbles(x, y): stand('stone-mossy-3', *F(x, y), .2)
 Y_, P2, B_, V_ = 'flowerplus-white', 'flowerplus', 'flowerplus-orange', 'flowerplus-purple'
 
 for x, y in PALMS: plant('palm', 'palm-coconut', *F(x, y), .25)
-reeds(326, 188, 11, 40, .95); rock(326, 208, .24); bush(320, 222, 4, 58, .24); flower(Y_, 302, 186)              # left of the house
+reeds(326, 188, 11, 40, .95); bush(320, 222, 4, 58, .24); flower(Y_, 302, 186)              # left of the house
 bush(577, 104, 2, 26, .24); bush(588, 136, 3, 34, .24); flower(Y_, 570, 122)                                    # right of it
 bush(458, 68, 3, 44, .16); bush(276, 446, 3, 30, .2)                                                           # the north coast, the way in the west
 reeds(764, 308, 9, 44, .8); bush(766, 320, 3, 46, .2); pebbles(612, 316); pebbles(657, 304)                      # the flower hill
 bush(628, 442, 4, 60, .27); reeds(640, 424, 5, 30, .6)                                                          # by the sign
 bush(411, 566, 2, 24, .24); reeds(404, 560, 4, 20, .6)                                                          # by the bench
-reeds(655, 548, 10, 44, .85); rock(652, 566, .23); bush(628, 562, 2, 22, .19)                                    # the knoll
-reeds(314, 648, 10, 32, 1); reeds(566, 786, 12, 46, 1.05)                                                       # the pond's banks
+reeds(655, 548, 10, 44, .85); bush(628, 562, 2, 22, .19)                                    # the knoll
+reeds(360, 664, 10, 32, 1); reeds(536, 764, 12, 46, 1.05)                                                       # the pond's banks
 bush(278, 584, 3, 46, .22); bush(214, 904, 3, 40, .2); pebbles(158, 658)                                        # the beach
-reeds(404, 862, 9, 44, .85); rock(386, 874, .25); pebbles(414, 876)                                             # the south meadow
+reeds(404, 862, 9, 44, .85); pebbles(414, 876)                                             # the south meadow
 for x, y in [(352, 840), (363, 847), (372, 834)]: flower(Y_, x, y)
 bush(455, 968, 4, 58, .23); bush(632, 934, 3, 34, .17); reeds(660, 962, 4, 24, .5)                              # the south coast
-reeds(1290, 156, 10, 48, .85); rock(1282, 178, .24); bush(1252, 188, 2, 24, .18); flower(Y_, 1257, 140)
-rock(1262, 556, .22); reeds(1274, 540, 7, 30, .7); bush(1282, 560, 1, 1, .16)
+reeds(1290, 156, 10, 48, .85); bush(1252, 188, 2, 24, .18); flower(Y_, 1257, 140)
+reeds(1274, 540, 7, 30, .7); bush(1282, 560, 1, 1, .16)
 
 # the flowers on the hill: as many on the whole island as it had before (23), so one loose drift and a
 # few at its end instead of a carpet
@@ -408,10 +440,7 @@ for kind, spots in HILL:
 def disc(m, x, y, rx, ry): m |= ((gx_ - x) / rx) ** 2 + ((gy_ - UP - y) / ry) ** 2 < 1
 def rect(m, x0, y0, x1, y1): m[int(UP + y0):int(UP + y1), int(x0):int(x1)] = True
 never = ~land | (np.asarray(way_px) > 0) | faces | ndi.binary_dilation(faces, iterations=6)
-pond = json.load(open(D + 'world.json'))['colliders']['pond-island-large']; ph, pw = len(pond), max(map(len, pond))
-px0, py0 = F(250 - .425 * 14.73, 572); pm = Image.new('L', (pw, ph)); pm.putdata([255 if x < len(l) and l[x] == '#' else 0 for l in pond for x in range(pw)])
-qw, qh = round(pw * .85 / 4 * PX), round(ph * .85 / 2 * PY)
-water_ = np.zeros_like(land); water_[round(UP + py0):round(UP + py0) + qh, round(px0):round(px0) + qw] = np.asarray(pm.resize((qw, qh))) > 127
+water_ = ((gx_ - PDX) / (POND_W * POND_K / 8 * PX)) ** 2 + ((gy_ - UP - PDY) / (POND_H * POND_K / 4 * PY)) ** 2 < 1
 never |= ndi.binary_dilation(water_, iterations=3)
 wrong = ndi.binary_erosion(water_, iterations=9) | (np.asarray(way_px) > 0) | ndi.binary_erosion(sea, iterations=4)   # where an old plant can't stay (reeds may stand in the shallows; new ones keep more distance)
 rect(never, 396, 0, 528, 150); rect(never, 356, 40, 578, 146)                     # the house and its yard inside the fence
@@ -431,22 +460,97 @@ dist = ndi.distance_transform_edt
 wish = np.where(gx_ > 1100, .35, 1)                   # the main island first
 hab = planting.Habitat(wish=wish, grass=turf, sand=land & ~turf, shore=dist(land), path=room, cliff=cliff, bank=dist(~water_), shade=shade, never=never, wrong=wrong, lawn=lawn, tile=PX, seed=5)
 kept, moved, new, gone = planting.revise(hab, VEG, seed=SEED, share=.14)
-def dress(p):             # what a species looks like here
-    rnd = random.Random(int(p['x'] * 31 + p['y'])); k = p['k']
-    if p['sp'] == 'bush': return dict(asset='bush-low', scale=round(.1 * min(1.15, max(.7, k)), 3), kw={'look': rnd.choice([LEAF, LEAF, DEEP])}) if rnd.random() < .6 else dict(asset='bush-simple', scale=round(.27 * k, 3), kw={'look': rnd.choice([LEAF, DEEP])})
-    if p['sp'] == 'palm': return dict(asset='palm-coconut', scale=round(.24 * min(1.05, max(.88, k)), 3), kw={})
-    dry = (land & ~turf)[int(p['y']), int(p['x'])]      # greener on the grass, the plain drawing's dry tones on the sand
-    return dict(asset=rnd.choice(['grass-new-meadow-a', 'grass-new-meadow-a', 'grass-new-meadow-c']), scale=round(.95 * k, 3), kw={} if dry else {'look': {'tint': 24, 'sat': 105, 'bright': rnd.randint(68, 84)}})
+def dress(p): return dict(asset='palm-coconut', scale=.25, kw={}) if p['sp'] == 'palm' else {}      # (bushes and grass: see below)
 for p in new: p.update(dress(p))
-for p in kept + [q for _, q in moved] + new:
+# ---- what they are drawn as: the game's bush and its meadow grass, as they are on /1b (size, colours).
+# The groups keep their places: one bush, or two or three beside each other, and loose bunches of grass
+plants = [p for p in kept + [q for _, q in moved] + new if p['x'] < 1100]
+def clusters(sp, reach):
+    left, out = [p for p in plants if p['sp'] in sp], []
+    while left:
+        g = [left.pop(0)]
+        for p in g:
+            for q in [q for q in left if math.hypot(q['x'] - p['x'], (q['y'] - p['y']) * 1.2) < reach]: g.append(q); left.remove(q)
+        out.append(g)
+    return sorted(out, key=lambda g: (g[0]['y'], g[0]['x']))
+BK, GK = .3003, .425       # the density of bush-simple and grass-new-meadow: one drawn pixel stays one ground block
+BUSH = 'bush-simple'
+pick, nb, ng, crowns = random.Random(4), 0, 0, []
+for (x, y), a, b in ((F(462, 577), 2.6, 3), (T(556, 352), 0, 0)):       # nothing in front of the bench and the sign
+    if a: x, y = T(x, y); crowns.append((x - a, y - b, x + a, y + 1.6))
+    else: crowns.append((x - .8, y - 3.5, x + 3.4, y + 3.5))
+def shrub(a, px, py, must=False):               # set beside the shrubs that stand already, not into them
+    global nb
+    w, h = size_of(a, BK); best = None
+    for dx in (0, 10, -10, 20, -20, 30, -30, 42, -42):
+        for dy in (0, 8, -8):
+            x, y = T(px + dx, py + dy); q = (x - w / 2, y - h, x + w / 2, y)
+            hit = sum(max(0, min(q[2], c[2]) - max(q[0], c[0])) * max(0, min(q[3], c[3]) - max(q[1], c[1])) for c in crowns) / (w * h)
+            if (dx or dy) and never[int(py + dy + UP), int(np.clip(px + dx, 0, W - 1))]: continue
+            v = hit * 6 + (abs(dx) + abs(dy)) / 60
+            if best is None or v < best[0]: best = (v, hit, dx, dy, q)
+    if best[1] > .2 and (not must or best[1] > .5): return
+    crowns.append(best[4]); stand(a, px + best[2], py + best[3], BK); nb += 1
+def by_shrub(x, y):                             # (tiles) would grass standing here cover a shrub?
+    return any(c[0] - .5 < x < c[2] + .5 and c[1] + .6 < y < c[3] + 2.4 for c in crowns)
+shrub(BUSH, 222, 322, True); shrub(BUSH, 250, 326, True)             # where the bed's rock face begins, on the neck: a shrub and high grass grow over its end
+for i, g in enumerate(clusters(('bush',), 30)):
+    x, y = sum(p['x'] for p in g) / len(g), max(p['y'] for p in g) - UP
+    wide = max(p['x'] for p in g) - min(p['x'] for p in g)
+    side = pick.choice((-1, 1)); gap = size_of(BUSH, BK)[0] * PX
+    shrub(BUSH, x - (side * gap * .4 if len(g) > 2 else 0), y - 3, True)
+    if len(g) > 2: shrub(BUSH, x + side * gap * pick.uniform(.45, .8), y + pick.uniform(8, 14))        # never level with the first
+for g in clusters(('reed', 'grass'), 26):
+    x, y = sum(p['x'] for p in g) / len(g), sum(p['y'] for p in g) / len(g) - UP
+    n = 8 if len(g) > 8 else 6 if len(g) > 5 else min(4, len(g) + 1)
+    w, at = max(24, max(p['x'] for p in g) - min(p['x'] for p in g)) * 1.3, []
+    for k in range(n):                          # a tall one, the others round it at uneven distances
+        for _ in range(60):
+            u, v = (0, 0) if not k else (pick.uniform(-.6, .6) * w, pick.uniform(-13, 13))
+            if all(math.hypot(u - a, (v - b) * 1.4) > 9 for a, b in at): at.append((u, v)); break
+    for k, (u, v) in sorted(enumerate(at), key=lambda t: t[1][1]):
+        if not (0 <= int(y + v + UP) < H) or never[int(y + v + UP), int(np.clip(x + u, 0, W - 1))] and k or by_shrub(*T(x + u, y + v)): continue
+        a = pick.choice(TALL)
+        stand(a, x + u, y + v, GK); ng += 1
+for p in plants:
     if p['sp'] == 'flower': tile(p['asset'], p['x'], p['y'] - UP, .75, .75, p['scale'])
-    else: stand(p['asset'], p['x'], p['y'] - UP, p['scale'], **p['kw'])
+    elif p['sp'] == 'palm': stand(p['asset'], p['x'], p['y'] - UP, p['scale'], **p['kw'])
+stand(TALL[1], 198, 327, GK); stand(TALL[0], 236, 331, GK); ng += 2
+# the shop island (tiles: the foot's middle)
+def at(asset, x, y, scale, **kw): w, h = size_of(asset, scale); add(asset, x - w / 2, y - h, scale=scale, **kw)
+for x, y, k in [(105.2, 32.6, .25), (102.2, 37.4, .23), (84.4, 18.4, .24), (87.2, 39.2, .24)]: at('palm-coconut', x, y, k)
+for a, x, y in [(BUSH, 100.6, 19.6), (BUSH, 88.4, 38.2), (BUSH, 104.8, 27.6), (BUSH, 100.9, 35.4), (BUSH, 87.6, 18.2), (BUSH, 95.4, 38.4)]: at(a, x, y, BK); nb += 1; w, h = size_of(a, BK); crowns.append((x - w / 2, y - h, x + w / 2, y))
+for a, x, y in [(TALL[0], 90.6, 33.4), (TALL[1], 92.6, 33.1), (TALL[2], 88.2, 32.6), (TALL[1], 102.6, 33.4), (TALL[0], 104.1, 33),
+                   (TALL[1], 101.8, 24.4), (TALL[1], 100.4, 25.4), (TALL[2], 90.6, 38.4), (TALL[0], 84.2, 34.6), (TALL[0], 93.4, 15.8), (TALL[0], 95, 15.2)]: at(a, x, y, GK); ng += 1
+for k, x, y in [('3', 98.6, 13.4), ('9', 107.2, 21.4), ('3', 82.6, 37.2), ('7', 96.2, 40.6), ('3', 108, 34.4)]: at('stone-mossy-' + k, x, y, .3333)
+add(Y_, 88.2, 28.6, scale=.5)
+# ---- grass along the line between grass and sand, and only there: loose groups with gaps, most of it small
+gc, sc = cells(turf, S_LAND & ~S_SAND), cells(land & ~turf, S_SAND)
+line = (gc & (ndi.distance_transform_edt(~sc, sampling=(2 * PY / PX * 1.0, 1)) < 1.8))
+nc = cells(never, None) | (mat == DIRT) | ndi.binary_dilation(conn == STAIRS, iterations=3) | (ndi.binary_dilation(hc, iterations=1) & ~hc)
+nc[int(SHOP_XY[1] * 2):int((SHOP_XY[1] + 11.5) * 2), int(SHOP_XY[0] * 4) - 2:int((SHOP_XY[0] + 10.4) * 4)] = True
+nc[22 * 2:27 * 2, 72 * 4:84 * 4] = True                                 # the shop dock's landing
+rg = np.random.default_rng(9); wave = ndi.gaussian_filter(rg.standard_normal((GH, GW)), (5, 10)); wave /= wave.std()
+ys, xs = np.nonzero(line & ~nc & (wave > -.35)); order = rg.permutation(len(xs)); feet, ne = [], 0
+for q in [(p['x'] / PX + OX, (p['y'] - UP) / PY + OY + SH) for p in plants]: feet.append(q)
+for i in order:
+    x, y = (xs[i] + rg.uniform(0, 1)) / 4, (ys[i] + rg.uniform(.2, 1)) / 2
+    thick = wave[ys[i], xs[i]] > .5
+    if by_shrub(x, y): continue
+    if any(math.hypot(x - a, (y - b) / 1.2) < (.8 if thick else 1.5) for a, b in feet): continue
+    feet.append((x, y)); ne += 1
+    a = str(rg.choice(TALL)); k = GK
+    w, h = size_of(a, k); assert a in PLACED
+    added.append({'id': f'edge-{ne}', 'asset': a, 'x': round(x - w / 2, 2), 'y': round(y - h, 2), 'scale': k})
+print(f'  drawn as {nb} shrubs and {ng} bunches of tall grass; {ne} tufts along the sand')
 print('  moved:', [(p['sp'], round(p['x']), round(p['y'] - UP), '->', round(q['x']), round(q['y'] - UP)) for p, q in moved], 'removed:', [(p['sp'], round(p['x']), round(p['y'] - UP)) for p in gone])
 n = len(VEG); print(f"plants: {n} before, {len(kept)} unchanged, {len(moved)} moved, {len(new)} added, {len(gone)} removed = {100 * (len(moved) + len(new) + len(gone)) / n:.1f} % changed")
 print('  added:', sorted({p['why'] for p in new}), [(p['sp'], round(p['x']), round(p['y'] - UP)) for p in new])
 print(sum(a['asset'].startswith('flowerplus') for a in added), 'flowers')
 old = {a['id']: a for a in doc['added']}
 sign = dict(old['wayfinder-v4-1']); a, b = T(556, 352); sign.update(x=round(a, 2), y=round(b - 3, 2)); added.append(sign)
+import re
+added += [a for a in doc['added'] if not re.search(r'-l\d+$|^edge-\d+$|^wayfinder-v4-1$', a['id'])]   # what the editor added stays
 doc['added'] = added
 json.dump(doc, open(D + 'world.json', 'w'), indent=2, ensure_ascii=False)
 # the crossing to the shop: the boat waits off the Steg's end, and lands at the shop's dock (on its boards)

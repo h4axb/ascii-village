@@ -1,10 +1,7 @@
 ﻿import * as S from './sprites';
 import { GARDEN } from './farm';
-import worldDocData from './data/world.json';
+import { NEW_LAYOUT, mainIslandData, pierBeach, shopIslandData, worldData as worldDocData } from './layout';
 import { START_EDITOR_MAP } from './mapSource';
-import mainIslandData from './data/mainIsland.json';
-import pierBeach from './data/pierBeach.json';
-import shopIslandData from './data/shopIsland.json';
 import { assetOf, ASSET_OF_KIND } from './assets';
 import { canGrowWater, cleanPondWater, growPond, type PondWater } from './pondWater';
 import { signArt, type SignSettings } from './wayfinder';
@@ -282,12 +279,14 @@ function bakedNd(i: number, tx: number, ty: number): number {
 
 // New islands, smallest to largest, placed with a comfortable ocean gap (15+
 // tiles) from the main island and from each other and from the map edges.
-// Purely decorative landmasses for now — see the file-header note above.
-const OTHER_BASE: IslandDef[] = [
-  { cx: 112, cy: 60, rx: 9, ry: 8 }, // E — small
-  { cx: 100, cy: 95, rx: 8, ry: 8 }, // SE — small
-  { cx: 50, cy: 122, rx: 13, ry: 11 }, // S — medium
-];
+// Purely decorative landmasses; the new layout has none.
+const OTHER_BASE: IslandDef[] = NEW_LAYOUT
+  ? []
+  : [
+      { cx: 112, cy: 60, rx: 9, ry: 8 }, // E — small
+      { cx: 100, cy: 95, rx: 8, ry: 8 }, // SE — small
+      { cx: 50, cy: 122, rx: 13, ry: 11 }, // S — medium
+    ];
 
 const BASE_ISLANDS: IslandDef[] = [...BAKED.map((b) => boundsOf(b.g)), ...OTHER_BASE];
 
@@ -1381,6 +1380,8 @@ export interface WorldDoc {
   // objects grouped in the editor (Ctrl+G): a click selects the whole group,
   // a drag moves it together. Editor-only; the game ignores it.
   groups?: WorldGroup[];
+  // painted transitions between the ground's materials (src/terrainStrokes.ts)
+  strokes?: import('./terrainStrokes').TerrainStroke[];
   // collision on/off per asset type and per object (src/collision.ts)
   collision?: import('./collision').CollisionDoc;
 }

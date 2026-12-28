@@ -270,6 +270,26 @@ He keeps his height: the scale follows the art's row count. A look is never plac
 - `src/world.ts` (`buildStructEnts`) — applies `world.json` when the game loads
 - `vite.config.ts` (`worldEditorSavePlugin`) — the dev-only save endpoint
 
+## Brushes tab
+
+Paints plants and transitions by dragging. Each brush has its own sliders, and *Erase* takes back only what
+that brush painted. One drag is one undo step; *new seed* and *repaint last stroke* try the same stroke again.
+
+- **Tall grass**: the meadow grass (`grass-new-meadow-a/b/c`) in loose groups.
+- **Height blend**: how the light green of high ground runs into the middle green (softness, width, contrast, broken edge).
+- **Grass → sand**: a clear edge between the two, with grass only close to the line.
+- **Bushes**: `bush-simple` in groups, a big one with smaller ones beside it.
+
+The brushes plant only assets that stand on /1b. Painted plants are ordinary objects (ids `paint-…`): select, move or
+delete them as usual. The two transitions are saved as strokes in `world.json` → `strokes`
+(`src/terrainStrokes.ts`, `src/editor/plantBrush.ts`).
+
+## Two layouts: /1b and /1c
+
+`/1c` is /1b with the new island and its own save. Its data lies in `src/data/1c/` and is picked in `src/layout.ts`;
+every other link reads `src/data/`. To edit the new island, open `/test?layout=1c`: saving then writes to
+`src/data/1c/` only. `python3 scripts/build-island-layout.py` rebuilds it and keeps painted plants and strokes.
+
 ## The main island's shape
 
 The main island and the shop island are baked from a picture: `assets/refs/island-map-ref.webp` →

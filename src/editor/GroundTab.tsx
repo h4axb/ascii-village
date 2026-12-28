@@ -25,6 +25,7 @@ import {
   type BrushTool,
 } from '../ground';
 import { START_EDITOR } from '../mapSource';
+import { saveUrl } from '../layout';
 
 const GAME_TOOLS: { tool: BrushTool; label: string; hint: string }[] = [
   { tool: MAT_DIRT, label: 'Dirt', hint: 'bare earth with pebbles' },
@@ -71,7 +72,7 @@ export function GroundTab() {
     setStatus(null);
     try {
       // /start-editor paints the start map's own ground (mapSource.ts)
-      const res = await fetch(START_EDITOR ? '/__dev/save-startground' : '/__dev/save-ground', {
+      const res = await fetch(START_EDITOR ? '/__dev/save-startground' : saveUrl('/__dev/save-ground'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(groundDoc()),

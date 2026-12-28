@@ -2,7 +2,7 @@
 // stub that edits nothing and reports the world exactly as saved, so none of
 // the editor (or its panel, gated on `enabled` in App.tsx) ships.
 import { STRUCT_ENTS, WORLD_DOC, startScreenOf } from '../world';
-import markerData from '../data/sceneMarkers.json';
+import { markerData } from '../layout';
 import { useWorldEditor as useWorldEditorDev } from './useWorldEditor';
 import type { WorldEditor } from './useWorldEditor';
 
@@ -74,6 +74,8 @@ const OFF: WorldEditor = {
   setSign: noop,
   setPondWater: noop,
   undo: noop,
+  repaintStroke: noop,
+  canRepaintStroke: false,
   redo: noop,
   canUndo: false,
   canRedo: false,

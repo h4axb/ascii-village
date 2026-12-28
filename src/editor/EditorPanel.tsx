@@ -17,6 +17,7 @@ import { WaterTab } from './WaterTab';
 import { HistoryTab } from './HistoryTab';
 import { GroundTab } from './GroundTab';
 import { ElevationTab } from './ElevationTab';
+import { BrushTab } from './BrushTab';
 import { START_EDITOR } from '../mapSource';
 import { groundDoc, showGround, type GroundDoc } from '../ground';
 import { NEW_DESIGN } from '../design';
@@ -42,6 +43,7 @@ const TABS: { id: PanelTab; label: string }[] = [
   { id: 'water', label: 'Wasser' },
   { id: 'ground', label: 'Ground' },
   { id: 'elevation', label: 'Elevation' },
+  { id: 'brushes', label: 'Brushes' },
   { id: 'theme', label: 'Theme' },
   { id: 'interact', label: 'Interact' },
   { id: 'models', label: 'Models' },
@@ -1307,6 +1309,7 @@ export function EditorPanel({
             {tab === 'intro' && <IntroTab tool={introTool} />}
             {tab === 'ground' && <GroundTab />}
             {tab === 'elevation' && <ElevationTab />}
+            {tab === 'brushes' && <BrushTab ed={ed} />}
             {tab === 'theme' && <ThemeTab />}
             {tab === 'interact' && <InteractTab gallery={iaGallery} />}
             {tab === 'models' && <ModelsTab />}

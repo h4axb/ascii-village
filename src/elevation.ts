@@ -23,7 +23,7 @@
 // Walking: face cells block, and a step between two levels is only allowed
 // through stairs or a slope (App.tsx).
 // ---------------------------------------------------------------------------
-import elevationData from './data/elevation.json';
+import { elevationData } from './layout';
 import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, mainIslandShift, islandClass, isWater } from './world';
 import { WORLD_ASPECT } from './font';
 import { START_EDITOR } from './mapSource';

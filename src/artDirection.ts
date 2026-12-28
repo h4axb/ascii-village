@@ -163,12 +163,7 @@ export function assetLook(kind: string, slug?: string): AssetLook | undefined {
   return KIND_LOOK[kind];
 }
 // per-asset exceptions (by slug) over the kind's look
-export const SLUG_LOOK: Record<string, AssetLook> = {
-  // these carry the ground they stand in (sand, soil, grass, the wet foot of a post) in their own
-  // cells: tones close to the wood's, which merging would swallow
-  'pier-house': look('A', { structure: 0, density: 0.4, opacity: 0.35, contrast: 0.18 }, { material: 'wood' }),
-  'pier-shop': look('A', { structure: 0, density: 0.4, opacity: 0.35, contrast: 0.18 }, { material: 'wood' }),
-};
+export const SLUG_LOOK: Record<string, AssetLook> = {};
 
 // ---- the terrain ------------------------------------------------------------
 // The ground and the sea are category A at its quietest (targets 1/1/1). Per
@@ -209,6 +204,13 @@ export const TERRAIN_LOOK = {
   // the terraces (elevation.ts): L1's grass a touch darker, L3's lighter
   levelShadeL1: 0.08,
   levelLightL3: 0.1,
+  // (the new layout, layout.ts) where high, light green ground runs into the middle green below it (terrain.ts highAt):
+  // width (tiles) of the transition, how much lighter the high ground is (0 … 1 of the
+  // meadow's colour), how broken its few steps are. The Brushes tab paints other values.
+  height: { width: 5, contrast: 0.34, grain: 0.5 },
+  // (the new layout) where grass meets sand (terrain.ts clearSeam): the teeth of the line, how far it swings
+  // in broad bows (both in ground blocks), and the strength of the thin darker rim
+  edge: { teeth: 1.5, sway: 2.2, rim: 0.6 },
   // stepping stones in the paths: pulled toward the dirt around them
   slabBlend: 0.45,
   // the sea's slow light/dark drift (was ±11 %)

@@ -259,8 +259,7 @@ lime island grass (`#c9d77a`) — they do, by value.
 ## 0b. Perspective and embedding (every asset that stands in the world)
 
 An asset is finished when it stands IN the island, not when it looks good on
-its sheet. Reference: `pier-house` (rope bridge) and `pier-shop`,
-`scripts/build-shore-assets.py`.
+its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
 
 ### One perspective
 

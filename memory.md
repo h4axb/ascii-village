@@ -6,12 +6,14 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1054 commits, 87 merged pull requests, 77 days.
+1056 commits, 87 merged pull requests, 77 days.
 
 ## 2026-12-28
 
 | Time | Commit | Change |
 |---|---|---|
+| 20:23 | `1bc54e1` | Cliff stairs: cut into the rock, light treads and dark fronts; paler bridge stone; the house steps' posts reach into the ground |
+| 20:06 | `e5c4e90` | Stones under the river's water in place of the plants; a bigger bank of sand with stones at the bridge's far end |
 | 19:33 | `dda6c8f` | River green: depth by colour, light in front and dark by the bridge |
 | 19:30 | `69fbfdd` | River green: clover floats on under the bridge, one big two-lobed leaf, waves break round them |
 | 19:20 | `96b8a9b` | River grass: small blades, clover and a sprout in place of the big leaves |

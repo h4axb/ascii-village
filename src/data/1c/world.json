@@ -62,6 +62,27 @@
       "scale": 0.1
     },
     {
+      "id": "river-leaf-1-l1",
+      "asset": "river-leaf-1",
+      "x": 28.5,
+      "y": 31.5,
+      "scale": 0.1
+    },
+    {
+      "id": "river-leaf-2-l1",
+      "asset": "river-leaf-2",
+      "x": 35.88,
+      "y": 29.85,
+      "scale": 0.1
+    },
+    {
+      "id": "river-leaf-3-l1",
+      "asset": "river-leaf-3",
+      "x": 35.25,
+      "y": 32.55,
+      "scale": 0.1
+    },
+    {
       "id": "boardwalk-tiles-l1",
       "asset": "boardwalk-tiles",
       "x": 51.21,

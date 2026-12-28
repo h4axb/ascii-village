@@ -47,7 +47,7 @@ import {
 import TerrainCanvas from './TerrainCanvas';
 import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
-import { REST, shootsOf, swingFrame, type Shoot } from './dangle';
+import { REST, stemsOf, swayFrame, swayFrames } from './sway';
 import { pierFront, pierHitsRect, piersOf } from './pier';
 import { footSpot, footWalk, type Nudge } from './footing';
 import { canStand, lengthOf, touches, walkStep, type Ground, type Hold, type Pos } from './walk';
@@ -4483,6 +4483,7 @@ function Game() {
     return out;
   }, []);
   const piers = useMemo(() => piersOf(ents), [ents]);
+  const stems = useMemo(() => stemsOf(ents), [ents]);
   const rigNudge = playerNudge(player.x, player.y);
 
   // Put back in inventory: the boat leaves the water
@@ -7659,7 +7660,7 @@ function Game() {
                 charW={dims.charW}
                 lineH={dims.lineH}
                 growthWindow={growthWindow}
-                piers={piers}
+                piers={piers} stems={stems}
                 boats={floatingBoats}
               />
 
@@ -7819,6 +7820,9 @@ function Game() {
                     const box = iaEntBox(e);
                     return a && !IA_DOORS.has(a) && !pondOutline(e)?.crown ? iaBadgeEl('ia-f', box, a, place.zIndex) : null;
                   })()}
+                  {assetOf(e.asset)?.swings && e.bg ? (
+                    <Swaying ent={e} charW={dims.charW} lineH={dims.lineH} res={dims.scale * zoom * k * (window.devicePixelRatio || 1)} className={'ent ' + e.kind} style={place} palette={themedPalette(e.palette)} />
+                  ) : (
                   <EntSprite
                     key={e.id}
                     kind={e.kind}
@@ -7916,12 +7920,9 @@ function Game() {
                     onMouseEnter={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt(e.id) : undefined}
                     onMouseLeave={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
                   />
+                  )}
                   {iaOutlined.has(e.id) && iaPondEl('ia-pond', e, place, iaCol)}
                   {iaNearId === e.id && pondOutline(e)?.crown && iaBadgeEl('ia-f', iaEntBox(e), 'pond', place.zIndex)}
-                  {assetOf(e.asset)?.dangle &&
-                    shootsOf(e).map((s, i) => (
-                      <Dangle key={`dangle-${i}`} shoot={s} palette={themedPalette(e.palette)} charW={dims.charW} lineH={dims.lineH} res={dims.scale * zoom * k * (window.devicePixelRatio || 1)} zIndex={place.zIndex} />
-                    ))}
                   {(() => {
                     // a pier's front posts again, over the player standing behind them
                     const front = pierFront(e, feetRect(player.x, player.y).y1 + rigNudge.y);
@@ -10132,32 +10133,17 @@ function PlacedItemView({
 // each, so a canvas too. 'grasshalm': the grass tuft, filled like them (still
 // walked through: its collision mask is blank).
 const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'gardenslot', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
-// A shoot hanging over a bridge's side: it swings by whole pixels, so it only
-// draws anew when its frame changes
-function Dangle({ shoot, palette, charW, lineH, res, zIndex }: { shoot: Shoot; palette?: Record<string, string>; charW: number; lineH: number; res: number; zIndex: React.CSSProperties['zIndex'] }) {
+// A plant that sways by whole pixels (src/sway.ts): it draws anew only when
+// its frame changes
+function Swaying({ ent: e, ...rest }: { ent: Ent } & Pick<React.ComponentProps<typeof EntSprite>, 'charW' | 'lineH' | 'res' | 'className' | 'style' | 'palette'>) {
   const [frame, setFrame] = useState(REST);
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = window.setInterval(() => setFrame(swingFrame(shoot, performance.now() / 1000)), 120);
+    const id = window.setInterval(() => setFrame(swayFrame(e, performance.now() / 1000)), 120);
     return () => window.clearInterval(id);
-  }, [shoot]);
-  const e = shoot.ent;
-  return (
-    <EntSprite
-      kind={e.kind}
-      asset={e.asset}
-      charW={charW}
-      lineH={lineH}
-      res={res}
-      className="ent bridge"
-      style={{ ...entPlacement(e), zIndex, pointerEvents: 'none' }}
-      sprite={e.sprite}
-      colors={shoot.frames[frame]}
-      bg={shoot.frames[frame]}
-      palette={palette}
-      solidCells
-    />
-  );
+  }, [e]);
+  const bg = swayFrames(e.asset, e.bg!, '.')[frame];
+  return <EntSprite kind={e.kind} asset={e.asset} sprite={swayFrames(e.asset, e.sprite, ' ')[frame]} colors={bg} bg={bg} solidCells {...rest} />;
 }
 function EntSprite({
   kind,

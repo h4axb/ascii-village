@@ -13,7 +13,6 @@ export interface Pier {
   strips: Rect[]; // the boards themselves: the deck, or a bowed bridge's strips
   bounds: Rect; // all of it, posts included
   legs: { x: number; y: number }[]; // where each post meets the water
-  dips: { x: number; y: number }[]; // where a hanging shoot's tip touches it
   foot: number; // the front posts' waterline: feet above it are behind them
 }
 
@@ -48,7 +47,6 @@ function pierOf(e: Ent): Pier | null {
       strips: def.strips ? def.strips.map(box) : [deck],
       bounds,
       legs,
-      dips: (def.dips ?? []).map(([c, r]) => at(c, r)),
       // (a hanging bridge has no legs: its near posts' own feet)
       foot: Math.max(-Infinity, ...(legs.length ? legs.map((l) => l.y) : (def.front ?? []).map((f) => at(f[2], f[3]).y))),
     };

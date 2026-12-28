@@ -333,7 +333,7 @@ pb = json.load(open(D + 'pierBeach.json')); pb.update(west=0, east=0, coast={});
 doc = json.load(open(D + 'world.json'))
 added, count = [], {}
 # only assets that stand on the game's own island (src/data/world.json, the link /1b)
-PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']} | {'stone-bridge'}
+PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']} | {'stone-bridge', 'river-leaf-1', 'river-leaf-2', 'river-leaf-3'}
 TALL = ['grass-new-meadow-a', 'grass-new-meadow-c', 'grass-new-meadow-b']
 def add(asset, x, y, **kw):
     assert asset in PLACED, asset
@@ -360,6 +360,11 @@ POND_W, POND_H, POND_K = 72, 33, .7            # the pond as it is on /1b
 add('pond-island', T(PDX, PDY)[0] - POND_W * POND_K / 8, T(PDX, PDY)[1] - POND_H * POND_K / 4, scale=POND_K)
 stand('bench', *F(462, 577), .15)
 add('stone-bridge', 29.25, 28.8, scale=.1)   # the bridge below the house (its pixels on the ground's grid), straight before the stairs
+def river(n, bx, by):                          # a plant that stands in the river: its foot's middle at a ground square
+    f = json.load(open(f'{ASSETS}river-leaf-{n}.json')); (cx, cy), foot = f['swings']['px'], f['swings']['foot']
+    mid = sum(c for c, r in f['dips']) / len(f['dips']) / cx
+    add(f'river-leaf-{n}', (bx - int(mid) / 2) / 4, (by - foot / 2) * .3, scale=.1)   # (two of its pixels to a square)
+river(1, 119, 112); river(2, 148, 105); river(3, 143, 112)   # beside the bridge
 x, y = T(797, 795); add('boardwalk-tiles', x - 1.6, y - 3.6, scale=.5, rotation=3)   # Steg
 x, y = T(*F(1176, 222)); add('boardwalk-tiles', x - 5.4, y - 1.9, scale=.5, rotation=3)  # the shop's dock
 

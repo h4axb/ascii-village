@@ -20,6 +20,7 @@ import { terrainField, hash2, vnoise } from './terrain';
 import { themeColor } from './theme';
 import { SHORE_WATER as W, swellAt } from './shoreWater';
 import type { Pier } from './pier';
+import type { Stem } from './sway';
 
 export interface Hull {
   id: string;
@@ -304,6 +305,7 @@ export function drawRipples(
   lineH: number,
   piers: readonly Pier[],
   boats: readonly Hull[],
+  stems: readonly Stem[],
 ) {
   clip = [Math.max(0, x0), Math.max(0, y0), Math.min(GROUND_W, x1), Math.min(GROUND_H, y1)];
   const inView = (x: number, y: number) => x > x0 - 12 && x < x1 + 12 && y > y0 - 8 && y < y1 + 8;
@@ -332,14 +334,13 @@ export function drawRipples(
       stepBody(b, t, dt, l.x, l.y, 1, 0.5, W.pEvery, 7 * W.pSpray, 0.8);
       drawBody(b, t, l.x, l.y, 1, 0.5, 2.9 * W.pReach, W.pRing, 0.95 * W.pCollar, W.pHit);
     });
-  // a shoot's tip hanging in: the same rings, small and slow
-  for (const p of piers)
-    p.dips.forEach((l, i) => {
-      if (!inView(l.x, l.y)) return;
-      const b = bodyAt(`dip:${p.id}:${i}`, l.x, l.y, t);
-      stepBody(b, t, dt, l.x, l.y, 0.5, 0.25, W.pEvery * 1.6, 0, 0.6);
-      drawBody(b, t, l.x, l.y, 0.5, 0.25, 2.9 * W.pReach, 1.3 * W.pRing, 0.6 * W.pCollar, W.pHit);
-    });
+  // a plant's stem: the same rings, small and slow
+  for (const l of stems) {
+    if (!inView(l.x, l.y)) continue;
+    const b = bodyAt(l.id, l.x, l.y, t);
+    stepBody(b, t, dt, l.x, l.y, 0.5, 0.25, W.pEvery * 1.6, 0, 0.6);
+    drawBody(b, t, l.x, l.y, 0.5, 0.25, 2.9 * W.pReach, 1.3 * W.pRing, 0.6 * W.pCollar, W.pHit);
+  }
   for (const h of boats) if (inView(h.x, h.y) || inView(h.x + 20, h.y + 10)) stepBoat(h, t, dt);
 
   // foam bits and spray

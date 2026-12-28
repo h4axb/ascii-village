@@ -10,8 +10,6 @@
 //   deck    the box round everything you walk on
 //   strips  the paving, row by row, between the rails (src/pier.ts)
 //   solid   the rails' feet
-//   dips    where the climber's tips hang into the water (ripples)
-//   dangle  the climber's shoots, which swing
 //   front   the rails in pieces, each with the row it stands on: a piece
 //           covers whoever stands behind it; `frontKeys` its colours
 import { writeFileSync } from 'node:fs';
@@ -23,12 +21,6 @@ const PALETTE = {
   e: '#cdb394', f: '#b59b80', g: '#9a826c', h: '#7f6b5b', // the arch's stones
   p: '#dc9a66', q: '#a8694a', r: '#87553b', s: '#6b412f', // the rails
   t: '#1f7480', u: '#2f8f9c', v: '#4fb0bd', w: '#74cfdb', // the water in the arch's shade
-  A: '#c6eeee', B: '#86d5df', // the rings round what hangs into the water
-  C: '#4d9896', D: '#6db1af', E: '#92cdca', // a shoot seen through the water, deeper and deeper
-  // leaves, each tone as rim, light, mid, vein: sunlit (the meadow's straw and lime), green, and in shade (bush and palm)
-  1: '#f0efbd', 2: '#d6de84', 3: '#b9d16c', 4: '#97b95a',
-  5: '#cfe08e', 6: '#98c573', 7: '#7bb06a', 8: '#5e9664',
-  9: '#93c295', i: '#5f9e7e', j: '#488672', k: '#3b7065',
 };
 const px = Array.from({ length: H }, () => Array(W).fill('.'));
 const inside = (x, y) => y >= 0 && y < H && x >= 0 && x < W;
@@ -153,53 +145,6 @@ for (const [side, X] of [L, R].entries()) {
     front.push([x, y - TALL, x + 3, y + 1, y]);
   }
 }
-// ---- the climber: shoots that dangle over the bridge's side, each leaf on its
-// own and seen from the side (half a heart, a light rim below). They are no part
-// of the picture: the game draws them over it and lets them swing (src/dangle.ts).
-// A shoot that reaches the water goes on below it as a shade that fades.
-const TONES = ['1234', '5678', '9ijk']; // sunlit, green, in shade: rim, light, mid, stem
-const LEAVES = { // hearts: two lobes at the stem, a point below, folded along the middle; by size and by where the point swings
-  big: ['..LL.M', '.LLLMM', 'LLLMMM', 'LLLMMV', 'RLMMV.', 'RRV...', 'R.....'],
-  mid: ['LL.MM', 'LLMMM', 'LLMMV', '.RMV.', '..R..'],
-  low: ['.LL.M', 'LLLMM', 'LLMMV', 'RLMV.', '.R...'],
-  bud: ['L.M', 'LMM', '.R.'],
-};
-const SUNK = { // what is seen of a tip below the water (row 2 stays free for the ring's near side)
-  short: ['.CC.', '....', '.CC.', '.DD.', '.E..'],
-  slim: ['.CC.', '....', '..C.', '..DD', '...D', '..E.', '..E.'],
-};
-// Where each hangs from (the edge of the deck, at the rail's foot), its stem's
-// points below that, its leaves (shape, corner, tone; the first is its tip, and
-// between them the stem stays bare: single leaves, no clump) and its shade below
-// the water, if it reaches that
-const SHOOTS = [
-  { stem: [[14, 16], [12, 18], [11, 23], [9, 29]], leaves: [['low', 6, 29, 2], ['big', 4, 21, 1], ['bud', 12, 19, 0]], sunk: 'slim' },
-  { stem: [[17, 24], [15, 26], [14, 31]], leaves: [['mid', 12, 31, 0]], sunk: 'short' },
-  { stem: [[46, 24], [47, 26], [48, 35]], leaves: [['bud', 47, 35, 1], ['mid', 48, 28, 0]] },
-];
-const dips = [];
-const dangle = SHOOTS.map(({ stem, leaves, sunk }) => {
-  const cells = new Map(), put = (x, y, k) => cells.set(`${x},${y}`, [x, y, k]);
-  for (let i = 1; i < stem.length; i++) {
-    const [[xa, ya], [xb, yb]] = [stem[i - 1], stem[i]];
-    for (let y = ya; y <= yb; y++) put(Math.round(xa + ((xb - xa) * (y - ya)) / (yb - ya)), y, y > 22 ? 'k' : '8');
-  }
-  for (const [shape, x, y, tone] of leaves) LEAVES[shape].forEach((l, j) => [...l].forEach((c, i) => c !== '.' && put(x + i, y + j, TONES[tone]['RLMV'.indexOf(c)])));
-  if (sunk) {
-    const [shape, x, y] = leaves[0], h = LEAVES[shape].length;
-    dips.push([x + 1, y + h - 1]);
-    SUNK[sunk].forEach((l, j) => [...l].forEach((c, i) => c !== '.' && put(x - 1 + i, y + h + j, c)));
-  }
-  const all = [...cells.values()], x0 = Math.min(...all.map((c) => c[0])), y0 = stem[0][1], x1 = Math.max(...all.map((c) => c[0])), y1 = Math.max(...all.map((c) => c[1]));
-  return { at: [x0, y0], px: [CX, CY], rows: Array.from({ length: y1 - y0 + 1 }, (_, j) => Array.from({ length: x1 - x0 + 1 }, (_, i) => cells.get(`${x0 + i},${y0 + j}`)?.[2] ?? '.').join('')) };
-});
-
-// the near side of a ring round the outer tip, only on the water
-for (let a = 0.35; a < 2.8; a += 0.02) {
-  const x = Math.round(dips[0][0] + Math.cos(a) * 3.4), y = Math.round(dips[0][1] + Math.sin(a) * 1.5);
-  if (x < L(y) - 3 && '.tuvw'.includes(get(x, y))) set(x, y, 'A');
-}
-
 // ---- into sprite cells
 const grid = (at) => Array.from({ length: H * CY }, (_, r) => Array.from({ length: W * CX }, (_, c) => at(Math.floor(c / CX), Math.floor(r / CY))).join(''));
 const strips = [];
@@ -219,8 +164,6 @@ const out = {
   strips,
   front: front.map(([x0, y0, x1, y1, y]) => [x0 * CX, y0 * CY, x1 * CX, y1 * CY, (y + 1) * CY]),
   frontKeys: 'pqrs',
-  dips: dips.map(([x, y]) => [Math.round((x + 0.5) * CX), y * CY]),
-  dangle,
   palette: PALETTE,
   sprite: grid(() => ' '),
   colors: grid(() => '.'),

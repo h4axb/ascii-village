@@ -86,11 +86,11 @@ export interface AssetDef {
   over?: string;
   afloat?: string;
   legs?: [number, number][];
-  // where something light (a shoot's tip) hangs into the water: small ripples
+  // where a plant's stems stand in the water: small ripples
   dips?: [number, number][];
-  // shoots that hang down over its side and swing (src/dangle.ts): the corner
-  // and the cells per pixel, then the pixels (palette keys, '.' empty)
-  dangle?: { at: [number, number]; px: [number, number]; rows: string[] }[];
+  // a plant that sways in whole art pixels (src/sway.ts): characters and rows
+  // per pixel, and the pixel row it stands on (what is below lies under water)
+  swings?: { px: [number, number]; foot: number };
   // its posts in front, which cover whoever stands behind them [c0, r0, c1, r1]
   // (a fifth number: the row a piece stands on, it covers only who is behind
   // that; frontKeys: only cells of these colours belong to them)
@@ -249,7 +249,7 @@ interface AssetFile extends AssetMeta {
   afloat?: string;
   legs?: AssetDef['legs'];
   dips?: AssetDef['dips'];
-  dangle?: AssetDef['dangle'];
+  swings?: AssetDef['swings'];
   front?: AssetDef['front'];
   frontKeys?: string;
   strips?: AssetDef['strips'];
@@ -318,7 +318,7 @@ function fileAssets(): AssetDef[] {
       ...(d.deck ? { deck: d.deck } : {}),
       ...(d.legs ? { legs: d.legs } : {}),
       ...(d.dips ? { dips: d.dips } : {}),
-      ...(d.dangle ? { dangle: d.dangle } : {}),
+      ...(d.swings ? { swings: d.swings } : {}),
       ...(d.front ? { front: d.front } : {}),
       ...(d.frontKeys ? { frontKeys: d.frontKeys } : {}),
       ...(d.strips ? { strips: d.strips } : {}),

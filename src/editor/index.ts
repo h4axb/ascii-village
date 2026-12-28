@@ -72,6 +72,7 @@ const OFF: WorldEditor = {
   loadDoc: noop,
   setStartOnly: noop,
   setSign: noop,
+  setPondWater: noop,
   undo: noop,
   redo: noop,
   canUndo: false,

@@ -44,6 +44,7 @@ import {
 import type { IslandOffsets } from '../world';
 import type { Ent, EntityKind, WorldDoc, WorldPose, WorldAdded, StartScreen, ColliderBox, WorldGroup } from '../world';
 import type { SignSettings } from '../wayfinder';
+import { canGrowWater, cleanPondWater, isleShift, type PondWater } from '../pondWater';
 import { RAW_ASSETS, FIXED_ASSETS, ASSET_META, assetOf } from '../assets';
 import type { AssetDef, AssetMeta } from '../assets';
 import type { CustomMask, MaskMode } from '../collision';
@@ -217,6 +218,7 @@ export interface WorldEditor {
   // a sign of parts (the wayfinder): the whole sign flipped, each board's
   // direction and tilt (null = back to as drawn)
   setSign(id: string, sign: SignSettings | null): void;
+  setPondWater(id: string, water: PondWater | null): void;
 
   undo(): void;
   redo(): void;
@@ -673,7 +675,10 @@ export function useWorldEditor(opts: {
       const a = d.added.find((x) => x.id === id);
       if (!a) return;
       // another design in the same place: it takes that design's own size
-      if (patch.asset && patch.asset !== a.asset && assetMap.get(patch.asset)) delete a.scale;
+      if (patch.asset && patch.asset !== a.asset && assetMap.get(patch.asset)) {
+        delete a.scale;
+        delete a.water;
+      }
       Object.assign(a, patch);
       const def = assetMap.get(a.asset);
       if (a.kind === undefined || a.kind === def?.kind) delete a.kind;
@@ -899,6 +904,23 @@ export function useWorldEditor(opts: {
       if (panels.length) clean.panels = panels;
       if (clean.flip || clean.panels) a.sign = clean;
       else delete a.sign;
+    });
+  }
+  // more water for a pond; the islet stays where it is on the map
+  function setPondWater(id: string, water: PondWater | null) {
+    updateDoc((d) => {
+      const a = d.added.find((x) => x.id === id);
+      const def = a && assetMap.get(a.asset);
+      if (!a || !def || !canGrowWater(def)) return;
+      const fine = (v: number) => Math.round(v * 1e4) / 1e4;
+      const was = isleShift(def, cleanPondWater(a.water));
+      const size = cleanPondWater(water);
+      const now = isleShift(def, size);
+      const k = def.fixedScale ? def.scale : (a.scale ?? def.scale);
+      a.x = fine(a.x - ((now.ch - was.ch) * k) / TILE_CH); // (finer than round2: it adds up along the slider)
+      a.y = fine(a.y - ((now.ln - was.ln) * k) / TILE_LN);
+      if (size) a.water = size;
+      else delete a.water;
     });
   }
   function setStartOnly(id: string, on: boolean) {
@@ -1911,6 +1933,7 @@ export function useWorldEditor(opts: {
     loadDoc,
     setStartOnly,
     setSign,
+    setPondWater,
     setMitchyLook: (slug) =>
       updateDoc((d) => {
         if (slug === 'mitchy') delete d.mitchyLook;

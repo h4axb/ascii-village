@@ -6,6 +6,7 @@ import mainIslandData from './data/mainIsland.json';
 import pierBeach from './data/pierBeach.json';
 import shopIslandData from './data/shopIsland.json';
 import { assetOf, ASSET_OF_KIND } from './assets';
+import { canGrowWater, cleanPondWater, growPond, type PondWater } from './pondWater';
 import { signArt, type SignSettings } from './wayfinder';
 import { CH_EM, WORLD_ASPECT } from './font';
 
@@ -1146,6 +1147,8 @@ export interface WorldAdded extends WorldPose {
   // a sign made of parts (an asset with `layers`, the wayfinder): which way
   // each board points and how it's tilted, and the whole sign flipped
   sign?: SignSettings;
+  // a glyph pond with more water than drawn, in pond pixels (src/pondWater.ts)
+  water?: PondWater;
 }
 // The start screen's layout (the editor's Start screen tab): the live view of
 // the island behind the title, the player standing in it, and the title +
@@ -1491,15 +1494,19 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
     }
     // a fence piece: its own variant for where it stands (src/fence.ts)
     const v = def.variant ? memoArt(`variant:${def.slug}@${a.x},${a.y}`, () => def.variant!(a.x, a.y)) : null;
+    // a pond with more water: its picture and its collider grow by the same lines
+    const painted = colliderFor(doc, def.slug, def.sprite) ?? (v ? v.solid : def.solid);
+    const size = canGrowWater(def) ? cleanPondWater(a.water) : undefined;
+    const pond = size ? memoArt(`pond:${def.slug}:${size.w ?? 0}x${size.h ?? 0}:${painted?.join('/') ?? ''}`, () => growPond(def, size, painted)) : null;
     out.push({
       id: a.id,
       kind: a.kind ?? def.kind,
       asset: def.slug,
       x: a.x,
       y: a.y,
-      sprite: art ? art.sprite : v ? v.sprite : def.sprite,
-      colors: art ? art.colors : v ? v.colors : def.colors,
-      ...(v ? { bg: v.bg } : def.bg && !art ? { bg: def.bg } : {}),
+      sprite: art ? art.sprite : v ? v.sprite : pond ? pond.sprite : def.sprite,
+      colors: art ? art.colors : v ? v.colors : pond ? pond.colors : def.colors,
+      ...(v ? { bg: v.bg } : pond ? { bg: pond.bg } : def.bg && !art ? { bg: def.bg } : {}),
       ...(def.overlay && !art ? { overlay: def.overlay } : {}),
       palette: a.look && def.palette ? lookPalette(def.palette, a.look) : def.palette,
       sway: def.sway,
@@ -1509,7 +1516,7 @@ export function buildStructEnts(doc: WorldDoc, which: 'world' | 'start' | 'all' 
       scale: def.fixedScale ? def.scale : (a.scale ?? def.scale),
       rotation: a.rotation,
       interactable: a.interactable ?? def.interactable,
-      solidMask: colliderFor(doc, def.slug, def.sprite) ?? (v ? v.solid : def.solid),
+      solidMask: pond ? pond.mask : painted,
       ...(a.startOnly ? { startOnly: true as const } : {}),
     });
   }

@@ -79,8 +79,15 @@ yard = shape(lambda d: d.polygon([(x, UP + y) for x, y in [(238, 128), (252, 70)
 land |= yard
 # the channel between the house's part and the rest: bay - under the bridge - lagoon - west coast (x, y, half width)
 land &= ~river([(580, 200, 31), (520, 220, 28), (476, 240, 25), (438, 258, 21), (418, 304, 28), (350, 352, 30), (270, 350, 28), (190, 336, 25), (110, 330, 27), (30, 330, 34)])
-# a small way across it in the west: from the beach to the bed
-land |= river([(192, 268, 24), (186, 300, 19), (194, 335, 18), (212, 366, 21), (222, 400, 26)])
+# the neck of land in the west, from the beach to the bed: sand washed up between two shores. Broad where it
+# leaves them, a slim waist off the middle, a round bay on either side; the headland beside it is worn round
+def bow(pts, close=True):         # a smooth closed line through a few points
+    from scipy.interpolate import splprep, splev
+    a = np.array(pts + pts[:1], float); t, _ = splprep(a.T, s=0, per=True)
+    return [(x, UP + y) for x, y in np.array(splev(np.linspace(0, 1, 240), t)).T]
+land |= shape(lambda d: d.polygon(bow([(122, 262), (126, 282), (147, 297), (157, 314), (151, 331), (128, 345), (104, 362), (150, 396), (230, 404), (296, 386), (268, 366), (246, 351),
+             (235, 335), (234, 318), (246, 303), (262, 288), (232, 262), (170, 250)]), fill=255))
+land &= ~shape(lambda d: d.polygon(bow([(52, 250), (84, 256), (97, 274), (111, 291), (120, 303), (100, 318), (60, 316), (40, 290)]), fill=255))
 land |= shape(lambda d: d.ellipse([416, UP + 268, 520, UP + 336], fill=255))   # the banks come out to meet the bridge: both its
 land |= shape(lambda d: d.ellipse([420, UP + 176, 512, UP + 217], fill=255))   # ends stand on land, only its middle over water
 sea = ~land
@@ -144,6 +151,14 @@ for want, other in ((sand, 900), (land & ~sand, 2500)):   # no specks of one in 
     s2 = ndi.sum(want, l2, range(1, k + 1))
     small = np.isin(l2, [i + 1 for i, s in enumerate(s2) if s < other])
     sand = sand ^ small
+
+# grass creeps down from the bed onto the neck and thins out there; a last patch of it on the beach's side
+_w = 5 * np.sin(np.mgrid[0:H, 0:W][0] / 7 + 1) + 3 * np.sin(_x / 5)
+for q in ([(214, 200), (188, 214), (172, 236), (176, 258), (170, 276), (180, 296), (192, 316), (206, 326), (214, 312), (216, 296), (232, 288), (250, 270), (250, 220)],
+          [(202, 350), (216, 344), (232, 354), (250, 366), (246, 376), (222, 372), (206, 364)]):
+    m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).polygon(bow(q), fill=1)
+    m = ndi.map_coordinates(np.asarray(m, float), [gy_, gx_ + _w], order=1) > .5
+    sand &= ~(m & (ndi.distance_transform_edt(land) > 9))
 
 def bake(name, x0, y0, x1, y1):
     k = SHOP_K if x0 > 1000 else 1
@@ -264,6 +279,8 @@ a, b = T(262, -140); c, d = T(652, 26)                          # from the yard 
 soft[round(b * 2):round(d * 2), round(a * 4):round(c * 4)] = True
 a, b = T(228, 26); c, d = T(322, 124)                            # and up from the beach in the west, round the fence
 soft[round(b * 2):round(d * 2), round(a * 4):round(c * 4)] = True
+a, b = T(150, 140); c, d = T(238, 306)                          # the bed's west side runs out to the neck; the rock begins only beyond it
+soft[round(b * 2):round(d * 2), round(a * 4):round(c * 4)] = True
 conn[edge & (lev > 0) & soft & (conn == 0)] = SLOPE
 json.dump({'version': 1, 'w': GW, 'h': GH, 'cells': runs([(int(l) | int(c) << 3, 0) for l, c in zip(lev.ravel(), conn.ravel())])}, open(D + 'elevation.json', 'w'), indent=2)
 pb = json.load(open(D + 'pierBeach.json')); pb.update(west=0, east=0, coast={}); json.dump(pb, open(D + 'pierBeach.json', 'w'), indent=2)
@@ -315,6 +332,7 @@ for k, x, y, s in [('b', 366, -88, .1), (2, 402, -112, .15), ('a', 592, -96, .1)
                    ('b', 86, 734, .09), (1, 158, 868, .14), ('a', 176, 890, .1), (2, 204, 894, .14), ('a', 332, 940, .1),
                    (6, 326, 990, .16), ('b', 536, 1010, .1), (4, 470, 988, .24), (2, 736, 946, .16), (1, 754, 932, .14),
                    ('c', 768, 858, .1), ('a', 760, 574, .1), (2, 792, 588, .16), ('a', 702, 460, .09), ('c', 824, 402, .1),
+                   ('b', 224, 323, .085),            # where the bed's rock face begins
                    ('a', 788, 226, .1), (2, 808, 242, .15), ('b', 1380, 72, .09), (2, 1360, 68, .14), ('c', 1378, 192, .1),
                    (1, 1410, 276, .15), ('a', 1320, 502, .09), (2, 1338, 496, .15)]:
     ROCKS.append((x, y, s))

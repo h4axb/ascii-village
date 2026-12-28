@@ -35,14 +35,14 @@ const row = (...runs) => runs.flatMap(([x, n]) => Array(n).fill(x));
 // Each plant: its stem's column, row by row from the top down to the water, its
 // leaves (shape, corner, tone) and its shade below the water
 const PLANTS = [
-  { label: 'River leaf (tall)', stem: row([6, 12], [7, 3]), leaves: [['m', 0, 1, 'sun'], ['r', 7, 5, 'green']], water: ['......AAA.....', '...BBBBBBB....', '....BBBBBB....', '.....CCCC.....'] },
-  { label: 'River leaf (middle)', stem: row([5, 12]), leaves: [['l', 0, 0, 'green'], ['n', 6, 4, 'shade']], water: ['.....AA...', '...BBBBB..', '....CCC...'] },
-  { label: 'River leaf (low)', stem: row([1, 5], [0, 3]), leaves: [['t', 2, 0, 'sun']], water: ['AA....', 'BBBB..', '.CC...'] },
+  { label: 'River leaf (tall)', stem: row([6, 9]), leaves: [['m', 0, 0, 'sun'], ['r', 7, 2, 'green']], water: ['.....AAA......', '...BBBBBBB....', '....CCCCC.....'] },
+  { label: 'River leaf (middle)', stem: row([5, 7]), leaves: [['l', 0, 0, 'green'], ['n', 6, 0, 'shade']], water: ['.....AA...', '...BBBBB..', '....CCC...'] },
+  { label: 'River leaf (low)', stem: row([1, 5]), leaves: [['t', 2, 0, 'sun']], water: ['.AA...', 'BBBB..', '.CC...'] },
 ];
 PLANTS.forEach(({ label, stem, leaves, water }, n) => {
   const foot = stem.length - 1, W = water[0].length + 2 * PAD;
   const px = Array.from({ length: stem.length + water.length }, () => Array(W).fill('.'));
-  stem.forEach((x, y) => { px[y][PAD + x] = y > foot - 4 ? 't' : 's'; if (y && stem[y - 1] !== x) px[y][PAD + stem[y - 1]] = 's'; });
+  stem.forEach((x, y) => { px[y][PAD + x] = y > foot - 2 ? 't' : 's'; if (y && stem[y - 1] !== x) px[y][PAD + stem[y - 1]] = 's'; });
   for (const [shape, x, y, tone] of leaves) LEAVES[shape].forEach((l, j) => [...l].forEach((c, i) => c !== '.' && (px[y + j][PAD + x + i] = TONES[tone]['RLMV'.indexOf(c)])));
   water.forEach((l, j) => [...l].forEach((c, i) => (px[foot + 1 + j][PAD + i] = c)));
   const feet = px[foot + 1].flatMap((k, x) => (k === 'A' ? [x] : []));

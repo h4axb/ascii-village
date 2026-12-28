@@ -4,8 +4,8 @@
 import { assetOf } from './assets';
 import { TILE_CH, TILE_LN, type Ent } from './world';
 
-const REACH = 1.6; // pixels the top moves to each side
-const UNDER = 1; // and the lowest pixels under water
+const REACH = 1.1; // pixels the top moves to each side
+const UNDER = 0.6; // and the lowest pixels under water
 const STEPS = 4; // frames from rest to there
 export const REST = STEPS;
 

@@ -166,10 +166,10 @@ export function assetLook(kind: string, slug?: string): AssetLook | undefined {
 export const SLUG_LOOK: Record<string, AssetLook> = {
   // its paving's tones lie close together: none of them merged
   'stone-bridge': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
-  // the river's plants: their own few tones as drawn, glyphs as sparse as on the bushes
-  'river-leaf-1': look('A', { structure: 0, density: 0.38, opacity: 0.35, contrast: 0 }, { material: 'foliage' }),
-  'river-leaf-2': look('A', { structure: 0, density: 0.38, opacity: 0.35, contrast: 0 }, { material: 'foliage' }),
-  'river-leaf-3': look('A', { structure: 0, density: 0.38, opacity: 0.35, contrast: 0 }, { material: 'foliage' }),
+  // the green in the river: its own few tones as drawn, too small for glyphs
+  'river-grass-1': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
+  'river-grass-2': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
+  'river-grass-3': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
 };
 
 // ---- the terrain ------------------------------------------------------------

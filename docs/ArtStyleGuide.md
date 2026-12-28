@@ -276,9 +276,9 @@ its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
   between the rails, `solid` the rails' feet; a fifth number in a `front` rect
   is the row that piece stands on, and it covers only who stands behind it. The
   end towards us is wider.
-- **A plant in the river** (`river-leaf-1…3`, `scripts/build-river-leaf.mjs`):
-  one or two leaves seen from the side, in the bridge's pixel (half a
-  ground square). `swings.foot` is the row it stands on; what is below is its shade in
+- **Green in the river** (`river-grass-1…3`, `scripts/build-river-grass.mjs`):
+  a tuft of blades, clover, a sprout; small and quiet, in the bridge's pixel
+  (half a ground square). `swings.foot` is the row it stands on; what is below is its shade in
   the water. It sways by whole pixels (src/sway.ts); `dips` get small ripples.
 - What **slopes** changes its depth, not its direction: boards sloping towards
   us look deeper, boards rising towards us shallower. What **sags** moves down

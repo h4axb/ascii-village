@@ -62,24 +62,24 @@
       "scale": 0.1
     },
     {
-      "id": "river-leaf-1-l1",
-      "asset": "river-leaf-1",
-      "x": 28.62,
-      "y": 32.4,
+      "id": "river-grass-1-l1",
+      "asset": "river-grass-1",
+      "x": 28.88,
+      "y": 32.85,
       "scale": 0.1
     },
     {
-      "id": "river-leaf-2-l1",
-      "asset": "river-leaf-2",
-      "x": 35.88,
-      "y": 30.6,
+      "id": "river-grass-2-l1",
+      "asset": "river-grass-2",
+      "x": 35.38,
+      "y": 31.5,
       "scale": 0.1
     },
     {
-      "id": "river-leaf-3-l1",
-      "asset": "river-leaf-3",
+      "id": "river-grass-3-l1",
+      "asset": "river-grass-3",
       "x": 35.12,
-      "y": 33.0,
+      "y": 33.3,
       "scale": 0.1
     },
     {

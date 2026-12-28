@@ -334,12 +334,13 @@ export function drawRipples(
       stepBody(b, t, dt, l.x, l.y, 1, 0.5, W.pEvery, 7 * W.pSpray, 0.8);
       drawBody(b, t, l.x, l.y, 1, 0.5, 2.9 * W.pReach, W.pRing, 0.95 * W.pCollar, W.pHit);
     });
-  // a plant's stem: the same rings, small and slow
+  // the plants: quiet rings, and when a wave comes in it breaks on them, runs
+  // round and throws a few drops
   for (const l of stems) {
     if (!inView(l.x, l.y)) continue;
     const b = bodyAt(l.id, l.x, l.y, t);
-    stepBody(b, t, dt, l.x, l.y, 0.5, 0.25, W.pEvery * 1.6, 0, 0.6);
-    drawBody(b, t, l.x, l.y, 0.5, 0.25, 2.9 * W.pReach, 1.3 * W.pRing, 0.6 * W.pCollar, W.pHit);
+    stepBody(b, t, dt, l.x, l.y, l.rx, l.ry, W.pEvery * 1.6, (3 + l.rx) * W.pSpray, 0.6);
+    drawBody(b, t, l.x, l.y, l.rx, l.ry, 2.6 * W.pReach, 1.3 * W.pRing, 0.6 * W.pCollar, W.pHit);
   }
   for (const h of boats) if (inView(h.x, h.y) || inView(h.x + 20, h.y + 10)) stepBoat(h, t, dt);
 

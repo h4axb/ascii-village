@@ -333,7 +333,7 @@ pb = json.load(open(D + 'pierBeach.json')); pb.update(west=0, east=0, coast={});
 doc = json.load(open(D + 'world.json'))
 added, count = [], {}
 # only assets that stand on the game's own island (src/data/world.json, the link /1b)
-PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']} | {'stone-bridge', 'river-grass-1', 'river-grass-2', 'river-grass-3'}
+PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']} | {'stone-bridge', 'river-grass-1', 'river-grass-2', 'river-grass-3', 'river-grass-4'}
 TALL = ['grass-new-meadow-a', 'grass-new-meadow-c', 'grass-new-meadow-b']
 def add(asset, x, y, **kw):
     assert asset in PLACED, asset
@@ -359,12 +359,12 @@ doc['groups'] = []; doc['blockedTiles'] = []
 POND_W, POND_H, POND_K = 72, 33, .7            # the pond as it is on /1b
 add('pond-island', T(PDX, PDY)[0] - POND_W * POND_K / 8, T(PDX, PDY)[1] - POND_H * POND_K / 4, scale=POND_K)
 stand('bench', *F(462, 577), .15)
-add('stone-bridge', 29.25, 28.8, scale=.1)   # the bridge below the house (its pixels on the ground's grid), straight before the stairs
-def river(n, bx, by):                          # a plant that stands in the river: its foot's middle at a ground square
+def river(n, bx, by):                          # a plant in the river: its foot's (or clump's) middle at a ground square
     f = json.load(open(f'{ASSETS}river-grass-{n}.json')); (cx, cy), foot = f['swings']['px'], f['swings']['foot']
-    mid = sum(c for c, r in f['dips']) / len(f['dips']) / cx
+    mid = sum(d[0] for d in f['dips']) / len(f['dips']) / cx
     add(f'river-grass-{n}', (bx - int(mid) / 2) / 4, (by - foot / 2) * .3, scale=.1)   # (two of its pixels to a square)
-river(1, 118, 112); river(2, 144, 107); river(3, 142.5, 113)   # beside the bridge
+river(1, 119.5, 109.5); river(3, 121.5, 114); river(4, 142.5, 104); river(2, 145.5, 111.5)   # the clover runs on under the bridge (so: before it)
+add('stone-bridge', 29.25, 28.8, scale=.1)   # the bridge below the house (its pixels on the ground's grid), straight before the stairs
 x, y = T(797, 795); add('boardwalk-tiles', x - 1.6, y - 3.6, scale=.5, rotation=3)   # Steg
 x, y = T(*F(1176, 222)); add('boardwalk-tiles', x - 5.4, y - 1.9, scale=.5, rotation=3)  # the shop's dock
 

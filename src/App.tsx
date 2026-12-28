@@ -1152,7 +1152,9 @@ function entPlacement(e: Ent): React.CSSProperties {
           // FURTHEST-forward thing in the village (its base is
           // ~9 tiles below the house's) and would paint right
           // over the building it's supposed to be underneath.
-          e.kind === 'cliff' || e.kind === 'gardenslot'
+          // What floats on the water lies as low: a bridge placed after it
+          // covers it.
+          e.kind === 'cliff' || e.kind === 'gardenslot' || assetOf(e.asset)?.swings?.floats
           ? 1
           : pondOutline(e)
             ? // a glyph pond is ground too: whatever stands on its bank (reeds, a

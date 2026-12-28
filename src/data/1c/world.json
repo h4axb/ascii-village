@@ -55,31 +55,38 @@
       "scale": 0.15
     },
     {
-      "id": "stone-bridge-l1",
-      "asset": "stone-bridge",
-      "x": 29.25,
-      "y": 28.8,
-      "scale": 0.1
-    },
-    {
       "id": "river-grass-1-l1",
       "asset": "river-grass-1",
-      "x": 28.88,
-      "y": 32.85,
-      "scale": 0.1
-    },
-    {
-      "id": "river-grass-2-l1",
-      "asset": "river-grass-2",
-      "x": 35.38,
-      "y": 31.5,
+      "x": 29.25,
+      "y": 32.1,
       "scale": 0.1
     },
     {
       "id": "river-grass-3-l1",
       "asset": "river-grass-3",
-      "x": 35.12,
+      "x": 28.88,
       "y": 33.3,
+      "scale": 0.1
+    },
+    {
+      "id": "river-grass-4-l1",
+      "asset": "river-grass-4",
+      "x": 34.25,
+      "y": 30.3,
+      "scale": 0.1
+    },
+    {
+      "id": "river-grass-2-l1",
+      "asset": "river-grass-2",
+      "x": 35.25,
+      "y": 31.95,
+      "scale": 0.1
+    },
+    {
+      "id": "stone-bridge-l1",
+      "asset": "stone-bridge",
+      "x": 29.25,
+      "y": 28.8,
       "scale": 0.1
     },
     {

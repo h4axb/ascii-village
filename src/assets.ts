@@ -86,11 +86,13 @@ export interface AssetDef {
   over?: string;
   afloat?: string;
   legs?: [number, number][];
-  // where a plant's stems stand in the water: small ripples
-  dips?: [number, number][];
+  // where a plant meets the water: the middle and how far the water breaks
+  // round it (characters and rows)
+  dips?: [c: number, r: number, rx?: number, ry?: number][];
   // a plant that sways in whole art pixels (src/sway.ts): characters and rows
-  // per pixel, and the pixel row it stands on (what is below lies under water)
-  swings?: { px: [number, number]; foot: number };
+  // per pixel, and the pixel row it stands on (what is below lies
+  // under water); `floats`: it lies on the water and drifts as a whole
+  swings?: { px: [number, number]; foot: number; floats?: boolean };
   // its posts in front, which cover whoever stands behind them [c0, r0, c1, r1]
   // (a fifth number: the row a piece stands on, it covers only who is behind
   // that; frontKeys: only cells of these colours belong to them)

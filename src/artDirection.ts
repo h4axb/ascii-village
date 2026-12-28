@@ -170,6 +170,7 @@ export const SLUG_LOOK: Record<string, AssetLook> = {
   'river-grass-1': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
   'river-grass-2': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
   'river-grass-3': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
+  'river-grass-4': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
 };
 
 // ---- the terrain ------------------------------------------------------------

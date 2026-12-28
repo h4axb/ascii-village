@@ -354,6 +354,8 @@ export function groupDefault(e: GroupEnt): boolean {
   // (a bridge with rails says itself what is solid of it: only its rails' feet)
   if (e.kind === 'bridge' && e.solidMask) return !blankMask(e.solidMask);
   if (WALK_ON_KINDS.has(e.kind)) return false;
+  // bushes are leaves: you wade through them (envReact.ts)
+  if (e.asset && /^bush-/.test(e.asset)) return false;
   return !blankMask(e.solidMask);
 }
 

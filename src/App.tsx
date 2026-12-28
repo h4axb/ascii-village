@@ -200,7 +200,8 @@ import {
 import { screenToTile } from './coords';
 import { ownedToPlaced, placedToOwned, placedToEnt, placementFits, waterPlacementFits } from './placement';
 import type { PlacedItem } from './placement';
-import { palmFrame, bundleLandingX, fruitLanded, FRUIT_MS_PER_ROW, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
+import { BOUNCE_HEIGHT, fallMs } from './treePhysics';
+import { palmFrame, bundleLandingX, fruitLanded, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
 import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
 import { pondOutline } from './pondOutline';
 import CraftModal from './CraftModal';
@@ -218,6 +219,8 @@ import { QUEST_ENABLED, GATHER_TARGET, EXPLORE_TILES, SEED_CHOICES, type SeedKin
 import { boatReachable, boatRoute, seaRoute, pathLength, pointAt, smoothBoatPath, type Pt } from './quest/route';
 import { QuestPanel, type QuestView } from './quest/QuestPanel';
 import { HintSparkles } from './HintSparkles';
+import { EnvReactions } from './EnvReactions';
+import { envFx, onEnvFx, poseRows, type Pose } from './envReact';
 import { seatsFor, type SeatKey } from './shipSeats';
 import { seatOf } from './seats';
 import { QuestComplete, RatingSequence, TestTransition } from './quest/TestScreens';
@@ -348,6 +351,24 @@ function bareOverlay(o: Overlay[]): Overlay[] {
   let b = bareOverlays.get(o);
   if (!b) bareOverlays.set(o, (b = o.filter((x) => x.g === undefined)));
   return b;
+}
+// the fruit (overlay groups) still hanging on a tree: `shaken` holds
+// "tree@window" once all are down, "tree#group@window" for one knocked off
+const fruitKey = (id: string, g: number, win: number | string) => `${id}#${g}@${win}`;
+function hangingFruit(tree: Ent, shaken: Set<string>, win: number | string): number[] {
+  if (shaken.has(`${tree.id}@${win}`)) return [];
+  return [...new Set((tree.overlay ?? []).flatMap((o) => (o.g === undefined ? [] : [o.g])))].filter((g) => !shaken.has(fruitKey(tree.id, g, win)));
+}
+const partOverlays = new WeakMap<Overlay[], Map<string, Overlay[]>>();
+function hangingOverlay(tree: Ent, shaken: Set<string>, win: number | string): Overlay[] {
+  const all = tree.overlay!, left = hangingFruit(tree, shaken, win);
+  if (!left.length) return bareOverlay(all);
+  let m = partOverlays.get(all);
+  if (!m) partOverlays.set(all, (m = new Map()));
+  const k = left.join();
+  let o = m.get(k);
+  if (!o) m.set(k, (o = all.every((x) => x.g === undefined || left.includes(x.g)) ? all : all.filter((x) => x.g === undefined || left.includes(x.g))));
+  return o;
 }
 
 // ---- the interaction outline (new design; look in interactLook.ts, edited in the Interact tab) ----
@@ -507,10 +528,11 @@ function iaRectsBox(host: Ent, rects: [number, number, number, number][]): IaBox
 
 // A shaken fruit tree's fruit, lying where their fall leaves them: collectables (App dropFruit; the
 // editor's gallery shows one). `falling`: they fall there from the crown first (fallFrom).
-function fruitEnts(tree: Ent, falling = false): Ent[] {
+// `only`: just these (overlay groups).
+function fruitEnts(tree: Ent, falling = false, only?: number[]): Ent[] {
   const scale = tree.scale ?? 1;
   const { overlay: landed, drops } = fruitLanded(tree.overlay ?? [], tree.sprite.length);
-  const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))];
+  const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))].filter((g) => !only || only.includes(g));
   const fruit: Ent[] = groups.map((g) => {
     const parts = landed.filter((o) => o.g === g);
     const body = parts.reduce((a, b) => (b.s > a.s ? b : a));
@@ -5674,10 +5696,29 @@ function Game() {
   // They leave the crown at once as the very objects that end up on the
   // ground, so nothing is swapped when they land; the tree shows bare until it
   // regrows (shaken set). Returns how long the longest fall takes (ms).
-  function dropFruit(tree: Ent): number {
-    const fruit = fruitEnts(tree, true);
+  // `lower`: rows a fruit hangs lower as it comes off (the crown is swinging).
+  function dropFruit(tree: Ent, only: number[], lower = 0): number {
+    const fruit = fruitEnts(tree, true, only).map((f) => ({ ...f, fallFrom: Math.max(0.1, (f.fallFrom ?? 0) - lower) }));
+    const ids = new Set(fruit.map((f) => f.id));
     setDynamicEnts((es) => [...es, ...fruit]);
-    return Math.max(...fruit.map((f) => f.fallFrom ?? 0)) * FRUIT_MS_PER_ROW;
+    const ms = Math.max(...fruit.map((f) => fallMs(f.fallFrom * (f.scale ?? 1))));
+    // landed: they can be picked up, and don't fall again if redrawn
+    window.setTimeout(() => setDynamicEnts((es) => es.map((e) => (ids.has(e.id) ? { ...e, fallFrom: undefined } : e))), ms + 60);
+    return ms;
+  }
+
+  // Run into: one coconut comes off, the outermost on the side the bump went
+  // (EnvReactions decides whether it was hard enough).
+  function knockTree(tree: Ent, dx: number, drop: number[] | undefined) {
+    if (shaking === tree.id) return;
+    const left = hangingFruit(tree, shaken, growthWindow);
+    if (!left.length) return;
+    const mid = Math.max(...tree.sprite.map((l) => l.length)) / 2;
+    const at = (g: number) => tree.overlay!.reduce((a, b) => (b.g === g && (a.g !== g || b.s > a.s) ? b : a)).x;
+    const out = (g: number) => (dx ? dx * (at(g) - mid) : Math.abs(at(g) - mid));
+    const g = left.reduce((a, b) => (out(b) > out(a) ? b : a));
+    setShaken((s) => new Set(s).add(left.length === 1 ? `${tree.id}@${growthWindow}` : fruitKey(tree.id, g, growthWindow)));
+    dropFruit(tree, [g], drop?.[Math.round(at(g))] ?? 0);
   }
 
   function shakeTree(tree: Ent) {
@@ -5696,11 +5737,9 @@ function Game() {
     const hasDates = (isPalm || hasFruit) && !shaken.has(shakeKey);
     if (hasFruit && hasDates) {
       setShaken((s) => new Set(s).add(shakeKey));
-      const ms = dropFruit(tree);
+      const ms = dropFruit(tree, hangingFruit(tree, shaken, growthWindow));
       window.setTimeout(() => {
         setShaking(null);
-        // landed: they can be picked up, and don't fall again if redrawn
-        setDynamicEnts((es) => es.map((e) => (e.fallFrom ? { ...e, fallFrom: undefined } : e)));
       }, ms + 60);
       return;
     }
@@ -7821,6 +7860,7 @@ function Game() {
                   })()}
                   <EntSprite
                     key={e.id}
+                    envId={anim || bare || shaking === e.id ? undefined : e.id}
                     kind={e.kind}
                     asset={e.asset}
                     charW={dims.charW}
@@ -7841,7 +7881,7 @@ function Game() {
                       ...(assetOf(e.asset)?.sunk ? { opacity: 0.28 } : {}),
                       ...(iaOutlined.has(e.id) && !IA_DOORS.has(iaAsset(e) ?? '') && !pondOutline(e) ? { filter: iaFilterUrl(iaCol, iaAsset(e)!, k) } : {}),
                       ...(e.fallFrom
-                        ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${e.fallFrom * FRUIT_MS_PER_ROW}ms` } as React.CSSProperties)
+                        ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${fallMs(e.fallFrom * k)}ms`, '--fall-bounce': BOUNCE_HEIGHT } as React.CSSProperties)
                         : {}),
                       // Intro Part B's arrival hop — a plain translateY tween
                       // (see mitchyHop() below), not a new animation
@@ -7863,10 +7903,8 @@ function Game() {
                       anim || bare
                         ? undefined
                         : e.overlay?.some((o) => o.g !== undefined)
-                          ? shaken.has(`${e.id}@${growthWindow}`)
-                            ? // shaken: its fruit are objects of their own (dropFruit)
-                              bareOverlay(e.overlay)
-                            : e.overlay
+                          ? // fruit that came down are objects of their own (dropFruit)
+                            hangingOverlay(e, shaken, growthWindow)
                           : e.overlay
                     }
                     palette={themedPalette(e.palette)}
@@ -7998,6 +8036,17 @@ function Game() {
 
               {/* drifting cloud shadows over the world (the new design; src/CloudShadows.tsx) */}
               {NEW_DESIGN && <CloudShadows />}
+              {/* plants answer the feet, running steps kick up the ground (src/EnvReactions.tsx) */}
+              <EnvReactions
+                ents={ents}
+                doc={collisionDocRef.current}
+                drawn={drawnRef}
+                held={heldDelta}
+                off={!!rideBoat || !!sitting || equipped?.equip?.mode === 'vehicle'}
+                step={{ dir: cycle ? walkDir : null, frame: walkFrame, run: dash, shoe: shoeCentre(displaySprite) * playerK }}
+                playerZ={PLAYER_Z_INDEX}
+                onKnock={knockTree}
+              />
               {iaDefs(iaCol)}
 
               {/* The world editor's layers (dev only): the tile grid, what's
@@ -10116,6 +10165,12 @@ function PlacedItemView({
   );
 }
 
+// the middle column of the shoe standing on the ground (a sprite's last drawn row)
+function shoeCentre(sprite: string[]): number {
+  const row = [...sprite].reverse().find((l) => l.trim()) ?? '';
+  return (row.length - row.trimStart().length + row.trimEnd().length) / 2;
+}
+
 // The big static sprites — house (~3,400 DOM nodes as spans), garden bed
 // (~2,500), bridge (~1,200), palms (~160 each) — drawn on one canvas each.
 // As spans they were ~8,000 of the world's ~8,300 nodes, and every camera
@@ -10129,14 +10184,40 @@ function PlacedItemView({
 // each, so a canvas too. 'grasshalm': the grass tuft, filled like them (still
 // walked through: its collision mask is blank).
 const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'gardenslot', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
-function EntSprite({
+// The sprite at rest, or in the pose of its reaction to the player
+// (envReact.ts); with the player wading through it, its lower rows once more
+// over the shoes.
+function EntSprite({ envId, ...p }: React.ComponentProps<typeof EntSpriteAt> & { envId?: string }) {
+  const { pose, front } = useSyncExternalStore(
+    useCallback((f: () => void) => onEnvFx(envId, f), [envId]),
+    () => envFx(envId),
+  );
+  if (!pose && front === null) return <EntSpriteAt {...p} />;
+  return (
+    <>
+      <EntSpriteAt {...p} pose={pose} />
+      {front !== null && (
+        <EntSpriteAt
+          {...p}
+          pose={pose}
+          onClick={undefined}
+          onMouseEnter={undefined}
+          onMouseLeave={undefined}
+          style={{ ...p.style, zIndex: PLAYER_Z_INDEX + 1, pointerEvents: 'none', clipPath: `inset(${(pose ? (pose.py + front * (pose.h - pose.py)) / pose.h : front) * 100}% 0 0 0)` }}
+        />
+      )}
+    </>
+  );
+}
+function EntSpriteAt({
+  pose,
   kind,
   asset,
   charW,
   lineH,
   res,
   ...p
-}: React.ComponentProps<typeof ColoredSprite> & { kind: string; asset?: string; charW: number; lineH: number; res: number }) {
+}: React.ComponentProps<typeof ColoredSprite> & { kind: string; asset?: string; charW: number; lineH: number; res: number; pose?: Pose | null }) {
   // a sprite with water (a glyph pond): the old pond's animated water, on a canvas
   if (p.sway && p.colors && p.palette) {
     return (
@@ -10185,6 +10266,7 @@ function EntSprite({
         shade={kind === 'cat' ? PLAYER_SHADE : kind === 'bench' ? FURNITURE_SHADE : NEW_DESIGN && kind === 'palm' ? 0.2 : NEW_DESIGN && kind === 'grasshalm' ? 0.1 : NEW_DESIGN && (kind === 'house' || kind === 'fence' || kind === 'gate') ? HOUSE_SHADE : undefined}
         outline={null}
         look={look}
+        pose={pose}
         // Mitchy's vector details (his glasses); other kinds keep their
         // overlays on the DOM path
         overlay={kind === 'cat' ? p.overlay : undefined}
@@ -10194,6 +10276,33 @@ function EntSprite({
         onClick={p.onClick}
         onMouseEnter={p.onMouseEnter}
         onMouseLeave={p.onMouseLeave}
+      />
+    );
+  }
+  // drawn as text: the pose as rows of its own (the grid grows evenly round
+  // the sprite, so its foot stays)
+  if (pose?.rects && p.style) {
+    const w0 = pose.w0;
+    return (
+      <pre className={p.className} style={{ ...p.style, width: `${w0}ch`, height: `${p.sprite.length}em` }} onClick={p.onClick} onMouseEnter={p.onMouseEnter} onMouseLeave={p.onMouseLeave}>
+        {pose.rects.map((r, i) => {
+          const x = r.of % w0, y = Math.floor(r.of / w0), bg = p.bg?.[y]?.[x];
+          return <span key={i} style={{ position: 'absolute', left: `${r.x}ch`, top: `${r.y}em`, width: `${r.w}ch`, height: `${r.h}em`, background: p.palette?.[bg && bg !== '.' ? bg : (p.colors?.[y]?.[x] ?? '')] ?? p.color }} />;
+        })}
+      </pre>
+    );
+  }
+  if (pose && p.style) {
+    // fruit goes along with the leaves it hangs on, each as one
+    const hang = (o: Overlay) => pose.drop?.[Math.round(p.overlay!.reduce((a, b) => (b.g === o.g && b.s > a.s ? b : a), o).x)] ?? 0;
+    return (
+      <ColoredSprite
+        {...p}
+        sprite={poseRows(pose, p.sprite, ' ')!}
+        colors={poseRows(pose, p.colors, '.')}
+        bg={poseRows(pose, p.bg, '.')}
+        overlay={p.overlay?.map((o) => ({ ...o, x: o.x + pose.px, y: o.y + pose.py + hang(o) }))}
+        style={{ ...p.style, left: `calc(${p.style.left} - ${pose.px}ch)`, top: `calc(${p.style.top} - ${pose.py}em)` }}
       />
     );
   }

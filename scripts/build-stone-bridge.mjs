@@ -40,18 +40,18 @@ const rnd = (a, b, n = 0) => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
-// ---- the shape: the west rail's line; the east one runs beside it, 31 pixels away at the far end, 27 at the crown, 34 at the near end
-const TOP = 13, END = 49, MID = 31, SPAN = 27;
+// ---- the shape: the west rail's line; the east one runs beside it, 30 pixels away at the far end, 28 at the crown, 34 at the near end
+const TOP = 13, END = 49, MID = 31, SPAN = 28;
 // the end towards us is nearer and spreads onto the bank: it opens up, 0 at the crown to 1
 const near = (y) => Math.max(0, (Math.min(END, y) - 33) / 16) ** 1.3;
-const CROWN = 23, BOW = 11.5; // how far east the west edge reaches in the middle, and how much further than at its ends
+const CROWN = 18, BOW = 6; // how far east the west edge reaches in the middle, and how much further than at its ends
 const L = (y) => {
   const t = (Math.max(TOP, Math.min(END, y)) - MID) / 18;
-  return Math.round(CROWN - (y < MID ? BOW : 10) * t * t - 2 * near(y));
+  return Math.round(CROWN - (y < MID ? BOW : 5) * t * t - 2 * near(y));
 };
 const R = (y) => {
   const t = (Math.max(TOP, Math.min(END, y)) - MID) / 18;
-  return Math.round(CROWN + SPAN - (y < MID ? 7 : 10) * t * t + 5 * near(y));
+  return Math.round(CROWN + SPAN - (y < MID ? 4 : 5) * t * t + 4 * near(y));
 };
 const T0 = 6, T1 = 54; // the paving's first and last row
 
@@ -77,12 +77,12 @@ for (let x = WX; x < WE; x++)
     if (x >= L(y) && y >= TOP) continue;
     const j = y - top(x), n = under(x) - 1 - y;
     // coping, its joint, then the arch's stones: their joints come closer as the wall turns
-    const joint = [9, 13, 16, 18, 20, 22].includes(x);
+    const joint = [9, 13, 15, 17].includes(x);
     set(x, y, n === 0 ? 'h' : j === 0 ? 'd' : j === 1 && drop(x) > 6 ? 'e' : j === 2 && x < 12 ? 'h' : joint ? 'g' : n === 1 ? 'f' : 'e');
   }
 // the water in its shade, darkest close under the wall and along the edge
 const solidAt = [];
-for (let y = 12; y <= 46; y++) for (let x = WX; x <= 25; x++) if ((x < WE && y >= top(x) && y < under(x)) || x >= L(y)) solidAt.push([x, y]);
+for (let y = 12; y <= 46; y++) for (let x = WX; x <= CROWN + 2; x++) if ((x < WE && y >= top(x) && y < under(x)) || x >= L(y)) solidAt.push([x, y]);
 for (let y = 19; y <= 45; y++)
   for (let x = WX; x < L(y); x++) {
     if (x < WE && y < under(x)) continue;
@@ -131,7 +131,7 @@ wall(46, 45, 5, 6);
 [[48, 41, 4, 3], [48, 45, 5, 3], [46, 49, 6, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
 
 // ---- the rails: posts on the line, two bars between them
-const POSTS = [13, 20, 29, 40, 48], TALL = 9;
+const POSTS = [13, 25, 37, 48], TALL = 9;
 const front = []; // x0, y0, x1, y1 (pixels), the row it stands on
 for (const [side, X] of [L, R].entries()) {
   for (let i = 1; i < POSTS.length; i++) {
@@ -167,8 +167,8 @@ const LEAVES = {
 const SUNK = ['.CCC.', '.....', 'CCCC.', 'CDDD.', '.DDD.', '.EE..']; // (the gap: the ring's near side)
 const SHOOTS = [ // where it hangs from, the stem's points below that, its leaves: shape, corner, tone; does it reach the water
   { stem: [[7, 12], [7, 19], [6, 26]], leaves: [['s', 4, 26, 2], ['s', 3, 21, 1], ['l', 2, 13, 0]], dip: true },
-  { stem: [[16, 17], [16, 23], [15, 28]], leaves: [['s', 13, 28, 2], ['t', 16, 23, 1], ['l', 11, 18, 0]], dip: true },
-  { stem: [[51, 29], [52, 34], [52, 37]], leaves: [['t', 52, 36, 1], ['t', 52, 30, 0]] },
+  { stem: [[15, 18], [15, 23], [14, 28]], leaves: [['s', 12, 28, 2], ['s', 11, 24, 1], ['l', 10, 17, 0]], dip: true },
+  { stem: [[47, 29], [48, 34], [48, 37]], leaves: [['t', 48, 36, 1], ['t', 48, 30, 0]] },
 ];
 const dips = [];
 const dangle = SHOOTS.map(({ stem, leaves, dip }) => {

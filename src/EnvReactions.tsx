@@ -7,7 +7,8 @@ import { useEffect, useRef } from 'react';
 import { type Ent } from './world';
 import { PLAYER_FEET, entMask, maskHitsRect, spriteBounds, visibleMask, type CollisionDoc, type PixelMask, type Rect } from './collision';
 import { WORLD_ASPECT } from './font';
-import { POSE_MS, REACT_MS, TOUCH, familyOf, poseOf, setEnvFx, type Family, type Pose } from './envReact';
+import { M_PER_LINE, SHOVE, TEAR_MS, tearsFruit } from './treePhysics';
+import { POSE_MS, TOUCH, crownMs, familyOf, poseOf, setEnvFx, type Family, type Pose } from './envReact';
 import { PX, PY, bitAt, leafBit, stepBits, underfoot, type Bit } from './footsteps';
 
 interface Props {
@@ -19,6 +20,9 @@ interface Props {
   // the walk cycle on screen: its frame, and the shoe standing in it (ch from the rig)
   step: { dir: string | null; frame: number; run: boolean; shoe: number };
   playerZ: number;
+  // a bump hard enough to tear a coconut off: the way it went, and how many
+  // rows each column of the crown hangs lower at that moment
+  onKnock: (tree: Ent, dx: number, drop: number[] | undefined) => void;
 }
 
 interface Plant {
@@ -35,6 +39,8 @@ interface Play {
   key: number; // the pose on show
   pose: Pose | null;
   leaves: boolean;
+  v: number; // m/s, trees
+  tears: boolean; // a coconut still to come off
 }
 
 // a leaf of this plant: one of its lighter greens, so it reads on the grass
@@ -46,6 +52,7 @@ function leafColour(palette: Record<string, string> = {}): string {
 
 const POOL = 28;
 const TREE_REST_MS = 900; // a tree answers a push at most this often
+const M_PER_CH = M_PER_LINE / WORLD_ASPECT;
 const WADE = 6; // ch walked inside one plant before it answers again
 const NEAR = { x: 0.35, y: 0.25 }; // ch / lines round the shoes that brush a plant too
 const SHIN = 0.9; // lines of the player a plant in front of it hides
@@ -79,6 +86,18 @@ export function EnvReactions(props: Props) {
     let last: { x: number; y: number } | null = null;
     let bumps = 0;
     let still = 0;
+    let track: { t: number; x: number; y: number }[] = []; // the last quarter second, in metres
+    // how fast the feet were going along (hx, hy) just now, m/s
+    const speedInto = (hx: number, hy: number) => {
+      const n = Math.hypot(hx, hy) || 1;
+      let v = 0;
+      for (let i = 0; i < track.length; i++)
+        for (let j = i + 1; j < track.length; j++) {
+          const a = track[i], b = track[j], dt = b.t - a.t;
+          if (dt >= 60 && dt <= 120) v = Math.max(v, (((b.x - a.x) * hx + (b.y - a.y) * hy) / n / dt) * 1000);
+        }
+      return v;
+    };
 
     const plants = (ents: readonly Ent[]) => {
       if (of === ents) return list;
@@ -98,13 +117,13 @@ export function EnvReactions(props: Props) {
       return list;
     };
 
-    const start = (p: Plant, dx: number, dy: number, feet: Rect, now: number, leaves: boolean) => {
+    const start = (p: Plant, dx: number, dy: number, feet: Rect, now: number, leaves: boolean, v = 0) => {
       const k = p.e.scale ?? 1;
-      playing.set(p.e.id, { t0: now, dx, dy, at: ((feet.x0 + feet.x1) / 2 - p.box.x0) / k, key: -1, pose: null, leaves });
+      playing.set(p.e.id, { t0: now, dx, dy, at: ((feet.x0 + feet.x1) / 2 - p.box.x0) / k, key: -1, pose: null, leaves, v, tears: p.f === 'crown' && tearsFruit(v) });
       if (!leaves) return;
       const c = leafColour(p.e.palette);
       const w = p.box.x1 - p.box.x0, h = p.box.y1 - p.box.y0;
-      if (p.f === 'crown') bits.current.push(leafBit(p.box.x0 + w * (dx > 0 ? 0.88 : 0.12), p.box.y0 + h * 0.36, dx || 1, c, now + 60, REACT_MS.crown - 60, 2.6));
+      if (p.f === 'crown') bits.current.push(leafBit(p.box.x0 + w * (dx > 0 ? 0.88 : 0.12), p.box.y0 + h * 0.36, dx || 1, c, now + 60, crownMs(v, k), 2.6));
       else {
         // off the ends of the bush, where the player doesn't hide them
         bits.current.push(leafBit(p.box.x0 + w * (dx < 0 ? 0.12 : 0.86), p.box.y0 + h * 0.4, dx < 0 ? -1 : 1, c, now + 80, 360, 1.1));
@@ -117,11 +136,14 @@ export function EnvReactions(props: Props) {
       const now = performance.now();
       const { ents, doc, drawn, held, off, playerZ } = ref.current;
       const at = drawn.current;
-      if (at && !off && !calm.current) {
+      if (at && !off) {
         const step = last ? { x: at.x - last.x, y: at.y - last.y } : { x: 0, y: 0 };
         const far = Math.hypot(step.x, step.y * WORLD_ASPECT);
         const jumped = far > 6; // a teleport, not a step
         const moving = far > 0.01 && !jumped;
+        if (jumped) track = [];
+        track = track.filter((q) => now - q.t < 260);
+        track.push({ t: now, x: at.x * M_PER_CH, y: at.y * M_PER_LINE });
         if (moving) movedAt.current = now;
         still = moving ? 0 : still + 1;
         const feet: Rect = { x0: at.x + PLAYER_FEET.x0, y0: at.y + PLAYER_FEET.y0, x1: at.x + PLAYER_FEET.x1, y1: at.y + PLAYER_FEET.y1 };
@@ -137,6 +159,7 @@ export function EnvReactions(props: Props) {
         for (const p of plants(ents)) {
           const { e, f, box } = p;
           const id = e.id;
+          if (calm.current && f !== 'crown') continue; // only what a bump knocks down
           const close = feet.x1 > box.x0 - 2 && feet.x0 < box.x1 + 2 && feet.y1 > box.y0 - 1 && feet.y0 < box.y1 + 1;
           if (!close) {
             inside.delete(id);
@@ -148,13 +171,16 @@ export function EnvReactions(props: Props) {
           }
           if (f === 'crown') {
             // pushing: a key held, the feet standing still, the trunk right there
-            if ((hx || hy) && still >= 4) {
+            if ((hx || hy) && still >= 2) {
               const gx = hx * 0.35, gy = hy * 0.21;
               if (maskHitsRect(e, entMask(e, doc), Math.min(feet.x0, feet.x0 + gx), Math.min(feet.y0, feet.y0 + gy), Math.max(feet.x1, feet.x1 + gx), Math.max(feet.y1, feet.y1 + gy))) {
                 leaning = id;
                 if (pushed !== id && now - (treeAt.get(id) ?? -1e9) > TREE_REST_MS) {
                   treeAt.set(id, now);
-                  start(p, hx, hy, feet, now, bumps++ % 3 === 0);
+                  // the harder the bump, the more it swings; leaning on it is a shove
+                  const v = Math.max(SHOVE, speedInto(hx, hy));
+                  if (!calm.current) start(p, hx, hy, feet, now, bumps++ % 3 === 0 || tearsFruit(v), v);
+                  else if (tearsFruit(v)) ref.current.onKnock(e, hx, undefined);
                 }
               }
             }
@@ -189,9 +215,13 @@ export function EnvReactions(props: Props) {
           const key = Math.floor(ms / POSE_MS);
           if (key !== play.key) {
             play.key = key;
-            play.pose = poseOf(p.f, { sprite: p.e.sprite, bg: p.e.bg, dx: play.dx, dy: play.dy, at: play.at }, ms);
+            play.pose = poseOf(p.f, { sprite: p.e.sprite, bg: p.e.bg, dx: play.dx, dy: play.dy, at: play.at, v: play.v, scale: p.e.scale }, ms);
           }
           pose = play.pose;
+          if (play.tears && ms >= TEAR_MS) {
+            play.tears = false;
+            ref.current.onKnock(p.e, play.dx, pose?.drop);
+          }
           if (!pose) playing.delete(id);
         }
         let front: number | null = null;

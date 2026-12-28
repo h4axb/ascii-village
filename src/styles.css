@@ -1644,13 +1644,23 @@ pre {
 }
 
 .falling {
-  /* one constant pace from the crown to the ground (App.tsx dropFruit) */
-  animation: fall var(--fall-ms, 1.3s) linear;
+  /* free fall and one bounce (treePhysics.ts fallMs: 1 part down, 1/4 up, 1/4
+     down; a sixteenth of the height). The two curves are exact parabolas */
+  animation: fall var(--fall-ms, 1.3s);
 }
 
 @keyframes fall {
   from {
     transform: translateY(var(--fall-from, -5em));
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
+  }
+  66.667% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1);
+  }
+  83.333% {
+    transform: translateY(calc(var(--fall-from, -5em) * var(--fall-bounce, 0.0625)));
+    animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
   }
   to {
     transform: translateY(0);

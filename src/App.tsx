@@ -199,7 +199,8 @@ import {
 import { screenToTile } from './coords';
 import { ownedToPlaced, placedToOwned, placedToEnt, placementFits, waterPlacementFits } from './placement';
 import type { PlacedItem } from './placement';
-import { palmFrame, bundleLandingX, fruitLanded, FRUIT_MS_PER_ROW, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
+import { BOUNCE_HEIGHT, fallMs } from './treePhysics';
+import { palmFrame, bundleLandingX, fruitLanded, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
 import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
 import { pondOutline } from './pondOutline';
 import CraftModal from './CraftModal';
@@ -349,6 +350,24 @@ function bareOverlay(o: Overlay[]): Overlay[] {
   let b = bareOverlays.get(o);
   if (!b) bareOverlays.set(o, (b = o.filter((x) => x.g === undefined)));
   return b;
+}
+// the fruit (overlay groups) still hanging on a tree: `shaken` holds
+// "tree@window" once all are down, "tree#group@window" for one knocked off
+const fruitKey = (id: string, g: number, win: number | string) => `${id}#${g}@${win}`;
+function hangingFruit(tree: Ent, shaken: Set<string>, win: number | string): number[] {
+  if (shaken.has(`${tree.id}@${win}`)) return [];
+  return [...new Set((tree.overlay ?? []).flatMap((o) => (o.g === undefined ? [] : [o.g])))].filter((g) => !shaken.has(fruitKey(tree.id, g, win)));
+}
+const partOverlays = new WeakMap<Overlay[], Map<string, Overlay[]>>();
+function hangingOverlay(tree: Ent, shaken: Set<string>, win: number | string): Overlay[] {
+  const all = tree.overlay!, left = hangingFruit(tree, shaken, win);
+  if (!left.length) return bareOverlay(all);
+  let m = partOverlays.get(all);
+  if (!m) partOverlays.set(all, (m = new Map()));
+  const k = left.join();
+  let o = m.get(k);
+  if (!o) m.set(k, (o = all.every((x) => x.g === undefined || left.includes(x.g)) ? all : all.filter((x) => x.g === undefined || left.includes(x.g))));
+  return o;
 }
 
 // ---- the interaction outline (new design; look in interactLook.ts, edited in the Interact tab) ----
@@ -508,10 +527,11 @@ function iaRectsBox(host: Ent, rects: [number, number, number, number][]): IaBox
 
 // A shaken fruit tree's fruit, lying where their fall leaves them: collectables (App dropFruit; the
 // editor's gallery shows one). `falling`: they fall there from the crown first (fallFrom).
-function fruitEnts(tree: Ent, falling = false): Ent[] {
+// `only`: just these (overlay groups).
+function fruitEnts(tree: Ent, falling = false, only?: number[]): Ent[] {
   const scale = tree.scale ?? 1;
   const { overlay: landed, drops } = fruitLanded(tree.overlay ?? [], tree.sprite.length);
-  const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))];
+  const groups = [...new Set(landed.filter((o) => o.g !== undefined).map((o) => o.g as number))].filter((g) => !only || only.includes(g));
   const fruit: Ent[] = groups.map((g) => {
     const parts = landed.filter((o) => o.g === g);
     const body = parts.reduce((a, b) => (b.s > a.s ? b : a));
@@ -5607,10 +5627,29 @@ function Game() {
   // They leave the crown at once as the very objects that end up on the
   // ground, so nothing is swapped when they land; the tree shows bare until it
   // regrows (shaken set). Returns how long the longest fall takes (ms).
-  function dropFruit(tree: Ent): number {
-    const fruit = fruitEnts(tree, true);
+  // `lower`: rows a fruit hangs lower as it comes off (the crown is swinging).
+  function dropFruit(tree: Ent, only: number[], lower = 0): number {
+    const fruit = fruitEnts(tree, true, only).map((f) => ({ ...f, fallFrom: Math.max(0.1, (f.fallFrom ?? 0) - lower) }));
+    const ids = new Set(fruit.map((f) => f.id));
     setDynamicEnts((es) => [...es, ...fruit]);
-    return Math.max(...fruit.map((f) => f.fallFrom ?? 0)) * FRUIT_MS_PER_ROW;
+    const ms = Math.max(...fruit.map((f) => fallMs(f.fallFrom * (f.scale ?? 1))));
+    // landed: they can be picked up, and don't fall again if redrawn
+    window.setTimeout(() => setDynamicEnts((es) => es.map((e) => (ids.has(e.id) ? { ...e, fallFrom: undefined } : e))), ms + 60);
+    return ms;
+  }
+
+  // Run into: one coconut comes off, the outermost on the side the bump went
+  // (EnvReactions decides whether it was hard enough).
+  function knockTree(tree: Ent, dx: number, drop: number[] | undefined) {
+    if (shaking === tree.id) return;
+    const left = hangingFruit(tree, shaken, growthWindow);
+    if (!left.length) return;
+    const mid = Math.max(...tree.sprite.map((l) => l.length)) / 2;
+    const at = (g: number) => tree.overlay!.reduce((a, b) => (b.g === g && (a.g !== g || b.s > a.s) ? b : a)).x;
+    const out = (g: number) => (dx ? dx * (at(g) - mid) : Math.abs(at(g) - mid));
+    const g = left.reduce((a, b) => (out(b) > out(a) ? b : a));
+    setShaken((s) => new Set(s).add(left.length === 1 ? `${tree.id}@${growthWindow}` : fruitKey(tree.id, g, growthWindow)));
+    dropFruit(tree, [g], drop?.[Math.round(at(g))] ?? 0);
   }
 
   function shakeTree(tree: Ent) {
@@ -5629,11 +5668,9 @@ function Game() {
     const hasDates = (isPalm || hasFruit) && !shaken.has(shakeKey);
     if (hasFruit && hasDates) {
       setShaken((s) => new Set(s).add(shakeKey));
-      const ms = dropFruit(tree);
+      const ms = dropFruit(tree, hangingFruit(tree, shaken, growthWindow));
       window.setTimeout(() => {
         setShaking(null);
-        // landed: they can be picked up, and don't fall again if redrawn
-        setDynamicEnts((es) => es.map((e) => (e.fallFrom ? { ...e, fallFrom: undefined } : e)));
       }, ms + 60);
       return;
     }
@@ -7772,7 +7809,7 @@ function Game() {
                       ...place,
                       ...(iaOutlined.has(e.id) && !IA_DOORS.has(iaAsset(e) ?? '') && !pondOutline(e) ? { filter: iaFilterUrl(iaCol, iaAsset(e)!, k) } : {}),
                       ...(e.fallFrom
-                        ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${e.fallFrom * FRUIT_MS_PER_ROW}ms` } as React.CSSProperties)
+                        ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${fallMs(e.fallFrom * k)}ms`, '--fall-bounce': BOUNCE_HEIGHT } as React.CSSProperties)
                         : {}),
                       // Intro Part B's arrival hop — a plain translateY tween
                       // (see mitchyHop() below), not a new animation
@@ -7794,10 +7831,8 @@ function Game() {
                       anim || bare
                         ? undefined
                         : e.overlay?.some((o) => o.g !== undefined)
-                          ? shaken.has(`${e.id}@${growthWindow}`)
-                            ? // shaken: its fruit are objects of their own (dropFruit)
-                              bareOverlay(e.overlay)
-                            : e.overlay
+                          ? // fruit that came down are objects of their own (dropFruit)
+                            hangingOverlay(e, shaken, growthWindow)
                           : e.overlay
                     }
                     palette={themedPalette(e.palette)}
@@ -7937,6 +7972,7 @@ function Game() {
                 off={!!rideBoat || !!sitting || equipped?.equip?.mode === 'vehicle'}
                 step={{ dir: cycle ? walkDir : null, frame: walkFrame, run: dash, shoe: shoeCentre(displaySprite) * playerK }}
                 playerZ={PLAYER_Z_INDEX}
+                onKnock={knockTree}
               />
               {iaDefs(iaCol)}
 

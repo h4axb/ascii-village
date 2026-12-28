@@ -6,8 +6,10 @@
 //  - sideways the art above the base moves the way the player goes
 import { transformWithEsbuild } from 'vite';
 import { readFileSync } from 'node:fs';
-const out = await transformWithEsbuild(readFileSync('src/envReact.ts', 'utf8'), 'envReact.ts');
-const E = await import('data:text/javascript;base64,' + Buffer.from(out.code).toString('base64'));
+const url = async (f, fix = (s) => s) => 'data:text/javascript;base64,' + Buffer.from(fix((await transformWithEsbuild(readFileSync(f, 'utf8'), f)).code)).toString('base64');
+const phys = await url('src/treePhysics.ts');
+const T = await import(phys);
+const E = await import(await url('src/envReact.ts', (s) => s.replace('./treePhysics', phys)));
 const file = (n) => ({ asset: n, kind: 'decor', ...JSON.parse(readFileSync(`src/data/assets/${n}.json`)) });
 const things = ['grass-new-meadow-a', 'grass-new-meadow-b', 'grass-new-meadow-c', 'bush-simple', 'palm-coconut'].map(file);
 things.push({ asset: 'flowerplus', kind: 'flowerplus', sprite: ['  ██  ', '██████', '  ██  '] });
@@ -20,7 +22,7 @@ for (const a of things) {
     const name = `${a.asset} ${dx},${dy}`;
     let last = 0, lean = 0, base = true, real = true, holes = 0;
     for (let ms = 0; ms < 1000; ms += 5) {
-      const p = E.poseOf(f, { sprite: a.sprite, bg: a.bg, dx, dy, at: w / 2 }, ms);
+      const p = E.poseOf(f, { sprite: a.sprite, bg: a.bg, dx, dy, at: w / 2, v: 5.6, scale: 0.25 }, ms);
       if (!p) continue;
       let moved = false;
       if (p.rects) { // a flower: its heart (the last one) stays, the petals always touch it
@@ -52,5 +54,15 @@ for (const a of things) {
     console.log(name, 'visible', last, 'ms, lean', lean);
   }
 }
+// trees: how hard decides (walking 5.6 m/s, running 9.6 m/s in the game's scale)
+for (const v of [T.SHOVE, 5.6, 9.6]) {
+  let peak = 0;
+  for (let ms = 0; ms < 2000; ms += 5) peak = Math.max(peak, Math.abs(T.swayAt(v, ms)));
+  console.log(`bump ${v} m/s: ${(peak * 100).toFixed(0)} cm, ${Math.round(E.crownMs(v, 0.25))} ms, coconut ${T.tearsFruit(v)}`);
+}
+check('walking keeps the coconuts', !T.tearsFruit(5.9) && !T.tearsFruit(T.SHOVE));
+check('running tears one off', T.tearsFruit(9));
+check('a harder bump swings longer', E.crownMs(9.6, 0.25) > E.crownMs(5.6, 0.25));
+check('free fall: 2 m in 0.64 s, then the bounce', Math.abs(T.fallMs(5) / 1.5 - 638.6) < 1);
 console.log(bad ? `${bad} failed` : 'all passed');
 process.exit(bad ? 1 : 0);

@@ -12,6 +12,8 @@
 // a reaction starts and plays it; ColoredSprite.tsx draws a pose.
 // ---------------------------------------------------------------------------
 
+import { M_PER_LINE, SHOVE, swayAt, swayMs } from './treePhysics';
+
 export type Family = 'tuft' | 'flower' | 'bush' | 'crown';
 
 // A pose: for every cell it draws, the cell of the sprite at rest that is
@@ -32,7 +34,9 @@ export interface Pose {
 }
 
 // ms from the first touch to the resting pose, and how long one pose is held
-export const REACT_MS: Record<Family, number> = { tuft: 320, flower: 440, bush: 460, crown: 540 };
+// (a tree's follows from how hard it is hit: crownMs)
+export const REACT_MS: Record<Exclude<Family, 'crown'>, number> = { tuft: 320, flower: 440, bush: 460 };
+export const crownMs = (v = SHOVE, scale = 1): number => swayMs(v, M_PER_LINE * scale);
 export const POSE_MS = 40;
 
 export function familyOf(e: { kind: string; asset?: string }): Family | null {
@@ -62,6 +66,9 @@ export interface PoseInput {
   dy: number;
   t: number; // 0..1 of the reaction
   at: number; // the feet's column in the sprite
+  v?: number; // trees: the speed of the bump, m/s
+  scale?: number; // trees: the size the sprite is drawn at
+  ms?: number;
 }
 
 const drawn = (s: PoseInput, x: number, y: number) => {
@@ -141,14 +148,13 @@ function bush(s: PoseInput): Pose {
   return P;
 }
 
-// ---- trees: the crown tips one way, then the other; the trunk stands ---------
-// [rows the ends tip, columns the top goes along]
-const TIP = [[0, 1], [1.5, 2], [-1.5, -1], [0.6, 1], [-0.6, 0]];
+// ---- trees: the crown swings one way, then the other; the trunk stands -------
+// How far is physics (treePhysics.ts); drawn in whole rows and columns.
 function crown(s: PoseInput): Pose {
   const { h0, w0 } = size(s);
   const P = grid(w0, h0, 2, 0);
-  const f = frameAt(s.t, REACT_MS.crown, [80, 120, 120, 80, 80]);
-  const [tip, go] = f === null ? [0, 0] : TIP[f];
+  const tip = swayAt(s.v ?? SHOVE, s.ms ?? 0) / (M_PER_LINE * (s.scale ?? 1)); // rows, at the ends
+  const go = tip * 1.2; // columns, at the top
   const side = sideOf(s, w0 / 2), cx = w0 / 2, foot = Math.round(h0 * 0.465); // below: trunk
   P.drop = Array.from({ length: w0 }, (_, x) => Math.round((tip * side * (x + 0.5 - cx)) / (w0 * 0.45)));
   for (let y = 0; y < h0; y++)
@@ -165,10 +171,11 @@ function crown(s: PoseInput): Pose {
 const FAMILY: Record<Family, (s: PoseInput) => Pose> = { tuft, flower, bush, crown };
 
 // The pose `ms` into a reaction; null = at rest (before and after it)
-export function poseOf(f: Family, s: Omit<PoseInput, 't'>, ms: number): Pose | null {
+export function poseOf(f: Family, s: Omit<PoseInput, 't' | 'ms'>, ms: number): Pose | null {
   const held = Math.floor(ms / POSE_MS) * POSE_MS + POSE_MS / 2;
-  if (ms < 0 || held >= REACT_MS[f]) return null;
-  return FAMILY[f]({ ...s, t: held / REACT_MS[f] });
+  const total = f === 'crown' ? crownMs(s.v, s.scale) : REACT_MS[f];
+  if (ms < 0 || held >= total) return null;
+  return FAMILY[f]({ ...s, t: held / total, ms: held });
 }
 
 // A pose as ordinary sprite rows (for the sprites drawn as text)

@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1058 commits, 87 merged pull requests, 77 days.
+1059 commits, 87 merged pull requests, 77 days.
 
 ## 2026-12-28
 
 | Time | Commit | Change |
 |---|---|---|
+| 20:58 | `0318d92` | Stone bridge: its rails cast the game's object shadow on deck and ground (an asset can bring its own shadow rows) |
 | 20:50 | `3ef84f8` | Stone bridge and cliff stairs moved east, low end posts clear of the rock; fuller side shade, fainter river stones |
 | 20:42 | `c89fc4f` | Stone bridge: rails run on in the curve into the ground, the boardwalk's wood, a shade of flat streaks on the water |
 | 20:23 | `1bc54e1` | Cliff stairs: cut into the rock, light treads and dark fronts; paler bridge stone; the house steps' posts reach into the ground |

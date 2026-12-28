@@ -99,6 +99,8 @@ land |= shape(lambda d: d.ellipse([420, UP + 176, 512, UP + 217], fill=255))   #
 # the water runs under the bridge: it reaches in below the arch in the west, and along the deck in the east
 for bay in ([(119, 109), (127, 108), (127, 117.5), (122, 119.5), (115.5, 118.5), (114.5, 114)], [(138.5, 103.5), (152, 103), (153, 107), (149, 111), (146.5, 114), (143, 115.5), (136, 115)]):
     land &= ~shape(lambda d: d.polygon([((bx / 4 - OX) * PX, (by * .3 - OY - SH) * PY + UP) for bx, by in bay], fill=255))
+# its far end rests on the bank: sand along the rock's foot, up to where the arch begins
+land |= shape(lambda d: d.polygon([((bx / 4 - OX) * PX, (by * .3 - OY - SH) * PY + UP) for bx, by in [(116, 100), (127, 100), (126.5, 106), (124, 107.6), (121, 108.6), (118.5, 110.6), (115, 112.5)]], fill=255))
 sea = ~land
 
 # the hills (sketch px): the ground rises to L2 there, with a rock face on the south side.

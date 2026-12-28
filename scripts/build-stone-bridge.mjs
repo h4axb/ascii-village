@@ -68,9 +68,9 @@ const stone = (x, y, w, h, k, dark, corner = true) => {
 // as tall as the wall is, and gets narrow by itself where the edge runs
 // towards us. (On the near half it turns away: only the edge is left.)
 const edge = (x) => Math.min(31, MID - 18 * Math.sqrt(Math.max(0, CROWN - x) / BOW)); // the row where the edge crosses this column
-const WX = 6, WE = CROWN; // the face's columns
-const drop = (x) => (x < 12 ? 8 - (x < 7 ? 1 : 0) : 4.6 + 3.4 * ((WE - x) / BOW) ** 1.6); // tall at the bank, thin at the crown
-const top = (x) => (x < 12 ? 12 : Math.round(edge(x)));
+const WX = 12, WE = CROWN; // the face's columns (further west the bank carries the bridge: sand)
+const drop = (x) => 4.6 + 3.4 * ((WE - x) / BOW) ** 1.6; // tall at the bank, thin at the crown
+const top = (x) => Math.round(edge(x));
 const under = (x) => Math.round(top(x) + drop(x)); // the first row of water
 for (let x = WX; x < WE; x++)
   for (let y = top(x); y < under(x); y++) {
@@ -78,7 +78,7 @@ for (let x = WX; x < WE; x++)
     const j = y - top(x), n = under(x) - 1 - y;
     // coping, its joint, then the arch's stones: their joints come closer as the wall turns
     const joint = [9, 13, 15, 17].includes(x);
-    set(x, y, n === 0 ? 'h' : j === 0 ? 'd' : j === 1 && drop(x) > 6 ? 'e' : j === 2 && x < 12 ? 'h' : joint ? 'g' : n === 1 ? 'f' : 'e');
+    set(x, y, n === 0 ? 'h' : j === 0 ? 'd' : j === 1 && drop(x) > 6 ? 'e' : joint ? 'g' : n === 1 ? 'f' : 'e');
   }
 // the water in its shade, darkest close under the wall and along the edge
 const solidAt = [];
@@ -158,45 +158,47 @@ for (const [side, X] of [L, R].entries()) {
 // of the picture: the game draws them over it and lets them swing (src/dangle.ts).
 // A shoot that reaches the water goes on below it as a shade that fades.
 const TONES = ['1234', '5678', '9ijk']; // sunlit, green, in shade: rim, light, mid, stem
-const LEAVES = {
-  l: ['..LLM', '.LLLM', 'LLLMM', 'LLLMM', 'LLMMV', 'RMMV.', '.RR..'], // to the stem's left, its fold on the right
-  r: ['LLM..', 'VLLM.', 'VLLMM', 'VLLMM', 'VLMMM', '.VMMR', '..RR.'],
-  s: ['.LLM', 'LLMM', 'LLMV', 'RMM.', '.RR.'],
-  t: ['LLM.', 'VLMM', 'VLMM', '.MMR', '.RR.'],
+const LEAVES = { // hearts: two lobes at the stem, a point below, folded along the middle; by size and by where the point swings
+  big: ['..LL.M', '.LLLMM', 'LLLMMM', 'LLLMMV', 'RLMMV.', 'RRV...', 'R.....'],
+  mid: ['LL.MM', 'LLMMM', 'LLMMV', '.RMV.', '..R..'],
+  low: ['.LL.M', 'LLLMM', 'LLMMV', 'RLMV.', '.R...'],
+  bud: ['L.M', 'LMM', '.R.'],
 };
-const SUNK = ['.CCC.', '.....', 'CCCC.', 'CDDD.', '.DDD.', '.EE..']; // (the gap: the ring's near side)
-const SHOOTS = [ // where it hangs from, the stem's points below that, its leaves: shape, corner, tone; does it reach the water
-  { stem: [[7, 12], [7, 19], [6, 26]], leaves: [['s', 4, 26, 2], ['s', 3, 21, 1], ['l', 2, 13, 0]], dip: true },
-  { stem: [[15, 18], [15, 23], [14, 28]], leaves: [['s', 12, 28, 2], ['s', 11, 24, 1], ['l', 10, 17, 0]], dip: true },
-  { stem: [[47, 29], [48, 34], [48, 37]], leaves: [['t', 48, 36, 1], ['t', 48, 30, 0]] },
+const SUNK = { // what is seen of a tip below the water (row 2 stays free for the ring's near side)
+  short: ['.CC.', '....', '.CC.', '.DD.', '.E..'],
+  slim: ['.CC.', '....', '..C.', '..DD', '...D', '..E.', '..E.'],
+};
+// Where each hangs from (the edge of the deck, at the rail's foot), its stem's
+// points below that, its leaves (shape, corner, tone; the first is its tip, and
+// between them the stem stays bare: single leaves, no clump) and its shade below
+// the water, if it reaches that
+const SHOOTS = [
+  { stem: [[14, 16], [12, 18], [11, 23], [9, 29]], leaves: [['low', 6, 29, 2], ['big', 4, 21, 1], ['bud', 12, 19, 0]], sunk: 'slim' },
+  { stem: [[17, 24], [15, 26], [14, 31]], leaves: [['mid', 12, 31, 0]], sunk: 'short' },
+  { stem: [[46, 24], [47, 26], [48, 35]], leaves: [['bud', 47, 35, 1], ['mid', 48, 28, 0]] },
 ];
 const dips = [];
-const dangle = SHOOTS.map(({ stem, leaves, dip }) => {
+const dangle = SHOOTS.map(({ stem, leaves, sunk }) => {
   const cells = new Map(), put = (x, y, k) => cells.set(`${x},${y}`, [x, y, k]);
   for (let i = 1; i < stem.length; i++) {
     const [[xa, ya], [xb, yb]] = [stem[i - 1], stem[i]];
     for (let y = ya; y <= yb; y++) put(Math.round(xa + ((xb - xa) * (y - ya)) / (yb - ya)), y, y > 22 ? 'k' : '8');
   }
   for (const [shape, x, y, tone] of leaves) LEAVES[shape].forEach((l, j) => [...l].forEach((c, i) => c !== '.' && put(x + i, y + j, TONES[tone]['RLMV'.indexOf(c)])));
-  if (dip) {
-    const [, x, y] = leaves[0];
-    dips.push([x + 1, y + 4]);
-    SUNK.forEach((l, j) => [...l].forEach((c, i) => c !== '.' && put(x - 1 + i, y + 5 + j, c)));
+  if (sunk) {
+    const [shape, x, y] = leaves[0], h = LEAVES[shape].length;
+    dips.push([x + 1, y + h - 1]);
+    SUNK[sunk].forEach((l, j) => [...l].forEach((c, i) => c !== '.' && put(x - 1 + i, y + h + j, c)));
   }
   const all = [...cells.values()], x0 = Math.min(...all.map((c) => c[0])), y0 = stem[0][1], x1 = Math.max(...all.map((c) => c[0])), y1 = Math.max(...all.map((c) => c[1]));
   return { at: [x0, y0], px: [CX, CY], rows: Array.from({ length: y1 - y0 + 1 }, (_, j) => Array.from({ length: x1 - x0 + 1 }, (_, i) => cells.get(`${x0 + i},${y0 + j}`)?.[2] ?? '.').join('')) };
 });
 
-// the rings round the tips: a pale one close by, a darker one further out, both
-// open here and there, and only on the water
-const RINGS = [[dips[0], 0, 3.5], [dips[1], 0, 6.28]]; // (the first tip hangs close to the bank: no ring behind it)
-for (const [[cx, cy], from, to] of RINGS)
-  for (const [rx, ry, k, gaps] of [[4.4, 1.9, 'A', [[2.2, 2.7], [3.7, 5.4]]], [6.8, 3.6, 'B', [[0, 0.7], [1.3, 1.85], [2.5, 6.28]]]])
-    for (let a = from; a < to; a += 0.02) {
-      if (gaps.some(([g, h]) => a > g && a < h)) continue;
-      const x = Math.round(cx + Math.cos(a) * rx), y = Math.round(cy + Math.sin(a) * ry);
-      if (x < L(y) - 3 && '.tuvwAB'.includes(get(x, y))) set(x, y, k);
-    }
+// the near side of a ring round the outer tip, only on the water
+for (let a = 0.35; a < 2.8; a += 0.02) {
+  const x = Math.round(dips[0][0] + Math.cos(a) * 3.4), y = Math.round(dips[0][1] + Math.sin(a) * 1.5);
+  if (x < L(y) - 3 && '.tuvw'.includes(get(x, y))) set(x, y, 'A');
+}
 
 // ---- into sprite cells
 const grid = (at) => Array.from({ length: H * CY }, (_, r) => Array.from({ length: W * CX }, (_, c) => at(Math.floor(c / CX), Math.floor(r / CY))).join(''));

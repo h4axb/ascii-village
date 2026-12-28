@@ -138,6 +138,15 @@ Der Bodenschatten ist immer:
 
 Beim Einbau: Ein neues B-Asset bekommt seinen Schatten über einen Eintrag in `SHADOW_SHAPES` (Art oder Slug: `rows`, `pad`, `foot`, `lift`). **Keinen Schatten in das Sprite zeichnen** (auch nicht als `dropKeys`-Rest einer Referenz) und keine eigene Schattenebene anlegen.
 
+## Perspektive und Einbettung (Pflicht für alles, was in der Welt steht)
+Maßgeblich ist `docs/ArtStyleGuide.md` **§0b**. Ein Asset ist erst fertig, wenn es **in** der Insel steht.
+- **Vor dem Zeichnen:** Den Zielort im Spiel ansehen (Screenshot) und für **jeden Fuß und jedes Ende** notieren, worin es steht: Wasser, Sand, Erde oder Gras.
+- **Perspektive umrechnen:** Isometrische oder seitliche Referenzen in die Spielansicht (von vorn, leicht von oben) übertragen. Teile, Proportionen und Charakter bleiben, die Winkel nicht. Licht oben links.
+- **Füße:** Im Wasser wird das Holz dunkel und nimmt dann die Wasserfarbe an; der Fuß kommt in `legs` (Tiefe, Kragen und Ringe zeichnet das Spiel). An Land verdeckt ein kleiner Haufen aus Sand oder Erde den Fuß (`mound` in `scripts/build-shore-assets.py`). Nie eine gerade Schnittkante auf dem Boden.
+- **Enden:** Die Erde des Wegs läuft über das letzte Brett. Weg, Brücke und Treppe liegen auf einer Achse, und das Ufer kommt den Enden entgegen.
+- **Bodenfarben im Asset** aus einem Screenshot ablesen und in `SLUG_LOOK` `structure: 0` setzen.
+- **Prüfen:** `python3 scripts/check-embedding.py`, danach Screenshots im Spiel: jedes Ende einzeln, einmal mit der Figur darauf und einmal hinter den vorderen Pfosten.
+
 ## Platzierung
 Reihenfolge der Aufmerksamkeit: 1 Spieler und Interaktion → 2 Sammelbares → 3 funktionale Objekte/Landmarken → 4 Deko → 5 Gelände und Wasser.
 - **Gruppieren:** Blumen, Büschel, Büsche in organischen Gruppen mit unterschiedlichen Abständen, nicht gleichmäßig über die Insel streuen.
@@ -212,6 +221,7 @@ Reihenfolge der Aufmerksamkeit: 1 Spieler und Interaktion → 2 Sammelbares → 
    - Für `gate` gilt: `open` in der Spec angeben (eigene Pixelkarte, `solid` nur für die Pfosten).
    - Den Bodenschatten prüfen: B-Assets brauchen einen Eintrag in `SHADOW_SHAPES` (`src/shadows.ts`), A und C keinen (Abschnitt „Schatten“).
    - Die Art in `KIND_LOOK` (`src/artDirection.ts`) prüfen; braucht das Asset eigene Werte oder eine flache Interaktionsstelle (`flat`, `accents`), dort einen Eintrag in `SLUG_LOOK` anlegen.
+   - Steht es im Wasser, am Ufer oder an einem Weg: Abschnitt „Perspektive und Einbettung“ abarbeiten.
    - `npx tsc --noEmit -p .` laufen lassen.
    - Im Dev-Server (`npx vite --port 5199`) ansehen und einen Screenshot zeigen.
    - Danach Vite stoppen und `.dev-d1.sqlite` löschen.

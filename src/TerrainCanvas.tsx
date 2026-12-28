@@ -25,7 +25,6 @@ import {
 } from './terrain';
 import { SHORE_WATER, stepShore, drawShore } from './shoreWater';
 import { drawRipples, type Hull } from './waterRipples';
-import type { Stem } from './sway';
 import type { Pier } from './pier';
 import { themeColor } from './theme';
 
@@ -79,7 +78,6 @@ interface Props {
   structKey?: number;
   // what stands and floats in the sea: the water moves round it
   piers?: Pier[];
-  stems?: readonly Stem[]; // plants' stems in the water (src/sway.ts)
   boats?: () => Hull[]; // asked every frame, where they are drawn
 }
 
@@ -358,7 +356,7 @@ export default function TerrainCanvas(props: Props) {
       if (!s.farView) {
         stepShore(t, dt, x0, y0, x1, y1);
         drawShore(ctx, t, x0, y0, x1, y1, charW, lineH);
-        drawRipples(ctx, t, dt, x0, y0, x1, y1, charW, lineH, s.props.piers ?? [], s.props.boats?.() ?? [], s.props.stems ?? []);
+        drawRipples(ctx, t, dt, x0, y0, x1, y1, charW, lineH, s.props.piers ?? [], s.props.boats?.() ?? []);
       }
       ctx.globalAlpha = 1;
     };

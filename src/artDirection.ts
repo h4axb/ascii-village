@@ -166,11 +166,11 @@ export function assetLook(kind: string, slug?: string): AssetLook | undefined {
 export const SLUG_LOOK: Record<string, AssetLook> = {
   // its paving's tones lie close together: none of them merged
   'stone-bridge': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
-  // the green in the river: its own few tones as drawn, too small for glyphs
-  'river-grass-1': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
-  'river-grass-2': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
-  'river-grass-3': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
-  'river-grass-4': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'foliage' }),
+  // flat stones by the bridge, in the river and on its bank: plain, no glyphs
+  'river-stones-1': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
+  'river-stones-2': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
+  'shore-stones-1': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
+  'shore-stones-2': look('A', { structure: 0, density: 0, opacity: 0, contrast: 0 }, { material: 'stone' }),
 };
 
 // ---- the terrain ------------------------------------------------------------

@@ -47,7 +47,6 @@ import {
 import TerrainCanvas from './TerrainCanvas';
 import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
-import { REST, stemsOf, swayFrame, swayFrames } from './sway';
 import { pierFront, pierHitsRect, piersOf } from './pier';
 import { footSpot, footWalk, type Nudge } from './footing';
 import { canStand, lengthOf, touches, walkStep, type Ground, type Hold, type Pos } from './walk';
@@ -1152,9 +1151,8 @@ function entPlacement(e: Ent): React.CSSProperties {
           // FURTHEST-forward thing in the village (its base is
           // ~9 tiles below the house's) and would paint right
           // over the building it's supposed to be underneath.
-          // What floats on the water lies as low: a bridge placed after it
-          // covers it.
-          e.kind === 'cliff' || e.kind === 'gardenslot' || assetOf(e.asset)?.swings?.floats
+          // What lies flat lies as low: a bridge placed after it covers it.
+          e.kind === 'cliff' || e.kind === 'gardenslot' || assetOf(e.asset)?.flat
           ? 1
           : pondOutline(e)
             ? // a glyph pond is ground too: whatever stands on its bank (reeds, a
@@ -4485,7 +4483,6 @@ function Game() {
     return out;
   }, []);
   const piers = useMemo(() => piersOf(ents), [ents]);
-  const stems = useMemo(() => stemsOf(ents), [ents]);
   const rigNudge = playerNudge(player.x, player.y);
 
   // Put back in inventory: the boat leaves the water
@@ -7662,7 +7659,7 @@ function Game() {
                 charW={dims.charW}
                 lineH={dims.lineH}
                 growthWindow={growthWindow}
-                piers={piers} stems={stems}
+                piers={piers}
                 boats={floatingBoats}
               />
 
@@ -7822,9 +7819,6 @@ function Game() {
                     const box = iaEntBox(e);
                     return a && !IA_DOORS.has(a) && !pondOutline(e)?.crown ? iaBadgeEl('ia-f', box, a, place.zIndex) : null;
                   })()}
-                  {assetOf(e.asset)?.swings && e.bg ? (
-                    <Swaying ent={e} charW={dims.charW} lineH={dims.lineH} res={dims.scale * zoom * k * (window.devicePixelRatio || 1)} className={'ent ' + e.kind} style={place} palette={themedPalette(e.palette)} />
-                  ) : (
                   <EntSprite
                     key={e.id}
                     kind={e.kind}
@@ -7844,6 +7838,7 @@ function Game() {
                     }
                     style={{
                       ...place,
+                      ...(assetOf(e.asset)?.sunk ? { opacity: 0.5 } : {}),
                       ...(iaOutlined.has(e.id) && !IA_DOORS.has(iaAsset(e) ?? '') && !pondOutline(e) ? { filter: iaFilterUrl(iaCol, iaAsset(e)!, k) } : {}),
                       ...(e.fallFrom
                         ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${e.fallFrom * FRUIT_MS_PER_ROW}ms` } as React.CSSProperties)
@@ -7922,7 +7917,6 @@ function Game() {
                     onMouseEnter={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt(e.id) : undefined}
                     onMouseLeave={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
                   />
-                  )}
                   {iaOutlined.has(e.id) && iaPondEl('ia-pond', e, place, iaCol)}
                   {iaNearId === e.id && pondOutline(e)?.crown && iaBadgeEl('ia-f', iaEntBox(e), 'pond', place.zIndex)}
                   {(() => {
@@ -10135,18 +10129,6 @@ function PlacedItemView({
 // each, so a canvas too. 'grasshalm': the grass tuft, filled like them (still
 // walked through: its collision mask is blank).
 const CANVAS_KINDS = new Set(['house', 'bridge', 'palm', 'gardenbed', 'gardenslot', 'cat', 'shop', 'boulder', 'grasshalm', 'fence', 'gate', 'date', 'bench']);
-// A plant that sways by whole pixels (src/sway.ts): it draws anew only when
-// its frame changes
-function Swaying({ ent: e, ...rest }: { ent: Ent } & Pick<React.ComponentProps<typeof EntSprite>, 'charW' | 'lineH' | 'res' | 'className' | 'style' | 'palette'>) {
-  const [frame, setFrame] = useState(REST);
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = window.setInterval(() => setFrame(swayFrame(e, performance.now() / 1000)), 120);
-    return () => window.clearInterval(id);
-  }, [e]);
-  const bg = swayFrames(e.asset, e.bg!, '.')[frame];
-  return <EntSprite kind={e.kind} asset={e.asset} sprite={swayFrames(e.asset, e.sprite, ' ')[frame]} colors={bg} bg={bg} solidCells {...rest} />;
-}
 function EntSprite({
   kind,
   asset,

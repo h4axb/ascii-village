@@ -86,13 +86,10 @@ export interface AssetDef {
   over?: string;
   afloat?: string;
   legs?: [number, number][];
-  // where a plant meets the water: the middle and how far the water breaks
-  // round it (characters and rows)
-  dips?: [c: number, r: number, rx?: number, ry?: number][];
-  // a plant that sways in whole art pixels (src/sway.ts): characters and rows
-  // per pixel, and the pixel row it stands on (what is below lies
-  // under water); `floats`: it lies on the water and drifts as a whole
-  swings?: { px: [number, number]; foot: number; floats?: boolean };
+  // lies flat on the ground: below whatever stands there (and a bridge placed
+  // after it); `sunk`: under water, drawn half through
+  flat?: boolean;
+  sunk?: boolean;
   // its posts in front, which cover whoever stands behind them [c0, r0, c1, r1]
   // (a fifth number: the row a piece stands on, it covers only who is behind
   // that; frontKeys: only cells of these colours belong to them)
@@ -250,8 +247,8 @@ interface AssetFile extends AssetMeta {
   over?: string;
   afloat?: string;
   legs?: AssetDef['legs'];
-  dips?: AssetDef['dips'];
-  swings?: AssetDef['swings'];
+  flat?: boolean;
+  sunk?: boolean;
   front?: AssetDef['front'];
   frontKeys?: string;
   strips?: AssetDef['strips'];
@@ -319,8 +316,8 @@ function fileAssets(): AssetDef[] {
       ...(d.afloat ? { afloat: d.afloat } : {}),
       ...(d.deck ? { deck: d.deck } : {}),
       ...(d.legs ? { legs: d.legs } : {}),
-      ...(d.dips ? { dips: d.dips } : {}),
-      ...(d.swings ? { swings: d.swings } : {}),
+      ...(d.flat ? { flat: true } : {}),
+      ...(d.sunk ? { sunk: true } : {}),
       ...(d.front ? { front: d.front } : {}),
       ...(d.frontKeys ? { frontKeys: d.frontKeys } : {}),
       ...(d.strips ? { strips: d.strips } : {}),

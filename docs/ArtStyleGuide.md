@@ -276,12 +276,10 @@ its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
   between the rails, `solid` the rails' feet; a fifth number in a `front` rect
   is the row that piece stands on, and it covers only who stands behind it. The
   end towards us is wider.
-- **Green in the river** (`river-grass-1…4`, `scripts/build-river-grass.mjs`):
-  a tuft of blades, one big leaf on a short stem, loose clumps of clover flat on
-  the water; quiet, in the bridge's pixel (half a ground square). What stands
-  has its shade below `swings.foot` and sways; what `floats` drifts as a whole
-  (src/sway.ts). Depth is colour alone: warm and light in the sun, cooler and
-  darker towards the back and the bridge. A wave breaks round each of them (`dips`, src/waterRipples.ts).
+- **Flat stones** by the bridge (`scripts/build-river-stones.mjs`): round, no
+  outline, no glyphs. `river-stones-*` are only shadows on the river's bed, drawn
+  half through (`sunk`), so the water moves over them; `shore-stones-*` lie in the
+  bank in the sand's tones. Together they lead from the sand into the river.
 - What **slopes** changes its depth, not its direction: boards sloping towards
   us look deeper, boards rising towards us shallower. What **sags** moves down
   on the screen, a little outwards, and is a pixel narrower and darker.

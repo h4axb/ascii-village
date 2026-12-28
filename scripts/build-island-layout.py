@@ -99,8 +99,13 @@ land |= shape(lambda d: d.ellipse([420, UP + 176, 512, UP + 217], fill=255))   #
 # the water runs under the bridge: it reaches in below the arch in the west, and along the deck in the east
 for bay in ([(119, 109), (127, 108), (127, 117.5), (122, 119.5), (115.5, 118.5), (114.5, 114)], [(138.5, 103.5), (152, 103), (153, 107), (149, 111), (146.5, 114), (143, 115.5), (136, 115)]):
     land &= ~shape(lambda d: d.polygon([((bx / 4 - OX) * PX, (by * .3 - OY - SH) * PY + UP) for bx, by in bay], fill=255))
-# its far end rests on the bank: sand along the rock's foot, up to where the arch begins
-land |= shape(lambda d: d.polygon([((bx / 4 - OX) * PX, (by * .3 - OY - SH) * PY + UP) for bx, by in [(116, 100), (127, 100), (126.5, 106), (124, 107.6), (121, 108.6), (118.5, 110.6), (115, 112.5)]], fill=255))
+# its far end rests on a bank of sand: on the left along the rock's foot, up to where the arch begins,
+# on the right a small round beach
+bank = np.zeros_like(land)
+for q in ([(121, 95), (127, 95), (126.5, 106), (124, 108.2), (121.5, 110.2), (119, 112.2), (116.5, 114), (113.5, 115), (114, 110), (121, 103)],
+          [(134, 94), (143.4, 94), (145.2, 95.4), (145.2, 97.2), (144, 98.8), (142.4, 100.2), (140.6, 101.6), (139, 103), (134, 103)]):
+    bank |= shape(lambda d: d.polygon([((bx / 4 - OX) * PX, (by * .3 - OY - SH) * PY + UP) for bx, by in q], fill=255))
+land |= bank
 sea = ~land
 
 # the hills (sketch px): the ground rises to L2 there, with a rock face on the south side.
@@ -170,6 +175,7 @@ for q in ([(214, 200), (188, 214), (172, 236), (176, 258), (170, 276), (180, 296
     m = Image.new('L', (W, H), 0); ImageDraw.Draw(m).polygon(bow(q), fill=1)
     m = ndi.map_coordinates(np.asarray(m, float), [gy_, gx_ + _w], order=1) > .5
     sand &= ~(m & (ndi.distance_transform_edt(land) > 9))
+sand |= bank & ~hill   # the bank by the bridge's far end
 
 # ---- SHOP ISLAND: by hand, in map tiles -----------------------------------------
 # The dock (its own, on the west side) leads onto a low strip of shore. To the right of it the shop stands
@@ -333,7 +339,7 @@ pb = json.load(open(D + 'pierBeach.json')); pb.update(west=0, east=0, coast={});
 doc = json.load(open(D + 'world.json'))
 added, count = [], {}
 # only assets that stand on the game's own island (src/data/world.json, the link /1b)
-PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']} | {'stone-bridge', 'river-grass-1', 'river-grass-2', 'river-grass-3', 'river-grass-4'}
+PLACED = {a['asset'] for a in json.load(open('src/data/world.json'))['added']} | {'stone-bridge', 'river-stones-1', 'river-stones-2', 'shore-stones-1', 'shore-stones-2'}
 TALL = ['grass-new-meadow-a', 'grass-new-meadow-c', 'grass-new-meadow-b']
 def add(asset, x, y, **kw):
     assert asset in PLACED, asset
@@ -359,11 +365,8 @@ doc['groups'] = []; doc['blockedTiles'] = []
 POND_W, POND_H, POND_K = 72, 33, .7            # the pond as it is on /1b
 add('pond-island', T(PDX, PDY)[0] - POND_W * POND_K / 8, T(PDX, PDY)[1] - POND_H * POND_K / 4, scale=POND_K)
 stand('bench', *F(462, 577), .15)
-def river(n, bx, by):                          # a plant in the river: its foot's (or clump's) middle at a ground square
-    f = json.load(open(f'{ASSETS}river-grass-{n}.json')); (cx, cy), foot = f['swings']['px'], f['swings']['foot']
-    mid = sum(d[0] for d in f['dips']) / len(f['dips']) / cx
-    add(f'river-grass-{n}', (bx - int(mid) / 2) / 4, (by - foot / 2) * .3, scale=.1)   # (two of its pixels to a square)
-river(1, 119.5, 109.5); river(3, 121.5, 114); river(4, 142.5, 104); river(2, 145.5, 111.5)   # the clover runs on under the bridge (so: before it)
+add('river-stones-1', 113 / 4, 107 * .3, scale=.1); add('river-stones-2', 138 / 4, 97 * .3, scale=.1)
+add('shore-stones-1', 114 / 4, 106 * .3, scale=.1); add('shore-stones-2', 138 / 4, 94 * .3, scale=.1)   # on the bank and the river's bed, on under the bridge (so: before it)
 add('stone-bridge', 29.25, 28.8, scale=.1)   # the bridge below the house (its pixels on the ground's grid), straight before the stairs
 x, y = T(797, 795); add('boardwalk-tiles', x - 1.6, y - 3.6, scale=.5, rotation=3)   # Steg
 x, y = T(*F(1176, 222)); add('boardwalk-tiles', x - 5.4, y - 1.9, scale=.5, rotation=3)  # the shop's dock

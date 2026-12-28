@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-49 commits, 25 merged pull requests, 8 days.
+50 commits, 25 merged pull requests, 8 days.
 
 ## 2026-12-28
 
 | Time | Commit | Change |
 |---|---|---|
+| 13:29 | `734c39e` | Palme: Schwung und Fall nach Physik, beim Dagegenrennen fällt eine Kokosnuss |
 | 13:21 | `ac065a6` | Pflanzen: neue Bewegungen nach den Vorlagen (Blume, Busch, Gras, Palme) |
 | 12:32 | `38d4f1a` | Bewegung: Gras, Büsche, Blumen und Palmen reagieren auf die Spielfigur, Laufstaub nach Untergrund |
 

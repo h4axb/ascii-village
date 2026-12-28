@@ -55,14 +55,16 @@ for (const a of things) {
   }
 }
 // trees: how hard decides (walking 5.6 m/s, running 9.6 m/s in the game's scale)
+const peakOf = (v) => Math.max(...Array.from({ length: 200 }, (_, i) => Math.abs(T.swayAt(v, i * 5))));
+const turns = (v) => Array.from({ length: 118 }, (_, i) => (T.swayAt(v, i * 5 + 5) > 0) !== (T.swayAt(v, i * 5 + 10) > 0)).filter(Boolean).length;
 for (const v of [T.SHOVE, 5.6, 9.6]) {
   let peak = 0;
   for (let ms = 0; ms < 2000; ms += 5) peak = Math.max(peak, Math.abs(T.swayAt(v, ms)));
-  console.log(`bump ${v} m/s: ${(peak * 100).toFixed(0)} cm, ${Math.round(E.crownMs(v, 0.25))} ms, coconut ${T.tearsFruit(v)}`);
+  console.log(`bump ${v} m/s: ${(peak * 100).toFixed(0)} cm, ${turns(v)} turns, coconut ${T.tearsFruit(v)}`);
 }
 check('walking keeps the coconuts', !T.tearsFruit(5.9) && !T.tearsFruit(T.SHOVE));
 check('running tears one off', T.tearsFruit(9));
-check('a harder bump swings longer', E.crownMs(9.6, 0.25) > E.crownMs(5.6, 0.25));
+check('running swings it further and faster', peakOf(9.6) > 2 * peakOf(5.6) && turns(9.6) > turns(5.6));
 check('free fall: 2 m in 0.64 s, then the bounce', Math.abs(T.fallMs(5) / 1.5 - 638.6) < 1);
 console.log(bad ? `${bad} failed` : 'all passed');
 process.exit(bad ? 1 : 0);

@@ -34,9 +34,9 @@ export interface Pose {
 }
 
 // ms from the first touch to the resting pose, and how long one pose is held
-// (a tree's follows from how hard it is hit: crownMs)
+// (a tree's: treePhysics.ts)
 export const REACT_MS: Record<Exclude<Family, 'crown'>, number> = { tuft: 320, flower: 440, bush: 460 };
-export const crownMs = (v = SHOVE, scale = 1): number => swayMs(v, M_PER_LINE * scale);
+export const crownMs = swayMs;
 export const POSE_MS = 40;
 
 export function familyOf(e: { kind: string; asset?: string }): Family | null {
@@ -152,7 +152,7 @@ function bush(s: PoseInput): Pose {
 // How far is physics (treePhysics.ts); drawn in whole rows and columns.
 function crown(s: PoseInput): Pose {
   const { h0, w0 } = size(s);
-  const P = grid(w0, h0, 2, 0);
+  const P = grid(w0, h0, 4, 0);
   const tip = swayAt(s.v ?? SHOVE, s.ms ?? 0) / (M_PER_LINE * (s.scale ?? 1)); // rows, at the ends
   const go = tip * 1.2; // columns, at the top
   const side = sideOf(s, w0 / 2), cx = w0 / 2, foot = Math.round(h0 * 0.465); // below: trunk
@@ -173,7 +173,7 @@ const FAMILY: Record<Family, (s: PoseInput) => Pose> = { tuft, flower, bush, cro
 // The pose `ms` into a reaction; null = at rest (before and after it)
 export function poseOf(f: Family, s: Omit<PoseInput, 't' | 'ms'>, ms: number): Pose | null {
   const held = Math.floor(ms / POSE_MS) * POSE_MS + POSE_MS / 2;
-  const total = f === 'crown' ? crownMs(s.v, s.scale) : REACT_MS[f];
+  const total = f === 'crown' ? crownMs() : REACT_MS[f];
   if (ms < 0 || held >= total) return null;
   return FAMILY[f]({ ...s, t: held / total, ms: held });
 }

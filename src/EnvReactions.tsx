@@ -123,7 +123,7 @@ export function EnvReactions(props: Props) {
       if (!leaves) return;
       const c = leafColour(p.e.palette);
       const w = p.box.x1 - p.box.x0, h = p.box.y1 - p.box.y0;
-      if (p.f === 'crown') bits.current.push(leafBit(p.box.x0 + w * (dx > 0 ? 0.88 : 0.12), p.box.y0 + h * 0.36, dx || 1, c, now + 60, crownMs(v, k), 2.6));
+      if (p.f === 'crown') bits.current.push(leafBit(p.box.x0 + w * (dx > 0 ? 0.88 : 0.12), p.box.y0 + h * 0.36, dx || 1, c, now + 60, crownMs(), 2.6));
       else {
         // off the ends of the bush, where the player doesn't hide them
         bits.current.push(leafBit(p.box.x0 + w * (dx < 0 ? 0.12 : 0.86), p.box.y0 + h * 0.4, dx < 0 ? -1 : 1, c, now + 80, 360, 1.1));

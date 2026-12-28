@@ -11,29 +11,36 @@
 import { writeFileSync } from 'node:fs';
 
 const CX = 5, CY = 3, PAD = 2; // (empty pixels at the sides: room to sway)
+// Depth is colour alone: warm and light in front and out in the sun, cooler and
+// darker towards the back and the bridge, its shade on the water with it.
 const PALETTE = {
-  l: '#cbdd7f', m: '#a9d187', n: '#8bbb7e', o: '#6da683', // from the lit tips down
-  s: '#91cd81', v: '#8bbb7e', p: '#eaf0b4', // the big leaf's stem, vein and lit rim
-  c: '#a5d68c', d: '#7cbd80', e: '#5f9a86', // clover: light, mid, heart
-  f: '#8bc98a', g: '#68ab80', // clover further from the light
-  A: '#6db1af', B: '#92cdca', // the shade in the water
+  y: '#dfe593', l: '#cbdd7f', m: '#a9d187', n: '#8bbb7e', v: '#7aa876', k: '#649f86', // from the lit side to the far one
+  p: '#eaf0b4', q: '#a3ceab', // a leaf's rim: in the sun, in the shade
+  s: '#91cd81', t: '#5f9a7c', o: '#6da683', // stems: lit, under the leaf, at the water
+  // clover, each with light leaves, darker ones, its heart and its shade
+  a: '#cfe085', b: '#a9d187', c: '#7aa876', d: '#7fc0bd', // in the sun
+  e: '#a5d68c', f: '#7cbd80', g: '#5f9a86', h: '#6db1af', // between
+  i: '#74b68b', j: '#589c84', w: '#458378', x: '#559fa4', // further back
+  z: '#4f9688', u: '#3d8080', r: '#2f6c74', B: '#3f8f9a', // by the bridge
+  A: '#6db1af', C: '#92cdca', // the standing plants' shade in the water
 };
+const TONES = { '+': 'abcd', '': 'efgh', '-': 'ijwx', '=': 'zurB' };
 // Standing plants down to their foot in the water, and their shade below that
 const STANDING = [
-  [1, 'River grass (blades)', ['..l....', '..m..l.', 'l.m..m.', 'mn.n.n.', '.n.nn..', '..ono..'], ['.AAAAA.', '..BBB..']],
+  [1, 'River grass (blades)', ['..l....', '..m..i.', 'y.m..i.', 'lm.n.j.', '.n.nj..', '..oto..'], ['.AAAAA.', '..CCC..']],
   [2, 'River grass (big leaf)', [
-    '.....mmmm....',
-    '..llmmmmmmn..',
-    '.lllmmvmmmnn.',
-    'llllmmmvmmnnn',
-    'llllmmmmvmnnn',
-    'llllmmmmmmnnn',
-    'lllmmmppmmnnp',
-    'lllmmp.spnnp.',
-    'pllmp..s.pp..',
+    '.....lmmm....',
+    '..yllmmmmnn..',
+    '.yyllmvmmnnn.',
+    'yyllmmmvmnnnk',
+    'yllllmmmvnnkk',
+    'lllmmmmnnnnkk',
+    'llmmnppnnnkkq',
+    'llmnnp.tqkkq.',
+    'pmmnp..t.qq..',
     '.ppp...o.....',
     '.......o.....',
-  ], ['....AAAAAA...', '.....BBBB....']],
+  ], ['....AAAAAA...', '.....CCCC....']],
 ];
 // Clovers: four round leaves about a heart, big, turned and young
 const CLOVER = {
@@ -41,11 +48,10 @@ const CLOVER = {
   b: ['..cc.', 'ddcc.', 'ddedd', '.ccdd', '.cc..'],
   s: ['cc.', 'ced', '.dd'],
 };
-const DARK = { c: 'f', d: 'g' };
-// Clumps: each clover's shape and corner; '-' for one further from the light
+// Clumps: each clover's shape, tone (TONES) and corner
 const FLOATING = [
-  [3, 'River clover (wide)', 21, 12, [['a', 1, 3], ['b-', 6, 0], ['a', 10, 4], ['s', 6, 7], ['b', 15, 1], ['s-', 16, 8], ['s-', 2, 9]]],
-  [4, 'River clover (round)', 18, 13, [['b', 2, 0], ['a-', 7, 2], ['s', 13, 1], ['b', 11, 5], ['a', 4, 7], ['s-', 0, 6], ['s-', 11, 10]]],
+  [3, 'River clover (wide)', 21, 12, [['a+', 1, 3], ['b', 6, 0], ['a-', 10, 4], ['s', 6, 7], ['b=', 15, 1], ['s=', 16, 8], ['s+', 2, 9]]],
+  [4, 'River clover (round)', 18, 13, [['b=', 2, 0], ['a-', 7, 2], ['s', 13, 1], ['b+', 11, 5], ['a=', 4, 7], ['s=', 0, 6], ['s', 11, 10]]],
 ];
 
 function save(n, label, px, foot, dips, floats) {
@@ -70,9 +76,13 @@ for (const [n, label, w, h, clovers] of FLOATING) {
   const g = Array.from({ length: h + 1 }, () => Array(w + PAD * 2).fill('.'));
   for (const [kind, x, y] of clovers)
     CLOVER[kind[0]].forEach((l, r) => [...l].forEach((k, c) => {
-      if (k !== '.') g[y + r][x + c + PAD] = (kind[1] && DARK[k]) || k;
+      if (k !== '.') g[y + r][x + c + PAD] = TONES[kind.slice(1)]['cde'.indexOf(k)];
     }));
-  // the shade right under each leaf
-  for (let y = h; y > 0; y--) g[y].forEach((k, x) => { if (k === '.' && !'.A'.includes(g[y - 1][x])) g[y][x] = 'A'; });
+  // the shade right under each leaf, as deep as its clover's tone
+  const shades = Object.values(TONES).map((t) => t[3]);
+  for (let y = h; y > 0; y--) g[y].forEach((k, x) => {
+    const over = g[y - 1][x], tone = Object.values(TONES).find((t) => t.includes(over));
+    if (k === '.' && tone && !shades.includes(over)) g[y][x] = tone[3];
+  });
   save(n, label, g.map((l) => l.join('')), Math.floor(h / 2), [[(w / 2 + PAD) * CX, (h / 2 + 0.5) * CY, (w / 2) * CX, (h / 2) * CY]], true);
 }

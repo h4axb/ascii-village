@@ -280,7 +280,8 @@ its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
   a tuft of blades, one big leaf on a short stem, loose clumps of clover flat on
   the water; quiet, in the bridge's pixel (half a ground square). What stands
   has its shade below `swings.foot` and sways; what `floats` drifts as a whole
-  (src/sway.ts). A wave breaks round each of them (`dips`, src/waterRipples.ts).
+  (src/sway.ts). Depth is colour alone: warm and light in the sun, cooler and
+  darker towards the back and the bridge. A wave breaks round each of them (`dips`, src/waterRipples.ts).
 - What **slopes** changes its depth, not its direction: boards sloping towards
   us look deeper, boards rising towards us shallower. What **sags** moves down
   on the screen, a little outwards, and is a pixel narrower and darker.

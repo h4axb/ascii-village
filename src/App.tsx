@@ -53,7 +53,7 @@ import { canStand, lengthOf, touches, walkStep, type Ground, type Hold, type Pos
 import type { Hull } from './waterRipples';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
-import { SHADOW, SHADOW_SHAPES, ownShadowRects, shadowShapeOf, shadowRects } from './shadows';
+import { SHADOW, SHADOW_SHAPES, shadowShapeOf, shadowRects } from './shadows';
 import type { Ent, ItemType, EntityKind, WorldDoc } from './world';
 import {
   getFunFact,
@@ -1337,9 +1337,9 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
                 the start screen drew none, so its bench and palms floated */}
             <div className="fence-shadows" style={{ '--fence-shadow': SHADOW.colour(), opacity: SHADOW.opacity.object } as React.CSSProperties}>
               {ents.flatMap((e) => {
-                const shape = shadowShapeOf(e), own = assetOf(e.asset)?.shade;
-                if (!shape && !own) return [];
-                return (own ? ownShadowRects(e, own, TILE_CH, TILE_LN, GROUND_PER_LINE) : shadowRects(e, shape!, TILE_CH, TILE_LN, GROUND_PER_LINE)).map((r, i) => (
+                const shape = shadowShapeOf(e);
+                if (!shape) return [];
+                return shadowRects(e, shape, TILE_CH, TILE_LN, GROUND_PER_LINE).map((r, i) => (
                   <i key={`${e.id}-${i}`} style={{ left: `${r.left}ch`, width: `${r.width}ch`, top: `${r.top / GROUND_PER_LINE}em` }} />
                 ));
               })}
@@ -8366,13 +8366,13 @@ function Game() {
                   terrain shades the ground round their foot (terrain.ts AO) */}
               <div className="fence-shadows" style={{ '--fence-shadow': SHADOW.colour(), opacity: SHADOW.opacity.object } as React.CSSProperties}>
                 {ents.flatMap((e) => {
-                  const shape = shadowShapeOf(e), own = assetOf(e.asset)?.shade;
-                  if (!shape && !own) return [];
+                  const shape = shadowShapeOf(e);
+                  if (!shape) return [];
                   // a crafted object on the water (a boat) has none
                   if (e.kind === 'placed' && isWater(Math.floor(e.x + spriteTiles(e.sprite, e.scale).wT / 2), e.y + spriteTiles(e.sprite, e.scale).hT - 1)) return [];
                   // vertically in the terrain's own ground rows: GROUND_PER_LINE
                   // of them per text line whatever the font, so tops go in em
-                  return (own ? ownShadowRects(e, own, TILE_CH, TILE_LN, GROUND_PER_LINE) : shadowRects(e, shape!, TILE_CH, TILE_LN, GROUND_PER_LINE)).map((r, i) => (
+                  return shadowRects(e, shape, TILE_CH, TILE_LN, GROUND_PER_LINE).map((r, i) => (
                     <i key={`${e.id}-${i}`} style={{ left: `${r.left}ch`, width: `${r.width}ch`, top: `${r.top / GROUND_PER_LINE}em` }} />
                   ));
                 })}

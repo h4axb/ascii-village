@@ -160,16 +160,3 @@ export function shadowRects(
   }
   return out;
 }
-
-// A shadow an asset brings along (`shade` in its file: rows [c0, r, c1] in its
-// cells, one shadow pixel tall), as the same rectangles in the same layer.
-export function ownShadowRects(
-  e: { x: number; y: number; scale?: number },
-  shade: [number, number, number][],
-  tileCh: number,
-  tileLn: number,
-  groundPerLine: number,
-): { left: number; width: number; top: number }[] {
-  const k = e.scale ?? 1;
-  return shade.map(([c0, r, c1]) => ({ left: e.x * tileCh + c0 * k, width: (c1 - c0) * k, top: (e.y * tileLn + r * k) * groundPerLine }));
-}

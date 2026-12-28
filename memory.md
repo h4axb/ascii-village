@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1039 commits, 87 merged pull requests, 77 days.
+1040 commits, 87 merged pull requests, 77 days.
 
 ## 2026-12-28
 
 | Time | Commit | Change |
 |---|---|---|
+| 14:25 | `a8bac8b` | Island: natural neck of land from the beach to the bed |
 | 14:18 | `966aa2a` | Preview: pond water in the editor |
 | 14:16 | `9581330` | Island: north coast by the house, rope bridge, own dock for the shop, boulders, posts and organic planting |
 | 14:16 | `6678407` | Style guide: perspective and embedding (§0b), mandatory step in glyph-asset, check-embedding.py |

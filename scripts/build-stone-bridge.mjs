@@ -10,6 +10,8 @@
 //   deck    the box round everything you walk on
 //   strips  the paving, row by row, between the rails (src/pier.ts)
 //   solid   the rails' feet
+//   shade   the rails' and posts' shadow on the ground beside it, for the game's
+//           shadow layer (src/shadows.ts): rows [x0, y, x1]
 //   front   the rails in pieces, each with the row it stands on: a piece
 //           covers whoever stands behind it; `frontKeys` its colours
 import { writeFileSync } from 'node:fs';
@@ -24,6 +26,10 @@ const PALETTE = {
   p: '#d2ab80', q: '#a07958', r: '#7d5c47', s: '#674b3d', // the rails, in the boardwalk's wood
   u: '#57aab8', v: '#7cc6d0', // the water in the bridge's shade
 };
+// the paving and stones in shadow (capitals): the game's object shadow over them (src/shadows.ts: #1c1c26, 0.2)
+const SHADED = 'abcdmnefgh';
+for (const k of SHADED)
+  PALETTE[k.toUpperCase()] = '#' + [1, 3, 5].map((i) => Math.round(parseInt(PALETTE[k].slice(i, i + 2), 16) * 0.8 + parseInt('1c1c26'.slice(i - 1, i + 1), 16) * 0.2).toString(16).padStart(2, '0')).join('');
 const px = Array.from({ length: UP + H }, () => Array(W).fill('.'));
 const inside = (x, y) => y >= -UP && y < H && x >= 0 && x < W;
 const set = (x, y, k) => { if (inside(x, y)) px[y + UP][x] = k; };
@@ -128,12 +134,28 @@ wall(46, 45, 5, 6);
 // stay below the foot of the cliff behind
 const POSTS = [3, 14, 25, 36, 47, 58], TALL = 9, LOW = 5;
 const tall = (y) => (y === POSTS[0] ? LOW : TALL);
+// their shadow, cast to the lower right like the other objects': an even band
+// beside the rail that follows its curve, stepped in at both ends, and out from
+// under the last post. On the bridge's own stone it is painted in; on the ground
+// the game's shadow layer draws it. (On the water the bridge's own shade lies
+// there already.)
+const ground = new Set();
+const FIRST = POSTS[0], LAST = POSTS[POSTS.length - 1], BAND = 6;
+for (const [side, X] of [L, R].entries())
+  for (let y = FIRST - 2; y <= LAST + 2; y++) {
+    if (side && y >= TOP - 1 && y < 42) continue;
+    const x0 = X(Math.min(LAST, y)) + (y > LAST ? y - LAST - 1 : 1);
+    const x1 = X(Math.min(LAST, Math.max(FIRST, y))) + 1 + BAND - (y < FIRST + 1 ? FIRST + 1 - y : y > LAST ? y - LAST : 0);
+    for (let x = x0; x < x1; x++) {
+      const k = get(x, y);
+      if (SHADED.includes(k)) set(x, y, k.toUpperCase());
+      else if (k === '.') ground.add(`${x},${y}`);
+    }
+  }
 const front = []; // x0, y0, x1, y1 (pixels), the row it stands on
 for (const [side, X] of [L, R].entries()) {
   for (let i = 1; i < POSTS.length; i++) {
     const ya = POSTS[i - 1], yb = POSTS[i], xa = X(ya), xb = X(yb);
-    // (its shade on the paving)
-    for (let y = ya; y <= yb; y++) if (!side && y >= TOP && y <= END) set(X(y) + 1, y, 'n');
     for (const [up, k, under] of [[3, 'r', 's'], [7, 'q', 'r']])
       for (let y = ya; y <= yb; y++) {
         const x = Math.round(xa + ((xb - xa) * (y - ya)) / (yb - ya));
@@ -152,6 +174,14 @@ for (const [side, X] of [L, R].entries()) {
   }
 }
 // ---- into sprite cells
+const shadeRows = [];
+for (let y = -UP; y < H; y++)
+  for (let x = 0; x < W; x++) {
+    if (!ground.has(`${x},${y}`) || get(x, y) !== '.') continue;
+    const p = shadeRows[shadeRows.length - 1];
+    if (p && p[1] === y && p[2] === x) p[2]++;
+    else shadeRows.push([x, y, x + 1]);
+  }
 const grid = (at) => Array.from({ length: (UP + H) * CY }, (_, r) => Array.from({ length: W * CX }, (_, c) => at(Math.floor(c / CX), Math.floor(r / CY) - UP)).join(''));
 const strips = [];
 for (let y = 2; y < H; y++) {
@@ -169,6 +199,7 @@ const out = {
   deck: [Math.min(...strips.map((s) => s[0])), strips[0][1], Math.max(...strips.map((s) => s[2])), (UP + H) * CY],
   strips,
   front: front.map(([x0, y0, x1, y1, y]) => [x0 * CX, (y0 + UP) * CY, x1 * CX, (y1 + UP) * CY, (y + UP + 1) * CY]),
+  shade: shadeRows.map(([x0, y, x1]) => [x0 * CX, (y + UP) * CY, x1 * CX]),
   frontKeys: 'pqrs',
   palette: PALETTE,
   sprite: grid(() => ' '),

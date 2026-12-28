@@ -86,6 +86,9 @@ export interface AssetDef {
   over?: string;
   afloat?: string;
   legs?: [number, number][];
+  // its own ground shadow, row by row [c0, r, c1], drawn in the game's shadow
+  // layer (src/shadows.ts) where a shape under its foot would not do (a bridge)
+  shade?: [number, number, number][];
   // lies flat on the ground: below whatever stands there (and a bridge placed
   // after it); `sunk`: under water, drawn faintly
   flat?: boolean;
@@ -237,6 +240,7 @@ interface AssetFile extends AssetMeta {
   palette?: Record<string, string>;
   solid?: string[];
   headRows?: number;
+  shade?: AssetDef['shade'];
   sway?: string;
   blend?: string;
   layers?: SignLayers;
@@ -318,6 +322,7 @@ function fileAssets(): AssetDef[] {
       ...(d.legs ? { legs: d.legs } : {}),
       ...(d.flat ? { flat: true } : {}),
       ...(d.sunk ? { sunk: true } : {}),
+      ...(d.shade ? { shade: d.shade } : {}),
       ...(d.front ? { front: d.front } : {}),
       ...(d.frontKeys ? { frontKeys: d.frontKeys } : {}),
       ...(d.strips ? { strips: d.strips } : {}),

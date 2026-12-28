@@ -537,6 +537,8 @@ A new functional asset gets a shadow by adding its kind (or slug) to
 `SHADOW_SHAPES` with `rows`, `pad`, `foot` (share of the sprite that is its
 foot: low for a palm, whose fronds hang beside the trunk) and `lift`. Do not
 draw a shadow into the sprite itself, and do not add another shadow layer.
+(Where one shape under a foot will not do, as along the stone bridge's rails, the
+asset's file brings its rows along as `shade`; they go in the same layer.)
 (Only an asset that carries its own ground, like the pond's island, paints
 contact and cast shadows into that ground as terrain tones — §0a.)
 

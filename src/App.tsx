@@ -7838,7 +7838,7 @@ function Game() {
                     }
                     style={{
                       ...place,
-                      ...(assetOf(e.asset)?.sunk ? { opacity: 0.5 } : {}),
+                      ...(assetOf(e.asset)?.sunk ? { opacity: 0.28 } : {}),
                       ...(iaOutlined.has(e.id) && !IA_DOORS.has(iaAsset(e) ?? '') && !pondOutline(e) ? { filter: iaFilterUrl(iaCol, iaAsset(e)!, k) } : {}),
                       ...(e.fallFrom
                         ? ({ '--fall-from': `${-e.fallFrom}em`, '--fall-ms': `${e.fallFrom * FRUIT_MS_PER_ROW}ms` } as React.CSSProperties)

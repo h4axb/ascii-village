@@ -77,14 +77,14 @@ for (let x = WX; x < WE; x++)
     const joint = [9, 13, 15, 17].includes(x);
     set(x, y, n === 0 ? 'h' : j === 0 ? 'd' : j === 1 && drop(x) > 6 ? 'e' : joint ? 'g' : n === 1 ? 'f' : 'e');
   }
-// the bridge's shade on the water: flat streaks that lie across, with water
-// between them, as ripples break a shade up. Each is two rows, the lower one
-// drawn in at its end, and lighter further out. The light comes from the upper
-// left, so the east ones reach further. Streaks: [row, length].
-const shade = (streaks, at) => {
-  for (const [y, n] of streaks) for (let j = 0; j < 2; j++) for (let i = 0; i < n - j * 2; i++) at(i, y + j, y, i < n * 0.45 ? 'u' : 'v');
-};
-shade([[22, 3], [25, 6], [34, 5], [38, 4]], (i, y, y0, k) => { const x = L(y0) - 1 - i; if (x >= WE || y >= under(Math.max(WX, x))) set(x, y, k); });
+// the bridge's shade on the water: a full band all along each side, thin towards
+// the banks, that frays out across the water in short flat streaks (lighter, two
+// rows each, the lower one drawn in). The light comes from the upper left, so the
+// east one is the broader. Per two rows: [the band, its streak].
+const shade = (y0, rows, at) => rows.forEach(([band, streak], b) => {
+  for (let j = 0; j < 2; j++) for (let i = 0; i < band + Math.max(0, streak - j); i++) at(i, y0 + b * 2 + j, i < band ? 'u' : 'v');
+});
+shade(20, [[1, 1], [2, 2], [2, 1], [3, 2], [3, 1], [3, 2], [2, 1], [2, 2], [2, 1], [1, 2], [1, 1], [1, 0]], (i, y, k) => { const x = L(y) - 1 - i; if (x >= WE || y >= under(Math.max(WX, x))) set(x, y, k); });
 // the lower abutment, on the sand
 const wall = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) set(x, y, 'h'); };
 wall(6, 47, 6, 6);
@@ -117,15 +117,17 @@ for (let y = T0; y < T1; row++) {
 [[17, 3, 5, 2, 'c'], [27, 3, 4, 2, 'd'], [12, 55, 6, 3, 'c'], [21, 55, 7, 4, 'b'], [31, 55, 5, 3, 'c'], [39, 55, 6, 3, 'b'], [26, 60, 3, 2, 'd'], [36, 59, 4, 2, 'd']].forEach(([x, y, w, h, k]) => stone(x, y, w, h, k, k === 'b' ? 'c' : 'd'));
 
 // ---- the deck's east edge and its shade on the water; the wall it rests on
-shade([[18, 4], [22, 6], [26, 8], [30, 11], [34, 8], [38, 5]], (i, y, y0, k) => set(R(y0) + 2 + i, y, k));
+shade(15, [[1, 1], [2, 1], [3, 2], [3, 1], [4, 3], [4, 1], [4, 2], [4, 4], [4, 2], [3, 3], [3, 1], [2, 2], [1, 1]], (i, y, k) => set(R(y) + 2 + i, y, k));
 for (let y = 12; y <= 47; y++) set(R(y) + 1, y, 'g');
 wall(46, 45, 5, 6);
 [[48, 41, 4, 3], [48, 45, 5, 3], [46, 49, 6, 3]].forEach(([x, y, w, h], i) => stone(x, y, w, h, i % 2 ? 'e' : 'd', 'g'));
 
 // ---- the rails: posts on the line, two bars between them. They run on past the
 // paving at both ends, in the same curve, so that the first and last posts stand
-// in the ground
-const POSTS = [3, 14, 25, 36, 47, 58], TALL = 9;
+// in the ground. The first ones are low, the rails run down to them: their heads
+// stay below the foot of the cliff behind
+const POSTS = [3, 14, 25, 36, 47, 58], TALL = 9, LOW = 5;
+const tall = (y) => (y === POSTS[0] ? LOW : TALL);
 const front = []; // x0, y0, x1, y1 (pixels), the row it stands on
 for (const [side, X] of [L, R].entries()) {
   for (let i = 1; i < POSTS.length; i++) {
@@ -135,17 +137,18 @@ for (const [side, X] of [L, R].entries()) {
     for (const [up, k, under] of [[3, 'r', 's'], [7, 'q', 'r']])
       for (let y = ya; y <= yb; y++) {
         const x = Math.round(xa + ((xb - xa) * (y - ya)) / (yb - ya));
-        set(x, y - up, k);
-        set(x + 1, y - up, under);
-        front.push([x, y - up, x + 2, y - up + 1, y]);
+        const t = (y - ya) / (yb - ya), v = y - Math.round(up - (TALL - tall(ya)) * (up / TALL) * (1 - t));
+        set(x, v, k);
+        set(x + 1, v, under);
+        front.push([x, v, x + 2, v + 1, y]);
       }
   }
   for (const y of POSTS) {
-    const x = X(y) - 1;
-    for (let j = 0; j <= TALL; j++) for (let i = 0; i < 3; i++) set(x + i, y - TALL + j, j === 0 ? 'p' : i === 0 ? 'q' : i === 1 ? 'r' : 's');
-    set(x, y - TALL + 1, 'p');
+    const x = X(y) - 1, h = tall(y);
+    for (let j = 0; j <= h; j++) for (let i = 0; i < 3; i++) set(x + i, y - h + j, j === 0 ? 'p' : i === 0 ? 'q' : i === 1 ? 'r' : 's');
+    set(x, y - h + 1, 'p');
     if (y === POSTS[0] || y === POSTS[POSTS.length - 1]) for (let i = 0; i < 3; i++) set(x + i, y, 's'); // sunk in the ground
-    front.push([x, y - TALL, x + 3, y + 1, y]);
+    front.push([x, y - h, x + 3, y + 1, y]);
   }
 }
 // ---- into sprite cells

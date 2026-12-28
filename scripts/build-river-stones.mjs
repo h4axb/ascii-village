@@ -26,7 +26,7 @@ const BEDS = [
   ]],
   ['shore-stones-1', 'Shore stones (left)', 9, 8, [[4.4, 4.6, 1.2, 0.7, -0.4, SAND], [6.6, 2.8, 0.9, 0.55, 0, SAND], [2, 6.8, 0.9, 0.55, 0, SAND]]],
   ['shore-stones-2', 'Shore stones (right)', 8, 9, [
-    [2.6, 3, 1.1, 0.7, 0, SAND], [6.1, 3.2, 1.2, 0.8, -0.15, SAND], [4.5, 5.2, 1.1, 0.7, 0.1, SAND], [2.2, 6.6, 0.8, 0.55, 0, SAND],
+    [2.6, 3, 1.1, 0.7, 0, SAND], [6.1, 3.2, 1.2, 0.8, -0.15, SAND], [4.5, 5.2, 1.1, 0.7, 0.1, SAND], [4, 7, 0.8, 0.55, 0, SAND],
   ]],
 ];
 for (const [slug, label, w, h, stones] of BEDS) {

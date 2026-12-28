@@ -284,7 +284,7 @@ its sheet. Reference: `boardwalk-tiles` as the bridge and the docks.
   Its rails run on past the paving in the same curve, so that the end posts stand in the ground.
 - **Flat stones** by the bridge (`scripts/build-river-stones.mjs`): round, no
   outline, no glyphs. `river-stones-*` are only shadows on the river's bed, drawn
-  half through (`sunk`), so the water moves over them; `shore-stones-*` lie in the
+  faintly (`sunk`), so the water moves over them; `shore-stones-*` lie in the
   bank in the sand's tones. Together they lead from the sand into the river.
 - What **slopes** changes its depth, not its direction: boards sloping towards
   us look deeper, boards rising towards us shallower. What **sags** moves down

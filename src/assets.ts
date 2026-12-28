@@ -87,7 +87,7 @@ export interface AssetDef {
   afloat?: string;
   legs?: [number, number][];
   // lies flat on the ground: below whatever stands there (and a bridge placed
-  // after it); `sunk`: under water, drawn half through
+  // after it); `sunk`: under water, drawn faintly
   flat?: boolean;
   sunk?: boolean;
   // its posts in front, which cover whoever stands behind them [c0, r0, c1, r1]

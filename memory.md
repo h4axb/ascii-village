@@ -6,7 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1038 commits, 87 merged pull requests, 76 days.
+1039 commits, 87 merged pull requests, 77 days.
+
+## 2026-12-28
+
+| Time | Commit | Change |
+|---|---|---|
+| 12:03 | `3cac137` | 2.5D prototype: water, ground and light on a visible pixel raster |
 
 ## 2026-12-27
 

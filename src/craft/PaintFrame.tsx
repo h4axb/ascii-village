@@ -16,7 +16,14 @@ export interface PaintWorld {
   place: (item: ShopItem) => ReactNode;
 }
 
-type Box = { left: number; top: number; width: number; height: number };
+// the panel's middle (where the title stands), in screen pixels from the stage's left edge
+export function middleOf(stage: HTMLElement): number {
+  const s = stage.getBoundingClientRect(), p = (stage.parentElement ?? stage).getBoundingClientRect();
+  return p.left + p.width / 2 - s.left;
+}
+
+// mid: middleOf; k: how much the panel is zoomed
+type Box = { left: number; top: number; width: number; height: number; mid: number; k: number };
 
 function copyOf(src: HTMLElement): HTMLElement {
   const copy = src.cloneNode(true) as HTMLElement;
@@ -34,6 +41,7 @@ export function PaintFrame({
   zoom,
   onZoom,
   onMinZoom,
+  children,
 }: {
   world: PaintWorld;
   item: ShopItem;
@@ -41,6 +49,7 @@ export function PaintFrame({
   zoom: number;
   onZoom: (factor: number) => void;
   onMinZoom: (z: number) => void; // the zoom that shows the whole game frame
+  children?: ReactNode; // the zoom buttons, over the picture
 }) {
   const root = useRef(document.querySelector<HTMLElement>('.app') ?? document.body);
   const layer = useRef<HTMLDivElement>(null);
@@ -57,7 +66,7 @@ export function PaintFrame({
     if (!el) return;
     const fit = () => {
       const r = el.getBoundingClientRect();
-      setBox({ left: r.left, top: r.top, width: r.width, height: r.height });
+      setBox({ left: r.left, top: r.top, width: r.width, height: r.height, mid: middleOf(el), k: r.width / (el.offsetWidth || r.width) });
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -95,26 +104,25 @@ export function PaintFrame({
     const it = copy.world.querySelector('.paint-item .ent')?.getBoundingClientRect();
     const me = copy.world.querySelector('.player-sprite')?.getBoundingClientRect();
     if (!it) return setMid({ x: copy.w / 2, y: copy.h / 2 });
-    const look = (a0: number, a1: number, b0: number, b1: number, view: number) => {
-      const lo = Math.min(a0, b0), hi = Math.max(a1, b1), half = view / 2 - 12;
+    const look = (a0: number, a1: number, b0: number, b1: number, view: number, focus: number) => {
+      const lo = Math.min(a0, b0), hi = Math.max(a1, b1);
+      const before = focus - 12, after = view - focus - 12; // room on both sides of the middle
       const c = (a0 + a1) / 2;
-      return hi - lo > half * 2 ? c : Math.min(lo + half, Math.max(hi - half, c));
+      return hi - lo > before + after ? c : Math.min(lo + before, Math.max(hi - after, c));
     };
     const at = (b: DOMRect) => [(b.left - o.left) / k, (b.right - o.left) / k, (b.top - o.top) / k, (b.bottom - o.top) / k];
     const i = at(it), m = me ? at(me) : i;
-    setMid({ x: look(i[0], i[1], m[0], m[1], box!.width), y: look(i[2], i[3], m[2], m[3], box!.height) });
+    setMid({ x: look(i[0], i[1], m[0], m[1], box!.width, box!.mid), y: look(i[2], i[3], m[2], m[3], box!.height, box!.height / 2) });
   }, [copy, mid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const min = box && copy ? Math.min(1, box.width / copy.w, box.height / copy.h) : 1;
   useEffect(() => onMinZoom(min), [min]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the frame's own edge stays outside the view, or the frame in its middle
-  const clamp = (v: number, view: number, size: number) => {
-    const half = view / zoom / 2;
-    return half * 2 >= size ? size / 2 : Math.min(size - half, Math.max(half, v));
-  };
-  const cx = box && copy && mid ? clamp(mid.x, box.width, copy.w) : 0;
-  const cy = box && copy && mid ? clamp(mid.y, box.height, copy.h) : 0;
+  const clamp = (v: number, view: number, size: number, focus: number) =>
+    view / zoom >= size ? size / 2 + (focus - view / 2) / zoom : Math.min(size - (view - focus) / zoom, Math.max(focus / zoom, v));
+  const cx = box && copy && mid ? clamp(mid.x, box.width, copy.w, box.mid) : 0;
+  const cy = box && copy && mid ? clamp(mid.y, box.height, copy.h, box.height / 2) : 0;
 
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const wheel = useRef(onZoom);
@@ -136,9 +144,7 @@ export function PaintFrame({
     <div
       className="pw-frame"
       ref={layer}
-      role="img"
-      aria-label={`${item.name} in the game, at its real size`}
-      style={{ ...box, opacity: mid ? 1 : 0 }}
+      style={{ left: box.left, top: box.top, width: box.width, height: box.height, opacity: mid ? 1 : 0 }}
       // clicks here are not the world's
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => {
@@ -158,10 +164,13 @@ export function PaintFrame({
     >
       <div
         className="pw-frame-in"
+        role="img"
+        aria-label={`${item.name} in the game, at its real size`}
         ref={holder}
-        style={copy ? { width: copy.w, height: copy.h, transform: `translate(${box.width / 2 - cx * zoom}px, ${box.height / 2 - cy * zoom}px) scale(${zoom})` } : undefined}
+        style={copy ? { width: copy.w, height: copy.h, transform: `translate(${box.mid - cx * zoom}px, ${box.height / 2 - cy * zoom}px) scale(${zoom})` } : undefined}
       />
       {copy && createPortal(<div className="paint-item">{world.place(item)}</div>, copy.world)}
+      <div style={{ zoom: box.k }}>{children}</div>
     </div>,
     root.current,
   );

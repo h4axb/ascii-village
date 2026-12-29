@@ -813,7 +813,8 @@ html.ds-v2 .ds-frame.cw3:has(> .pw) { padding: 20px 28px !important; background:
 html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-top { height: 46px; margin-bottom: 12px !important; }
 html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
 html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-body { margin-bottom: 58px; }
-html.ds-v2 .pw-percent { color: var(--n-ink2); font-weight: 500; }
+html.ds-v2 .pw-zoom { background: rgb(246, 241, 227); font-family: 'Fredoka', sans-serif; }
+html.ds-v2 .pw-percent { font-family: inherit; color: var(--n-ink2); font-weight: 500; }
 html.ds-v2 .pw-title, html.ds-v2 .pw-colours-head h3 { color: var(--n-ink); }
 html.ds-v2 .pw-fold-text { font-weight: 500; font-size: 16px; color: var(--n-edge); }
 html.ds-v2 .pw-eye.on { color: var(--n-edge) !important; }

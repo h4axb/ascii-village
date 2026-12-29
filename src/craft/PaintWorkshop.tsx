@@ -14,7 +14,7 @@ import type { ShopItem } from '../llm';
 import { luma, shift } from '../craftlab/s2';
 import { CH_EM, GAME_FONT } from '../font';
 import { IconCheck, IconEraser, IconEye, IconGrid, IconMinus, IconPen, IconPipette, IconPlus, IconRedo, IconUndo } from '../ui/icons';
-import { PaintFrame, type PaintWorld } from './PaintFrame';
+import { middleOf, PaintFrame, type PaintWorld } from './PaintFrame';
 
 // the game's harmony colours (as in the Craft Lab)
 const GAME_PALETTE = ['#afc765', '#7ea15b', '#c9d77a', '#eac48c', '#58b9c8', '#8fd7d8', '#f9ecda', '#efddc8', '#c67b53', '#eb9263', '#9f6b4c', '#4f7f6e', '#dbeccb', '#f3c76b', '#f09ab5', '#a98bc0', '#ee4e4e', '#ff7164'];
@@ -155,8 +155,9 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const art = useRef<{ img: HTMLCanvasElement; cells: Cell[][]; key: string } | null>(null);
-  // fit: a cell's width at zoom 1, in canvas pixels; px: canvas pixels per CSS pixel
-  const [size, setSize] = useState({ w: 0, h: 0, fit: 0, px: 1 });
+  // fit: a cell's width at zoom 1, in canvas pixels; px: canvas pixels per CSS
+  // pixel; mid: the panel's middle (under the title) in the stage, in canvas pixels
+  const [size, setSize] = useState({ w: 0, h: 0, fit: 0, px: 1, mid: 0 });
   useLayoutEffect(() => {
     const el = stage.current;
     if (!el) return;
@@ -164,9 +165,12 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
       // the panel is zoomed (design-v2.css) and may be scaled to fit (Sheet.tsx)
-      const px = (el.getBoundingClientRect().width / w) * (window.devicePixelRatio || 1);
-      const fit = Math.max(1, Math.floor(Math.min((w * px * 0.96) / cols, ((h * px * 0.96) / rows) * CH_EM)));
-      setSize((s) => (s.w === w && s.h === h && s.fit === fit && s.px === px ? s : { w, h, fit, px }));
+      const dpr = window.devicePixelRatio || 1;
+      const px = (el.getBoundingClientRect().width / w) * dpr;
+      const mid = Math.round(middleOf(el) * dpr);
+      const wide = 2 * Math.min(mid, w * px - mid);
+      const fit = Math.max(1, Math.floor(Math.min((wide * 0.96) / cols, ((h * px * 0.96) / rows) * CH_EM)));
+      setSize((s) => (s.w === w && s.h === h && s.fit === fit && s.px === px && s.mid === mid ? s : { w, h, fit, px, mid }));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -182,26 +186,28 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const [view, setView] = useState({ z: 1, c: cols / 2, r: rows / 2 });
   const maxZoom = size.fit ? Math.max(1, (MAX_CELL * size.px) / size.fit) : 1;
   const W = Math.round(size.w * size.px), H = Math.round(size.h * size.px);
+  const X = size.mid, Y = H / 2; // where the view's middle is: under the title
   // where the picture lies (canvas px) for a view
   const layout = (v: { z: number; c: number; r: number }) => {
     const cw = Math.max(1, Math.round(size.fit * v.z)), ch = Math.max(1, Math.round(cw / CH_EM));
     const rim = Math.round(20 * size.px); // a little air past the picture's edge
-    const at = (view: number, len: number, mid: number) =>
-      len + rim * 2 <= view ? Math.round((view - len) / 2) : Math.round(Math.min(rim, Math.max(view - len - rim, view / 2 - mid)));
-    return { cw, ch, x: at(W, cols * cw, v.c * cw), y: at(H, rows * ch, v.r * ch) };
+    // centred while it fits on both sides of the middle
+    const at = (view: number, focus: number, len: number, mid: number) =>
+      len / 2 + rim <= Math.min(focus, view - focus) ? Math.round(focus - len / 2) : Math.round(Math.min(Math.max(rim, focus - len / 2), Math.max(Math.min(view - len - rim, focus - len / 2), focus - mid)));
+    return { cw, ch, x: at(W, X, cols * cw, v.c * cw), y: at(H, Y, rows * ch, v.r * ch) };
   };
   const pic = layout(view);
   // zoom by a factor, keeping what's at (mx, my) in its place; then move by (dx, dy). Canvas px
-  const moveView = (factor: number, mx = W / 2, my = H / 2, dx = 0, dy = 0) =>
+  const moveView = (factor: number, mx = X, my = Y, dx = 0, dy = 0) =>
     setView((v) => {
       if (!size.fit) return v;
       const o = layout(v);
       const z = Math.min(maxZoom, Math.max(MIN_ZOOM, v.z * factor));
       const n = layout({ ...v, z });
-      const c = (mx - o.x) / o.cw + (W / 2 - mx - dx) / n.cw, r = (my - o.y) / o.ch + (H / 2 - my - dy) / n.ch;
+      const c = (mx - o.x) / o.cw + (X - mx - dx) / n.cw, r = (my - o.y) / o.ch + (Y - my - dy) / n.ch;
       // kept inside, so dragging back answers at once
       const l = layout({ z, c, r });
-      return { z, c: (W / 2 - l.x) / l.cw, r: (H / 2 - l.y) / l.ch };
+      return { z, c: (X - l.x) / l.cw, r: (Y - l.y) / l.ch };
     });
   const [frameZoom, setFrameZoom] = useState(1);
   const [frameMin, setFrameMin] = useState(1);
@@ -210,6 +216,21 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const zoomReset = () => (preview ? setFrameZoom(1) : setView({ z: 1, c: cols / 2, r: rows / 2 }));
   const zoomNow = preview ? frameZoom : view.z;
   const zoomLow = zoomNow <= (preview ? frameMin : MIN_ZOOM) + 0.001, zoomHigh = zoomNow >= (preview ? MAX_FRAME_ZOOM : maxZoom) - 0.001;
+
+  // in the stage's lower right corner; the preview lies over the stage and gets its own
+  const zoomBar = (
+    <div className="pw-zoom" role="group" aria-label="Zoom" onPointerDown={(e) => e.stopPropagation()}>
+      <button type="button" className="pw-tool" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
+        <IconPlus />
+      </button>
+      <button type="button" className="pw-tool" aria-label="Zoom out" title="Zoom out (-)" disabled={zoomLow} onClick={() => zoomBy(0.8)}>
+        <IconMinus />
+      </button>
+      <button type="button" className="pw-percent" title={preview ? 'As big as in the game (0)' : 'The whole picture (0)'} onClick={zoomReset}>
+        {Math.round(zoomNow * 100)}%
+      </button>
+    </div>
+  );
 
   useLayoutEffect(() => {
     const cv = canvas.current;
@@ -573,19 +594,13 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
           onLostPointerCapture={up}
           onPointerLeave={() => setHover(null)}
         />
-        {preview && !covered && <PaintFrame world={world} item={edited()} stage={stage} zoom={frameZoom} onZoom={zoomFrame} onMinZoom={setFrameMin} />}
-      </div>
-
-      <div className="pw-zoom" role="group" aria-label="Zoom">
-        <button type="button" className="pw-tool" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
-          <IconPlus />
-        </button>
-        <button type="button" className="pw-tool" aria-label="Zoom out" title="Zoom out (-)" disabled={zoomLow} onClick={() => zoomBy(0.8)}>
-          <IconMinus />
-        </button>
-        <button type="button" className="pw-percent" title={preview ? 'As big as in the game (0)' : 'The whole picture (0)'} onClick={zoomReset}>
-          {Math.round(zoomNow * 100)}%
-        </button>
+        {preview && !covered ? (
+          <PaintFrame world={world} item={edited()} stage={stage} zoom={frameZoom} onZoom={zoomFrame} onMinZoom={setFrameMin}>
+            {zoomBar}
+          </PaintFrame>
+        ) : (
+          zoomBar
+        )}
       </div>
 
       <div className="pw-foot">

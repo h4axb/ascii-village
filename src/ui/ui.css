@@ -2868,11 +2868,11 @@ button.cw3-chip:disabled {
   min-height: 0;
   box-sizing: border-box;
   display: grid;
-  /* the side columns are equally wide: the picture stays centred under the title */
-  grid-template-columns: 116px minmax(0, 1fr) 116px;
+  /* the stage runs to the right edge; PaintWorkshop centres the picture under the title */
+  grid-template-columns: 116px minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'head head head' 'side stage zoom' 'side foot foot';
-  gap: 14px 28px;
+  grid-template-areas: 'head head' 'side stage' 'side foot';
+  gap: 14px 48px;
   color: var(--ds-text);
 }
 .pw-head {
@@ -3044,14 +3044,23 @@ button.cw3-chip:disabled {
   touch-action: none;
 }
 .pw-zoom {
-  grid-area: zoom;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-  align-content: start;
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--ds-surface);
+  cursor: default;
+}
+.pw-zoom .pw-tool {
+  width: 40px;
+  height: 40px;
 }
 .pw-percent {
-  grid-column: 1 / -1;
+  min-width: 48px;
   padding: 4px 0;
   border: 0;
   background: none;
@@ -3097,6 +3106,11 @@ button.cw3-chip:disabled {
   gap: 9px;
   padding: 11px 22px;
 }
+@media (max-width: 1023px) {
+  .pw {
+    column-gap: 32px;
+  }
+}
 @media (max-width: 820px) {
   .ds-action.pw-save {
     gap: 7px;
@@ -3104,22 +3118,18 @@ button.cw3-chip:disabled {
     white-space: nowrap;
   }
   .pw {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'head head' 'stage stage' 'side side' 'zoom foot';
+    grid-template-areas: 'head' 'stage' 'side' 'foot';
     gap: 12px;
   }
   .pw-title {
     font-size: 20px;
   }
   .pw-zoom {
-    grid-template-columns: 44px 44px auto;
-    gap: 6px;
-    align-content: center;
-  }
-  .pw-percent {
-    grid-column: auto;
-    min-width: 46px;
+    right: 8px;
+    bottom: 8px;
+    padding: 4px;
   }
   /* over the picture's lower edge: the foot has no room for it */
   .pw-note:not(:empty) {

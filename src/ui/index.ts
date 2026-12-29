@@ -23,5 +23,6 @@ export { FitSprite, type SpriteLook } from './FitSprite';
 export { Dialogue, NextArrow } from './Dialogue';
 export { Row, Stepper } from './Controls';
 export { Panel, ChoicePanel, PanelCloseContext } from './Panel';
+export { MenuList, type MenuRow } from './MenuList';
 export { ChatMessage, Bubble, Portrait, Frame, type Speaker } from './Chat';
 export * from './icons';

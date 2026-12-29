@@ -100,7 +100,7 @@ import { describeInteraction, runInteraction } from './interact';
 import type { InteractRef, InteractCtx, InteractActions } from './interact';
 import { applyOutfit } from './outfit';
 import type { Outfit } from './outfit';
-import { SunIcon, MoonIcon, CoinIcon, SaveIcon, KeysIcon, SlidersIcon } from './icons';
+import { SunIcon, MoonIcon, CoinIcon, SaveIcon, SaveExitIcon, KeysIcon, SlidersIcon } from './icons';
 import { ColoredSprite, SolidSpriteCanvas, darken, type Overlay } from './ColoredSprite';
 import { GATE_OPEN, GATE_OPEN_SOLID } from './fence';
 import { assetOf } from './assets';
@@ -135,7 +135,7 @@ import { trodden } from './terrainStrokes';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
 import { PLAYER_FEET, feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
-import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
+import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, MenuList, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
 import { getMarkerPosition } from './sceneMarkers';
 import { useWorldEditor } from './editor';
@@ -4851,7 +4851,7 @@ function Game() {
       // (tests) jump to a step, run its hint, and what the hint did
       setStep: (part: QuestState['part'], step: number) => questRef.current && setQuest({ ...questRef.current, part, step }),
       hint: () => runHint(),
-      hintState: () => ({ pan, marks: hintMarks, card: hintCard?.pages[0] ?? null, toast }),
+      hintState: () => ({ pan, marks: hintMarks, card: hintCard, toast }),
       equip: (ownedId: string) => {
         const o = bag.find((b) => b.ownedId === ownedId);
         if (o) equipOwned(o);
@@ -5790,7 +5790,7 @@ function Game() {
   useEffect(() => {
     if (questObjective && seenStep === null) setSeenStep(questObjective.id);
   }, [questObjective, seenStep]);
-  const [hintCard, setHintCard] = useState<{ pages: string[]; i: number } | null>(null);
+  const [hintCard, setHintCard] = useState<string | null>(null);
   const hintCardRef = useRef(hintCard);
   hintCardRef.current = hintCard;
   const hintRun = hintLock || !!hintCard;
@@ -5868,7 +5868,7 @@ function Game() {
     if (runClockRef.current) runClockRef.current.hints++;
     logEvent('hint', { step: obj.id, shows: h.card ? 'card' : h.focus ? `focus:${h.focus}` : h.blink ? 'blink' : 'none' });
     if (h.card) {
-      setHintCard({ pages: h.card.pages, i: 0 });
+      setHintCard(h.card);
       return;
     }
     if (h.blink) {
@@ -5897,10 +5897,6 @@ function Game() {
     await sleep(HINT_GLIDE_MS);
     setCamTween(null);
     setHintLock(false);
-  }
-  // the picture hint: next page, or close it on the last (or Esc)
-  function stepHintCard(close = false) {
-    setHintCard((hc) => (!hc || close || hc.i >= hc.pages.length - 1 ? null : { ...hc, i: hc.i + 1 }));
   }
 
   // ---- watering (see `watering` above) ----
@@ -6874,7 +6870,7 @@ function Game() {
     if (hintCardRef.current) {
       if (!ev.repeat && (k === 'enter' || k === 'f' || k === ' ' || k === 'escape')) {
         ev.preventDefault();
-        stepHintCard(k === 'escape');
+        setHintCard(null);
       }
       return;
     }
@@ -8630,22 +8626,17 @@ function Game() {
       {/* a picture hint (the light bulb): placeholder text until the art is
           drawn - the [bracketed] line says what the picture will show */}
       {hintCard && (
-        <div className="overlay hint-overlay" onClick={(e) => e.target === e.currentTarget && stepHintCard(true)}>
+        <div className="overlay hint-overlay" onClick={(e) => e.target === e.currentTarget && setHintCard(null)}>
           <div className="ds-panel hint-card" role="dialog" aria-label="hint">
             <div className="ds-panel-title">Hint</div>
-            {hintCard.pages[hintCard.i].split('\n').map((line, j) => (
+            {hintCard.split('\n').map((line, j) => (
               <p key={j} className={line.startsWith('[') ? 'hint-pic' : 'ds-panel-text'}>
                 {line}
               </p>
             ))}
             <div className="hint-foot">
-              {hintCard.pages.length > 1 && (
-                <span className="hint-page">
-                  {hintCard.i + 1} / {hintCard.pages.length}
-                </span>
-              )}
-              <button className="ds-action go" onClick={() => stepHintCard()}>
-                <span>{hintCard.i < hintCard.pages.length - 1 ? 'Next' : 'Got it'}</span>
+              <button className="ds-action go" onClick={() => setHintCard(null)}>
+                <span>Got it</span>
               </button>
             </div>
           </div>
@@ -8908,88 +8899,50 @@ function Game() {
 
           {modal.t === 'settings' && !modal.page && (
             <Panel title="Settings" className="ds-settings">
-              <div className="ds-settings-section">Game</div>
-              <div className="ds-actions ds-settings-actions">
-                <button className="ds-action" onClick={saveGameToStorage} disabled={saving}>
-                  <span className="ds-action-icon">
-                    <SaveIcon className="ds-save-icon" />
-                  </span>
-                  <span>Save Game</span>
-                </button>
-              </div>
-              <div className="ds-muted ds-settings-note">writes your progress to this browser</div>
-              {!START_EDITOR && (
-                <>
-                  <div className="ds-actions ds-settings-actions">
-                    <button className="ds-action" onClick={backToStartScreen}>
-                      <span className="ds-action-icon">
-                        <IconBack size={16} />
-                      </span>
-                      <span>Start screen</span>
-                    </button>
-                  </div>
-                  <div className="ds-muted ds-settings-note">saves your game, then goes back to the start screen</div>
-                </>
-              )}
-              <div className="ds-settings-section">More</div>
-              <div className="ds-actions ds-settings-actions">
-                <button
-                  className="ds-action ds-settings-open"
-                  onClick={() => {
-                    setModal({ t: 'settings', page: 'controls' });
-                    }}
-                >
-                  <span className="ds-action-icon">
-                    <KeysIcon className="ds-save-icon" />
-                  </span>
-                  <span>Controls</span>
-                  <span className="ds-settings-chev" aria-hidden>
-                    ›
-                  </span>
-                </button>
-                {/* crafting panel 2 only: the preferences it crafts with */}
-                {CRAFT_FEEDBACK && (
-                  <button className="ds-action ds-settings-open" onClick={() => setModal({ t: 'settings', page: 'prefs' })}>
-                    <span className="ds-action-icon">
-                      <SlidersIcon className="ds-save-icon" />
-                    </span>
-                    <span>Crafting preferences</span>
-                    <span className="ds-settings-chev" aria-hidden>
-                      ›
-                    </span>
-                  </button>
-                )}
-              </div>
+              <MenuList
+                rows={[
+                  {
+                    name: saving ? 'Saving…' : 'Save game',
+                    sub: <>Saves your progress in <b>this browser</b>.</>,
+                    icon: <SaveIcon />,
+                    go: () => !saving && saveGameToStorage(),
+                  },
+                  ...(START_EDITOR
+                    ? []
+                    : [
+                        {
+                          name: 'Return to title',
+                          sub: <>Your progress will be <b>saved automatically</b>.</>,
+                          icon: <SaveExitIcon />,
+                          go: backToStartScreen,
+                        },
+                      ]),
+                  { name: 'Controls', icon: <KeysIcon />, opens: true, go: () => setModal({ t: 'settings', page: 'controls' }) },
+                  // crafting panel 2 only: the preferences it crafts with
+                  ...(CRAFT_FEEDBACK
+                    ? [{ name: 'Crafting preferences', icon: <SlidersIcon />, opens: true, go: () => setModal({ t: 'settings', page: 'prefs' }) }]
+                    : []),
+                  // Mitchy's saju reading (MitchyTalk.tsx) keeps the birthday in this browser
+                  ...(hasBirthDate()
+                    ? [
+                        {
+                          name: 'Forget my birthday',
+                          sub: <>Mitchy <b>asks again</b> before the next reading.</>,
+                          go: () => {
+                            forgetBirthDate();
+                            showToast('Mitchy forgot your birthday.');
+                            setModal({ t: 'settings' });
+                          },
+                        },
+                      ]
+                    : []),
+                ]}
+              />
               {/* the review build: the developer's own AI key (review.ts) */}
               {REVIEW && (
                 <>
                   <div className="ds-settings-section">AI</div>
                   <ReviewAi />
-                </>
-              )}
-              {/* the user test's id for this run (quest/session.ts) */}
-              {testSession && !REVIEW && (
-                <div className="ds-muted ds-settings-note">
-                  Test ID {testSession.participantId} · order {testSession.order}
-                </div>
-              )}
-              {/* Mitchy's saju reading (MitchyTalk.tsx) keeps the birthday in this browser */}
-              {hasBirthDate() && (
-                <>
-                  <div className="ds-settings-section">Mitchy’s star readings</div>
-                  <div className="ds-actions ds-settings-actions">
-                    <button
-                      className="ds-action"
-                      onClick={() => {
-                        forgetBirthDate();
-                        showToast('Mitchy forgot your birthday.');
-                        setModal({ t: 'settings' });
-                      }}
-                    >
-                      <span>Forget my birthday</span>
-                    </button>
-                  </div>
-                  <div className="ds-muted ds-settings-note">she will ask again next time you want a reading</div>
                 </>
               )}
             </Panel>
@@ -9016,6 +8969,12 @@ function Game() {
                       ))}
                     />
                   ))}
+                  {/* the user test's id for this run (quest/session.ts) */}
+                  {testSession && !REVIEW && (
+                    <div className="ds-muted ds-settings-note">
+                      Test ID {testSession.participantId} · order {testSession.order}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <CraftPrefsSettings />

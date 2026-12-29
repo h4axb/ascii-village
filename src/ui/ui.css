@@ -1363,8 +1363,57 @@
 .ds-settings-section:first-of-type {
   margin-top: 0;
 }
-.ds-actions.ds-settings-actions {
-  margin-top: 6px;
+/* the rows of a menu panel (MenuList.tsx) */
+.ds-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  min-height: 72px;
+}
+.ds-menu-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+}
+.ds-menu-icon svg {
+  width: 32px;
+  height: 32px;
+}
+.ds-menu-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.ds-menu-name,
+.ds-menu-sub {
+  display: block;
+}
+.ds-menu-sub {
+  margin-top: 2px;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.ds-menu-sub b {
+  font-weight: 600;
+}
+.ds-menu-chev {
+  flex: none;
+  width: 11px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 480px) {
+  .ds-menu-row {
+    gap: 14px;
+  }
+  .ds-menu-sub {
+    font-size: 14px;
+  }
 }
 .ds-settings-note {
   margin-top: 6px;
@@ -1823,12 +1872,6 @@
 }
 /* Settings: Controls and Crafting preferences are pages of their own,
    opened from the main page; each has a back button next to its title */
-.ds-settings-open .ds-settings-chev {
-  margin-left: auto;
-  color: var(--ds-text-muted);
-  font-size: 20px;
-  line-height: 1;
-}
 .ds-settings-head {
   display: flex;
   align-items: center;

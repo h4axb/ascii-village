@@ -5063,10 +5063,6 @@ body.wed-dragging * {
   gap: 12px;
   margin-top: 8px;
 }
-.hint-page {
-  font-size: 12px;
-  opacity: 0.7;
-}
 
 /* a plant's water bar (WaterBar in App.tsx), centred over its slot */
 .water-bar {

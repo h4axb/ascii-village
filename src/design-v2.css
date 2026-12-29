@@ -354,7 +354,11 @@ html.ds-v2 .hud-coins::before, html.ds-v2 .ds-currency::before { content: ''; po
 html.ds-v2 .hud-coin-amount { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 20px !important; letter-spacing: .3px !important; }
 
 /* --- the see-through layer behind panels and sheets --------------------------------------- */
-html.ds-v2 .overlay:has(> .ds-sheet), html.ds-v2 .overlay:has(> .ds-panel), html.ds-v2 .overlay:has(.ds-panel) { background: rgba(28, 28, 26, 0.2) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
+/* one layer for all of them: windows, small panels, the map, Mitchy's rating, the name entry */
+html.ds-v2 :is(.overlay:has(.ds-sheet, .ds-panel), .game-map-overlay, .rq-scrim), html.ds-v2 .introb-dialogue-wrap:has(> .introb-name-entry)::before { background: rgba(28, 28, 26, 0.2) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
+html.ds-v2 .introb-dialogue-wrap:has(> .introb-name-entry)::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: auto; }
+/* a question inside the workshop: the same blur over the whole window, but no darker (the layer around it is already there) */
+html.ds-v2 .cw3-scrim { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 html.ds-v2 .ds-bracket { display: none !important; }
 
 /* --- buttons everywhere ------------------------------------------------------------------- */
@@ -414,7 +418,7 @@ html.ds-v2 .game-map-head > .ds-panel-title { margin: 0 !important; padding: 0 !
 html.ds-v2 .ds-panel { --hot: 2px 3px 0 var(--n-edge); }
 html.ds-v2 .ds-panel:not(.game-map-panel) { padding: 24px 28px 28px !important; background: var(--n-paper) !important; box-shadow: 0 2px 0 #e2d2ae, 0 10px 7px -7px rgba(110, 78, 30, .28) !important; }
 html.ds-v2 .ds-pick .ds-panel { padding: 16px 18px 18px !important; }
-/* on the workshop's own paper (no scrim there): the thin line of the cards, so it stands off the white bubbles */
+/* over the bright workshop: the thin line of the cards, so it stands off the white bubbles */
 html.ds-v2 :is(.cw3-scrim, .ds-pick) .ds-panel:not(.game-map-panel) { border: 2px solid var(--n-line) !important; }
 html.ds-v2 .ds-panel:not(.game-map-panel) > .ds-panel-title, html.ds-v2 .ds-settings-head { margin: 0 0 14px !important; padding: 0 !important; border: 0 !important; }
 html.ds-v2 .ds-panel > .ds-settings-head { margin-top: -5px !important; }

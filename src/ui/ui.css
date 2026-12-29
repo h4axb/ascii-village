@@ -3050,9 +3050,6 @@ button.cw3-chip:disabled {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px;
-  border-radius: 16px;
-  background: var(--ds-surface);
   cursor: default;
 }
 .pw-zoom .pw-tool {
@@ -3129,7 +3126,6 @@ button.cw3-chip:disabled {
   .pw-zoom {
     right: 8px;
     bottom: 8px;
-    padding: 4px;
   }
   /* over the picture's lower edge: the foot has no room for it */
   .pw-note:not(:empty) {

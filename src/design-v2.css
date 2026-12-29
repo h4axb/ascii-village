@@ -813,8 +813,10 @@ html.ds-v2 .ds-frame.cw3:has(> .pw) { padding: 20px 28px !important; background:
 html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-top { height: 46px; margin-bottom: 12px !important; }
 html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
 html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-body { margin-bottom: 58px; }
-html.ds-v2 .pw-zoom { background: rgb(246, 241, 227); font-family: 'Fredoka', sans-serif; }
-html.ds-v2 .pw-percent { font-family: inherit; color: var(--n-ink2); font-weight: 500; }
+html.ds-v2 .pw-zoom { font-family: 'Fredoka', sans-serif; }
+html.ds-v2 .pw-percent { font-family: inherit; text-shadow: 0 0 3px #f6f1e3, 0 0 3px #f6f1e3, 0 0 5px #f6f1e3; color: var(--n-ink2); font-weight: 500; }
+/* no box around it: over the game the number is white with a dark rim */
+html.ds-v2 .pw-frame .pw-percent { color: #fffdf8; text-shadow: 0 1px 3px rgba(74, 58, 48, 0.9), 0 0 2px rgba(74, 58, 48, 0.9); }
 html.ds-v2 .pw-title, html.ds-v2 .pw-colours-head h3 { color: var(--n-ink); }
 html.ds-v2 .pw-fold-text { font-weight: 500; font-size: 16px; color: var(--n-edge); }
 html.ds-v2 .pw-eye.on { color: var(--n-edge) !important; }

@@ -163,14 +163,13 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   // ---- the picture: the canvas covers the stage, the cells lie in it on whole
   // screen pixels; at zoom 1 the whole picture fits ----
   const stage = useRef<HTMLDivElement>(null);
-  const area = useRef<HTMLDivElement>(null); // the stage without the zoom buttons' strip
   const canvas = useRef<HTMLCanvasElement>(null);
   const art = useRef<{ img: HTMLCanvasElement; cells: Cell[][]; key: string } | null>(null);
   // fit: a cell's width at zoom 1, in canvas pixels; px: canvas pixels per CSS
   // pixel; mid: the panel's middle (under the title) in the stage, in canvas pixels
   const [size, setSize] = useState({ w: 0, h: 0, fit: 0, px: 1, mid: 0 });
   useLayoutEffect(() => {
-    const el = area.current;
+    const el = stage.current;
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth, h = el.clientHeight;
@@ -241,11 +240,9 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       onClick={() => pick(hex)}
     />
   );
-  // the zoom buttons: under the eye, at the very same place while painting and in
-  // the preview (which lies over the stage and gets its own). The picture's area
-  // ends before them, so they never cover a cell
+  // the zoom buttons, in the header beside the eye: the same for both modes
   const zoomBar = (
-    <div className="pw-zoom" role="group" aria-label="Zoom" onPointerDown={(e) => e.stopPropagation()}>
+    <div className="pw-zoom" role="group" aria-label="Zoom">
       <button type="button" className="pw-round" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
         <IconPlus />
       </button>
@@ -556,12 +553,12 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
     <div className={'pw' + (preview ? ' previewing' : '')}>
       <div className="pw-head">
         <h2 className="pw-title">{title}</h2>
-        <button type="button" className={'ds-iconbtn pw-fold pw-eye' + (preview ? ' on' : '')} onClick={() => setPreview((v) => !v)} aria-label={previewLabel} aria-pressed={preview}>
-          <span className="pw-fold-text" aria-hidden>
-            <span>{previewLabel}</span>
-          </span>
-          <IconEye />
-        </button>
+        <div className="pw-view">
+          {zoomBar}
+          <button type="button" className={'ds-iconbtn pw-eye' + (preview ? ' on' : '')} onClick={() => setPreview((v) => !v)} aria-label={previewLabel} title={`${previewLabel} (P)`} aria-pressed={preview}>
+            <IconEye />
+          </button>
+        </div>
       </div>
 
       <div className="pw-side">
@@ -593,29 +590,21 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       </div>
 
       <div className="pw-stage" ref={stage}>
-        <div className="pw-area" ref={area}>
-          <div className="pw-board" style={{ left: pic.x / size.px, top: pic.y / size.px, width: (cols * pic.cw) / size.px, height: (rows * pic.ch) / size.px }} />
-          <canvas
-            ref={canvas}
-            className="pw-canvas"
-            aria-label="The picture: click or drag to paint"
-            style={{ cursor: space ? 'grab' : toolCursor(tool, colour) }}
-            onContextMenu={(e) => e.preventDefault()}
-            onPointerDown={down}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={up}
-            onLostPointerCapture={up}
-            onPointerLeave={() => setHover(null)}
-          />
-        </div>
-        {preview && !covered ? (
-          <PaintFrame world={world} item={edited()} stage={stage} zoom={frameZoom} onZoom={zoomFrame} onMinZoom={setFrameMin}>
-            {zoomBar}
-          </PaintFrame>
-        ) : (
-          zoomBar
-        )}
+        <div className="pw-board" style={{ left: pic.x / size.px, top: pic.y / size.px, width: (cols * pic.cw) / size.px, height: (rows * pic.ch) / size.px }} />
+        <canvas
+          ref={canvas}
+          className="pw-canvas"
+          aria-label="The picture: click or drag to paint"
+          style={{ cursor: space ? 'grab' : toolCursor(tool, colour) }}
+          onContextMenu={(e) => e.preventDefault()}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onLostPointerCapture={up}
+          onPointerLeave={() => setHover(null)}
+        />
+        {preview && !covered && <PaintFrame world={world} item={edited()} stage={stage} zoom={frameZoom} onZoom={zoomFrame} onMinZoom={setFrameMin} />}
       </div>
 
       <div className="pw-foot">

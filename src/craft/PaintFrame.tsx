@@ -22,8 +22,8 @@ export function middleOf(stage: HTMLElement): number {
   return p.left + p.width / 2 - s.left;
 }
 
-// mid: middleOf; k: how much the panel is zoomed
-type Box = { left: number; top: number; width: number; height: number; mid: number; k: number };
+// mid: middleOf
+type Box = { left: number; top: number; width: number; height: number; mid: number };
 
 function copyOf(src: HTMLElement): HTMLElement {
   const copy = src.cloneNode(true) as HTMLElement;
@@ -41,7 +41,6 @@ export function PaintFrame({
   zoom,
   onZoom,
   onMinZoom,
-  children,
 }: {
   world: PaintWorld;
   item: ShopItem;
@@ -49,7 +48,6 @@ export function PaintFrame({
   zoom: number;
   onZoom: (factor: number) => void;
   onMinZoom: (z: number) => void; // the zoom that shows the whole game frame
-  children?: ReactNode; // the zoom buttons, over the picture
 }) {
   const root = useRef(document.querySelector<HTMLElement>('.app') ?? document.body);
   const layer = useRef<HTMLDivElement>(null);
@@ -66,7 +64,7 @@ export function PaintFrame({
     if (!el) return;
     const fit = () => {
       const r = el.getBoundingClientRect();
-      setBox({ left: r.left, top: r.top, width: r.width, height: r.height, mid: middleOf(el), k: r.width / (el.offsetWidth || r.width) });
+      setBox({ left: r.left, top: r.top, width: r.width, height: r.height, mid: middleOf(el) });
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -170,7 +168,6 @@ export function PaintFrame({
         style={copy ? { width: copy.w, height: copy.h, transform: `translate(${box.mid - cx * zoom}px, ${box.height / 2 - cy * zoom}px) scale(${zoom})` } : undefined}
       />
       {copy && createPortal(<div className="paint-item">{world.place(item)}</div>, copy.world)}
-      <div style={{ zoom: box.k }}>{children}</div>
     </div>,
     root.current,
   );

@@ -1,7 +1,7 @@
 // The paint workshop (/1b, /1c): the player paints a crafted item's glyph cells
 // themselves. Pen, eraser, eyedropper, undo / redo, a grid that can be hidden,
 // zoom, and a preview of the item in the game itself (PaintFrame.tsx). The colours:
-// the one in use, the item's own, the game's palette. Opened from the crafting
+// the item's own and the game's palette. Opened from the crafting
 // panel after a craft, or from the inventory ("Paint"). Returns the edited
 // item; nothing is saved until the caller does.
 //
@@ -14,6 +14,7 @@ import type { ShopItem } from '../llm';
 import { luma, shift } from '../craftlab/s2';
 import { CH_EM, GAME_FONT } from '../font';
 import { IconCheck, IconEraser, IconEye, IconGrid, IconMinus, IconPen, IconPipette, IconPlus, IconRedo, IconUndo } from '../ui/icons';
+import { sortPalette } from './paletteOrder';
 import { middleOf, PaintFrame, type PaintWorld } from './PaintFrame';
 
 // the game's harmony colours (as in the Craft Lab)
@@ -133,16 +134,18 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const [past, setPast] = useState<Cell[][][]>([]);
   const [future, setFuture] = useState<Cell[][][]>([]);
   const [tool, setTool] = useState<Tool>('pen');
-  const own = useMemo(() => coloursIn(start), [start]);
-  const [colour, setColour] = useState(own[0] ?? GAME_PALETTE[0]);
-  // the swatches: the colour in use first, then every other one of the item (as
-  // it came, plus what was painted in since), then the rest of the game's
-  const items = useMemo(() => [...new Set([...own, ...coloursIn(cells)])], [own, cells]);
-  const others = items.filter((h) => h !== colour);
-  const more = GAME_PALETTE.filter((h) => h !== colour && !items.includes(h));
+  // the swatches: the item's colours, then the game's others, each sorted by hue
+  // (paletteOrder.ts). Made once, on opening: painting never reorders them
+  const [swatches] = useState(() => {
+    const own = coloursIn(start);
+    const has = new Set(own.map((h) => h.toLowerCase()));
+    return { first: own[0] ?? GAME_PALETTE[0], own: sortPalette(own), extra: sortPalette(GAME_PALETTE.filter((h) => !has.has(h.toLowerCase()))) };
+  });
+  const [colour, setColour] = useState(swatches.first);
+  // the one in use (the eyedropper's too) is always in view
   const palette = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    palette.current?.scrollTo({ top: 0, left: 0 });
+    palette.current?.querySelector('.pw-swatch.sel')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [colour]);
   const [grid, setGrid] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -160,8 +163,9 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
     setCells(next);
   };
 
-  // ---- the picture: the canvas covers the stage, the cells lie in it on whole
-  // screen pixels; at zoom 1 the whole picture fits ----
+  // ---- the picture: the canvas covers the stage, at zoom 1 the picture
+  // fills it. Cells may be a fraction of a pixel wide, their edges are always on
+  // whole ones ----
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const art = useRef<{ img: HTMLCanvasElement; cells: Cell[][]; key: string } | null>(null);
@@ -179,7 +183,7 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       const px = (el.getBoundingClientRect().width / w) * dpr;
       const mid = Math.round(middleOf(el) * dpr);
       const wide = 2 * Math.min(mid, w * px - mid);
-      const fit = Math.max(1, Math.floor(Math.min((wide * 0.96) / cols, ((h * px * 0.96) / rows) * CH_EM)));
+      const fit = Math.max(1, Math.min(wide / cols, ((h * px) / rows) * CH_EM));
       setSize((s) => (s.w === w && s.h === h && s.fit === fit && s.px === px && s.mid === mid ? s : { w, h, fit, px, mid }));
     };
     measure();
@@ -199,7 +203,7 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const X = size.mid, Y = H / 2; // where the view's middle is: under the title
   // where the picture lies (canvas px) for a view
   const layout = (v: { z: number; c: number; r: number }) => {
-    const cw = Math.max(1, Math.round(size.fit * v.z)), ch = Math.max(1, Math.round(cw / CH_EM));
+    const cw = Math.max(1, size.fit * v.z), ch = cw / CH_EM;
     const rim = Math.round(20 * size.px); // a little air past the picture's edge
     // centred while it fits on both sides of the middle
     const at = (view: number, focus: number, len: number, mid: number) =>
@@ -243,8 +247,9 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   // zoom and the grid's switch, in the header beside the eye: the same for both modes
   const zoomBar = (
     <div className="pw-zoom" role="group" aria-label="View">
-      <button type="button" className="pw-round" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
-        <IconPlus />
+      {/* how the picture is shown, not an edit: here, not among the tools */}
+      <button type="button" className={'pw-round pw-grid' + (grid ? ' on' : '')} aria-label="Grid (G)" title="Grid (G)" aria-pressed={grid} disabled={preview} onClick={() => setGrid((v) => !v)}>
+        <IconGrid />
       </button>
       <button type="button" className="pw-round" aria-label="Zoom out" title="Zoom out (-)" disabled={zoomLow} onClick={() => zoomBy(0.8)}>
         <IconMinus />
@@ -252,9 +257,8 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       <button type="button" className="pw-percent" title={preview ? 'As big as in the game (0)' : 'The whole picture (0)'} onClick={zoomReset}>
         {Math.round(zoomNow * 100)}%
       </button>
-      {/* how the picture is shown, not an edit: here, not among the tools */}
-      <button type="button" className={'pw-round pw-grid' + (grid ? ' on' : '')} aria-label="Grid (G)" title="Grid (G)" aria-pressed={grid} disabled={preview} onClick={() => setGrid((v) => !v)}>
-        <IconGrid />
+      <button type="button" className="pw-round" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
+        <IconPlus />
       </button>
     </div>
   );
@@ -264,6 +268,7 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
     if (!cv || !size.fit) return;
     const { cw, ch, x: ox, y: oy } = pic;
     const px = size.px;
+    const atX = (c: number) => ox + Math.round(c * cw), atY = (r: number) => oy + Math.round(r * ch);
     // the cells, kept on a canvas of their own: while the view stays, only
     // changed ones are redrawn
     const key = `${cw}|${ch}|${ox}|${oy}|${W}|${H}`;
@@ -288,18 +293,18 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       for (let c = c0; c < c1; c++) {
         const cell = cells[r][c];
         if (a.cells[r]?.[c] === cell) continue;
-        const x = ox + c * cw, y = oy + r * ch;
-        g.clearRect(x, y, cw, ch);
+        const x = atX(c), y = atY(r), w = atX(c + 1) - x, h = atY(r + 1) - y;
+        g.clearRect(x, y, w, h);
         if (!cell.bg) continue;
         g.fillStyle = cell.bg;
-        g.fillRect(x, y, cw, ch);
+        g.fillRect(x, y, w, h);
         if (cell.ch === ' ' || !cell.fg) continue;
         g.save();
         g.beginPath();
-        g.rect(x, y, cw, ch);
+        g.rect(x, y, w, h);
         g.clip();
         g.fillStyle = cell.fg;
-        g.fillText(cell.ch, x + cw / 2, y + ch / 2);
+        g.fillText(cell.ch, x + w / 2, y + h / 2);
         g.restore();
       }
     }
@@ -311,27 +316,27 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
     } else ctx.clearRect(0, 0, W, H);
     ctx.drawImage(a.img, 0, 0);
     const line = Math.max(1, Math.round(px));
-    if (hover && tool === 'erase') ctx.clearRect(ox + hover.c * cw, oy + hover.r * ch, cw, ch);
+    if (hover && tool === 'erase') ctx.clearRect(atX(hover.c), atY(hover.r), atX(hover.c + 1) - atX(hover.c), atY(hover.r + 1) - atY(hover.r));
     if (grid && cw / px >= 3) {
-      ctx.fillStyle = hover ? 'rgba(138, 106, 36, 0.26)' : 'rgba(138, 106, 36, 0.16)';
-      const pw = cols * cw, ph = rows * ch;
-      for (let c = 0; c <= cols; c++) ctx.fillRect(ox + Math.min(pw - line, c * cw), oy, line, ph);
-      for (let r = 0; r <= rows; r++) ctx.fillRect(ox, oy + Math.min(ph - line, r * ch), pw, line);
+      ctx.fillStyle = hover ? 'rgba(110, 78, 24, 0.42)' : 'rgba(110, 78, 24, 0.34)';
+      const right = atX(cols), bottom = atY(rows);
+      for (let c = 0; c <= cols; c++) ctx.fillRect(Math.min(right - line, atX(c)), oy, line, bottom - oy);
+      for (let r = 0; r <= rows; r++) ctx.fillRect(ox, Math.min(bottom - line, atY(r)), right - ox, line);
     }
     if (hover) {
-      const x = ox + hover.c * cw, y = oy + hover.r * ch;
+      const x = atX(hover.c), y = atY(hover.r), w = atX(hover.c + 1) - x, h = atY(hover.r + 1) - y;
       if (tool === 'pen') {
         ctx.globalAlpha = 0.72;
         ctx.fillStyle = colour;
-        ctx.fillRect(x, y, cw, ch);
+        ctx.fillRect(x, y, w, h);
         ctx.globalAlpha = 1;
       }
       ctx.lineWidth = line;
       ctx.strokeStyle = '#4a3a30';
-      ctx.strokeRect(x + line / 2, y + line / 2, cw - line, ch - line);
+      ctx.strokeRect(x + line / 2, y + line / 2, w - line, h - line);
       if (cw / px > 5) {
         ctx.strokeStyle = '#fffdf8';
-        ctx.strokeRect(x + line * 1.5, y + line * 1.5, cw - line * 3, ch - line * 3);
+        ctx.strokeRect(x + line * 1.5, y + line * 1.5, w - line * 3, h - line * 3);
       }
     }
   }, [cells, size, view, hover, tool, colour, grid, rows, cols]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -584,14 +589,13 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
         <h3 className="pw-colours">Colors</h3>
         <div className="pw-palette" ref={palette}>
           <div className="pw-swatches" role="listbox" aria-label="Colors">
-            {swatch(colour)}
-            {others.map(swatch)}
+            {swatches.own.map(swatch)}
           </div>
-          {more.length > 0 && (
+          {swatches.extra.length > 0 && (
             <div className="pw-extra">
               <h4>Extra colors</h4>
               <div className="pw-swatches" role="listbox" aria-label="Extra colors">
-                {more.map(swatch)}
+                {swatches.extra.map(swatch)}
               </div>
             </div>
           )}

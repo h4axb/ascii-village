@@ -252,8 +252,11 @@ over the picture: right = view (preview, zoom, grid), left = editing. The
 sidebar is soft and round: undo / redo (`#f6e8c8`), then the three tools as cream
 dabs (`#fff8e6`) in a tray (`#f3e7cc`), the picked one yellow; their edge lies
 straight under them (`0 2px 0`, picked `0 3px 0 #bc8a33`). Colours are round dabs
-of paint, each a bit off: the one in use first, then every other one of the item,
-then the game's in a second tray, "Extra colors". The board is `#ece2c9`, so cream cells stay visible. "Preview" shows the game as it
+of paint, each a bit off: the item's, then the game's others in a second tray,
+"Extra colors". Both are sorted by hue in OKLCH (`craft/paletteOrder.ts`: yellow,
+orange / brown, red / pink, magenta, purple, blue, cyan, green, neutrals; light
+to dark), once on opening; the one in use is ringed where it stands. At 100 % the
+picture fills the height. The board is `#ece2c9`, so cream cells stay visible. "Preview" shows the game as it
 stands behind the panel, with the item next to the player at its real size
 (`craft/PaintFrame.tsx`; 100 % = as big as in the game). Keys: B pen, E eraser,
 I eyedropper, G grid, P preview, + / - / 0 zoom, Ctrl+Z / Ctrl+Y, Esc back; the

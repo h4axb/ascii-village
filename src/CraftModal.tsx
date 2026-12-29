@@ -68,7 +68,8 @@ import {
 import { NEW_DESIGN } from './design';
 import { Blueprint } from './ui/Blueprint';
 import { applyEdit, craftNow, planLines, readPlan, revise, STARTER_TAGS, type Plan } from './craft/imagePlan';
-import { PaintWorkshop } from './craft/PaintWorkshop';
+import { PaintWorkshop, type PaintHandle } from './craft/PaintWorkshop';
+import type { PaintWorld } from './craft/PaintFrame';
 import type { CraftResult } from './llm';
 
 // (/1b, imagePlan) crafts per token: the first craft and every executed iteration
@@ -216,6 +217,7 @@ function ResultCard({
 export default function CraftModal({
   token,
   player,
+  world,
   choices = false,
   feedback = false,
   clarify = false,
@@ -236,6 +238,7 @@ export default function CraftModal({
 }: {
   token: OwnedItem;
   player: Speaker; // the player's name and face, for their side of the chat
+  world: PaintWorld; // the game behind the panel (the paint workshop's preview)
   choices?: boolean; // the /3 flow: preflight + concepts, no auto retry, keep the last result on leave
   feedback?: boolean; // the /2 flow: rate each result, tune future crafts (CraftFeedback.tsx), keep the last result on leave
   // the /1b flow (craft/imagePlan.ts): a plan with a free sketch instead of the
@@ -337,6 +340,7 @@ export default function CraftModal({
   const [others, setOthers] = useState<{ groups: { kind: string; items: OthersCraft[] }[]; tab: number; page: number } | null>(null);
   // the paint workshop open on this result
   const [painting, setPainting] = useState<Result | null>(null);
+  const paint = useRef<PaintHandle>(null);
   const [revising, setRevising] = useState(false);
   const [proposal, setProposal] = useState<{ prompt: string; changes: string[]; keeps: string; change: string } | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
@@ -1144,6 +1148,9 @@ export default function CraftModal({
   function leave() {
     if (closed.current) return;
     closed.current = true;
+    // left from the paint workshop: what was painted is the last result
+    const mine = painting && paint.current?.edited();
+    if (mine) lastResult.current = { item: mine, prompt: painting.prompt };
     const c = clarRef.current;
     if (clarify && c && !c.locked) sendClarifyOnly(c.prompt, clarLog(c, c.picks, false, 'left'));
     if ((choices || feedback || clarify) && !done) {
@@ -1156,7 +1163,8 @@ export default function CraftModal({
 
   // ---- navigation ----
   function back() {
-    if (fb?.step === 'tuning') updFb({ step: 'vote' });
+    if (painting) paint.current?.back();
+    else if (fb?.step === 'tuning') updFb({ step: 'vote' });
     else if (historyOpen) setHistoryOpen(false);
     else if (viewRec) setViewRec(null);
     else if (adjusting) cancelAdjust();
@@ -1597,7 +1605,7 @@ export default function CraftModal({
         )}
 
         {painting ? (
-          <PaintWorkshop item={painting.item} onBack={paintBack} onSave={paintSave} />
+          <PaintWorkshop ref={paint} item={painting.item} world={world} covered={confirmClose || !!aiDown} onBack={paintBack} onSave={paintSave} />
         ) : (
         <>
         <div className="cw3-body">

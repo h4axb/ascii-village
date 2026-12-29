@@ -166,6 +166,16 @@ export const IconEye = ({ size }: IconProps) => (
     <circle cx="12" cy="12" r="2.8" />
   </Icon>
 );
+export const IconPlus = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+export const IconMinus = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M5 12h14" />
+  </Icon>
+);
 export const IconCheck = ({ size }: IconProps) => (
   <Icon size={size}>
     <path d="M5 12.5 10 17.5 19.5 7" />

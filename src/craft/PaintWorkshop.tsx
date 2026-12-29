@@ -1,18 +1,20 @@
 // The paint workshop (/1b, /1c): the player paints a crafted item's glyph cells
-// themselves. Pen, eraser, eyedropper, undo / redo, a grid that can be hidden
-// and a preview of the item out on the island (PaintScene.tsx). The colours:
+// themselves. Pen, eraser, eyedropper, undo / redo, a grid that can be hidden,
+// zoom, and a preview of the item in the game itself (PaintFrame.tsx). The colours:
 // the item's own, the game's palette, or any colour. Opened from the crafting
 // panel after a craft, or from the inventory ("Paint"). Returns the edited
 // item; nothing is saved until the caller does.
 //
 // Keys: B pen, E eraser, I eyedropper (or Alt + click), G grid, P preview,
-// Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) undo / redo, Esc ends the preview, then goes back.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+// Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) undo / redo, + / - / 0 zoom (or the wheel, or
+// two fingers), Space or the middle button + drag moves the picture, Esc ends
+// the preview, then goes back.
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import type { ShopItem } from '../llm';
 import { luma, shift } from '../craftlab/s2';
 import { CH_EM, GAME_FONT } from '../font';
-import { IconBack, IconCheck, IconEraser, IconEye, IconGrid, IconPen, IconPipette, IconRedo, IconUndo } from '../ui/icons';
-import { PaintScene } from './PaintScene';
+import { IconCheck, IconEraser, IconEye, IconGrid, IconMinus, IconPen, IconPipette, IconPlus, IconRedo, IconUndo } from '../ui/icons';
+import { PaintFrame, type PaintWorld } from './PaintFrame';
 
 // the game's harmony colours (as in the Craft Lab)
 const GAME_PALETTE = ['#afc765', '#7ea15b', '#c9d77a', '#eac48c', '#58b9c8', '#8fd7d8', '#f9ecda', '#efddc8', '#c67b53', '#eb9263', '#9f6b4c', '#4f7f6e', '#dbeccb', '#f3c76b', '#f09ab5', '#a98bc0', '#ee4e4e', '#ff7164'];
@@ -88,25 +90,38 @@ function toolCursor(tool: Tool, colour: string): string {
   return svgCursor(`<path d='M3 29 7 19 22 4q3-2 5 0t0 5L13 25Z' fill='#4a3a30' stroke='#fffdf8' stroke-width='1.2'/><path d='m3 29 4-10 6 6Z' fill='${colour}' stroke='#4a3a30' stroke-width='1'/>`, 3, 29);
 }
 
-export function PaintWorkshop({
-  item,
-  title = 'Paint it yourself',
-  backLabel = 'Back to chat',
-  saveLabel = 'Save & leave',
-  keeps = true,
-  onBack,
-  onSave,
-}: {
+// for the window around it (its back and close buttons)
+export interface PaintHandle {
+  back: (go?: () => void) => void; // `go`: somewhere else than onBack
+  edited: () => ShopItem | null; // null: nothing changed
+}
+
+const MAX_CELL = 64; // CSS px: how wide a cell gets when zoomed in all the way
+const MIN_ZOOM = 0.5;
+const MAX_FRAME_ZOOM = 4;
+
+export const PaintWorkshop = forwardRef<PaintHandle, {
   item: ShopItem;
   title?: string;
-  backLabel?: string;
   saveLabel?: string;
   // going back keeps the painting (the chat shows it); false: it would be
   // lost, so with changes it takes a second press
   keeps?: boolean;
+  world: PaintWorld; // the game behind the panel, for the preview
+  // something lies over the panel (the leave question): keys and preview rest
+  covered?: boolean;
   onBack: (edited: ShopItem, changed: boolean) => void;
   onSave: (edited: ShopItem) => void;
-}) {
+}>(function PaintWorkshop({
+  item,
+  title = 'Paint it yourself',
+  saveLabel = 'Save & leave',
+  keeps = true,
+  world,
+  covered = false,
+  onBack,
+  onSave,
+}, handle) {
   const start = useMemo(() => toCells(item), [item]);
   const [cells, setCells] = useState<Cell[][]>(start);
   const [past, setPast] = useState<Cell[][][]>([]);
@@ -119,7 +134,7 @@ export function PaintWorkshop({
   }, [start]);
   const swatches = useMemo(() => [...new Set([...own, ...GAME_PALETTE])], [own]);
   const [colour, setColour] = useState(own[0] ?? GAME_PALETTE[0]);
-  const [grid, setGrid] = useState(true);
+  const [grid, setGrid] = useState(false);
   const [preview, setPreview] = useState(false);
   const [hover, setHover] = useState<At | null>(null);
   const [note, setNote] = useState<{ text: string; n: number } | null>(null);
@@ -135,48 +150,82 @@ export function PaintWorkshop({
     setCells(next);
   };
 
-  // ---- the picture: as big as the stage allows, on whole screen pixels ----
+  // ---- the picture: the canvas covers the stage, the cells lie in it on whole
+  // screen pixels; at zoom 1 the whole picture fits ----
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const art = useRef<{ img: HTMLCanvasElement; cells: Cell[][]; key: string } | null>(null);
-  // cw / ch: a cell in canvas pixels; px: canvas pixels per CSS pixel
-  const [size, setSize] = useState({ w: 0, h: 0, cw: 0, ch: 0, px: 1 });
+  // fit: a cell's width at zoom 1, in canvas pixels; px: canvas pixels per CSS pixel
+  const [size, setSize] = useState({ w: 0, h: 0, fit: 0, px: 1 });
   useLayoutEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const fit = () => {
+    const measure = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
       // the panel is zoomed (design-v2.css) and may be scaled to fit (Sheet.tsx)
       const px = (el.getBoundingClientRect().width / w) * (window.devicePixelRatio || 1);
-      const cw = Math.max(1, Math.floor(Math.min((w * px * 0.94) / cols, ((h * px * 0.94) / rows) * CH_EM)));
-      const ch = Math.max(1, Math.round(cw / CH_EM));
-      setSize((s) => (s.w === w && s.h === h && s.cw === cw && s.px === px ? s : { w, h, cw, ch, px }));
+      const fit = Math.max(1, Math.floor(Math.min((w * px * 0.96) / cols, ((h * px * 0.96) / rows) * CH_EM)));
+      setSize((s) => (s.w === w && s.h === h && s.fit === fit && s.px === px ? s : { w, h, fit, px }));
     };
-    fit();
-    const ro = new ResizeObserver(fit);
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    window.addEventListener('resize', fit);
+    window.addEventListener('resize', measure);
     return () => {
       ro.disconnect();
-      window.removeEventListener('resize', fit);
+      window.removeEventListener('resize', measure);
     };
   }, [rows, cols]);
-  const boardW = (cols * size.cw) / size.px, boardH = (rows * size.ch) / size.px;
+
+  // the view: its zoom, and the cell in the middle of the stage
+  const [view, setView] = useState({ z: 1, c: cols / 2, r: rows / 2 });
+  const maxZoom = size.fit ? Math.max(1, (MAX_CELL * size.px) / size.fit) : 1;
+  const W = Math.round(size.w * size.px), H = Math.round(size.h * size.px);
+  // where the picture lies (canvas px) for a view
+  const layout = (v: { z: number; c: number; r: number }) => {
+    const cw = Math.max(1, Math.round(size.fit * v.z)), ch = Math.max(1, Math.round(cw / CH_EM));
+    const rim = Math.round(20 * size.px); // a little air past the picture's edge
+    const at = (view: number, len: number, mid: number) =>
+      len + rim * 2 <= view ? Math.round((view - len) / 2) : Math.round(Math.min(rim, Math.max(view - len - rim, view / 2 - mid)));
+    return { cw, ch, x: at(W, cols * cw, v.c * cw), y: at(H, rows * ch, v.r * ch) };
+  };
+  const pic = layout(view);
+  // zoom by a factor, keeping what's at (mx, my) in its place; then move by (dx, dy). Canvas px
+  const moveView = (factor: number, mx = W / 2, my = H / 2, dx = 0, dy = 0) =>
+    setView((v) => {
+      if (!size.fit) return v;
+      const o = layout(v);
+      const z = Math.min(maxZoom, Math.max(MIN_ZOOM, v.z * factor));
+      const n = layout({ ...v, z });
+      const c = (mx - o.x) / o.cw + (W / 2 - mx - dx) / n.cw, r = (my - o.y) / o.ch + (H / 2 - my - dy) / n.ch;
+      // kept inside, so dragging back answers at once
+      const l = layout({ z, c, r });
+      return { z, c: (W / 2 - l.x) / l.cw, r: (H / 2 - l.y) / l.ch };
+    });
+  const [frameZoom, setFrameZoom] = useState(1);
+  const [frameMin, setFrameMin] = useState(1);
+  const zoomFrame = (f: number) => setFrameZoom((z) => Math.min(MAX_FRAME_ZOOM, Math.max(frameMin, z * f)));
+  const zoomBy = (f: number) => (preview ? zoomFrame(f) : moveView(f));
+  const zoomReset = () => (preview ? setFrameZoom(1) : setView({ z: 1, c: cols / 2, r: rows / 2 }));
+  const zoomNow = preview ? frameZoom : view.z;
+  const zoomLow = zoomNow <= (preview ? frameMin : MIN_ZOOM) + 0.001, zoomHigh = zoomNow >= (preview ? MAX_FRAME_ZOOM : maxZoom) - 0.001;
 
   useLayoutEffect(() => {
     const cv = canvas.current;
-    const { cw, ch, px } = size;
-    if (!cv || !cw) return;
-    const W = cols * cw, H = rows * ch;
-    // the cells, kept on a canvas of their own: only changed ones are redrawn
-    const key = `${cw}|${ch}|${cols}|${rows}`;
+    if (!cv || !size.fit) return;
+    const { cw, ch, x: ox, y: oy } = pic;
+    const px = size.px;
+    // the cells, kept on a canvas of their own: while the view stays, only
+    // changed ones are redrawn
+    const key = `${cw}|${ch}|${ox}|${oy}|${W}|${H}`;
     let a = art.current;
-    if (!a || a.key !== key) {
-      const img = document.createElement('canvas');
-      img.width = W;
-      img.height = H;
-      a = art.current = { img, cells: [], key };
+    if (!a) a = art.current = { img: document.createElement('canvas'), cells: [], key: '' };
+    if (a.key !== key) {
+      a.img.width = W; // (clears it)
+      a.img.height = H;
+      a.cells = [];
+      a.key = key;
     }
     const g = a.img.getContext('2d');
     const ctx = cv.getContext('2d');
@@ -184,22 +233,25 @@ export function PaintWorkshop({
     g.font = `${Math.max(6, ch * 0.8)}px ${GAME_FONT}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    for (let r = 0; r < rows; r++) {
+    const c0 = Math.max(0, Math.floor(-ox / cw)), c1 = Math.min(cols, Math.ceil((W - ox) / cw));
+    const r0 = Math.max(0, Math.floor(-oy / ch)), r1 = Math.min(rows, Math.ceil((H - oy) / ch));
+    for (let r = r0; r < r1; r++) {
       if (a.cells[r] === cells[r]) continue;
-      for (let c = 0; c < cols; c++) {
+      for (let c = c0; c < c1; c++) {
         const cell = cells[r][c];
         if (a.cells[r]?.[c] === cell) continue;
-        g.clearRect(c * cw, r * ch, cw, ch);
+        const x = ox + c * cw, y = oy + r * ch;
+        g.clearRect(x, y, cw, ch);
         if (!cell.bg) continue;
         g.fillStyle = cell.bg;
-        g.fillRect(c * cw, r * ch, cw, ch);
+        g.fillRect(x, y, cw, ch);
         if (cell.ch === ' ' || !cell.fg) continue;
         g.save();
         g.beginPath();
-        g.rect(c * cw, r * ch, cw, ch);
+        g.rect(x, y, cw, ch);
         g.clip();
         g.fillStyle = cell.fg;
-        g.fillText(cell.ch, (c + 0.5) * cw, (r + 0.5) * ch);
+        g.fillText(cell.ch, x + cw / 2, y + ch / 2);
         g.restore();
       }
     }
@@ -211,15 +263,15 @@ export function PaintWorkshop({
     } else ctx.clearRect(0, 0, W, H);
     ctx.drawImage(a.img, 0, 0);
     const line = Math.max(1, Math.round(px));
-    if (hover && tool === 'erase') ctx.clearRect(hover.c * cw, hover.r * ch, cw, ch);
-    // in the preview the grid only shows while the mouse is on the picture
-    if (grid && cw / px >= 3 && (!preview || hover)) {
-      ctx.fillStyle = preview ? 'rgba(75, 70, 37, 0.16)' : hover ? 'rgba(138, 106, 36, 0.26)' : 'rgba(138, 106, 36, 0.16)';
-      for (let c = 0; c <= cols; c++) ctx.fillRect(Math.min(W - line, c * cw), 0, line, H);
-      for (let r = 0; r <= rows; r++) ctx.fillRect(0, Math.min(H - line, r * ch), W, line);
+    if (hover && tool === 'erase') ctx.clearRect(ox + hover.c * cw, oy + hover.r * ch, cw, ch);
+    if (grid && cw / px >= 3) {
+      ctx.fillStyle = hover ? 'rgba(138, 106, 36, 0.26)' : 'rgba(138, 106, 36, 0.16)';
+      const pw = cols * cw, ph = rows * ch;
+      for (let c = 0; c <= cols; c++) ctx.fillRect(ox + Math.min(pw - line, c * cw), oy, line, ph);
+      for (let r = 0; r <= rows; r++) ctx.fillRect(ox, oy + Math.min(ph - line, r * ch), pw, line);
     }
     if (hover) {
-      const x = hover.c * cw, y = hover.r * ch;
+      const x = ox + hover.c * cw, y = oy + hover.r * ch;
       if (tool === 'pen') {
         ctx.globalAlpha = 0.72;
         ctx.fillStyle = colour;
@@ -234,13 +286,17 @@ export function PaintWorkshop({
         ctx.strokeRect(x + line * 1.5, y + line * 1.5, cw - line * 3, ch - line * 3);
       }
     }
-  }, [cells, size, hover, tool, colour, grid, preview, rows, cols]);
+  }, [cells, size, view, hover, tool, colour, grid, rows, cols]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- painting ----
-  const cellAt = (e: { clientX: number; clientY: number }): At | null => {
+  // a pointer's place in canvas px
+  const pointOf = (e: { clientX: number; clientY: number }) => {
     const b = canvas.current!.getBoundingClientRect();
-    const c = Math.floor(((e.clientX - b.left) * cols) / b.width);
-    const r = Math.floor(((e.clientY - b.top) * rows) / b.height);
+    return { x: ((e.clientX - b.left) * W) / b.width, y: ((e.clientY - b.top) * H) / b.height };
+  };
+  const cellAt = (e: { clientX: number; clientY: number }): At | null => {
+    const p = pointOf(e);
+    const c = Math.floor((p.x - pic.x) / pic.cw), r = Math.floor((p.y - pic.y) / pic.ch);
     return r >= 0 && c >= 0 && r < rows && c < cols ? { r, c } : null;
   };
   // every cell from a to b, so a fast stroke has no gaps
@@ -262,11 +318,38 @@ export function PaintWorkshop({
   };
   const pick = (hex: string) => {
     setColour(hex);
-    setTool('pen');
+    use('pen');
   };
+  // taking up a tool is wanting to paint: the preview ends
+  const use = (t: Tool) => {
+    setTool(t);
+    setPreview(false);
+  };
+  // moving the picture: Space / the middle button, or two fingers (which also zoom)
+  const [space, setSpace] = useState(false);
+  const pan = useRef<{ id: number; x: number; y: number } | null>(null);
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
   const down = (e: RPointerEvent<HTMLCanvasElement>) => {
-    if (stroke.current) return;
     e.preventDefault();
+    if (e.pointerType === 'touch') {
+      fingers.current.set(e.pointerId, pointOf(e));
+      if (fingers.current.size > 1) {
+        // a second finger: the first one was no stroke
+        const s = stroke.current;
+        stroke.current = null;
+        if (s) show(s.before);
+        setHover(null);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
+    if (stroke.current || pan.current) return;
+    if (space || e.button === 1) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      pan.current = { id: e.pointerId, ...pointOf(e) };
+      setHover(null);
+      return;
+    }
     const at = cellAt(e);
     setHover(at);
     if (!at) return;
@@ -281,6 +364,23 @@ export function PaintWorkshop({
     dab(at, at, stroke.current.erase);
   };
   const move = (e: RPointerEvent<HTMLCanvasElement>) => {
+    const p = pointOf(e);
+    const f = fingers.current;
+    if (f.has(e.pointerId) && f.size > 1) {
+      const [a, b] = [...f.values()];
+      const was = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) };
+      f.set(e.pointerId, p);
+      const [a2, b2] = [...f.values()];
+      const mx = (a2.x + b2.x) / 2, my = (a2.y + b2.y) / 2;
+      moveView(was.d ? Math.hypot(a2.x - b2.x, a2.y - b2.y) / was.d : 1, was.x, was.y, mx - was.x, my - was.y);
+      return;
+    }
+    if (pan.current) {
+      if (pan.current.id !== e.pointerId) return;
+      moveView(1, p.x, p.y, p.x - pan.current.x, p.y - pan.current.y);
+      pan.current = { id: e.pointerId, ...p };
+      return;
+    }
     const at = cellAt(e);
     setHover((h) => (h && at && h.r === at.r && h.c === at.c ? h : at));
     const s = stroke.current;
@@ -296,9 +396,26 @@ export function PaintWorkshop({
     setFuture([]);
   }, []);
   const up = (e: RPointerEvent<HTMLCanvasElement>) => {
+    fingers.current.delete(e.pointerId);
+    if (pan.current?.id === e.pointerId) pan.current = null;
     if (stroke.current?.id === e.pointerId) finish();
     if (e.pointerType === 'touch') setHover(null);
   };
+  // the wheel zooms where the mouse is (not passive: the page must not zoom)
+  const wheel = useRef<(e: WheelEvent) => void>(() => {});
+  wheel.current = (e) => {
+    const p = pointOf(e);
+    moveView(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), p.x, p.y);
+  };
+  useEffect(() => {
+    const cv = canvas.current;
+    const h = (e: WheelEvent) => {
+      e.preventDefault();
+      wheel.current(e);
+    };
+    cv?.addEventListener('wheel', h, { passive: false });
+    return () => cv?.removeEventListener('wheel', h);
+  }, []);
   const step = (back: boolean) => {
     if (stroke.current) return;
     const from = back ? past : future;
@@ -320,15 +437,17 @@ export function PaintWorkshop({
   // ---- leaving ----
   const edited = (): ShopItem => ({ ...item, ...cellsToLook(now.current) });
   const warned = useRef(false);
-  const back = () => {
+  const back = (go?: () => void) => {
     finish();
     if (changed && !keeps && !warned.current) {
       warned.current = true;
       say('Not saved yet. Go back again to drop your changes.');
       return;
     }
-    onBack(edited(), changed);
+    if (go) go();
+    else onBack(edited(), changed);
   };
+  useImperativeHandle(handle, () => ({ back, edited: () => (finish(), now.current !== start ? edited() : null) }));
   useEffect(() => {
     warned.current = false;
   }, [cells]);
@@ -337,6 +456,7 @@ export function PaintWorkshop({
   // ---- keys (capture phase: none of them reaches the world or the chat) ----
   const keys = useRef<(e: KeyboardEvent) => boolean>(() => false);
   keys.current = (e) => {
+    if (covered) return false;
     const k = e.key.toLowerCase();
     if (e.ctrlKey || e.metaKey) {
       if (k !== 'z' && k !== 'y') return false;
@@ -348,11 +468,15 @@ export function PaintWorkshop({
       if (e.repeat) return true;
       if (preview) setPreview(false);
       else back();
-    } else if (k === 'b') setTool('pen');
-    else if (k === 'e') setTool('erase');
-    else if (k === 'i') setTool('pick');
+    } else if (k === 'b') use('pen');
+    else if (k === 'e') use('erase');
+    else if (k === 'i') use('pick');
     else if (k === 'g') !e.repeat && setGrid((v) => !v);
     else if (k === 'p') !e.repeat && setPreview((v) => !v);
+    else if (k === '+' || k === '=') zoomBy(1.25);
+    else if (k === '-') zoomBy(0.8);
+    else if (k === '0') zoomReset();
+    else if (k === ' ' && !(e.target instanceof HTMLElement && e.target.closest('button, input'))) setSpace(true);
     else return false;
     return true;
   };
@@ -362,12 +486,20 @@ export function PaintWorkshop({
       e.preventDefault();
       e.stopImmediatePropagation();
     };
+    const up = (e: KeyboardEvent) => e.key === ' ' && setSpace(false);
+    const blur = () => setSpace(false);
     window.addEventListener('keydown', h, true);
-    return () => window.removeEventListener('keydown', h, true);
+    window.addEventListener('keyup', up, true);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', h, true);
+      window.removeEventListener('keyup', up, true);
+      window.removeEventListener('blur', blur);
+    };
   }, []);
 
   const toolBtn = (t: Tool, label: string, icon: ReactNode) => (
-    <button type="button" className={'pw-tool' + (tool === t ? ' sel' : '')} aria-label={label} title={label} aria-pressed={tool === t} onClick={() => setTool(t)}>
+    <button type="button" className={'pw-tool' + (tool === t && !preview ? ' sel' : '')} aria-label={label} title={label} aria-pressed={tool === t && !preview} onClick={() => use(t)}>
       {icon}
     </button>
   );
@@ -376,12 +508,6 @@ export function PaintWorkshop({
   return (
     <div className={'pw' + (preview ? ' previewing' : '')}>
       <div className="pw-head">
-        <button type="button" className="ds-iconbtn pw-fold" onClick={back} aria-label={backLabel}>
-          <IconBack />
-          <span className="pw-fold-text" aria-hidden>
-            <span>{backLabel}</span>
-          </span>
-        </button>
         <h2 className="pw-title">{title}</h2>
         <button type="button" className={'ds-iconbtn pw-fold pw-eye' + (preview ? ' on' : '')} onClick={() => setPreview((v) => !v)} aria-label={previewLabel} aria-pressed={preview}>
           <span className="pw-fold-text" aria-hidden>
@@ -432,25 +558,34 @@ export function PaintWorkshop({
         </div>
       </div>
 
-      <div className="pw-stage" ref={stage} style={{ '--pw-x': `${Math.max(0, (size.w - boardW) / 2)}px`, '--pw-y': `${Math.max(0, (size.h - boardH) / 2)}px` } as CSSProperties}>
-        <div className="pw-scene" aria-hidden>
-          {size.cw > 0 && <PaintScene w={size.w} h={size.h} px={size.px} foot={footOf(cells, size.ch / size.px, size.cw / size.px)} />}
-        </div>
-        <div className="pw-board" style={{ width: boardW, height: boardH }}>
-          <canvas
-            ref={canvas}
-            className="pw-canvas"
-            aria-label="The picture: click or drag to paint"
-            style={{ width: boardW, height: boardH, cursor: toolCursor(tool, colour) }}
-            onContextMenu={(e) => e.preventDefault()}
-            onPointerDown={down}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={up}
-            onLostPointerCapture={up}
-            onPointerLeave={() => setHover(null)}
-          />
-        </div>
+      <div className="pw-stage" ref={stage}>
+        <div className="pw-board" style={{ left: pic.x / size.px, top: pic.y / size.px, width: (cols * pic.cw) / size.px, height: (rows * pic.ch) / size.px }} />
+        <canvas
+          ref={canvas}
+          className="pw-canvas"
+          aria-label="The picture: click or drag to paint"
+          style={{ cursor: space ? 'grab' : toolCursor(tool, colour) }}
+          onContextMenu={(e) => e.preventDefault()}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onLostPointerCapture={up}
+          onPointerLeave={() => setHover(null)}
+        />
+        {preview && !covered && <PaintFrame world={world} item={edited()} stage={stage} zoom={frameZoom} onZoom={zoomFrame} onMinZoom={setFrameMin} />}
+      </div>
+
+      <div className="pw-zoom" role="group" aria-label="Zoom">
+        <button type="button" className="pw-tool" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
+          <IconPlus />
+        </button>
+        <button type="button" className="pw-tool" aria-label="Zoom out" title="Zoom out (-)" disabled={zoomLow} onClick={() => zoomBy(0.8)}>
+          <IconMinus />
+        </button>
+        <button type="button" className="pw-percent" title={preview ? 'As big as in the game (0)' : 'The whole picture (0)'} onClick={zoomReset}>
+          {Math.round(zoomNow * 100)}%
+        </button>
       </div>
 
       <div className="pw-foot">
@@ -464,18 +599,4 @@ export function PaintWorkshop({
       </div>
     </div>
   );
-}
-
-// where the picture stands: its lowest row and how wide it is there, from the
-// board's centre / top in CSS px (the preview's shadow lies under it)
-function footOf(cells: Cell[][], ch: number, cw: number): { x: number; y: number; w: number } | null {
-  let last = cells.length - 1;
-  while (last >= 0 && !cells[last].some(filled)) last--;
-  if (last < 0) return null;
-  let a = Infinity, z = -1;
-  for (let r = Math.max(0, last - Math.round(cells.length * 0.12)); r <= last; r++)
-    cells[r].forEach((c, i) => {
-      if (filled(c)) (a = Math.min(a, i)), (z = Math.max(z, i + 1));
-    });
-  return { x: ((a + z) / 2 - cells[0].length / 2) * cw, y: (last + 1 - cells.length / 2) * ch, w: (z - a) * cw };
-}
+});

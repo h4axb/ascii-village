@@ -2861,16 +2861,17 @@ button.cw3-chip:disabled {
 }
 
 /* ---- /1b: the paint workshop (craft/PaintWorkshop.tsx) ----
-   back | title | preview on top; tools and colours left, the picture right,
-   the save button under it. Its look in the new design: design-v2.css */
+   title and preview on top; tools and colours left, the picture under the
+   title, zoom right, the save button at the bottom. Its look in the new design: design-v2.css */
 .pw {
   flex: 1;
   min-height: 0;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 116px minmax(0, 1fr);
+  /* the side columns are equally wide: the picture stays centred under the title */
+  grid-template-columns: 116px minmax(0, 1fr) 116px;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'head head' 'side stage' 'side foot';
+  grid-template-areas: 'head head head' 'side stage zoom' 'side foot foot';
   gap: 14px 28px;
   color: var(--ds-text);
 }
@@ -3027,50 +3028,58 @@ button.cw3-chip:disabled {
   position: relative;
   min-width: 0;
   min-height: 0;
-  display: grid;
-  place-items: center;
   overflow: hidden;
   border-radius: var(--ds-radius);
 }
-/* the preview: the island opens out from the board to the whole stage */
-.pw-scene {
+.pw-board {
+  position: absolute;
+  border-radius: 4px;
+  background: #ece2c9;
+}
+.pw-canvas {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.pw-zoom {
+  grid-area: zoom;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  align-content: start;
+}
+.pw-percent {
+  grid-column: 1 / -1;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ds-text-muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+/* the preview (craft/PaintFrame.tsx): the game, over the panel's stage */
+.pw-frame {
+  position: fixed;
+  z-index: 1101; /* over the sheet's overlay (1100) */
   overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  clip-path: inset(var(--pw-y, 10%) var(--pw-x, 20%) round 8px);
-  transition: clip-path 0.4s cubic-bezier(0.22, 0.8, 0.25, 1), opacity 0.25s, visibility 0s 0.4s;
+  border-radius: 22px;
+  cursor: grab;
+  touch-action: none;
+  transition: opacity 0.25s;
 }
-.pw.previewing .pw-scene {
-  opacity: 1;
-  visibility: visible;
-  clip-path: inset(0 round var(--ds-radius));
-  transition-delay: 0s;
+.pw-frame:active {
+  cursor: grabbing;
 }
-.pw-ground {
+.pw-frame-in {
   position: absolute;
   left: 0;
   top: 0;
-  image-rendering: pixelated;
+  transform-origin: 0 0;
 }
-.pw-scene-in {
-  font-family: var(--game-font, monospace);
-  line-height: 1;
-}
-.pw-board {
-  position: relative;
-  border-radius: 4px;
-  background: #ece2c9;
-  transition: background-color 0.27s;
-}
-.pw.previewing .pw-board {
-  background: transparent;
-}
-.pw-canvas {
-  display: block;
-  touch-action: none;
+.pw-frame-in * {
+  pointer-events: none !important;
 }
 .pw-foot {
   grid-area: foot;
@@ -3089,14 +3098,39 @@ button.cw3-chip:disabled {
   padding: 11px 22px;
 }
 @media (max-width: 820px) {
+  .ds-action.pw-save {
+    gap: 7px;
+    padding: 11px 12px;
+    white-space: nowrap;
+  }
   .pw {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'head' 'stage' 'side' 'foot';
+    grid-template-areas: 'head head' 'stage stage' 'side side' 'zoom foot';
     gap: 12px;
   }
   .pw-title {
     font-size: 20px;
+  }
+  .pw-zoom {
+    grid-template-columns: 44px 44px auto;
+    gap: 6px;
+    align-content: center;
+  }
+  .pw-percent {
+    grid-column: auto;
+    min-width: 46px;
+  }
+  /* over the picture's lower edge: the foot has no room for it */
+  .pw-note:not(:empty) {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 76px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    background: var(--ds-surface);
+    text-align: center;
   }
   .pw-tools {
     grid-template-columns: repeat(6, 1fr);
@@ -3124,8 +3158,7 @@ button.cw3-chip:disabled {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pw-scene,
-  .pw-board,
+  .pw-frame,
   .pw-fold-text {
     transition: none;
   }

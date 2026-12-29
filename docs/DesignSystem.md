@@ -243,15 +243,16 @@ card is drawn at 125 % (`--cw-zoom` in `design-v2.css`; 110 % below 1024 px,
 the middle of the screen's height.
 
 **Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
-same card at the same size, alone in the middle of the screen (no top bar; back
-sits in its own head, its label folds out on hover). Tools and colours left
-(on phones: under the picture), the picture right. Tools are pale, the picked one is yellow with
-its edge, the grid switch a little deeper (`#fbe3a0`) while on. The board is
-`#ece2c9`, so cream cells stay visible. "Preview" opens the board out into a bit
-of shore made of the game's own terrain colours and plants
-(`craft/PaintScene.tsx`). Keys: B pen, E eraser, I eyedropper, G grid,
-P preview, Ctrl+Z / Ctrl+Y, Esc back; right click erases, Alt + click picks a
-colour.
+same window as the chat, same size, back above it, but the card exactly in the
+middle of the height and on plain cream without the grid pattern. Tools and colours left, zoom right (on phones all under the
+picture), the picture centred under the title. Tools are pale, the picked one is
+yellow with its edge, the grid switch a little deeper (`#fbe3a0`) while on (it starts
+off). The board is `#ece2c9`, so cream cells stay visible. "Preview" shows the game as it
+stands behind the panel, with the item next to the player at its real size
+(`craft/PaintFrame.tsx`; 100 % = as big as in the game). Keys: B pen, E eraser,
+I eyedropper, G grid, P preview, + / - / 0 zoom, Ctrl+Z / Ctrl+Y, Esc back; the
+wheel zooms, Space + drag moves the picture, right click erases, Alt + click
+picks a colour.
 
 ### Inventory and shop
 

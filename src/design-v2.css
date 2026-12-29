@@ -805,10 +805,15 @@ html.ds-v2 .ds-frame.cw3 { zoom: var(--cw-zoom); width: auto; box-sizing: border
 }
 
 /* ---- the paint workshop (craft/PaintWorkshop.tsx) ------------------------------------
-   the card alone, in the middle of the screen: back sits in its own head, the bar with
-   close and money is away while painting */
-html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-top { display: none; }
-html.ds-v2 .ds-frame.cw3:has(> .pw) { padding: 24px 28px !important; }
+   the chat's window: back, close and money above the card, the card itself exactly in
+   the middle of the screen's height (the bar is one row here, and as much is kept free
+   under the card). On plain cream
+   without the chat's grid pattern, which would read as part of the picture's grid */
+html.ds-v2 .ds-frame.cw3:has(> .pw) { padding: 20px 28px !important; background: rgb(246, 241, 227) !important; }
+html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-top { height: 46px; margin-bottom: 12px !important; }
+html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
+html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-body { margin-bottom: 58px; }
+html.ds-v2 .pw-percent { color: var(--n-ink2); font-weight: 500; }
 html.ds-v2 .pw-title, html.ds-v2 .pw-colours-head h3 { color: var(--n-ink); }
 html.ds-v2 .pw-fold-text { font-weight: 500; font-size: 16px; color: var(--n-edge); }
 html.ds-v2 .pw-eye.on { color: var(--n-edge) !important; }

@@ -2976,23 +2976,6 @@ button.cw3-chip:disabled {
   font-size: 17px;
   font-weight: 600;
 }
-.pw-any {
-  position: relative;
-  width: 30px;
-  height: 26px;
-  border-radius: 9px;
-  overflow: hidden;
-  cursor: pointer;
-  background: conic-gradient(from 210deg, #f4a7b0, #ffc98a, #ffe58f, #b9dc97, #9fd3e6, #c3b1e1, #f4a7b0);
-}
-.pw-any input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
 .pw-palette {
   flex: 1;
   min-height: 0;
@@ -3009,6 +2992,12 @@ button.cw3-chip:disabled {
   grid-template-columns: repeat(3, 1fr);
   gap: 11px;
 }
+.pw-more {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  color: var(--ds-text-muted);
+  font-size: 14px;
+}
 .pw-swatch {
   height: 28px;
   padding: 0;
@@ -3017,9 +3006,7 @@ button.cw3-chip:disabled {
   box-shadow: inset 0 -3px 0 rgba(96, 48, 22, 0.08), inset 0 0 0 1.5px rgba(100, 68, 27, 0.1);
   cursor: pointer;
 }
-.pw-swatch.sel,
-.pw-any.sel,
-.pw-any:focus-within {
+.pw-swatch.sel {
   outline: 2.5px solid var(--ds-text);
   outline-offset: 2px;
 }
@@ -3157,6 +3144,10 @@ button.cw3-chip:disabled {
     display: flex;
     gap: 10px;
     width: max-content;
+  }
+  .pw-more {
+    align-self: center;
+    margin: 0 2px;
   }
   .pw-swatch {
     width: 38px;

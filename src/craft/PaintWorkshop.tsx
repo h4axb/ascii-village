@@ -1,7 +1,7 @@
 // The paint workshop (/1b, /1c): the player paints a crafted item's glyph cells
 // themselves. Pen, eraser, eyedropper, undo / redo, a grid that can be hidden,
 // zoom, and a preview of the item in the game itself (PaintFrame.tsx). The colours:
-// the item's own, the game's palette, or any colour. Opened from the crafting
+// the one in use, the item's own, the game's palette. Opened from the crafting
 // panel after a craft, or from the inventory ("Paint"). Returns the edited
 // item; nothing is saved until the caller does.
 //
@@ -75,6 +75,12 @@ type At = { r: number; c: number };
 const EMPTY: Cell = { ch: ' ', fg: null, bg: null };
 const HISTORY = 150;
 const filled = (cell: Cell) => !!cell.bg;
+// a picture's colours, the most used first
+const coloursIn = (cells: Cell[][]) => {
+  const n = new Map<string, number>();
+  for (const row of cells) for (const c of row) if (c.bg) n.set(c.bg, (n.get(c.bg) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([hex]) => hex);
+};
 // a cell in a colour: its own glyph (or a dot) in a soft shade of it
 const painted = (cur: Cell, hex: string): Cell =>
   cur.bg === hex ? cur : { ch: cur.ch === ' ' ? '·' : cur.ch, bg: hex, fg: luma(hex) > 150 ? shift(hex, -0.16) : shift(hex, 0.22) };
@@ -127,13 +133,17 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const [past, setPast] = useState<Cell[][][]>([]);
   const [future, setFuture] = useState<Cell[][][]>([]);
   const [tool, setTool] = useState<Tool>('pen');
-  const own = useMemo(() => {
-    const n = new Map<string, number>();
-    for (const c of start.flat()) if (c.bg) n.set(c.bg, (n.get(c.bg) ?? 0) + 1);
-    return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([hex]) => hex).slice(0, 16);
-  }, [start]);
-  const swatches = useMemo(() => [...new Set([...own, ...GAME_PALETTE])], [own]);
+  const own = useMemo(() => coloursIn(start), [start]);
   const [colour, setColour] = useState(own[0] ?? GAME_PALETTE[0]);
+  // the swatches: the colour in use first, then every other one of the item (as
+  // it came, plus what was painted in since), then the rest of the game's
+  const items = useMemo(() => [...new Set([...own, ...coloursIn(cells)])], [own, cells]);
+  const others = items.filter((h) => h !== colour);
+  const more = GAME_PALETTE.filter((h) => h !== colour && !items.includes(h));
+  const palette = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    palette.current?.scrollTo({ top: 0, left: 0 });
+  }, [colour]);
   const [grid, setGrid] = useState(false);
   const [preview, setPreview] = useState(false);
   const [hover, setHover] = useState<At | null>(null);
@@ -217,6 +227,19 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const zoomNow = preview ? frameZoom : view.z;
   const zoomLow = zoomNow <= (preview ? frameMin : MIN_ZOOM) + 0.001, zoomHigh = zoomNow >= (preview ? MAX_FRAME_ZOOM : maxZoom) - 0.001;
 
+  const swatch = (hex: string) => (
+    <button
+      key={hex}
+      type="button"
+      role="option"
+      aria-selected={hex === colour}
+      className={'pw-swatch' + (hex === colour ? ' sel' : '')}
+      style={{ background: hex }}
+      aria-label={hex}
+      title={hex}
+      onClick={() => pick(hex)}
+    />
+  );
   // in the stage's lower right corner; the preview lies over the stage and gets its own
   const zoomBar = (
     <div className="pw-zoom" role="group" aria-label="Zoom" onPointerDown={(e) => e.stopPropagation()}>
@@ -555,26 +578,13 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
         </div>
         <div className="pw-colours-head">
           <h3>Colors</h3>
-          {/* any other colour */}
-          <label className={'pw-any' + (swatches.includes(colour) ? '' : ' sel')} title="Any color" style={swatches.includes(colour) ? undefined : { background: colour }}>
-            <input type="color" value={colour} aria-label="Any color" onChange={(e) => pick(e.target.value)} />
-          </label>
         </div>
-        <div className="pw-palette">
+        <div className="pw-palette" ref={palette}>
           <div className="pw-swatches" role="listbox" aria-label="Colors">
-            {swatches.map((hex) => (
-              <button
-                key={hex}
-                type="button"
-                role="option"
-                aria-selected={hex === colour}
-                className={'pw-swatch' + (hex === colour ? ' sel' : '')}
-                style={{ background: hex }}
-                aria-label={hex}
-                title={hex}
-                onClick={() => pick(hex)}
-              />
-            ))}
+            {swatch(colour)}
+            {others.map(swatch)}
+            {more.length > 0 && <span className="pw-more">More</span>}
+            {more.map(swatch)}
           </div>
         </div>
       </div>

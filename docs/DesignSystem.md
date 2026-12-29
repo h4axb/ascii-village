@@ -246,7 +246,8 @@ the middle of the screen's height.
 same window as the chat, same size, back above it, but the card exactly in the
 middle of the height and on plain cream without the grid pattern. Tools and colours left (on phones under the picture), the
 picture centred under the title, zoom in the lower right corner of the picture
-area and of the preview. Tools are pale, the picked one is
+area and of the preview. Colours: the one in use first, then every other
+one of the item, then the game's under "More". Tools are pale, the picked one is
 yellow with its edge, the grid switch a little deeper (`#fbe3a0`) while on (it starts
 off). The board is `#ece2c9`, so cream cells stay visible. "Preview" shows the game as it
 stands behind the panel, with the item next to the player at its real size

@@ -1652,7 +1652,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
           <div className="ds-panel" role="dialog" aria-label="Start a new game?" onClick={(e) => e.stopPropagation()}>
             <div className="ds-panel-title">Start a new game?</div>
             <p className="ds-panel-text">
-              Your current saved game will be deleted and you will start again from the beginning.
+              Your current saved game <b>will be deleted</b> and you will start again from the beginning.
             </p>
             <div className="ds-actions">
               <button className="ds-action go" onClick={handleStartNewGame}>
@@ -9254,22 +9254,24 @@ function Game() {
               const mins = (ms: number) => Math.max(0, Math.ceil(ms / 60000));
               const status =
                 c.stage === 'ready'
-                  ? 'Fully grown and ready to harvest!'
+                  ? <>Fully grown and <b>ready to harvest</b>!</>
                   : c.stage === 'failed'
-                    ? 'It dried out. Pluck it out to replant.'
+                    ? <>It <b>dried out</b>. Pluck it out to replant.</>
                     : isFillCrop(c)
                       ? (() => {
                           const { bar, drop } = waterLevel(c, wt);
                           return bar > 0
                             ? `Water bar ${Math.round(bar * 100)}% - keep pouring until it's full and it's grown.`
-                            : `Thirsty! Water it within ${mins(drop * DRY_MS)} min or it dries out.`;
+                            : <>Thirsty! Water it within <b>{mins(drop * DRY_MS)} min</b> or it dries out.</>;
                         })()
                     : c.dormant
                       ? 'A freshly planted seed. Water it to make it grow.'
-                      : `${Math.round(st.progress * 100)}% grown, matures in about ${mins(st.msToMature)} min. ` +
-                        (st.thirsty
-                          ? `Thirsty! Water it within ${mins(st.msToFail)} min.`
-                          : `Watered, next in about ${mins(st.msToDue)} min.`);
+                      : (
+                          <>
+                            {Math.round(st.progress * 100)}% grown, matures in about {mins(st.msToMature)} min.{' '}
+                            {st.thirsty ? 'Thirsty! Water it within' : 'Watered, next in about'} <b>{mins(st.thirsty ? st.msToFail : st.msToDue)} min</b>.
+                          </>
+                        );
               return (
                 <ChoicePanel
                   title={c.name}

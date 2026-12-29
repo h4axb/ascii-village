@@ -1,6 +1,6 @@
 // Leaving the paint workshop always asks (its back and close buttons, Esc), and
 // says so when the painting isn't saved yet.
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ChoicePanel, PanelCloseContext } from '../ui';
 import type { PaintHandle } from './PaintWorkshop';
 
@@ -9,7 +9,7 @@ export type PaintWay = 'back' | 'close'; // a step back, or out of the panel
 export function PaintLeave({ way, paint, text, onGo, onStay }: {
   way: PaintWay;
   paint: RefObject<PaintHandle>;
-  text?: string; // what else happens on leaving
+  text?: ReactNode; // what else happens on leaving
   onGo: (dropped: boolean) => void; // dropped: unsaved changes are to go
   onStay: () => void;
 }) {
@@ -48,7 +48,18 @@ export function PaintLeave({ way, paint, text, onGo, onStay }: {
       <PanelCloseContext.Provider value={null}>
         <ChoicePanel
           title={way === 'back' ? 'Go back?' : 'Leave the workshop?'}
-          question={[unsaved && 'Your latest changes are not saved yet.', text].filter(Boolean).join(' ') || undefined}
+          question={
+            (unsaved || text) && (
+              <>
+                {unsaved && (
+                  <>
+                    Your latest changes are <b>not saved</b> yet.{' '}
+                  </>
+                )}
+                {text}
+              </>
+            )
+          }
           options={options.map((o) => o.label)}
           sel={sel}
           onSel={setSel}

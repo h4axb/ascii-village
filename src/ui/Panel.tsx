@@ -62,9 +62,15 @@ export function ChoicePanel({
   // per option: a richer label (an icon, a price) and a line saying what it does
   details?: readonly ({ label?: ReactNode; sub?: ReactNode } | undefined)[];
 }) {
-  const keyOf = (i: number) => {
+  // the key stands right behind the action's name, small and light
+  const named = (name: ReactNode, i: number) => {
     const k = keys?.[i] ?? (enter && i === sel ? 'Enter' : undefined);
-    return k && <span className="ds-option-key"> [{k}]</span>;
+    if (!k) return name;
+    return (
+      <span className="ds-option-keyed">
+        {name} <span className="ds-option-key">[{k}]</span>
+      </span>
+    );
   };
   return (
     <Panel title={title} hint={hint} className="ds-choice">
@@ -85,17 +91,11 @@ export function ChoicePanel({
           >
             {details?.[i]?.sub ? (
               <>
-                <span className="ds-option-label">
-                  {details[i]!.label ?? o}
-                  {keyOf(i)}
-                </span>
+                <span className="ds-option-label">{named(details[i]!.label ?? o, i)}</span>
                 <span className="ds-option-sub">{details[i]!.sub}</span>
               </>
             ) : (
-              <>
-                {details?.[i]?.label ?? o}
-                {keyOf(i)}
-              </>
+              named(details?.[i]?.label ?? o, i)
             )}
           </button>
         ))}

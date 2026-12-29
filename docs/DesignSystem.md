@@ -59,7 +59,7 @@ If the code and this file disagree, the code wins and this file gets updated.
 | `--n-line` | `#f3ddd5` | the 2 px border of slots and secondary cards |
 | `--n-ink` | `#4a3a30` | body text |
 | `--n-ink2` | `#8a7166` | secondary text, labels, descriptions |
-| `--n-tag` | `#f0913f` | name tags (Mitchy), the orange top of panels and of the quest card, the dialogue's ▼ |
+| `--n-tag` | `#f0913f` | name tags (Mitchy), the orange top of the quest card, the map and Recraft, the dialogue's ▼ |
 | `--n-mitchy` | `#fbc08f` | Mitchy's avatar background |
 | `--n-player` | `#a5d89a` | the player's avatar background |
 | — | `#6dbb5c` | the player's name tag in chat; the "go" colour (`--ds-go`) |
@@ -134,7 +134,7 @@ Every full-screen window is built from these, so they share one look.
 | `<DetailPanel>` | picture + name + stats + description + actions | `--n-card`, 2 px line, radius 18; art box on paper |
 | `<FitSprite>` | an ASCII sprite fitted into a fixed box | keeps the game's grid font |
 | `<Dialogue>` | a character's line | paper box, radius 24; orange name tag sits ON the top edge (half above), 32 px from the left, 36 px tall; ▼ in orange is the one way on; options below |
-| `<Panel>` / `<ChoicePanel>` | a small centred card (menus, confirms, Mitchy's choice) | cream, radius 24; the whole top is orange (56 px, title left in white 14 px capitals, X on the right, like the quest card but without its dashed line); then the avatar, if any, and the options in the middle. Keys stand in the buttons ("Leave [F]", "Stay [Esc]"), never in a line below |
+| `<Panel>` / `<ChoicePanel>` | a small centred card (questions, menus, settings, hints) | paper `#fffdf8` like Mitchy's bubbles, radius 24, edge `0 4px 0 #d8c49c` and a soft shadow; no orange bar (that is the quest card's). Title left in Fredoka 20 / 600 ink, a plain X. One yellow button at most (the picked option or the way on), every other one plain text `#7d6558`. The key right behind the action's name, 8 px away, smaller (0.76 em) and 400: Leave [F], Stay [Esc]. In the text only the words the decision hangs on are 600: Your **unused token** stays in your **inventory**. |
 | `<ChatMessage>` `<Bubble>` `<Portrait>` | a conversation (crafting chat) | avatar left (Mitchy) or right (player); bubbles start 44 px below the avatar's top so the ear points at its middle; tag tilted −3.5° (player: green, +3.5°) |
 | `<Row>` `<Stepper>` | label/value rows, a − n + control | stepper on paper, 2 px line, radius 14, ochre buttons |
 | `<Currency>` | the money pill | yellow pill, coin bag overlapping its left end, a light inner arc, the edge as drop-shadow |
@@ -161,7 +161,7 @@ list is yellow at a time.
 
 An orange pill (`#f0913f`) with white Fredoka 600. Who is speaking. In chat the
 tags are tilted (Mitchy −3.5°, player +3.5° and green); on the dialogue box they
-stand straight. A panel's title is no tag but its orange top.
+stand straight. A panel's title is plain text, no tag.
 
 ### Surfaces, in order of depth
 

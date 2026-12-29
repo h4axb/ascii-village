@@ -107,7 +107,7 @@ export function AiDownPopup({
       ) : (
         <>
           <p className="ds-panel-text">
-            Your token is safe.{' '}
+            Your <b>token is safe</b>.{' '}
             {retrying ? 'Trying again…' : retryAt ? `I’ll try again in ${clock(retryAt - now)}.` : null}
           </p>
           {!/notify your host/.test(cause.text) && (

@@ -1654,14 +1654,27 @@ export default function CraftModal({
   }, [rateShown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // what leaving now keeps (see leave())
-  function leaveText(): string | undefined {
+  function leaveText(): ReactNode {
     if (done) return undefined;
     const last = choices || feedback || clarify ? lastResult.current : null;
     if (last && reworking.current)
-      return `Mitchy is still reworking it. Your last finished design, ${last.item.name}, goes into your inventory, and your ${ADJUST_PRICE} coins come back.`;
-    if (last) return `Your last design, ${last.item.name}, goes into your inventory.`;
-    if (busy) return 'Mitchy is still building. Your unused token stays safe in your inventory.';
-    return 'Your unused token stays safe in your inventory.';
+      return (
+        <>
+          Mitchy is still reworking it. Your last finished design, <b>{last.item.name}</b>, goes into your <b>inventory</b>, and your{' '}
+          <b>{ADJUST_PRICE} coins</b> come back.
+        </>
+      );
+    if (last)
+      return (
+        <>
+          Your last design, <b>{last.item.name}</b>, goes into your <b>inventory</b>.
+        </>
+      );
+    return (
+      <>
+        {busy && 'Mitchy is still building. '}Your <b>unused token</b> stays in your <b>inventory</b>.
+      </>
+    );
   }
 
   // (imagePlan) the button says what it does: ask about a change, add a detail
@@ -1966,7 +1979,15 @@ export default function CraftModal({
           key={confirmClose ? 'close' : 'back'}
           way={confirmClose ? 'close' : 'back'}
           paint={paint}
-          text={!confirmClose ? undefined : paint.current?.unsaved() ? `Your ${painting.item.name} goes into your inventory either way.` : leaveText()}
+          text={
+            !confirmClose ? undefined : paint.current?.unsaved() ? (
+              <>
+                Your <b>{painting.item.name}</b> goes into your <b>inventory</b> either way.
+              </>
+            ) : (
+              leaveText()
+            )
+          }
           onGo={(drop) => (confirmClose ? leave(drop) : paintBack())}
           onStay={() => {
             setPaintAsk(false);

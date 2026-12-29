@@ -640,6 +640,19 @@
   margin: 0 0 18px;
   line-height: 1.6;
 }
+.ds-panel-text b {
+  font-weight: 600; /* the words the decision hangs on */
+}
+/* the key behind an action's name: "Leave [F]" */
+.ds-option-keyed {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ds-option-key {
+  font-size: 0.76em !important;
+  font-weight: 400 !important;
+}
 .ds-panel-art {
   display: flex;
   justify-content: center;

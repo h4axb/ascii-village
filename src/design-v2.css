@@ -393,30 +393,57 @@ html.ds-v2 .ds-stat-icon, html.ds-v2 .ds-detail-title-aside { color: var(--n-och
 
 /* --- choice panel (Mitchy: Talk / Recraft / Sell) ----------------------------------------- */
 html.ds-v2 .ds-panel { background: var(--n-cream) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; color: var(--n-ink) !important; }
-/* the title: the panel's whole top in orange, like the quest panel's (.qn-head), small white capitals
-   on the left (the dashed line below stays the quest panel's own); the avatar, if any, comes under it. --pad-*: the panel's own padding */
-html.ds-v2 .ds-panel { --pad-t: 26px; --pad-x: 28px; display: flex !important; flex-direction: column !important; }
-html.ds-v2 .ds-pick .ds-panel { --pad-t: 14px; --pad-x: 16px; }
+html.ds-v2 .ds-panel { --pad-t: 24px; --pad-x: 28px; display: flex !important; flex-direction: column !important; }
 html.ds-v2 .game-map-panel { --pad-t: 18px; --pad-x: 22px; }
 html.ds-v2 .ds-sheet-body { --pad-t: 36px; --pad-x: 40px; } /* (Recraft: the sheet's card is the panel) */
-html.ds-v2 .ds-panel > .ds-panel-title, html.ds-v2 .ds-panel > .ds-settings-head, html.ds-v2 .ds-panel > .game-map-head, html.ds-v2 .recraft-title.ds-panel-title {
-  order: 1; position: relative; align-self: stretch; box-sizing: border-box; min-height: 56px;
-  display: flex !important; align-items: center; justify-content: flex-start;
-  margin: calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) 22px !important; padding: 12px 24px !important;
+/* the map and Recraft: the whole top in orange, small white capitals on the left */
+html.ds-v2 .ds-panel > .game-map-head, html.ds-v2 .recraft-title.ds-panel-title {
+  position: relative; align-self: stretch; box-sizing: border-box; min-height: 56px;
+  display: flex !important; align-items: center; justify-content: space-between;
+  margin: calc(-1 * var(--pad-t)) calc(-1 * var(--pad-x)) 22px !important; padding: 12px 14px 12px 24px !important;
   background: var(--n-tag); border: 0 !important; border-radius: 24px 24px 0 0;
 }
-html.ds-v2 .ds-panel.has-x > :is(.ds-panel-title, .ds-settings-head) { padding-right: 60px !important; }
-html.ds-v2 .ds-panel > .game-map-head { justify-content: space-between; padding-right: 14px !important; }
-html.ds-v2 .ds-panel-title { margin: 0 !important; padding: 0 !important; background: none; border: 0 !important; color: #fff !important; font-weight: 600 !important; font-size: 14px !important; line-height: 17px !important; letter-spacing: .3px !important; text-transform: uppercase; }
-html.ds-v2 .ds-panel > .ds-panel-art { order: 2; }
-html.ds-v2 .ds-panel > :not(.ds-panel-art):not(.ds-panel-title):not(.ds-settings-head):not(.game-map-head):not(.ds-panel-x) { order: 3; }
-html.ds-v2 .ds-panel-x { top: 12px; right: 12px; z-index: 3; }
+html.ds-v2 :is(.game-map-head > .ds-panel-title, .recraft-title.ds-panel-title) { color: #fff !important; font-weight: 600 !important; font-size: 14px !important; line-height: 17px !important; letter-spacing: .3px !important; text-transform: uppercase; }
+html.ds-v2 .game-map-head > .ds-panel-title { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+
+/* the small panels (questions, menus, settings, hints): a sheet of paper like Mitchy's bubbles, with an
+   edge below like the yellow buttons. No bar (orange is the quest card's), one yellow button at most:
+   the picked option or the way on; every other one is plain text */
+html.ds-v2 .ds-panel:not(.game-map-panel) { padding: 24px 28px 26px !important; background: var(--n-paper) !important; box-shadow: 0 4px 0 #d8c49c, 0 14px 36px rgba(74, 58, 48, .28) !important; }
+html.ds-v2 .ds-pick .ds-panel { padding: 16px 18px 18px !important; }
+html.ds-v2 .ds-panel:not(.game-map-panel) > .ds-panel-title, html.ds-v2 .ds-settings-head { margin: 0 0 12px !important; padding: 0 !important; border: 0 !important; }
+html.ds-v2 .ds-settings-head > .ds-panel-title { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html.ds-v2 .ds-panel:not(.game-map-panel) .ds-panel-title { color: var(--n-ink) !important; font-weight: 600 !important; font-size: 20px !important; line-height: 26px !important; letter-spacing: 0 !important; }
+html.ds-v2 .ds-panel.has-x > :is(.ds-panel-title, .ds-settings-head) { padding-right: 40px !important; }
+html.ds-v2 .ds-panel-text, html.ds-v2 .ds-panel-text * { font-size: 15px !important; }
+html.ds-v2 .ds-panel :is(.ds-panel-x, .ds-settings-head .ds-iconbtn) { background: none !important; box-shadow: none !important; color: #7d6558 !important; }
+html.ds-v2 .ds-panel :is(.ds-panel-x, .ds-settings-head .ds-iconbtn) svg { color: inherit !important; }
+html.ds-v2 .ds-panel :is(.ds-panel-x, .ds-settings-head .ds-iconbtn):hover { background: #f8efd6 !important; }
+html.ds-v2 .ds-panel-x { top: 20px; right: 18px; z-index: 3; }
+html.ds-v2 .ds-settings-head .ds-iconbtn { margin-left: -8px; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-options { padding: 0 !important; gap: 4px !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) { position: relative; min-height: 0 !important; padding: 11px 16px !important; border-radius: 14px !important; background: none !important; box-shadow: none !important; color: #7d6558 !important; opacity: 1 !important; font-weight: 500 !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-option::before { display: none !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) :is(span, svg) { color: inherit !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-action:not(.go):hover:not(:disabled) { background: #f8efd6 !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option.sel, .ds-action.go, .introb-name-submit, .rq-btn:hover) { background: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; color: #6b4f17 !important; }
+html.ds-v2 .ds-pick .ds-panel.ds-panel.ds-panel .ds-option:is(:first-child, :hover) { background: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; color: #6b4f17 !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .rq-btn:not(:hover) { background: #f8efd6 !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action):disabled { background: none !important; box-shadow: none !important; color: #b3a297 !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-action.go:disabled { background: var(--n-pale) !important; }
+html.ds-v2 .ds-panel.ds-panel .fb-settings { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html.ds-v2 .ds-panel.ds-panel .introb-name-input { background: #fffcf6 !important; border: 1.5px solid #c9a99c !important; border-radius: 14px !important; color: var(--n-ink) !important; }
+html.ds-v2 .ds-panel.ds-panel .introb-name-input::placeholder { color: #9b8278 !important; }
+html.ds-v2 .ds-panel .ds-settings-section { padding-left: 16px; }
+html.ds-v2 .ds-panel .ds-settings-note { margin: -8px 0 6px !important; padding-left: 62px; }
+html.ds-v2 .ds-panel .ds-settings-note:last-child { margin: 12px 0 0 !important; padding-left: 16px; }
 /* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14;
    Mitchy's own panels set --mitchy-face to his current look (pixelAvatar.ts mitchyAvatarStyle) */
 html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { width: 92px !important; height: 92px !important; padding: 0 !important; background: var(--mitchy-face, url('./assets/design/mitchy.svg')) 50% 50% / var(--mitchy-face-size, 125% 125%) no-repeat !important; border: 3.5px solid #fff !important; border-radius: 14px !important; overflow: hidden !important; box-sizing: border-box; }
 html.ds-v2 .ds-panel .ds-panel-face > * { visibility: hidden !important; }
 html.ds-v2 .ds-panel-text { color: var(--n-ink) !important; }
 html.ds-v2 .ds-portrait-box, html.ds-v2 .ds-panel-face { background-color: var(--n-mitchy) !important; border: 3.5px solid #fff !important; border-radius: 14px !important; box-shadow: none !important; }
+html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { border: 0 !important; } /* (white on paper) */
 html.ds-v2 .ds-option:not(.landing-option) { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transition: transform .15s; }
 html.ds-v2 .ds-option:not(.landing-option), html.ds-v2 .ds-option-label { font-weight: 500 !important; font-size: 18px !important; color: var(--n-edge) !important; }
 html.ds-v2 .ds-option-sub { color: #a8873e !important; font-weight: 400 !important; font-size: 13px !important; }
@@ -663,7 +690,6 @@ html.ds-v2 .fb-vote-btn.on, html.ds-v2 .fb-chip.on, html.ds-v2 .fb-answer.on, ht
   background: #ffda6e !important;
   box-shadow: 2px 3px 0 #8a6a24 !important;
 }
-html.ds-v2 .cw3-scrim > .ds-panel { background: #f7f0e2 !important; box-shadow: 0 10px 36px rgba(74, 58, 48, 0.28) !important; }
 html.ds-v2 .cw3-history { background: #fff5ed !important; border: 2px solid #f3ddd5 !important; border-radius: 18px !important; color: #4a3a30 !important; }
 
 /* ---- the blueprint while Mitchy crafts (3) ------------------------------------------ */

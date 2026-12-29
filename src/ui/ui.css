@@ -3032,24 +3032,42 @@ button.cw3-chip:disabled {
 }
 .pw-zoom {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 6px;
   cursor: default;
 }
-.pw-zoom .pw-tool {
-  width: 40px;
-  height: 40px;
+.pw-zoom.row {
+  flex-direction: row-reverse;
+}
+.pw-round {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ds-surface-hi);
+  cursor: pointer;
+}
+.pw-round svg {
+  width: 15px;
+  height: 15px;
+}
+.pw-round:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 .pw-percent {
-  min-width: 48px;
-  padding: 4px 0;
+  min-width: 36px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--ds-text-muted);
-  font-size: 15px;
+  font-size: 12px;
+  text-align: center;
   cursor: pointer;
 }
 /* the preview (craft/PaintFrame.tsx): the game, over the panel's stage */
@@ -3110,9 +3128,9 @@ button.cw3-chip:disabled {
   .pw-title {
     font-size: 20px;
   }
-  .pw-zoom {
-    right: 8px;
-    bottom: 8px;
+  .pw-round {
+    width: 32px;
+    height: 32px;
   }
   /* over the picture's lower edge: the foot has no room for it */
   .pw-note:not(:empty) {

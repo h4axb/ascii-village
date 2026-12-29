@@ -243,10 +243,11 @@ card is drawn at 125 % (`--cw-zoom` in `design-v2.css`; 110 % below 1024 px,
 the middle of the screen's height.
 
 **Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
-same window as the chat, same size, back above it, but the card exactly in the
-middle of the height and on plain cream without the grid pattern. Tools and colours left (on phones under the picture), the
-picture centred under the title, zoom in the lower right corner of the picture
-area and of the preview. Colours: the one in use first, then every other
+same window as the chat, same size and place (the card exactly in the middle of
+the height, the back / money / close row 22 px above it), but on plain cream
+without the grid pattern. Tools and colours left (on phones under the picture), the
+picture centred under the title, zoom (small round buttons) at the upper right
+corner of its background and of the preview. Colours: the one in use first, then every other
 one of the item, then the game's under "More". Tools are pale, the picked one is
 yellow with its edge, the grid switch a little deeper (`#fbe3a0`) while on (it starts
 off). The board is `#ece2c9`, so cream cells stay visible. "Preview" shows the game as it

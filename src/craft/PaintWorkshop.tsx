@@ -9,7 +9,7 @@
 // Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) undo / redo, + / - / 0 zoom (or the wheel, or
 // two fingers), Space or the middle button + drag moves the picture, Esc ends
 // the preview, then goes back.
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type CSSProperties } from 'react';
 import type { ShopItem } from '../llm';
 import { luma, shift } from '../craftlab/s2';
 import { CH_EM, GAME_FONT } from '../font';
@@ -240,13 +240,41 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       onClick={() => pick(hex)}
     />
   );
-  // in the stage's lower right corner; the preview lies over the stage and gets its own
-  const zoomBar = (
-    <div className="pw-zoom" role="group" aria-label="Zoom" onPointerDown={(e) => e.stopPropagation()}>
-      <button type="button" className="pw-tool" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
+  // the zoom buttons: at the upper right corner of the picture's background, just
+  // outside it so they cover no cell; zoomed in, in the stage's corner. They move
+  // there only once they are let go of: a second press must not hit the picture.
+  // The preview has them in its own upper right corner
+  const held = useRef(false);
+  const [corner, setCorner] = useState(false);
+  const letGo = () => {
+    held.current = false;
+    setCorner(view.z > 1);
+  };
+  useEffect(() => {
+    if (!held.current) setCorner(view.z > 1);
+  }, [view.z]);
+  const zoomAt = (() => {
+    const o = layout({ z: 1, c: cols / 2, r: rows / 2 });
+    const right = (o.x + cols * o.cw) / size.px, top = Math.max(0, o.y / size.px);
+    const row = size.w - right < 46 && top >= 40;
+    if (corner) return { style: { right: 8, top: 8 }, row };
+    if (size.w - right >= 46) return { style: { left: right + 8, top } };
+    if (row) return { style: { right: Math.max(0, size.w - right), top: top - 38 }, row };
+    return { style: { right: 8, top: 8 } };
+  })();
+  const zoomBar = (at: { style: CSSProperties; row?: boolean }) => (
+    <div className={'pw-zoom' + (at.row ? ' row' : '')} style={at.style} role="group"
+      aria-label="Zoom"
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        held.current = true;
+      }}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && letGo()}
+    >
+      <button type="button" className="pw-round" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
         <IconPlus />
       </button>
-      <button type="button" className="pw-tool" aria-label="Zoom out" title="Zoom out (-)" disabled={zoomLow} onClick={() => zoomBy(0.8)}>
+      <button type="button" className="pw-round" aria-label="Zoom out" title="Zoom out (-)" disabled={zoomLow} onClick={() => zoomBy(0.8)}>
         <IconMinus />
       </button>
       <button type="button" className="pw-percent" title={preview ? 'As big as in the game (0)' : 'The whole picture (0)'} onClick={zoomReset}>
@@ -374,6 +402,7 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const pan = useRef<{ id: number; x: number; y: number } | null>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const down = (e: RPointerEvent<HTMLCanvasElement>) => {
+    if (held.current) letGo();
     e.preventDefault();
     if (e.pointerType === 'touch') {
       fingers.current.set(e.pointerId, pointOf(e));
@@ -606,10 +635,10 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
         />
         {preview && !covered ? (
           <PaintFrame world={world} item={edited()} stage={stage} zoom={frameZoom} onZoom={zoomFrame} onMinZoom={setFrameMin}>
-            {zoomBar}
+            {zoomBar({ style: { right: 10, top: 10 } })}
           </PaintFrame>
         ) : (
-          zoomBar
+          zoomBar(zoomAt)
         )}
       </div>
 

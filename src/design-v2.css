@@ -787,14 +787,25 @@ html.ds-v2 .ds-chip.ds-chip-prompt { flex-basis: 100%; border: 0 !important; bor
 }
 
 /* ---- the workshop's size: the chat and the paint panel ------------------------------
-   Everything in the card at 125 % (--cw-zoom), the card at most 1375 x 700, the whole
-   window (top bar + card) in the middle of the screen's height. The top bar keeps its
+   Everything in the card at 125 % (--cw-zoom), the card at most 1375 x 700, the
+   card in the middle of the screen's height. The top bar keeps its
    size, as on every sheet. 66 px free on both sides: the history bookmark sticks out there. */
 html.ds-v2 .ds-sheet.fill:has(.cw3) { --cw-zoom: 1.25; width: 100vw; padding-top: 18px; padding-bottom: 18px; }
 html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-inner { width: min(1375px, 100vw - 132px) !important; justify-content: center; }
 html.ds-v2 .ds-sheet.fill:has(.cw3) .ds-sheet-body { flex: 0 1 700px !important; overflow: visible !important; }
 html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-top { flex: none; }
 html.ds-v2 .ds-frame.cw3 { zoom: var(--cw-zoom); width: auto; box-sizing: border-box; }
+/* back, money and close in one row, 22 px above the card; as much (46 + 22) is kept free under
+   the card, so the card itself is exactly in the middle of the height. On phones the chat keeps
+   the taller bar: its history bookmark sticks out on top there */
+@media (min-width: 821px) {
+  html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-top { height: 46px; }
+  html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
+  html.ds-v2 .ds-sheet.fill:has(.cw3) .ds-sheet-body { margin-bottom: 68px; }
+}
+html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-top { height: 46px; }
+html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
+html.ds-v2 .ds-sheet.fill:has(.pw) .ds-sheet-body { margin-bottom: 68px; }
 @media (max-width: 1023px) {
   html.ds-v2 .ds-sheet.fill:has(.cw3) { --cw-zoom: 1.1; }
 }
@@ -805,14 +816,9 @@ html.ds-v2 .ds-frame.cw3 { zoom: var(--cw-zoom); width: auto; box-sizing: border
 }
 
 /* ---- the paint workshop (craft/PaintWorkshop.tsx) ------------------------------------
-   the chat's window: back, close and money above the card, the card itself exactly in
-   the middle of the screen's height (the bar is one row here, and as much is kept free
-   under the card). On plain cream
+   the chat's window: on plain cream
    without the chat's grid pattern, which would read as part of the picture's grid */
 html.ds-v2 .ds-frame.cw3:has(> .pw) { padding: 20px 28px !important; background: rgb(246, 241, 227) !important; }
-html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-top { height: 46px; margin-bottom: 12px !important; }
-html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
-html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-body { margin-bottom: 58px; }
 html.ds-v2 .pw-zoom { font-family: 'Fredoka', sans-serif; }
 html.ds-v2 .pw-percent { font-family: inherit; text-shadow: 0 0 3px #f6f1e3, 0 0 3px #f6f1e3, 0 0 5px #f6f1e3; color: var(--n-ink2); font-weight: 500; }
 /* no box around it: over the game the number is white with a dark rim */
@@ -826,6 +832,9 @@ html.ds-v2 .pw-eye:not(.on) { background: var(--n-pale) !important; box-shadow: 
 html.ds-v2 .pw-tool { background: var(--n-pale); border: 0; border-radius: 12px; color: var(--n-edge); }
 html.ds-v2 .pw-tool:hover:not(:disabled):not(.sel) { background: #fbe3a0; }
 html.ds-v2 .pw-tool.on { background: #fbe3a0; }
+html.ds-v2 .pw-round { background: var(--n-pale); color: var(--n-edge); }
+html.ds-v2 .pw-round:hover:not(:disabled) { background: #fbe3a0; }
+html.ds-v2 .pw-round:disabled { color: var(--n-pale-ink); }
 html.ds-v2 .pw-tool.sel { background: var(--n-yellow); box-shadow: 2px 3px 0 var(--n-edge); }
 html.ds-v2 .pw-tool:disabled { color: var(--n-pale-ink); opacity: 0.6; }
 html.ds-v2 .pw :is(button:focus-visible) { outline: 2.5px solid var(--n-tag); outline-offset: 2px; }

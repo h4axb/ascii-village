@@ -244,7 +244,7 @@ the middle of the screen's height.
 
 **Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
 same window as the chat, same size and place (the card exactly in the middle of
-the height, the back / money / close row 22 px above it), but on plain cream
+the height, the back / money / close row above it, 70 px away, less on low screens), but on plain cream
 without the grid pattern. Tools and colours left (on phones under the picture), the
 picture centred under the title, zoom (small round buttons) in the header beside the
 eye, the same while painting and in the preview, never over the picture: right =

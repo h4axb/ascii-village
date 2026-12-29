@@ -795,17 +795,20 @@ html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-inner { width: min(1375px, 100vw - 132p
 html.ds-v2 .ds-sheet.fill:has(.cw3) .ds-sheet-body { flex: 0 1 700px !important; overflow: visible !important; }
 html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-top { flex: none; }
 html.ds-v2 .ds-frame.cw3 { zoom: var(--cw-zoom); width: auto; box-sizing: border-box; }
-/* back, money and close in one row, 22 px above the card; as much (46 + 22) is kept free under
+/* back, money and close in one row above the card, --cw-gap away: 70 px as between back and the
+   card on the other sheets, less (down to 22) on low screens rather than a smaller card (414 =
+   half the card, the row and the sheet's margin). As much (46 + the gap) is kept free under
    the card, so the card itself is exactly in the middle of the height. On phones the chat keeps
    the taller bar: its history bookmark sticks out on top there */
 @media (min-width: 821px) {
-  html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-top { height: 46px; }
+  html.ds-v2 .ds-sheet.fill:has(.cw3) { --cw-gap: clamp(22px, 50dvh - 414px, 70px); }
+  html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-top { height: 46px; margin-bottom: var(--cw-gap) !important; }
   html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
-  html.ds-v2 .ds-sheet.fill:has(.cw3) .ds-sheet-body { margin-bottom: 68px; }
+  html.ds-v2 .ds-sheet.fill:has(.cw3) .ds-sheet-body { margin-bottom: calc(46px + var(--cw-gap)); }
 }
 html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-top { height: 46px; }
 html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
-html.ds-v2 .ds-sheet.fill:has(.pw) .ds-sheet-body { margin-bottom: 68px; }
+html.ds-v2 .ds-sheet.fill:has(.pw) .ds-sheet-body { margin-bottom: calc(46px + var(--cw-gap, 22px)); }
 @media (max-width: 1023px) {
   html.ds-v2 .ds-sheet.fill:has(.cw3) { --cw-zoom: 1.1; }
 }

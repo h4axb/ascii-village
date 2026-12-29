@@ -434,11 +434,12 @@ html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) :is(span, b, 
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) svg { color: var(--n-edge) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) :is(.ds-option-sub, .ds-menu-sub) { color: var(--n-ink2) !important; font-size: 14px !important; line-height: 21px !important; font-weight: 400 !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option-sub, .ds-menu-sub) b { font-weight: 600 !important; }
-html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option.sel, .ds-action.go, .introb-name-submit, .rq-btn:hover) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-edge) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option.sel, .ds-action.go, .introb-name-submit, .rq-btn:hover) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-ink) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-option.sel :is(.ds-option-sub, .ds-menu-sub) { color: inherit !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-panel-x, .ds-settings-head .ds-iconbtn, .ds-action:not(:disabled)):is(:hover, :focus-visible) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-edge) !important; outline: none; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-action:not(:disabled):is(:hover, :focus-visible) { color: var(--n-ink) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel:has(.ds-panel-x:hover) .ds-option.sel, html.ds-v2 .ds-panel.ds-panel.ds-panel:has(:is(.ds-action:not(.go), .ds-panel-x):hover) .ds-action.go { background: none !important; box-shadow: none !important; color: var(--n-ink) !important; } /* (one yellow at a time) */
-html.ds-v2 .ds-pick .ds-panel.ds-panel.ds-panel .ds-option:is(:first-child, :hover) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-edge) !important; }
+html.ds-v2 .ds-pick .ds-panel.ds-panel.ds-panel .ds-option:is(:first-child, :hover) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-ink) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel .rq-btn:not(:hover) { background: var(--n-pale) !important; color: var(--n-edge) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action):disabled { background: none !important; box-shadow: none !important; color: var(--n-pale-ink) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-action.go:disabled { background: var(--n-pale) !important; }
@@ -456,6 +457,9 @@ html.ds-v2 .ds-panel .ds-controls .ds-settings-note { margin: 12px 0 0 !importan
 html.ds-v2 .ds-panel.ds-settings:not(.ds-settings-page) { width: min(420px, 92vw); }
 /* the HUD (quest card, coins, picture) steps back behind a panel as it does behind crafting and the inventory */
 html.ds-v2 .overlay:not(.hint-overlay):has(> .ds-panel) { z-index: 1001; }
+
+/* the picked answer under a dialogue line reads the same */
+html.ds-v2 .ds-dialogue-wrap .ds-option.sel:not(:disabled), html.ds-v2 .ds-dialogue-wrap .ds-option.sel:not(:disabled) span { color: var(--n-ink) !important; }
 
 /* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14;
    Mitchy's own panels set --mitchy-face to his current look (pixelAvatar.ts mitchyAvatarStyle) */

@@ -741,7 +741,7 @@ export default function CraftModal({
   useEffect(() => {
     const asking = phase === 'clarifying';
     const tagging = !!fb && fb.rstep === 'tags';
-    if (!clarify || confirmClose || (!asking && !tagging)) return;
+    if (!clarify || confirmClose || painting || (!asking && !tagging)) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
@@ -1316,7 +1316,7 @@ export default function CraftModal({
 
   // arrows + Enter pick an option while the prompt field is empty
   useEffect(() => {
-    if (!options.length || confirmClose || historyOpen) return;
+    if (!options.length || confirmClose || historyOpen || painting) return;
     const onKey = (e: KeyboardEvent) => {
       if (input.trim()) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -1584,6 +1584,7 @@ export default function CraftModal({
   return (
     <Sheet label="Mitchy's Workshop" onBack={back} onClose={() => onConfirmChange(true)} money={money} fill>
       <Frame className="cw3">
+        {!painting && (
         <button
           className={'cw3-bookmark' + (historyOpen ? ' open' : '')}
           onClick={() => setHistoryOpen((o) => !o)}
@@ -1593,6 +1594,7 @@ export default function CraftModal({
         >
           <IconHistory size={20} />
         </button>
+        )}
 
         {painting ? (
           <PaintWorkshop item={painting.item} onBack={paintBack} onSave={paintSave} />

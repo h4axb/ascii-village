@@ -135,7 +135,7 @@ import { trodden } from './terrainStrokes';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
 import { PLAYER_FEET, feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
-import { Sheet, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
+import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
 import { getMarkerPosition } from './sceneMarkers';
 import { useWorldEditor } from './editor';
@@ -9108,12 +9108,13 @@ function Game() {
               const back = () => setModal({ t: 'detailOwned', ownedId: o.ownedId, sel: 0 });
               return (
                 <Sheet label="Paint workshop" onBack={back} onClose={() => setModal(null)} money={money} fill>
-                  <div className="cw3 pw-sheet">
+                  <Frame className="cw3">
                     <PaintWorkshop
                       item={o}
                       title={`Paint your ${o.name}`}
                       backLabel="Cancel"
                       saveLabel="Save"
+                      keeps={false}
                       onBack={back}
                       onSave={(edited) => {
                         const look = { sprite: edited.sprite, colors: edited.colors, bg: edited.bg, palette: edited.palette, color: edited.color };
@@ -9126,7 +9127,7 @@ function Game() {
                         back();
                       }}
                     />
-                  </div>
+                  </Frame>
                 </Sheet>
               );
             })()}

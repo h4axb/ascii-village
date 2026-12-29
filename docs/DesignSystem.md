@@ -237,7 +237,21 @@ scrolling.
 
 A `<Sheet fill>` whose card is the workshop: the grid card, the chat (Mitchy
 left, player right), the blueprint while Mitchy crafts, the result card, the
-floating input row, the history bookmark on the right edge.
+floating input row, the history bookmark on the right edge. Everything in the
+card is drawn at 125 % (`--cw-zoom` in `design-v2.css`; 110 % below 1024 px,
+100 % on phones); the card is at most 1375 × 700, and top bar + card stand in
+the middle of the screen's height.
+
+**Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
+same card at the same size, alone in the middle of the screen (no top bar; back
+sits in its own head, its label folds out on hover). Tools and colours left
+(on phones: under the picture), the picture right. Tools are pale, the picked one is yellow with
+its edge, the grid switch a little deeper (`#fbe3a0`) while on. The board is
+`#ece2c9`, so cream cells stay visible. "Preview" opens the board out into a bit
+of shore made of the game's own terrain colours and plants
+(`craft/PaintScene.tsx`). Keys: B pen, E eraser, I eyedropper, G grid,
+P preview, Ctrl+Z / Ctrl+Y, Esc back; right click erases, Alt + click picks a
+colour.
 
 ### Inventory and shop
 

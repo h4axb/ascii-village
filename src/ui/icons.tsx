@@ -123,6 +123,55 @@ export const IconGear = ({ size }: IconProps) => (
   </Icon>
 );
 
+// the paint workshop (craft/PaintWorkshop.tsx)
+export const IconUndo = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M9 5 4 10l5 5" />
+    <path d="M4.5 10H14a5 5 0 0 1 0 10h-3" />
+  </Icon>
+);
+export const IconRedo = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="m15 5 5 5-5 5" />
+    <path d="M19.5 10H10a5 5 0 0 0 0 10h3" />
+  </Icon>
+);
+export const IconPen = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M4 20l1.2-4.800L16 4.400a1.8 1.8 0 0 1 2.5 0l1.1 1.100a1.8 1.8 0 0 1 0 2.5L8.8 18.800z" />
+    <path d="M14 6.400l3.6 3.6" />
+  </Icon>
+);
+export const IconEraser = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M8.5 19.5 4 15a1.7 1.7 0 0 1 0-2.400l8.1-8.100a1.7 1.7 0 0 1 2.4 0l5 5a1.7 1.7 0 0 1 0 2.400l-7.6 7.600z" />
+    <path d="M8 8.600l7.4 7.400M8.5 19.5H20" />
+  </Icon>
+);
+export const IconPipette = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M12.5 9.5 5 17l-1 3 3-1 7.5-7.5" />
+    <path d="M11 8l5 5M13 6.8 16 4a2.5 2.5 0 0 1 4 4l-2.8 3" />
+  </Icon>
+);
+export const IconGrid = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <rect x="4" y="4" width="16" height="16" rx="2.5" />
+    <path d="M9.3 4v16M14.7 4v16M4 9.300h16M4 14.700h16" />
+  </Icon>
+);
+export const IconEye = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M2.8 12C5 8 8.2 6 12 6s7 2 9.2 6c-2.2 4-5.4 6-9.2 6s-7-2-9.2-6z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </Icon>
+);
+export const IconCheck = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M5 12.5 10 17.5 19.5 7" />
+  </Icon>
+);
+
 // the shop's two modes, stacked under its back button, as pixel-art
 // bookmarks: selling earns coins (the big clover coin), buying fills the cart
 export const IconSell = () => <PixelIcon map={COIN} colors={COIN_COLORS} px={1} />;

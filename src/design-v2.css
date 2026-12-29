@@ -449,7 +449,7 @@ html.ds-v2 .ds-sheet:not(:has(.ds-shop-bottom)) .ds-split { align-items: flex-st
 
 /* inventory: same width and same top as crafting/shop, but a shorter card (it has less to show) -
    560 px, at most the screen minus the bar; the content stays centred in it */
-html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom)) .ds-sheet-body { flex: none !important; height: min(560px, calc(100dvh - 180px)) !important; box-sizing: border-box; }
+html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom, .cw3)) .ds-sheet-body { flex: none !important; height: min(560px, calc(100dvh - 180px)) !important; box-sizing: border-box; }
 
 /* selection in every option list (Mitchy's choice, dialogue answers, shop actions):
    the selected option butter yellow with its hard edge, all others in the deselected look
@@ -761,9 +761,9 @@ html.ds-v2 .ds-fit > pre, html.ds-v2 .cw3-art pre { font-family: var(--game-font
 
 /* ---- inventory: one scroll area (slots and preview together) ------------------------ */
 @media (min-width: 821px) {
-  html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom)) .ds-sheet-body { overflow-y: auto !important; justify-content: flex-start !important; }
-  html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom)) .ds-grid { max-height: none !important; overflow: visible !important; }
-  html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom)) .ds-detail { max-height: none !important; overflow: visible !important; }
+  html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom, .cw3)) .ds-sheet-body { overflow-y: auto !important; justify-content: flex-start !important; }
+  html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom, .cw3)) .ds-grid { max-height: none !important; overflow: visible !important; }
+  html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom, .cw3)) .ds-detail { max-height: none !important; overflow: visible !important; }
 }
 /* the prompt under an item's tags: plain text, no pill around it */
 html.ds-v2 .ds-chip.ds-chip-prompt { flex-basis: 100%; border: 0 !important; border-radius: 0 !important; background: none !important; padding: 2px 0 0 !important; font-size: 12px; line-height: 1.5; }
@@ -784,4 +784,64 @@ html.ds-v2 .ds-chip.ds-chip-prompt { flex-basis: 100%; border: 0 !important; bor
     html.ds-v2 .ds-sheet * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
     html.ds-v2 .ds-sheet .scrolling { scrollbar-color: #c9a99c transparent; }
   }
+}
+
+/* ---- the workshop's size: the chat and the paint panel ------------------------------
+   Everything in the card at 125 % (--cw-zoom), the card at most 1375 x 700, the
+   card in the middle of the screen's height. The top bar keeps its
+   size, as on every sheet. 66 px free on both sides: the history bookmark sticks out there. */
+html.ds-v2 .ds-sheet.fill:has(.cw3) { --cw-zoom: 1.25; width: 100vw; padding-top: 18px; padding-bottom: 18px; }
+html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-inner { width: min(1375px, 100vw - 132px) !important; justify-content: center; }
+html.ds-v2 .ds-sheet.fill:has(.cw3) .ds-sheet-body { flex: 0 1 700px !important; overflow: visible !important; }
+html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-top { flex: none; }
+html.ds-v2 .ds-frame.cw3 { zoom: var(--cw-zoom); width: auto; box-sizing: border-box; }
+/* back, money and close in one row above the card, --cw-gap away: 70 px as between back and the
+   card on the other sheets, less (down to 22) on low screens rather than a smaller card (414 =
+   half the card, the row and the sheet's margin). As much (46 + the gap) is kept free under
+   the card, so the card itself is exactly in the middle of the height. On phones the chat keeps
+   the taller bar: its history bookmark sticks out on top there */
+@media (min-width: 821px) {
+  html.ds-v2 .ds-sheet.fill:has(.cw3) { --cw-gap: clamp(22px, 50dvh - 414px, 70px); }
+  html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-top { height: 46px; margin-bottom: var(--cw-gap) !important; }
+  html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
+  html.ds-v2 .ds-sheet.fill:has(.cw3) .ds-sheet-body { margin-bottom: calc(46px + var(--cw-gap)); }
+}
+html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-top { height: 46px; }
+html.ds-v2 .ds-sheet:has(.pw) .ds-sheet-corner { flex-direction: row-reverse; align-items: center; }
+html.ds-v2 .ds-sheet.fill:has(.pw) .ds-sheet-body { margin-bottom: calc(46px + var(--cw-gap, 22px)); }
+@media (max-width: 1023px) {
+  html.ds-v2 .ds-sheet.fill:has(.cw3) { --cw-zoom: 1.1; }
+}
+@media (max-width: 820px) {
+  html.ds-v2 .ds-sheet.fill:has(.cw3) { --cw-zoom: 1; }
+  html.ds-v2 .ds-sheet:has(.cw3) .ds-sheet-inner { width: calc(100vw - 32px) !important; }
+  html.ds-v2 .ds-sheet.fill:has(.cw3) .ds-sheet-body { flex-basis: 860px !important; }
+}
+
+/* ---- the paint workshop (craft/PaintWorkshop.tsx) ------------------------------------
+   the chat's window: on plain cream
+   without the chat's grid pattern, which would read as part of the picture's grid */
+html.ds-v2 .ds-frame.cw3:has(> .pw) { padding: 20px 28px !important; background: rgb(246, 241, 227) !important; }
+html.ds-v2 .pw-percent { font: 500 calc(15 * var(--px))/1 'Fredoka', sans-serif !important; letter-spacing: 0; color: var(--n-edge); }
+/* the sidebar: soft and round. The tools lie in a tray; buttons are cream dabs
+   with a soft edge straight under them, the picked tool yellow */
+html.ds-v2 .pw-tools { background: #f3e7cc; }
+html.ds-v2 .pw-step { background: #f6e8c8; color: var(--n-edge); box-shadow: 0 2px 0 #e7d4ad; }
+html.ds-v2 .pw-tool { background: #fff8e6; color: var(--n-edge); box-shadow: 0 2px 0 #e0cba2; }
+html.ds-v2 :is(.pw-step, .pw-tool):hover:not(:disabled):not(.sel) { background: #fae9ad; }
+html.ds-v2 .pw-tool.sel { background: var(--n-yellow); box-shadow: 0 3px 0 #bc8a33; outline: 0; }
+html.ds-v2 .pw-extra { border-color: #e6dcc3; }
+html.ds-v2 .pw-title, html.ds-v2 .pw-colours { color: var(--n-ink); }
+html.ds-v2 .pw-eye.on { color: var(--n-edge) !important; }
+html.ds-v2 .pw-eye:not(.on) { background: var(--n-pale) !important; box-shadow: none !important; color: var(--n-edge) !important; }
+/* grid and zoom under the picture: plain icons, a beige circle on hover, the grid softly yellow while on */
+html.ds-v2 .pw-round { color: var(--n-edge); }
+html.ds-v2 .pw-round:hover:not(:disabled) { background: #efe4c8; }
+html.ds-v2 .pw-round.on, html.ds-v2 .pw-round.on:hover:not(:disabled) { background: #fbe7a8; }
+html.ds-v2 .pw-divider { background: #dccfae; }
+html.ds-v2 .pw :is(button:focus-visible) { outline: 2.5px solid var(--n-tag); outline-offset: 2px; }
+html.ds-v2 .pw-save:disabled { background: var(--n-pale) !important; box-shadow: none !important; color: var(--n-pale-ink) !important; opacity: 1; cursor: default; }
+html.ds-v2 .pw-save:not(:disabled) { color: var(--n-edge) !important; }
+@media (max-width: 820px) {
+  html.ds-v2 .ds-frame.cw3:has(> .pw) { padding: 14px !important; }
 }

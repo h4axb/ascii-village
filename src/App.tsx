@@ -135,7 +135,7 @@ import { trodden } from './terrainStrokes';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
 import { PLAYER_FEET, feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
-import { Sheet, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
+import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
 import { getMarkerPosition } from './sceneMarkers';
 import { useWorldEditor } from './editor';
@@ -208,7 +208,9 @@ import CraftModal from './CraftModal';
 import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } from './feedback/client';
 import { CraftPrefsSettings } from './CraftFeedback';
 import { LINK, IS_LINK1, IMAGE_CRAFT } from './link';
-import { PaintWorkshop } from './craft/PaintWorkshop';
+import { PaintWorkshop, type PaintHandle } from './craft/PaintWorkshop';
+import { PaintLeave, type PaintWay } from './craft/PaintLeave';
+import type { PaintWorld } from './craft/PaintFrame';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
 import { NEW_DESIGN } from './design';
 import { iaItem, iaLook, iaRevision, onIaLook, setIaItem } from './interactLook';
@@ -834,7 +836,7 @@ type Modal =
   | { t: 'craft'; token: OwnedItem; confirmClose?: boolean; recraft?: { replaces: string; name: string; chat: ChatLine[]; item?: OwnedItem; prompt?: string } }
   | { t: 'recraft'; line?: string }
   // (/1b) the paint workshop on an owned crafted item (craft/PaintWorkshop.tsx)
-  | { t: 'paint'; ownedId: string }
+  | { t: 'paint'; ownedId: string; ask?: PaintWay } // ask: leaving, not confirmed yet
   | { t: 'houseMenu'; sel: number }
   | { t: 'storage'; slot: number; sel: number; menuOpen: boolean }
   | { t: 'crop'; slot: number; sel?: number }
@@ -6457,6 +6459,7 @@ function Game() {
         // Leaving the workshop always asks ([F] leave, Esc again = stay)
         return { ...m, confirmClose: !m.confirmClose };
       }
+      if (m.t === 'paint') return { ...m, ask: m.ask ? undefined : 'close' }; // (so does the paint workshop)
       return null;
     });
   }
@@ -6636,6 +6639,55 @@ function Game() {
   }
 
   // ---- free-form world placement (ghost cursor, mouse-driven) ----
+  // The paint workshop's preview (craft/PaintFrame.tsx): the game behind the
+  // panel, with the item set down on the free spot nearest to the player, at
+  // the size it has when it is placed. A floating vehicle goes on the water
+  // when there is some in reach.
+  const paintRef = useRef<PaintHandle>(null);
+  function paintSpot(it: ShopItem): Pt {
+    const { wT, hT } = spriteTiles(it.sprite, it.scale, 0);
+    const foot = player.y + PLAYER_T.hT;
+    // feet level with the player's, a tile of air between them; right first
+    const right = { x: player.x + PLAYER_T.wT + 1, y: foot - hT };
+    const near = (ok: (c: Pt & { sprite: string[]; scale?: number; rotation: 0 }) => boolean) => {
+      let best: Pt | null = null, bestCost = Infinity;
+      for (let y = foot - hT - 6; y <= foot - hT + 6; y++)
+        for (let x = player.x - wT - 8; x <= player.x + PLAYER_T.wT + 8; x++) {
+          const gapX = Math.max(x - (player.x + PLAYER_T.wT), player.x - (x + wT));
+          if (gapX < 1 && y < foot + 1 && y + hT > player.y - 1) continue; // on the player
+          // outside the part of the world on screen: only when nothing else is free
+          const off = x * TILE_CH < camX || (x + wT) * TILE_CH > camX + viewW || y * TILE_LN < camY || (y + hT) * TILE_LN > camY + viewH;
+          const cost = (off ? 100 : 0) + Math.abs(gapX - 1) + 1.5 * Math.abs(y + hT - foot) + (x < player.x ? 0.5 : 0);
+          if (cost < bestCost && ok({ x, y, sprite: it.sprite, scale: it.scale, rotation: 0 })) (best = { x, y }), (bestCost = cost);
+        }
+      return best;
+    };
+    return (
+      (it.equip?.float ? near((c) => waterPlacementFits(c, ents, player)) : null) ??
+      near((c) => placementFits(c, ents, undefined, plot)) ??
+      right
+    );
+  }
+  const paintWorld: PaintWorld = {
+    el: () => stageRef.current,
+    place: (it) => {
+      const at = paintSpot(it);
+      const wet = isWater(Math.floor(at.x + spriteTiles(it.sprite, it.scale).wT / 2), at.y + spriteTiles(it.sprite, it.scale).hT - 1);
+      return (
+        <>
+          {!wet && (
+            <div className="fence-shadows" style={{ '--fence-shadow': SHADOW.colour(), opacity: SHADOW.opacity.object } as React.CSSProperties}>
+              {shadowRects({ ...at, sprite: it.sprite, bg: it.bg, scale: it.scale }, SHADOW_SHAPES.placed, TILE_CH, TILE_LN, GROUND_PER_LINE).map((r, i) => (
+                <i key={i} style={{ left: `${r.left}ch`, width: `${r.width}ch`, top: `${r.top / GROUND_PER_LINE}em` }} />
+              ))}
+            </div>
+          )}
+          <PlacedItemView {...at} sprite={it.sprite} scale={it.scale} rotation={0} palette={it.palette} colors={it.colors} bg={it.bg} color={it.color} texture={it.textureModifier} shadow={wet} />
+        </>
+      );
+    },
+  };
+
   function startPlacement(o: OwnedItem) {
     setModal(null);
     // seed at the player's own tile so a valid-looking ghost exists before
@@ -9105,16 +9157,18 @@ function Game() {
             (() => {
               const o = bag.find((x) => x.ownedId === modal.ownedId);
               if (!o) return null;
-              const back = () => setModal({ t: 'detailOwned', ownedId: o.ownedId, sel: 0 });
+              const ask = (way?: PaintWay) => setModal({ ...modal, ask: way });
               return (
-                <Sheet label="Paint workshop" onBack={back} onClose={() => setModal(null)} money={money} fill>
-                  <div className="cw3 pw-sheet">
+                <Sheet label="Paint workshop" onBack={() => ask('back')} onClose={() => ask('close')} money={money} fill>
+                  <Frame className="cw3">
                     <PaintWorkshop
+                      ref={paintRef}
+                      world={paintWorld}
                       item={o}
                       title={`Paint your ${o.name}`}
-                      backLabel="Cancel"
-                      saveLabel="Save"
-                      onBack={back}
+                      savedNote={`Saved your ${o.name}!`}
+                      covered={!!modal.ask}
+                      onBack={() => ask('back')}
                       onSave={(edited) => {
                         const look = { sprite: edited.sprite, colors: edited.colors, bg: edited.bg, palette: edited.palette, color: edited.color };
                         setBag((b) => b.map((x) => (x.ownedId === o.ownedId ? { ...x, ...look } : x)));
@@ -9122,11 +9176,18 @@ function Game() {
                         // written to the save right away (after this render, so the
                         // snapshot has the painted look): a reload keeps the paint
                         setPaintSaved((n) => n + 1);
-                        showToast(`saved your ${o.name}!`);
-                        back();
                       }}
                     />
-                  </div>
+                  </Frame>
+                  {modal.ask && (
+                    <PaintLeave
+                      key={modal.ask}
+                      way={modal.ask}
+                      paint={paintRef}
+                      onGo={() => setModal(modal.ask === 'back' ? { t: 'detailOwned', ownedId: o.ownedId, sel: 0 } : null)}
+                      onStay={() => ask(undefined)}
+                    />
+                  )}
                 </Sheet>
               );
             })()}
@@ -9146,6 +9207,7 @@ function Game() {
             <CraftModal
               key={`${modal.token.ownedId}-${modal.token.variant ?? questCond ?? ''}`}
               token={modal.token}
+              world={paintWorld}
               choices={CRAFT_CHOICES}
               // a variant token (/test) opens its own design, whatever the quest's
               feedback={modal.token.variant ? modal.token.variant === 'post' : questCond ? questCond === 'post' : CRAFT_FEEDBACK}

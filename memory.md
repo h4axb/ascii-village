@@ -6,12 +6,30 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1071 commits, 88 merged pull requests, 77 days.
+1083 commits, 89 merged pull requests, 78 days.
+
+## 2026-12-29
+
+| Time | Commit | Change |
+|---|---|---|
+| 17:35 | `d017870` | Paint panel: save button, a question before leaving, grid and zoom under the picture, divider between the colors |
+| 17:03 | `253e0af` | Paint panel: colors sorted by hue (OKLCH), bigger picture, clearer grid, percentage between - and + |
+| 16:54 | `16fe0fd` | Paint panel: soft, round sidebar (tools and extra colors in trays), grid switch beside the zoom |
+| 16:47 | `d12bc3e` | Workshop: the usual gap between the header icons and the card |
+| 16:43 | `a0e70dd` | Paint panel: zoom in the header, beside the eye |
+| 16:39 | `d3afdf6` | Paint panel: zoom under the eye, at the same place in both modes |
+| 16:29 | `46e57aa` | Workshop: card at centre height with room to the header icons; small round zoom buttons |
+| 16:25 | `b63d09f` | Paint panel: the picked color first, then all of the item's, no rainbow swatch |
+| 16:22 | `77d3c4d` | Paint panel: zoom buttons without a box around them |
+| 16:17 | `9fcc384` | Paint panel: zoom in the picture's corner, more room beside the tools |
+| 16:05 | `dcced2a` | Paint panel: preview in the real game, zoom, back above the card |
+| 15:45 | `3d1442a` | Paint panel: new layout with preview, workshop at 125 % |
 
 ## 2026-12-28
 
 | Time | Commit | Change |
 |---|---|---|
+| 21:48 | `3de3a5b` | **PR #92** merged (h4axb/claude/cliff-path-brush): /1c: house further north, a winding path and fewer plants |
 | 21:43 | `390905f` | Layout 1c: house and fence five tiles further north, a winding way to the bridge, about half the plants |
 | 21:30 | `1eedc61` | **PR #91** merged (h4axb/claude/cliff-path-brush): New island layout on /1c with stone bridge, movement effects and the 2.5D prototype |
 | 21:16 | `28f03e8` | Layout 1c: stones instead of grass tufts in the sand around the stone bridge |

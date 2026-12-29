@@ -237,7 +237,35 @@ scrolling.
 
 A `<Sheet fill>` whose card is the workshop: the grid card, the chat (Mitchy
 left, player right), the blueprint while Mitchy crafts, the result card, the
-floating input row, the history bookmark on the right edge.
+floating input row, the history bookmark on the right edge. Everything in the
+card is drawn at 125 % (`--cw-zoom` in `design-v2.css`; 110 % below 1024 px,
+100 % on phones); the card is at most 1375 × 700, and top bar + card stand in
+the middle of the screen's height.
+
+**Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
+same window as the chat, same size and place (the card exactly in the middle of
+the height, the back / money / close row above it, 70 px away, less on low screens), but on plain cream
+without the grid pattern. Tools and colours left (on phones under the picture), the
+picture centred under the title, save and preview in the header.
+Grid and zoom ("grid | - 100 % +") are plain brown icons (19 px in 36 px areas)
+18 px under the picture and centred on it, at the same place while painting,
+zoomed and in the preview, never over the picture. The
+sidebar is soft and round: undo / redo (`#f6e8c8`), then the three tools as cream
+dabs (`#fff8e6`) in a tray (`#f3e7cc`), the picked one yellow; their edge lies
+straight under them (`0 2px 0`, picked `0 3px 0 #bc8a33`). Colours are round dabs
+of paint, each a bit off: the item's, then, under a thin line
+(`#e6dcc3`, 16 px of air on both sides, no heading), the game's others. Both are sorted by hue in OKLCH (`craft/paletteOrder.ts`: yellow,
+orange / brown, red / pink, magenta, purple, blue, cyan, green, neutrals; light
+to dark), once on opening; the one in use is ringed where it stands. At 100 % the
+picture fills the height. Save is an icon button before the eye, yellow while
+there is something to save; it saves and the painting goes on. Back, close and Esc
+always ask (`craft/PaintLeave.tsx`): with unsaved changes save, drop or keep
+painting. The board is `#ece2c9`, so cream cells stay visible. "Preview" shows the game as it
+stands behind the panel, with the item next to the player at its real size
+(`craft/PaintFrame.tsx`; 100 % = as big as in the game). Keys: B pen, E eraser,
+I eyedropper, G grid, P preview, + / - / 0 zoom, Ctrl+Z / Ctrl+Y, Esc back; the
+wheel zooms, Space + drag moves the picture, right click erases, Alt + click
+picks a colour.
 
 ### Inventory and shop
 

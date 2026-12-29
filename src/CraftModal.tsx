@@ -68,7 +68,9 @@ import {
 import { NEW_DESIGN } from './design';
 import { Blueprint } from './ui/Blueprint';
 import { applyEdit, craftNow, planLines, readPlan, revise, STARTER_TAGS, type Plan } from './craft/imagePlan';
-import { PaintWorkshop } from './craft/PaintWorkshop';
+import { PaintWorkshop, type PaintHandle } from './craft/PaintWorkshop';
+import { PaintLeave } from './craft/PaintLeave';
+import type { PaintWorld } from './craft/PaintFrame';
 import type { CraftResult } from './llm';
 
 // (/1b, imagePlan) crafts per token: the first craft and every executed iteration
@@ -216,6 +218,7 @@ function ResultCard({
 export default function CraftModal({
   token,
   player,
+  world,
   choices = false,
   feedback = false,
   clarify = false,
@@ -236,6 +239,7 @@ export default function CraftModal({
 }: {
   token: OwnedItem;
   player: Speaker; // the player's name and face, for their side of the chat
+  world: PaintWorld; // the game behind the panel (the paint workshop's preview)
   choices?: boolean; // the /3 flow: preflight + concepts, no auto retry, keep the last result on leave
   feedback?: boolean; // the /2 flow: rate each result, tune future crafts (CraftFeedback.tsx), keep the last result on leave
   // the /1b flow (craft/imagePlan.ts): a plan with a free sketch instead of the
@@ -337,6 +341,9 @@ export default function CraftModal({
   const [others, setOthers] = useState<{ groups: { kind: string; items: OthersCraft[] }[]; tab: number; page: number } | null>(null);
   // the paint workshop open on this result
   const [painting, setPainting] = useState<Result | null>(null);
+  const paint = useRef<PaintHandle>(null);
+  const painted = useRef<Result | null>(null); // saved there
+  const [paintAsk, setPaintAsk] = useState(false); // "Go back?"
   const [revising, setRevising] = useState(false);
   const [proposal, setProposal] = useState<{ prompt: string; changes: string[]; keeps: string; change: string } | null>(null);
   const [tagsOpen, setTagsOpen] = useState(false);
@@ -741,7 +748,7 @@ export default function CraftModal({
   useEffect(() => {
     const asking = phase === 'clarifying';
     const tagging = !!fb && fb.rstep === 'tags';
-    if (!clarify || confirmClose || (!asking && !tagging)) return;
+    if (!clarify || confirmClose || painting || (!asking && !tagging)) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
@@ -830,30 +837,29 @@ export default function CraftModal({
     if (clarify) finishRating();
     setRevising(false);
     setProposal(null);
+    painted.current = null;
     setPainting(popup);
   }
-  function paintBack(edited: ShopItem, changed: boolean) {
-    const prev = painting;
+  function paintBack() {
+    const prev = painting, res = painted.current;
     setPainting(null);
+    setPaintAsk(false);
     if (!prev) return;
-    if (!changed) {
+    if (!res) {
       push({ who: 'mitchy', kind: 'text', text: 'Back already? No changes, all good. What would you like to do next?' });
       return;
     }
-    const res: Result = { item: edited, prompt: prev.prompt };
     setVersions((v) => [...v, { res: prev, img: lastImg.current }]);
     flushFb();
     setFb(null);
     push({ who: 'me', kind: 'text', text: 'I painted it a bit myself!' });
-    push({ who: 'mitchy', kind: 'result', item: edited, prompt: prev.prompt, status: 'Ooh, that looks lovely, very you! What next: craft another version, paint more, or keep it?' });
+    push({ who: 'mitchy', kind: 'result', item: res.item, prompt: prev.prompt, status: 'Ooh, that looks lovely, very you! What next: craft another version, paint more, or keep it?' });
     setPopup(res);
-    lastResult.current = res;
   }
+  // saved: it's the design now (what leaving puts into the inventory); the painting goes on
   function paintSave(edited: ShopItem) {
-    const prev = painting;
-    setPainting(null);
-    if (!prev) return;
-    choose(false, { item: edited, prompt: prev.prompt });
+    if (!painting) return;
+    painted.current = lastResult.current = { item: edited, prompt: painting.prompt };
   }
   // Refine it: say what to change; Mitchy proposes (free), Do it edits the picture
   function startRevise() {
@@ -1141,9 +1147,11 @@ export default function CraftModal({
   // (choices) a finished design is never thrown away: the last one goes into
   // the inventory (token spent), and a rework still running is dropped with
   // its coins refunded. Otherwise the unused token simply stays.
-  function leave() {
+  // drop: without what's painted and not saved
+  function leave(drop = false) {
     if (closed.current) return;
     closed.current = true;
+    if (painting && !drop) paint.current?.save();
     const c = clarRef.current;
     if (clarify && c && !c.locked) sendClarifyOnly(c.prompt, clarLog(c, c.picks, false, 'left'));
     if ((choices || feedback || clarify) && !done) {
@@ -1156,7 +1164,8 @@ export default function CraftModal({
 
   // ---- navigation ----
   function back() {
-    if (fb?.step === 'tuning') updFb({ step: 'vote' });
+    if (painting) setPaintAsk(true);
+    else if (fb?.step === 'tuning') updFb({ step: 'vote' });
     else if (historyOpen) setHistoryOpen(false);
     else if (viewRec) setViewRec(null);
     else if (adjusting) cancelAdjust();
@@ -1172,7 +1181,7 @@ export default function CraftModal({
     inputRef.current?.blur();
   }, [confirmClose]);
   useEffect(() => {
-    if (!confirmClose) return;
+    if (!confirmClose || painting) return; // (PaintLeave has its own keys)
     const onKey = (e: KeyboardEvent) => {
       if (e.key.toLowerCase() === 'f') {
         e.preventDefault();
@@ -1316,7 +1325,7 @@ export default function CraftModal({
 
   // arrows + Enter pick an option while the prompt field is empty
   useEffect(() => {
-    if (!options.length || confirmClose || historyOpen) return;
+    if (!options.length || confirmClose || historyOpen || painting) return;
     const onKey = (e: KeyboardEvent) => {
       if (input.trim()) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -1584,6 +1593,7 @@ export default function CraftModal({
   return (
     <Sheet label="Mitchy's Workshop" onBack={back} onClose={() => onConfirmChange(true)} money={money} fill>
       <Frame className="cw3">
+        {!painting && (
         <button
           className={'cw3-bookmark' + (historyOpen ? ' open' : '')}
           onClick={() => setHistoryOpen((o) => !o)}
@@ -1593,9 +1603,10 @@ export default function CraftModal({
         >
           <IconHistory size={20} />
         </button>
+        )}
 
         {painting ? (
-          <PaintWorkshop item={painting.item} onBack={paintBack} onSave={paintSave} />
+          <PaintWorkshop ref={paint} item={painting.item} world={world} covered={confirmClose || paintAsk || !!aiDown} savedNote="Saved! It goes into your inventory when you leave." onBack={back} onSave={paintSave} />
         ) : (
         <>
         <div className="cw3-body">
@@ -1773,13 +1784,26 @@ export default function CraftModal({
             retrying={aiDown.retrying}
             now={now}
             onRetry={retryAi}
-            onLeave={leave}
+            onLeave={() => leave()}
           />
         </div>
       )}
 
       {/* Leaving always asks. [F] leave · [Esc] stay */}
-      {confirmClose && (
+      {painting && !aiDown && (confirmClose || paintAsk) && (
+        <PaintLeave
+          key={confirmClose ? 'close' : 'back'}
+          way={confirmClose ? 'close' : 'back'}
+          paint={paint}
+          text={!confirmClose ? undefined : paint.current?.unsaved() ? `Your ${painting.item.name} goes into your inventory either way.` : leaveText()}
+          onGo={(drop) => (confirmClose ? leave(drop) : paintBack())}
+          onStay={() => {
+            setPaintAsk(false);
+            onConfirmChange(false);
+          }}
+        />
+      )}
+      {confirmClose && !painting && (
         <div className="cw3-scrim">
           <ChoicePanel
             title="Leave the workshop?"

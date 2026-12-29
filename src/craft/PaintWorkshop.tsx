@@ -9,7 +9,7 @@
 // Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) undo / redo, + / - / 0 zoom (or the wheel, or
 // two fingers), Space or the middle button + drag moves the picture, Esc ends
 // the preview, then goes back.
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode, type CSSProperties } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import type { ShopItem } from '../llm';
 import { luma, shift } from '../craftlab/s2';
 import { CH_EM, GAME_FONT } from '../font';
@@ -163,13 +163,14 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   // ---- the picture: the canvas covers the stage, the cells lie in it on whole
   // screen pixels; at zoom 1 the whole picture fits ----
   const stage = useRef<HTMLDivElement>(null);
+  const area = useRef<HTMLDivElement>(null); // the stage without the zoom buttons' strip
   const canvas = useRef<HTMLCanvasElement>(null);
   const art = useRef<{ img: HTMLCanvasElement; cells: Cell[][]; key: string } | null>(null);
   // fit: a cell's width at zoom 1, in canvas pixels; px: canvas pixels per CSS
   // pixel; mid: the panel's middle (under the title) in the stage, in canvas pixels
   const [size, setSize] = useState({ w: 0, h: 0, fit: 0, px: 1, mid: 0 });
   useLayoutEffect(() => {
-    const el = stage.current;
+    const el = area.current;
     if (!el) return;
     const measure = () => {
       const w = el.clientWidth, h = el.clientHeight;
@@ -240,37 +241,11 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       onClick={() => pick(hex)}
     />
   );
-  // the zoom buttons: at the upper right corner of the picture's background, just
-  // outside it so they cover no cell; zoomed in, in the stage's corner. They move
-  // there only once they are let go of: a second press must not hit the picture.
-  // The preview has them in its own upper right corner
-  const held = useRef(false);
-  const [corner, setCorner] = useState(false);
-  const letGo = () => {
-    held.current = false;
-    setCorner(view.z > 1);
-  };
-  useEffect(() => {
-    if (!held.current) setCorner(view.z > 1);
-  }, [view.z]);
-  const zoomAt = (() => {
-    const o = layout({ z: 1, c: cols / 2, r: rows / 2 });
-    const right = (o.x + cols * o.cw) / size.px, top = Math.max(0, o.y / size.px);
-    const row = size.w - right < 46 && top >= 40;
-    if (corner) return { style: { right: 8, top: 8 }, row };
-    if (size.w - right >= 46) return { style: { left: right + 8, top } };
-    if (row) return { style: { right: Math.max(0, size.w - right), top: top - 38 }, row };
-    return { style: { right: 8, top: 8 } };
-  })();
-  const zoomBar = (at: { style: CSSProperties; row?: boolean }) => (
-    <div className={'pw-zoom' + (at.row ? ' row' : '')} style={at.style} role="group"
-      aria-label="Zoom"
-      onPointerDown={(e) => {
-        e.stopPropagation();
-        held.current = true;
-      }}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && letGo()}
-    >
+  // the zoom buttons: under the eye, at the very same place while painting and in
+  // the preview (which lies over the stage and gets its own). The picture's area
+  // ends before them, so they never cover a cell
+  const zoomBar = (
+    <div className="pw-zoom" role="group" aria-label="Zoom" onPointerDown={(e) => e.stopPropagation()}>
       <button type="button" className="pw-round" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
         <IconPlus />
       </button>
@@ -402,7 +377,6 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const pan = useRef<{ id: number; x: number; y: number } | null>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const down = (e: RPointerEvent<HTMLCanvasElement>) => {
-    if (held.current) letGo();
     e.preventDefault();
     if (e.pointerType === 'touch') {
       fingers.current.set(e.pointerId, pointOf(e));
@@ -619,26 +593,28 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       </div>
 
       <div className="pw-stage" ref={stage}>
-        <div className="pw-board" style={{ left: pic.x / size.px, top: pic.y / size.px, width: (cols * pic.cw) / size.px, height: (rows * pic.ch) / size.px }} />
-        <canvas
-          ref={canvas}
-          className="pw-canvas"
-          aria-label="The picture: click or drag to paint"
-          style={{ cursor: space ? 'grab' : toolCursor(tool, colour) }}
-          onContextMenu={(e) => e.preventDefault()}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={up}
-          onLostPointerCapture={up}
-          onPointerLeave={() => setHover(null)}
-        />
+        <div className="pw-area" ref={area}>
+          <div className="pw-board" style={{ left: pic.x / size.px, top: pic.y / size.px, width: (cols * pic.cw) / size.px, height: (rows * pic.ch) / size.px }} />
+          <canvas
+            ref={canvas}
+            className="pw-canvas"
+            aria-label="The picture: click or drag to paint"
+            style={{ cursor: space ? 'grab' : toolCursor(tool, colour) }}
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={up}
+            onLostPointerCapture={up}
+            onPointerLeave={() => setHover(null)}
+          />
+        </div>
         {preview && !covered ? (
           <PaintFrame world={world} item={edited()} stage={stage} zoom={frameZoom} onZoom={zoomFrame} onMinZoom={setFrameMin}>
-            {zoomBar({ style: { right: 10, top: 10 } })}
+            {zoomBar}
           </PaintFrame>
         ) : (
-          zoomBar(zoomAt)
+          zoomBar
         )}
       </div>
 

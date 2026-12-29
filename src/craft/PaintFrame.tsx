@@ -18,7 +18,7 @@ export interface PaintWorld {
 
 // the panel's middle (where the title stands), in screen pixels from the stage's left edge
 export function middleOf(stage: HTMLElement): number {
-  const s = stage.getBoundingClientRect(), p = (stage.parentElement ?? stage).getBoundingClientRect();
+  const s = stage.getBoundingClientRect(), p = (stage.closest('.pw') ?? stage).getBoundingClientRect();
   return p.left + p.width / 2 - s.left;
 }
 

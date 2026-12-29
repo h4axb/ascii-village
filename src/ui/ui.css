@@ -3030,16 +3030,24 @@ button.cw3-chip:disabled {
   height: 100%;
   touch-action: none;
 }
+/* where the picture is: the strip on the right belongs to the zoom buttons */
+.pw-area {
+  position: absolute;
+  inset: 0 54px 0 0;
+  overflow: hidden;
+  border-radius: var(--ds-radius);
+}
+/* centred under the eye (46 px wide), in both modes */
 .pw-zoom {
   position: absolute;
+  top: 10px;
+  right: 0;
+  width: 46px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   cursor: default;
-}
-.pw-zoom.row {
-  flex-direction: row-reverse;
 }
 .pw-round {
   display: grid;
@@ -3127,6 +3135,16 @@ button.cw3-chip:disabled {
   }
   .pw-title {
     font-size: 20px;
+  }
+  /* no room beside the picture: one row over it */
+  .pw-area {
+    inset: 42px 0 0;
+  }
+  .pw-zoom {
+    top: 5px;
+    right: 7px;
+    width: auto;
+    flex-direction: row-reverse;
   }
   .pw-round {
     width: 32px;

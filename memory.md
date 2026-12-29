@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1077 commits, 89 merged pull requests, 78 days.
+1078 commits, 89 merged pull requests, 78 days.
 
 ## 2026-12-29
 
 | Time | Commit | Change |
 |---|---|---|
+| 16:39 | `d3afdf6` | Paint panel: zoom under the eye, at the same place in both modes |
 | 16:29 | `46e57aa` | Workshop: card at centre height with room to the header icons; small round zoom buttons |
 | 16:25 | `b63d09f` | Paint panel: the picked color first, then all of the item's, no rainbow swatch |
 | 16:22 | `77d3c4d` | Paint panel: zoom buttons without a box around them |

@@ -6,12 +6,19 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1071 commits, 88 merged pull requests, 77 days.
+1072 commits, 89 merged pull requests, 78 days.
+
+## 2026-12-29
+
+| Time | Commit | Change |
+|---|---|---|
+| 15:45 | `3d1442a` | Paint panel: new layout with preview, workshop at 125 % |
 
 ## 2026-12-28
 
 | Time | Commit | Change |
 |---|---|---|
+| 21:48 | `3de3a5b` | **PR #92** merged (h4axb/claude/cliff-path-brush): /1c: house further north, a winding path and fewer plants |
 | 21:43 | `390905f` | Layout 1c: house and fence five tiles further north, a winding way to the bridge, about half the plants |
 | 21:30 | `1eedc61` | **PR #91** merged (h4axb/claude/cliff-path-brush): New island layout on /1c with stone bridge, movement effects and the 2.5D prototype |
 | 21:16 | `28f03e8` | Layout 1c: stones instead of grass tufts in the sand around the stone bridge |

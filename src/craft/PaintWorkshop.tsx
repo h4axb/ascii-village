@@ -2,8 +2,8 @@
 // themselves. Pen, eraser, eyedropper, undo / redo, a grid that can be hidden,
 // zoom, and a preview of the item in the game itself (PaintFrame.tsx). The colours:
 // the item's own and the game's palette. Opened from the crafting
-// panel after a craft, or from the inventory ("Paint"). Returns the edited
-// item; nothing is saved until the caller does.
+// panel after a craft, or from the inventory ("Paint"). Saving hands the edited
+// item to the caller and the painting goes on; leaving always asks (PaintLeave.tsx).
 //
 // Keys: B pen, E eraser, I eyedropper (or Alt + click), G grid, P preview,
 // Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) undo / redo, + / - / 0 zoom (or the wheel, or
@@ -13,7 +13,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffec
 import type { ShopItem } from '../llm';
 import { luma, shift } from '../craftlab/s2';
 import { CH_EM, GAME_FONT } from '../font';
-import { IconCheck, IconEraser, IconEye, IconGrid, IconMinus, IconPen, IconPipette, IconPlus, IconRedo, IconUndo } from '../ui/icons';
+import { IconEraser, IconEye, IconGrid, IconMinus, IconPen, IconPipette, IconPlus, IconRedo, IconSave, IconUndo } from '../ui/icons';
 import { sortPalette } from './paletteOrder';
 import { middleOf, PaintFrame, type PaintWorld } from './PaintFrame';
 
@@ -99,31 +99,29 @@ function toolCursor(tool: Tool, colour: string): string {
 
 // for the window around it (its back and close buttons)
 export interface PaintHandle {
-  back: (go?: () => void) => void; // `go`: somewhere else than onBack
-  edited: () => ShopItem | null; // null: nothing changed
+  unsaved: () => boolean;
+  empty: () => boolean; // nothing painted at all: can't be saved
+  save: () => void;
 }
 
 const MAX_CELL = 64; // CSS px: how wide a cell gets when zoomed in all the way
 const MIN_ZOOM = 0.5;
+const MIN_STAGE = 200; // CSS px: room to paint in for very flat pictures
 const MAX_FRAME_ZOOM = 4;
 
 export const PaintWorkshop = forwardRef<PaintHandle, {
   item: ShopItem;
   title?: string;
-  saveLabel?: string;
-  // going back keeps the painting (the chat shows it); false: it would be
-  // lost, so with changes it takes a second press
-  keeps?: boolean;
+  savedNote?: string; // the short line after saving
   world: PaintWorld; // the game behind the panel, for the preview
   // something lies over the panel (the leave question): keys and preview rest
   covered?: boolean;
-  onBack: (edited: ShopItem, changed: boolean) => void;
+  onBack: () => void; // Esc
   onSave: (edited: ShopItem) => void;
 }>(function PaintWorkshop({
   item,
   title = 'Paint it yourself',
-  saveLabel = 'Save & leave',
-  keeps = true,
+  savedNote = 'Saved!',
   world,
   covered = false,
   onBack,
@@ -152,7 +150,6 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   const [hover, setHover] = useState<At | null>(null);
   const [note, setNote] = useState<{ text: string; n: number } | null>(null);
   const rows = cells.length, cols = cells[0]?.length ?? 0;
-  const changed = cells !== start;
 
   // the newest cells for the pointer handlers: several moves can come in
   // between two renders
@@ -166,6 +163,8 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   // ---- the picture: the canvas covers the stage, at zoom 1 the picture
   // fills it. Cells may be a fraction of a pixel wide, their edges are always on
   // whole ones ----
+  const area = useRef<HTMLDivElement>(null); // the stage and the controls below it
+  const bar = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const art = useRef<{ img: HTMLCanvasElement; cells: Cell[][]; key: string } | null>(null);
@@ -173,17 +172,21 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   // pixel; mid: the panel's middle (under the title) in the stage, in canvas pixels
   const [size, setSize] = useState({ w: 0, h: 0, fit: 0, px: 1, mid: 0 });
   useLayoutEffect(() => {
-    const el = stage.current;
-    if (!el) return;
+    const el = area.current, st = stage.current, controls = bar.current;
+    if (!el || !st || !controls) return;
     const measure = () => {
-      const w = el.clientWidth, h = el.clientHeight;
-      if (!w || !h) return;
+      const w = el.clientWidth;
+      // what the controls below it leave
+      const room = el.clientHeight - controls.offsetHeight - parseFloat(getComputedStyle(controls).marginTop);
+      if (!w || room <= 0) return;
       // the panel is zoomed (design-v2.css) and may be scaled to fit (Sheet.tsx)
       const dpr = window.devicePixelRatio || 1;
       const px = (el.getBoundingClientRect().width / w) * dpr;
-      const mid = Math.round(middleOf(el) * dpr);
+      const mid = Math.round(middleOf(st) * dpr);
       const wide = 2 * Math.min(mid, w * px - mid);
-      const fit = Math.max(1, Math.min(wide / cols, ((h * px) / rows) * CH_EM));
+      const fit = Math.max(1, Math.min(wide / cols, ((room * px) / rows) * CH_EM));
+      // no higher than the whole picture: the controls sit right under it, zoomed or not
+      const h = Math.min(room, Math.max(MIN_STAGE, (fit * rows) / CH_EM / px));
       setSize((s) => (s.w === w && s.h === h && s.fit === fit && s.px === px && s.mid === mid ? s : { w, h, fit, px, mid }));
     };
     measure();
@@ -244,13 +247,13 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       onClick={() => pick(hex)}
     />
   );
-  // zoom and the grid's switch, in the header beside the eye: the same for both modes
+  // the grid's switch and the zoom, under the picture: the same for both modes
   const zoomBar = (
-    <div className="pw-zoom" role="group" aria-label="View">
-      {/* how the picture is shown, not an edit: here, not among the tools */}
+    <div className="pw-zoom" role="group" aria-label="View" ref={bar} style={{ left: size.mid / size.px }}>
       <button type="button" className={'pw-round pw-grid' + (grid ? ' on' : '')} aria-label="Grid (G)" title="Grid (G)" aria-pressed={grid} disabled={preview} onClick={() => setGrid((v) => !v)}>
         <IconGrid />
       </button>
+      <span className="pw-divider" />
       <button type="button" className="pw-round" aria-label="Zoom out" title="Zoom out (-)" disabled={zoomLow} onClick={() => zoomBy(0.8)}>
         <IconMinus />
       </button>
@@ -380,6 +383,7 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   };
   // moving the picture: Space / the middle button, or two fingers (which also zoom)
   const [space, setSpace] = useState(false);
+  const [saved, setSaved] = useState(start); // the cells as last saved
   const pan = useRef<{ id: number; x: number; y: number } | null>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const down = (e: RPointerEvent<HTMLCanvasElement>) => {
@@ -487,24 +491,17 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
     return () => window.clearTimeout(t);
   }, [note]);
 
-  // ---- leaving ----
+  // ---- saving ----
   const edited = (): ShopItem => ({ ...item, ...cellsToLook(now.current) });
-  const warned = useRef(false);
-  const back = (go?: () => void) => {
+  const isEmpty = (of: Cell[][]) => !of.some((row) => row.some(filled));
+  const empty = isEmpty(cells);
+  const save = () => {
     finish();
-    if (changed && !keeps && !warned.current) {
-      warned.current = true;
-      say('Not saved yet. Go back again to drop your changes.');
-      return;
-    }
-    if (go) go();
-    else onBack(edited(), changed);
+    if (now.current === saved || isEmpty(now.current)) return;
+    setSaved(now.current);
+    onSave(edited());
   };
-  useImperativeHandle(handle, () => ({ back, edited: () => (finish(), now.current !== start ? edited() : null) }));
-  useEffect(() => {
-    warned.current = false;
-  }, [cells]);
-  const empty = !cells.some((row) => row.some(filled));
+  useImperativeHandle(handle, () => ({ unsaved: () => now.current !== saved, empty: () => isEmpty(now.current), save }));
 
   // ---- keys (capture phase: none of them reaches the world or the chat) ----
   const keys = useRef<(e: KeyboardEvent) => boolean>(() => false);
@@ -520,7 +517,10 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
     if (k === 'escape') {
       if (e.repeat) return true;
       if (preview) setPreview(false);
-      else back();
+      else {
+        finish();
+        onBack();
+      }
     } else if (k === 'b') use('pen');
     else if (k === 'e') use('erase');
     else if (k === 'i') use('pick');
@@ -563,7 +563,9 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       <div className="pw-head">
         <h2 className="pw-title">{title}</h2>
         <div className="pw-view">
-          {zoomBar}
+          <button type="button" className="ds-iconbtn pw-save" disabled={empty || cells === saved} aria-label="Save" title={empty ? 'Paint something first' : cells === saved ? 'Saved' : 'Save'} onClick={() => (save(), say(savedNote))}>
+            <IconSave />
+          </button>
           <button type="button" className={'ds-iconbtn pw-eye' + (preview ? ' on' : '')} onClick={() => setPreview((v) => !v)} aria-label={previewLabel} title={`${previewLabel} (P)`} aria-pressed={preview}>
             <IconEye />
           </button>
@@ -593,7 +595,6 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
           </div>
           {swatches.extra.length > 0 && (
             <div className="pw-extra">
-              <h4>Extra colors</h4>
               <div className="pw-swatches" role="listbox" aria-label="Extra colors">
                 {swatches.extra.map(swatch)}
               </div>
@@ -602,32 +603,28 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
         </div>
       </div>
 
-      <div className="pw-stage" ref={stage}>
-        <div className="pw-board" style={{ left: pic.x / size.px, top: pic.y / size.px, width: (cols * pic.cw) / size.px, height: (rows * pic.ch) / size.px }} />
-        <canvas
-          ref={canvas}
-          className="pw-canvas"
-          aria-label="The picture: click or drag to paint"
-          style={{ cursor: space ? 'grab' : toolCursor(tool, colour) }}
-          onContextMenu={(e) => e.preventDefault()}
-          onPointerDown={down}
-          onPointerMove={move}
-          onPointerUp={up}
-          onPointerCancel={up}
-          onLostPointerCapture={up}
-          onPointerLeave={() => setHover(null)}
-        />
-        {preview && !covered && <PaintFrame world={world} item={edited()} stage={stage} zoom={frameZoom} onZoom={zoomFrame} onMinZoom={setFrameMin} />}
-      </div>
-
-      <div className="pw-foot">
-        <span className="pw-note" role="status">
-          {note?.text}
-        </span>
-        <button type="button" className="ds-action pw-save" disabled={empty} title={empty ? 'Paint something first.' : undefined} onClick={() => (finish(), onSave(edited()))}>
-          <IconCheck />
-          {saveLabel}
-        </button>
+      <div className="pw-area" ref={area}>
+        <div className="pw-stage" ref={stage} style={{ height: size.h }}>
+          <div className="pw-board" style={{ left: pic.x / size.px, top: pic.y / size.px, width: (cols * pic.cw) / size.px, height: (rows * pic.ch) / size.px }} />
+          <canvas
+            ref={canvas}
+            className="pw-canvas"
+            aria-label="The picture: click or drag to paint"
+            style={{ cursor: space ? 'grab' : toolCursor(tool, colour) }}
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={up}
+            onLostPointerCapture={up}
+            onPointerLeave={() => setHover(null)}
+          />
+          <span className="pw-note" role="status" style={{ left: size.mid / size.px }}>
+            {note?.text}
+          </span>
+          {preview && !covered && <PaintFrame world={world} item={edited()} stage={stage} zoom={frameZoom} onZoom={zoomFrame} onMinZoom={setFrameMin} />}
+        </div>
+        {zoomBar}
       </div>
     </div>
   );

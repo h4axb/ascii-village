@@ -176,6 +176,12 @@ export const IconMinus = ({ size }: IconProps) => (
     <path d="M5 12h14" />
   </Icon>
 );
+export const IconSave = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M6 4h10l4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+    <path d="M8 4v4.500h6.500V4M7.500 20v-6.500h9V20" />
+  </Icon>
+);
 export const IconCheck = ({ size }: IconProps) => (
   <Icon size={size}>
     <path d="M5 12.5 10 17.5 19.5 7" />

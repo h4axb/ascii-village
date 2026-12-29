@@ -209,6 +209,7 @@ import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } f
 import { CraftPrefsSettings } from './CraftFeedback';
 import { LINK, IS_LINK1, IMAGE_CRAFT } from './link';
 import { PaintWorkshop, type PaintHandle } from './craft/PaintWorkshop';
+import { PaintLeave, type PaintWay } from './craft/PaintLeave';
 import type { PaintWorld } from './craft/PaintFrame';
 import { loadHistory, ago, type CraftRecord, type ChatLine } from './craftHistory';
 import { NEW_DESIGN } from './design';
@@ -835,7 +836,7 @@ type Modal =
   | { t: 'craft'; token: OwnedItem; confirmClose?: boolean; recraft?: { replaces: string; name: string; chat: ChatLine[]; item?: OwnedItem; prompt?: string } }
   | { t: 'recraft'; line?: string }
   // (/1b) the paint workshop on an owned crafted item (craft/PaintWorkshop.tsx)
-  | { t: 'paint'; ownedId: string }
+  | { t: 'paint'; ownedId: string; ask?: PaintWay } // ask: leaving, not confirmed yet
   | { t: 'houseMenu'; sel: number }
   | { t: 'storage'; slot: number; sel: number; menuOpen: boolean }
   | { t: 'crop'; slot: number; sel?: number }
@@ -6458,6 +6459,7 @@ function Game() {
         // Leaving the workshop always asks ([F] leave, Esc again = stay)
         return { ...m, confirmClose: !m.confirmClose };
       }
+      if (m.t === 'paint') return { ...m, ask: m.ask ? undefined : 'close' }; // (so does the paint workshop)
       return null;
     });
   }
@@ -9155,18 +9157,18 @@ function Game() {
             (() => {
               const o = bag.find((x) => x.ownedId === modal.ownedId);
               if (!o) return null;
-              const back = () => setModal({ t: 'detailOwned', ownedId: o.ownedId, sel: 0 });
+              const ask = (way?: PaintWay) => setModal({ ...modal, ask: way });
               return (
-                <Sheet label="Paint workshop" onBack={() => paintRef.current?.back()} onClose={() => paintRef.current?.back(() => setModal(null))} money={money} fill>
+                <Sheet label="Paint workshop" onBack={() => ask('back')} onClose={() => ask('close')} money={money} fill>
                   <Frame className="cw3">
                     <PaintWorkshop
                       ref={paintRef}
                       world={paintWorld}
                       item={o}
                       title={`Paint your ${o.name}`}
-                      saveLabel="Save"
-                      keeps={false}
-                      onBack={back}
+                      savedNote={`Saved your ${o.name}!`}
+                      covered={!!modal.ask}
+                      onBack={() => ask('back')}
                       onSave={(edited) => {
                         const look = { sprite: edited.sprite, colors: edited.colors, bg: edited.bg, palette: edited.palette, color: edited.color };
                         setBag((b) => b.map((x) => (x.ownedId === o.ownedId ? { ...x, ...look } : x)));
@@ -9174,11 +9176,18 @@ function Game() {
                         // written to the save right away (after this render, so the
                         // snapshot has the painted look): a reload keeps the paint
                         setPaintSaved((n) => n + 1);
-                        showToast(`saved your ${o.name}!`);
-                        back();
                       }}
                     />
                   </Frame>
+                  {modal.ask && (
+                    <PaintLeave
+                      key={modal.ask}
+                      way={modal.ask}
+                      paint={paintRef}
+                      onGo={() => setModal(modal.ask === 'back' ? { t: 'detailOwned', ownedId: o.ownedId, sel: 0 } : null)}
+                      onStay={() => ask(undefined)}
+                    />
+                  )}
                 </Sheet>
               );
             })()}

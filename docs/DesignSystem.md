@@ -246,12 +246,14 @@ the middle of the screen's height.
 same window as the chat, same size and place (the card exactly in the middle of
 the height, the back / money / close row above it, 70 px away, less on low screens), but on plain cream
 without the grid pattern. Tools and colours left (on phones under the picture), the
-picture centred under the title, zoom (small round buttons) in the header beside the
-eye, the same while painting and in the preview, never over the picture: right =
-view (preview, zoom), left = editing. Colours: the one in use first, then every other
-one of the item, then the game's under "More". Tools are pale, the picked one is
-yellow with its edge, the grid switch a little deeper (`#fbe3a0`) while on (it starts
-off). The board is `#ece2c9`, so cream cells stay visible. "Preview" shows the game as it
+picture centred under the title, zoom and the grid switch (small round buttons)
+in the header beside the eye, the same while painting and in the preview, never
+over the picture: right = view (preview, zoom, grid), left = editing. The
+sidebar is soft and round: undo / redo (`#f6e8c8`), then the three tools as cream
+dabs (`#fff8e6`) in a tray (`#f3e7cc`), the picked one yellow; their edge lies
+straight under them (`0 2px 0`, picked `0 3px 0 #bc8a33`). Colours are round dabs
+of paint, each a bit off: the one in use first, then every other one of the item,
+then the game's in a second tray, "Extra colors". The board is `#ece2c9`, so cream cells stay visible. "Preview" shows the game as it
 stands behind the panel, with the item next to the player at its real size
 (`craft/PaintFrame.tsx`; 100 % = as big as in the game). Keys: B pen, E eraser,
 I eyedropper, G grid, P preview, + / - / 0 zoom, Ctrl+Z / Ctrl+Y, Esc back; the

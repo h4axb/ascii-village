@@ -823,19 +823,21 @@ html.ds-v2 .ds-sheet.fill:has(.pw) .ds-sheet-body { margin-bottom: calc(46px + v
    without the chat's grid pattern, which would read as part of the picture's grid */
 html.ds-v2 .ds-frame.cw3:has(> .pw) { padding: 20px 28px !important; background: rgb(246, 241, 227) !important; }
 html.ds-v2 .pw-percent { font: 500 12px/16px 'Fredoka', sans-serif !important; letter-spacing: 0; color: var(--n-ink2); font-weight: 500; }
-html.ds-v2 .pw-more { color: var(--n-ink2); font-weight: 500; }
-html.ds-v2 .pw-title, html.ds-v2 .pw-colours-head h3 { color: var(--n-ink); }
+/* the sidebar: soft and round. Tools and extra colours lie in trays; buttons are cream dabs
+   with a soft edge straight under them, the picked tool yellow */
+html.ds-v2 .pw-tools, html.ds-v2 .pw-extra { background: #f3e7cc; }
+html.ds-v2 .pw-step { background: #f6e8c8; color: var(--n-edge); box-shadow: 0 2px 0 #e7d4ad; }
+html.ds-v2 .pw-tool { background: #fff8e6; color: var(--n-edge); box-shadow: 0 2px 0 #e0cba2; }
+html.ds-v2 :is(.pw-step, .pw-tool):hover:not(:disabled):not(.sel) { background: #fae9ad; }
+html.ds-v2 .pw-tool.sel { background: var(--n-yellow); box-shadow: 0 3px 0 #bc8a33; outline: 0; }
+html.ds-v2 .pw-extra h4 { color: var(--n-ink2); }
+html.ds-v2 .pw-title, html.ds-v2 .pw-colours { color: var(--n-ink); }
 html.ds-v2 .pw-eye.on { color: var(--n-edge) !important; }
 html.ds-v2 .pw-eye:not(.on) { background: var(--n-pale) !important; box-shadow: none !important; color: var(--n-edge) !important; }
-/* tools: pale, the picked one yellow with its edge; the grid's switch a little deeper while on */
-html.ds-v2 .pw-tool { background: var(--n-pale); border: 0; border-radius: 12px; color: var(--n-edge); }
-html.ds-v2 .pw-tool:hover:not(:disabled):not(.sel) { background: #fbe3a0; }
-html.ds-v2 .pw-tool.on { background: #fbe3a0; }
 html.ds-v2 .pw-round { background: var(--n-pale); color: var(--n-edge); }
 html.ds-v2 .pw-round:hover:not(:disabled) { background: #fbe3a0; }
+html.ds-v2 .pw-round.on, html.ds-v2 .pw-round.on:hover:not(:disabled) { background: var(--n-yellow); }
 html.ds-v2 .pw-round:disabled { color: var(--n-pale-ink); }
-html.ds-v2 .pw-tool.sel { background: var(--n-yellow); box-shadow: 2px 3px 0 var(--n-edge); }
-html.ds-v2 .pw-tool:disabled { color: var(--n-pale-ink); opacity: 0.6; }
 html.ds-v2 .pw :is(button:focus-visible) { outline: 2.5px solid var(--n-tag); outline-offset: 2px; }
 html.ds-v2 .ds-action.pw-save svg { color: inherit !important; stroke-width: 2.5; }
 @media (max-width: 820px) {

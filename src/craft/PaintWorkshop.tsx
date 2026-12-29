@@ -240,9 +240,9 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       onClick={() => pick(hex)}
     />
   );
-  // the zoom buttons, in the header beside the eye: the same for both modes
+  // zoom and the grid's switch, in the header beside the eye: the same for both modes
   const zoomBar = (
-    <div className="pw-zoom" role="group" aria-label="Zoom">
+    <div className="pw-zoom" role="group" aria-label="View">
       <button type="button" className="pw-round" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
         <IconPlus />
       </button>
@@ -251,6 +251,10 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       </button>
       <button type="button" className="pw-percent" title={preview ? 'As big as in the game (0)' : 'The whole picture (0)'} onClick={zoomReset}>
         {Math.round(zoomNow * 100)}%
+      </button>
+      {/* how the picture is shown, not an edit: here, not among the tools */}
+      <button type="button" className={'pw-round pw-grid' + (grid ? ' on' : '')} aria-label="Grid (G)" title="Grid (G)" aria-pressed={grid} disabled={preview} onClick={() => setGrid((v) => !v)}>
+        <IconGrid />
       </button>
     </div>
   );
@@ -562,30 +566,35 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       </div>
 
       <div className="pw-side">
-        <div className="pw-tools">
-          <button type="button" className="pw-tool" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!past.length} onClick={() => step(true)}>
-            <IconUndo />
-          </button>
-          <button type="button" className="pw-tool" aria-label="Redo" title="Redo (Ctrl+Y)" disabled={!future.length} onClick={() => step(false)}>
-            <IconRedo />
-          </button>
-          {toolBtn('pen', 'Pen (B)', <IconPen />)}
-          {toolBtn('erase', 'Eraser (E)', <IconEraser />)}
-          {toolBtn('pick', 'Eyedropper (I)', <IconPipette />)}
-          <button type="button" className={'pw-tool' + (grid ? ' on' : '')} aria-label="Grid (G)" title="Grid (G)" aria-pressed={grid} onClick={() => setGrid((v) => !v)}>
-            <IconGrid />
-          </button>
+        <div className="pw-edit">
+          <div className="pw-history">
+            <button type="button" className="pw-step" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!past.length} onClick={() => step(true)}>
+              <IconUndo />
+            </button>
+            <button type="button" className="pw-step" aria-label="Redo" title="Redo (Ctrl+Y)" disabled={!future.length} onClick={() => step(false)}>
+              <IconRedo />
+            </button>
+          </div>
+          <div className="pw-tools">
+            {toolBtn('pen', 'Pen (B)', <IconPen />)}
+            {toolBtn('erase', 'Eraser (E)', <IconEraser />)}
+            {toolBtn('pick', 'Eyedropper (I)', <IconPipette />)}
+          </div>
         </div>
-        <div className="pw-colours-head">
-          <h3>Colors</h3>
-        </div>
+        <h3 className="pw-colours">Colors</h3>
         <div className="pw-palette" ref={palette}>
           <div className="pw-swatches" role="listbox" aria-label="Colors">
             {swatch(colour)}
             {others.map(swatch)}
-            {more.length > 0 && <span className="pw-more">More</span>}
-            {more.map(swatch)}
           </div>
+          {more.length > 0 && (
+            <div className="pw-extra">
+              <h4>Extra colors</h4>
+              <div className="pw-swatches" role="listbox" aria-label="Extra colors">
+                {more.map(swatch)}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

@@ -40,6 +40,13 @@ export const IconArrowRight = ({ size }: IconProps) => (
   </Icon>
 );
 
+// a row that opens a page of its own
+export const IconChevron = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M9.5 6l6 6-6 6" />
+  </Icon>
+);
+
 export const IconClose = ({ size }: IconProps) => (
   <Icon size={size}>
     <path d="M6 6l12 12M18 6L6 18" />

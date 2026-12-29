@@ -66,9 +66,9 @@ export function SaveIcon({ className }: P) {
 export function SaveExitIcon({ className }: P) {
   return (
     <svg {...base} className={className}>
-      <path d="M19.5 12.5v-5l-3-3h-12v15h7.5" />
-      <path d="M7.5 4.5v5.5h7.5v-5.5" />
-      <path d="M14.5 18.5h8M19.7 15.6l3 2.9-3 2.9" />
+      <path d="M19.5 12v-4.5l-3-3h-12v15h7" />
+      <path d="M7.5 4.5v6h7.5v-6" />
+      <path d="M14.5 17.5h7M18.7 14.7l2.8 2.8-2.8 2.8" />
     </svg>
   );
 }

@@ -1367,18 +1367,19 @@
 .ds-menu-row {
   display: flex;
   align-items: center;
-  gap: 30px;
-  min-height: 72px;
+  gap: 16px;
 }
-.ds-menu-icon {
+.ds-menu-icon,
+.ds-menu-chev {
   flex: none;
   display: grid;
-  place-items: center;
-  width: 30px;
+}
+.ds-menu-icon {
+  width: 22px;
 }
 .ds-menu-icon svg {
-  width: 32px;
-  height: 32px;
+  width: 22px;
+  height: 22px;
 }
 .ds-menu-text {
   flex: 1;
@@ -1388,32 +1389,6 @@
 .ds-menu-name,
 .ds-menu-sub {
   display: block;
-}
-.ds-menu-sub {
-  margin-top: 2px;
-  font-size: 16px;
-  line-height: 1.25;
-}
-.ds-menu-sub b {
-  font-weight: 600;
-}
-.ds-menu-chev {
-  flex: none;
-  width: 11px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-@media (max-width: 480px) {
-  .ds-menu-row {
-    gap: 14px;
-  }
-  .ds-menu-sub {
-    font-size: 14px;
-  }
 }
 .ds-settings-note {
   margin-top: 6px;

@@ -1,6 +1,7 @@
 // Rows of a menu panel (Settings): icon, name, a line saying what it does.
 // One row is always the picked one; mouse, arrows and Enter move and use it.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { IconChevron } from './icons';
 
 export interface MenuRow {
   name: string;
@@ -44,9 +45,9 @@ export function MenuList({ rows }: { rows: readonly MenuRow[] }) {
             {r.sub && <span className="ds-menu-sub">{r.sub}</span>}
           </span>
           {r.opens && (
-            <svg className="ds-menu-chev" viewBox="0 0 12 18" aria-hidden>
-              <path d="M2.5 2.5 9.5 9l-7 6.5" />
-            </svg>
+            <span className="ds-menu-chev">
+              <IconChevron />
+            </span>
           )}
         </button>
       ))}

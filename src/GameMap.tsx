@@ -321,7 +321,6 @@ export default function GameMap({
             </div>
           ))}
         </div>
-        <div className="ds-panel-hint">[M] or [Esc] to close</div>
       </div>
     </div>
   );

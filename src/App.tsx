@@ -8907,7 +8907,7 @@ function Game() {
           )}
 
           {modal.t === 'settings' && !modal.page && (
-            <Panel title="Settings" hint="[Esc] to close" className="ds-settings">
+            <Panel title="Settings" className="ds-settings">
               <div className="ds-settings-section">Game</div>
               <div className="ds-actions ds-settings-actions">
                 <button className="ds-action" onClick={saveGameToStorage} disabled={saving}>
@@ -8996,7 +8996,7 @@ function Game() {
           )}
 
           {modal.t === 'settings' && modal.page && (
-            <Panel hint="[Esc] back" className={'ds-settings ds-settings-page ' + modal.page}>
+            <Panel className={'ds-settings ds-settings-page ' + modal.page}>
               <div className="ds-settings-head">
                 <button className="ds-iconbtn" onClick={() => setModal({ t: 'settings' })} aria-label="back to settings">
                   <IconBack />
@@ -9047,7 +9047,8 @@ function Game() {
               sel={modal.sel}
               onSel={(i) => setModal({ ...modal, sel: i })}
               onPick={(i) => (i === 0 ? void questLand(modal.x, modal.y) : setModal(null))}
-              hint="[↑/↓] select · [Enter] confirm · [Esc] stay on board"
+              keys={[undefined, 'Esc']}
+              enter
             />
           )}
 
@@ -9075,7 +9076,7 @@ function Game() {
               sel={modal.sel}
               onSel={(i) => setModal({ t: 'houseMenu', sel: i })}
               onPick={(i) => setModal({ t: 'storage', slot: i, sel: 0, menuOpen: false })}
-              hint="[↑/↓] select · [Enter] open · [Esc] close"
+              enter
             />
           )}
 
@@ -9148,7 +9149,7 @@ function Game() {
                     setModal(null);
                     if (i === 0) doInteraction(modal.ref);
                   }}
-                  hint="[F] yes · [Esc] no · click to choose"
+                  keys={['F', 'Esc']}
                 />
               );
             })()}
@@ -9285,7 +9286,8 @@ function Game() {
                   sel={modal.sel ?? 0}
                   onSel={(i) => setModal({ ...modal, sel: i })}
                   onPick={(i) => cropPick(c, i)}
-                  hint="[↑/↓] select · [Enter] confirm · [Esc] return"
+                  keys={[undefined, 'Esc']}
+                  enter
                 />
               );
             })()}
@@ -9989,7 +9991,7 @@ function InventorySheet({
       onBack={onBack}
       onClose={onClose}
       money={money}
-      footer={equipPick ? 'pick something to hold · [Esc] cancel' : plantPick ? 'pick what to plant here · [Esc] cancel' : undefined}
+      footer={equipPick ? 'pick something to hold' : plantPick ? 'pick what to plant here' : undefined}
       // the new design: the same frame as the crafting and shop windows (UMSETZUNGSPLAN 1g)
       fill={NEW_DESIGN}
     >
@@ -10083,7 +10085,7 @@ function StoragePanel({
   const selKey = entry ? `${entry.where}:${entry.item}` : null;
   const n = entry ? (entry.where === 'store' ? storage[entry.item] : inv[entry.item]) : 0;
   return (
-    <Sheet label={`Storage ${slot + 1}`} onBack={onBack} onClose={onClose} money={money} footer="[↑/↓] select · [Enter] move one · [Esc] back">
+    <Sheet label={`Storage ${slot + 1}`} onBack={onBack} onClose={onClose} money={money}>
       <Split>
         <div className="ds-storage-cols">
           <div className="ds-sec-label">Storage {slot + 1}</div>
@@ -10100,7 +10102,7 @@ function StoragePanel({
               { icon: <IconSprout size={18} />, value: storage[entry.item], label: 'in this storage' },
             ]}
             actions={[
-              { label: entry.where === 'inv' ? 'Store one' : 'Take one', onClick: () => onAct(entry), variant: 'go' },
+              { label: `${entry.where === 'inv' ? 'Store' : 'Take'} one [Enter]`, onClick: () => onAct(entry), variant: 'go' },
               ...(n > 1
                 ? [{ label: entry.where === 'inv' ? `Store all (${n})` : `Take all (${n})`, onClick: () => onActAll(entry) }]
                 : []),

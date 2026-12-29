@@ -53,7 +53,8 @@ export function PaintLeave({ way, paint, text, onGo, onStay }: {
           sel={sel}
           onSel={setSel}
           onPick={(i) => options[i].run()}
-          hint="[Enter] choose · [Esc] keep painting"
+          keys={options.map((o) => (o.run === onStay ? 'Esc' : undefined))}
+          enter
         />
       </PanelCloseContext.Provider>
     </div>

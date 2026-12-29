@@ -31,6 +31,7 @@ If the code and this file disagree, the code wins and this file gets updated.
    same way.
 4. **The world stays visible.** Panels and sheets sit on a light, blurred
    scrim (`rgba(28, 28, 26, 0.2)` + `blur(6px)`), never a black curtain.
+   Questions inside the workshop and the paint mode lie on no scrim at all.
 5. **Two typefaces, two jobs.** Fredoka for all interface text. The game's
    monospace grid font for anything made of glyphs (sprites, items, the
    world). Sprites inside UI boxes keep the grid font.
@@ -58,7 +59,7 @@ If the code and this file disagree, the code wins and this file gets updated.
 | `--n-line` | `#f3ddd5` | the 2 px border of slots and secondary cards |
 | `--n-ink` | `#4a3a30` | body text |
 | `--n-ink2` | `#8a7166` | secondary text, labels, descriptions |
-| `--n-tag` | `#f0913f` | name tags (Mitchy, panel titles, quest title), the dialogue's ▼ |
+| `--n-tag` | `#f0913f` | name tags (Mitchy), the orange top of panels and of the quest card, the dialogue's ▼ |
 | `--n-mitchy` | `#fbc08f` | Mitchy's avatar background |
 | `--n-player` | `#a5d89a` | the player's avatar background |
 | — | `#6dbb5c` | the player's name tag in chat; the "go" colour (`--ds-go`) |
@@ -133,7 +134,7 @@ Every full-screen window is built from these, so they share one look.
 | `<DetailPanel>` | picture + name + stats + description + actions | `--n-card`, 2 px line, radius 18; art box on paper |
 | `<FitSprite>` | an ASCII sprite fitted into a fixed box | keeps the game's grid font |
 | `<Dialogue>` | a character's line | paper box, radius 24; orange name tag sits ON the top edge (half above), 32 px from the left, 36 px tall; ▼ in orange is the one way on; options below |
-| `<Panel>` / `<ChoicePanel>` | a small centred card (menus, confirms, Mitchy's choice) | cream, radius 24; avatar on top, the name tag right under it touching it, then the options |
+| `<Panel>` / `<ChoicePanel>` | a small centred card (menus, confirms, Mitchy's choice) | cream, radius 24; the whole top is orange (56 px, title left in white 14 px capitals, X on the right, like the quest card but without its dashed line); then the avatar, if any, and the options in the middle. Keys stand in the buttons ("Leave [F]", "Stay [Esc]"), never in a line below |
 | `<ChatMessage>` `<Bubble>` `<Portrait>` | a conversation (crafting chat) | avatar left (Mitchy) or right (player); bubbles start 44 px below the avatar's top so the ear points at its middle; tag tilted −3.5° (player: green, +3.5°) |
 | `<Row>` `<Stepper>` | label/value rows, a − n + control | stepper on paper, 2 px line, radius 14, ochre buttons |
 | `<Currency>` | the money pill | yellow pill, coin bag overlapping its left end, a light inner arc, the edge as drop-shadow |
@@ -158,9 +159,9 @@ list is yellow at a time.
 
 ### Name tags
 
-An orange pill (`#f0913f`) with white Fredoka 600. Who is speaking, which
-panel this is, the quest's title. In chat the tags are tilted (Mitchy −3.5°,
-player +3.5° and green); on panels and the dialogue box they stand straight.
+An orange pill (`#f0913f`) with white Fredoka 600. Who is speaking. In chat the
+tags are tilted (Mitchy −3.5°, player +3.5° and green); on the dialogue box they
+stand straight. A panel's title is no tag but its orange top.
 
 ### Surfaces, in order of depth
 
@@ -241,6 +242,14 @@ floating input row, the history bookmark on the right edge. Everything in the
 card is drawn at 125 % (`--cw-zoom` in `design-v2.css`; 110 % below 1024 px,
 100 % on phones); the card is at most 1375 × 700, and top bar + card stand in
 the middle of the screen's height.
+
+On /1b and /1c Mitchy writes like in a messenger: three moving dots, then the
+message, one after another, 1.2 to 4.5 s by its length; her answer buttons come
+after the last one. While the player types, their dots stand on the right. The
+chat scrolls to every new message. At the start three tags stand above the field:
+Color and Size make Mitchy ask (choices as tags, colours with a dab of paint; a
+pick goes into the field as a tag with ×), "Surprise me" fills in an idea. The
+ideas for a plan ("Add to the plan") open only by a click into the field.
 
 **Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
 same window as the chat, same size and place (the card exactly in the middle of

@@ -215,8 +215,30 @@ export const SIZE_WORDS: Record<string, string> = {
   'Palme–Haus': 'big',
   Haus: 'house-sized',
 };
-// ideas on an empty prompt field
-export const STARTER_TAGS = ['a cozy lantern', 'a little sailboat', 'a flower hat', 'a teapot', 'a sleepy cat', 'red', 'tiny', 'glowing', 'wooden'];
+// the start tags' choices (the dab: how the tag shows the colour)
+export const START_COLOURS: { name: string; hex?: string }[] = [
+  { name: 'red', hex: '#e64f42' },
+  { name: 'orange', hex: '#ee9927' },
+  { name: 'yellow', hex: '#ffdf77' },
+  { name: 'green', hex: '#7ea15b' },
+  { name: 'blue', hex: '#5b9bd0' },
+  { name: 'purple', hex: '#a98bc0' },
+  { name: 'pink', hex: '#f7a4b7' },
+  { name: 'white', hex: '#fffdf8' },
+];
+export const START_SIZES: { name: string; hex?: string }[] = [{ name: 'tiny' }, { name: 'small' }, { name: 'big' }, { name: 'huge' }];
+export const SURPRISE_IDEAS = [
+  'a cozy lantern shaped like a mushroom',
+  'a little sailboat with a striped sail',
+  'a straw hat full of flowers',
+  'a teapot that looks like a snail',
+  'a sleepy cat on a cushion',
+  'a wooden birdhouse with a red roof',
+  'a glowing jar of fireflies',
+  'a tiny dragon with leaf wings',
+  'a picnic basket with fresh bread',
+  'a garden bench covered in ivy',
+];
 
 // ---- the chat plan and the direct craft (/1b) ----------------------------------------
 // Mitchy's casual summary and the plan's details as chat lines

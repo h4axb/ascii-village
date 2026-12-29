@@ -25,15 +25,21 @@ export function ClarifyPlan({
   picks,
   locked,
   onPick,
+  onSkip,
 }: {
   questions: ClarifyQuestion[];
   picks: (number | null)[];
   locked: boolean; // crafting has started: the answers are final
   onPick: (q: number, pick: number | null) => void;
+  onSkip: () => void;
 }) {
   return (
     <div className={'cl-panel' + (locked ? ' locked' : '')}>
-      {!locked && <span className="cl-skip">Skip with Esc</span>}
+      {!locked && (
+        <button type="button" className="cl-skip" onClick={onSkip}>
+          Skip [Esc]
+        </button>
+      )}
       <div className="cl-title">Here is my plan</div>
       {questions.map((q, i) => (
         <div className="cl-row" key={i}>
@@ -153,7 +159,9 @@ export function RatingPanel({
   const standard = vote === 'down' ? FEEDBACK_REASONS.filter((r) => r !== 'Other') : POSITIVE_REASONS;
   return (
     <div className="fb-vote rv">
-      <span className="cl-skip">Skip with Esc</span>
+      <button type="button" className="cl-skip" onClick={onDone}>
+        Skip [Esc]
+      </button>
       <div className="rv-q">{vote === 'down' ? 'What didn’t work for you?' : 'What did you like?'}</div>
       <div className="fb-chips">
         {mixed(standard, peers[vote]).map(({ label, peer }) => {

@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1089 commits, 90 merged pull requests, 78 days.
+1090 commits, 90 merged pull requests, 78 days.
 
 ## 2026-12-29
 
 | Time | Commit | Change |
 |---|---|---|
+| 20:12 | `b216e5e` | One blur behind every panel: map, rating, name entry and workshop questions too |
 | 19:59 | `ad0531b` | Panels: unselected buttons quiet (lighter text and icons, no box) |
 | 19:53 | `d7578d5` | Panels: dark text on the selected yellow button |
 | 19:11 | `633c460` | Small panels on the game's own tokens: ink, hard edge, line icons, type scale |

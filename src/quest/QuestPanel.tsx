@@ -267,7 +267,7 @@ export function QuestPanel(props: QuestPanelProps) {
 
 // ---- the new design: a tear-off notepad ------------------------------------------------------
 // An orange head, a dashed tear line under it, the step below; the sheet's bottom right corner
-// lifts off the two pages under it (StackArt). The bookmarks are post-its at its right edge: the picked one lies on the paper
+// lifts off the pages under it (StackArt). The bookmarks are post-its at its right edge: the picked one lies on the paper
 // (no bottom edge), the other one under it. Clicking the picked one folds the paper off to the
 // left: the bookmarks stay at the screen edge, the hint pops up above them.
 // A finished step: its title and icon are struck through, then the sheet (with the picked
@@ -311,11 +311,12 @@ function TabArt({ kind }: { kind: 'quest' | 'controls' }) {
 }
 // the notepad's sheets, drawn as one picture so no edge of one shows beside another: the top sheet
 // (w x h) ends in a corner that bends up and a little out to the right; the pages under it are
-// straight, their right edge PAGE_IN px inside the card's, their lower edges 4 px apart
+// straight, their right edge PAGE_IN px inside the card's, their lower edges PAGE_GAP px apart
 const LIFT = 9; // the corner's tip, above the sheet's bottom edge
 const LIFT_OUT = 3.5; // ... and right of its right edge
 const PAGE_IN = 3;
-const PAGES_H = 8; // what the two pages add under the card
+const PAGE_GAP = 4; // from one page's lower edge to the next
+const PAGES = ['#f7f2e5', '#f6ecd9', '#f4e6cc', '#f3e0c0']; // top to bottom, a little warmer each
 const TEAR_Y = 71; // the dashed line: a finished sheet is torn off here
 // right edge, tip, bottom edge back to the left; from the point (w, top) on
 const liftPath = (w: number, h: number) =>
@@ -324,10 +325,13 @@ function StackArt({ w, h }: { w: number; h: number }) {
   if (!w) return null;
   const r = w - PAGE_IN;
   return (
-    <svg className="qn-stack" width={w + 4} height={h + PAGES_H} aria-hidden>
-      <path className="qn-page2" d={`M0 ${h}H${r}V${h + PAGES_H}H0Z`} />
-      <path className="qn-page1" d={`M0 ${h}H${r}V${h + 4}H0Z`} />
-      <path className="qn-line" d={`M0 ${h + 4}H${r}v1H0Z`} />
+    <svg className="qn-stack" width={w + 4} height={h + PAGES.length * PAGE_GAP} aria-hidden>
+      {PAGES.map((fill, i) => (
+        <g key={fill}>
+          <rect y={h + i * PAGE_GAP} width={r} height={PAGE_GAP} fill={fill} />
+          {i > 0 && <rect className="qn-line" y={h + i * PAGE_GAP} width={r} height="1" />}
+        </g>
+      ))}
       {/* the shade in the gap under the lifted corner, running out as the line under the sheet */}
       <path className="qn-shade" d={`M0 ${h - 14}H${r}V${h + 1}H0Z`} />
       <path className="qn-sheet" d={`M0 40H${w}${liftPath(w, h)}`} />

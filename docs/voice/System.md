@@ -40,7 +40,7 @@ exclamation marks, as little "you" as possible.
 
 ## How it looks
 
-16 px between title and text, and between text, save time and backup. Bold:
+14 px between title and text, 10 px between text, save time and backup. Bold:
 **crafting token**, **Download a backup**, **haven’t been saved**, the item that
 is kept and the amount refunded. Words with an explanation have a dotted
 underline (`src/ui/Help.tsx`): hover, focus or tap shows it, Escape or a click

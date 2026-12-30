@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { SAVE_KEYS, isTouch } from '../text';
 
 const EDGE = 12; // the bubble keeps this far from the screen's edge
-const WIDTH = 313;
+const WIDTH = 320;
 
 function useHelp() {
   const [at, setAt] = useState<DOMRect | null>(null);

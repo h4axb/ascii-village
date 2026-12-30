@@ -1050,8 +1050,10 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 @keyframes note-in { from { opacity: 0; transform: translate(-50%, -8px); } }
 @keyframes note-out { to { opacity: 0; transform: translate(-50%, -8px); } }
 @media (prefers-reduced-motion: reduce) { .note, .note.out { animation: none; } }
-/* the title, then 16px, then what it means and the backup */
-.note-text { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+/* the title, then 14px as in every panel, then what it means; 10px between the lines */
+.note-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.note-text > * + * { margin-top: 10px; }
+.note-text > b + * { margin-top: 14px; }
 .note-text > b { font-weight: 600; }
 .note small b { font-weight: 600; color: #4a3a30; }
 .note:has(small) { align-items: flex-start; width: min(460px, calc(100vw - 32px)); padding: 16px 20px 16px 16px; }
@@ -1061,25 +1063,28 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 @keyframes note-down { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 @media (prefers-reduced-motion: reduce) { .note-icon-load, .note-icon-down { animation: none; } }
 
-/* ==== words with an explanation (ui/Help.tsx): a dotted underline, the explanation in a bubble ==== */
+/* ==== words with an explanation (ui/Help.tsx): a dotted underline, the explanation in a bubble.
+   The bubble is the one card with an outline: it opens over cream notes and panels and would melt into them ==== */
 .ds-term, .ds-backup { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; letter-spacing: 0; color: inherit; text-align: inherit; cursor: help; }
 .ds-term, .ds-backup-word { text-decoration: underline dotted currentColor 1px; text-underline-offset: 4px; }
-.ds-backup { font: 600 14px/21px 'Fredoka', sans-serif; color: #4a3a30; cursor: pointer; }
-.ds-backup-wrap { display: inline-flex; align-items: center; gap: 8px; }
-:is(.ds-term, .ds-backup, .ds-help-touch):focus-visible { outline: 2px solid #c0983f; outline-offset: 3px; border-radius: 4px; }
+.ds-backup { font: 600 14px/21px 'Fredoka', sans-serif; color: var(--n-ink); cursor: pointer; }
+.ds-backup-wrap { display: inline-flex; align-items: center; gap: 10px; }
+:is(.ds-term, .ds-backup, .ds-help-touch):focus-visible { outline: 2px solid var(--n-tag); outline-offset: 2px; border-radius: 4px; }
 .ds-backup-word { padding: 1px 0; border-radius: 3px; }
-.ds-backup:not(.full-btn):is(:hover, :focus-visible) .ds-backup-word, .ds-term:hover { background: #fdeebd; }
-.ds-help { position: fixed; z-index: 200100; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; border: 2px solid #f0dfb8; border-radius: 14px; background: #fffdf8; box-shadow: 0 2px 0 #e2d2ae, 0 6px 18px rgba(74, 58, 48, .18); font: 400 14px/22px 'Fredoka', sans-serif; letter-spacing: 0; color: #4a3a30; text-align: left; }
-.ds-help-title { font: 600 16px/22px 'Fredoka', sans-serif; }
+.ds-backup:not(.full-btn):is(:hover, :focus-visible) .ds-backup-word, .ds-term:hover { background: var(--n-pale); }
+.ds-help { position: fixed; z-index: 200100; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px; border: 2px solid #e2d2ae; border-radius: 16px; background: var(--n-paper); box-shadow: var(--n-paper-edge); font: 400 14px/21px 'Fredoka', sans-serif; letter-spacing: 0; color: var(--n-ink); text-align: left; }
+.ds-help > * + * { margin-top: 10px; }
+.ds-help > .ds-help-title + * { margin-top: 14px; }
+.ds-help-title { font: 600 16px/24px 'Fredoka', sans-serif; }
 .ds-help-text { display: block; }
 .ds-help-text b { font-weight: 600; }
-.ds-help kbd { display: inline-block; padding: 0 6px; border-radius: 7px; background: #ffda6e; box-shadow: 1px 2px 0 #8a6a24; font: 600 13px/20px 'Fredoka', sans-serif; color: #4a3a30; }
+.ds-help kbd { display: inline-block; box-sizing: border-box; min-width: 22px; padding: 0 5px; border-radius: 6px; background: var(--n-yellow); box-shadow: 1px 2px 0 var(--n-edge); font: 600 12px/20px 'Fredoka', sans-serif; color: var(--n-ink); text-align: center; }
 /* on a touch screen the backup link downloads, so its explanation has a button of its own */
-.ds-help-touch { display: none; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: #efe0b4; font: 600 14px/1 'Fredoka', sans-serif; color: #4a3a30; cursor: help; }
+.ds-help-touch { display: none; place-items: center; width: 34px; height: 34px; margin: -6px 0; padding: 0; border: 0; border-radius: 50%; background: var(--n-dim); font: 600 14px/1 'Fredoka', sans-serif; color: var(--n-ink); cursor: help; }
 @media (hover: none) { .ds-help-touch { display: grid; } }
 .full-screen p + p { margin-top: 16px; }
 .full-btns .ds-backup-wrap { display: block; position: relative; }
-.full-btns .ds-help-touch { position: absolute; right: 10px; top: 10px; background: #fffdf8; }
+.full-btns .ds-help-touch { position: absolute; right: 10px; top: calc(50% - 17px); margin: 0; background: var(--n-paper); }
 
 /* what is said above the player: the same cream, small */
 html.ds-v2 .saypop { background: #fffdf8; border: 0; border-radius: 12px; box-shadow: 0 2px 0 #e2d2ae; color: #4a3a30; font-family: 'Fredoka', sans-serif; font-weight: 500; backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: none; }
@@ -1122,16 +1127,15 @@ html.ds-v2 .ds-item.faded .ds-detail-art { opacity: .45; }
 
 /* a panel's second paragraph: the save's time, the backup */
 html.ds-v2 .ds-panel-text.ds-panel-sub, html.ds-v2 .ds-panel-text.ds-panel-sub * { font-size: 14px !important; line-height: 21px !important; }
-html.ds-v2 .ds-panel-text.ds-panel-sub { color: #8a7166 !important; }
-html.ds-v2 .ds-panel.ai-down .ds-panel-text { margin: 0 0 16px !important; }
-html.ds-v2 .ds-panel.ai-down > .ds-panel-title { margin-bottom: 16px !important; }
+html.ds-v2 .ds-panel-text.ds-panel-sub { color: var(--n-ink2) !important; }
+html.ds-v2 .ds-panel-text:has(+ .ds-panel-sub) { margin-bottom: 10px; }
 html.ds-v2 .ds-panel .ds-help-touch { font-size: 14px !important; }
 html.ds-v2 button.hud-saved { border: 0; cursor: pointer; }
 
 /* a craft that takes long (ui/Blueprint.tsx Slow): on the blue sheet only, cut off at its edges.
    The numbers are the sheet's place in the blueprint drawing (viewBox 1215 x 845, which stands
    centred in a slightly taller card: 2.78cqw above and below it) */
-html.ds-v2 .bp-slow { position: absolute; left: 10.45%; right: 16.46%; top: 9.78cqw; bottom: 2.78cqw; overflow: hidden; background: rgba(36, 84, 176, .72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: #ffffff; text-align: center; animation: bp-slow-in .3s ease both; }
+html.ds-v2 .bp-slow { position: absolute; left: 10.45%; right: 16.46%; top: 9.78cqw; bottom: 2.78cqw; overflow: hidden; background: rgba(36, 84, 176, .72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #ffffff; text-align: center; animation: bp-slow-in .3s ease both; }
 /* the button that stops the craft: the whole sheet, its icon in the very middle and never moving,
    the text under it; no outline of its own, focus shows as the hover does (× and text) */
 html.ds-v2 .bp-stop { position: absolute; inset: 0; width: 100%; height: 100%; display: grid; place-items: center; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -1150,7 +1154,7 @@ html.ds-v2 :is(.bp-stop:focus-visible, .asking .bp-stop) .bp-x { opacity: 1; }
 html.ds-v2 .bp-stop:focus-visible { outline: none; }
 @media (prefers-reduced-motion: reduce) { html.ds-v2 .bp-turn, html.ds-v2 .bp-slow { animation: none; } }
 /* on the ×: what cancelling does */
-html.ds-v2 .bp-slow-why { display: none; position: absolute; left: 12px; right: 12px; top: calc(50% + 40px); text-align: center; text-wrap: balance; font: 500 14px/20px 'Fredoka', sans-serif !important; color: #ffffff !important; }
+html.ds-v2 .bp-slow-why { display: none; position: absolute; left: 10px; right: 10px; top: calc(50% + 40px); text-align: center; text-wrap: balance; font: 500 14px/21px 'Fredoka', sans-serif !important; color: #ffffff !important; }
 html.ds-v2 :is(.bp-stop:focus-visible, .asking .bp-stop) .bp-slow-why { display: block; }
 @media (hover: hover) {
   html.ds-v2 .bp-stop:hover .bp-slow-why { display: block; }
@@ -1159,12 +1163,12 @@ html.ds-v2 :is(.bp-stop:focus-visible, .asking .bp-stop) .bp-slow-why { display:
 @container (max-width: 380px) {
   html.ds-v2 .bp-dial { width: 38px; height: 38px; }
   html.ds-v2 .bp-dial svg { width: 24px; height: 24px; }
-  html.ds-v2 .bp-slow-why { left: 6px; right: 6px; top: calc(50% + 23px); font-size: 12px !important; line-height: 13px !important; }
+  html.ds-v2 .bp-slow-why { left: 6px; right: 6px; top: calc(50% + 25px); font-size: 12px !important; line-height: 13px !important; }
 }
 
 /* Mitchy's horoscope: what is wrong with the date, beside it */
-html.ds-v2 .talk-birth-error { font: 400 14px/20px 'Fredoka', sans-serif !important; color: #b4432f !important; }
-html.ds-v2 .talk-birth input[aria-invalid] { box-shadow: inset 0 0 0 2px #b4432f !important; }
+html.ds-v2 .talk-birth-error { font: 400 14px/21px 'Fredoka', sans-serif !important; color: var(--n-ink) !important; }
+html.ds-v2 .talk-birth input[aria-invalid] { box-shadow: inset 0 0 0 2px var(--n-tag) !important; }
 /* for screen readers only: the word behind an icon */
 .ds-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 900px) { html.ds-v2 .cl-panel { width: 100%; } }

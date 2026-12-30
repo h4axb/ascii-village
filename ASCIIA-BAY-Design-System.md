@@ -72,6 +72,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 | 999 | clock, coins, last save, name tags |
 
 - **Spacing:** 6 · 10 · 16 · 24 · 32 · 40. Between buttons 10, icon to text 16, panel padding 24 / 28, window padding 32.
+- **Title to subtext 14**, in every panel, note and help bubble; 10 between the text lines under it, 18 before a panel's buttons.
 - **Hard edge** `2px 3px 0`: under everything you can press. Brown when yellow, `#cdb981` when faint.
 - **Paper edge** `0 2px 0 #e2d2ae` plus a short soft shadow: small panels, dialogue box, notes.
 - **Large windows have no shadow and no outline.** The dashed line belongs to the quest card only.

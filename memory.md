@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-107 commits, 26 merged pull requests, 9 days.
+108 commits, 26 merged pull requests, 9 days.
 
 ## 2026-12-30
 
 | Time | Commit | Change |
 |---|---|---|
+| 23:38 | `d343bc0` | Workshop questions: even blur without sharp edges; help bubble right under its word |
 | 23:32 | `6729808` | White panels without any line (achievements keep theirs), smaller "?" beside the backup |
 | 23:15 | `1f95a3e` | Panels: no outline, buttons in line with the title, help bubble under the panel |
 | 22:52 | `cc633cd` | New notices, bubble and craft panel use the design system's own units |

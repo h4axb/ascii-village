@@ -398,8 +398,6 @@ html.ds-v2 .ds-panel { --pad-t: 24px; --pad-x: 28px; display: flex !important; f
 html.ds-v2 .ds-panel { --hot: 2px 3px 0 var(--n-edge); }
 html.ds-v2 .ds-panel:not(.game-map-panel) { padding: 24px 28px 28px !important; background: var(--n-paper) !important; box-shadow: 0 2px 0 #e2d2ae, 0 10px 7px -7px rgba(110, 78, 30, .28) !important; }
 html.ds-v2 .ds-pick .ds-panel { padding: 16px 18px 18px !important; }
-/* over the bright workshop: the thin line of the cards, so it stands off the white bubbles */
-html.ds-v2 :is(.cw3-scrim, .ds-pick) .ds-panel:not(.game-map-panel) { border: 2px solid var(--n-line) !important; }
 html.ds-v2 .ds-panel:not(.game-map-panel) > .ds-panel-title, html.ds-v2 .ds-settings-head { margin: 0 0 14px !important; padding: 0 !important; border: 0 !important; }
 html.ds-v2 .ds-panel > .ds-settings-head { margin-top: -5px !important; }
 html.ds-v2 .ds-settings-head > .ds-panel-title { margin: 0 !important; padding: 0 !important; border: 0 !important; }
@@ -412,6 +410,9 @@ html.ds-v2 .ds-panel-x { top: 19px; right: 20px; z-index: 3; }
 html.ds-v2 .ds-settings-head .ds-iconbtn { margin-left: -7px; }
 /* options, actions and menu rows: one size, one inset */
 html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-options { padding: 0 !important; gap: 6px !important; }
+/* the buttons reach 16px (their own inset) past the text on both sides, so their words start under the title's; 24px above them */
+html.ds-v2 .ds-panel:not(.ds-pick *) > :is(.ds-options, .ds-actions) { margin-left: -16px; margin-right: -16px; }
+html.ds-v2 .ds-panel > .ds-panel-text:has(+ :is(.ds-options, .ds-actions)) { margin-bottom: 24px; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) { position: relative; min-height: 0 !important; padding: 11px 16px !important; border-radius: 16px !important; background: none !important; box-shadow: none !important; color: var(--n-ink2) !important; opacity: 1 !important; font-weight: 500 !important; font-size: 18px !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-option::before { display: none !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) :is(span, b, svg, svg *) { color: inherit !important; }
@@ -1080,11 +1081,12 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 .ds-help-text b { font-weight: 600; }
 .ds-help kbd { display: inline-block; box-sizing: border-box; min-width: 22px; padding: 0 5px; border-radius: 6px; background: var(--n-yellow); box-shadow: 1px 2px 0 var(--n-edge); font: 600 12px/20px 'Fredoka', sans-serif; color: var(--n-ink); text-align: center; }
 /* on a touch screen the backup link downloads, so its explanation has a button of its own */
-.ds-help-touch { display: none; place-items: center; width: 34px; height: 34px; margin: -6px 0; padding: 0; border: 0; border-radius: 50%; background: var(--n-dim); font: 600 14px/1 'Fredoka', sans-serif; color: var(--n-ink); cursor: help; }
+.ds-help-touch { display: none; place-items: center; position: relative; width: 22px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--n-dim); font: 600 14px/1 'Fredoka', sans-serif; color: var(--n-ink); cursor: help; }
+.ds-help-touch::after { content: ''; position: absolute; inset: -10px; } /* (a finger's width to tap) */
 @media (hover: none) { .ds-help-touch { display: grid; } }
 .full-screen p + p { margin-top: 16px; }
 .full-btns .ds-backup-wrap { display: block; position: relative; }
-.full-btns .ds-help-touch { position: absolute; right: 10px; top: calc(50% - 17px); margin: 0; background: var(--n-paper); }
+.full-btns .ds-help-touch { position: absolute; right: 10px; top: calc(50% - 11px); margin: 0; background: var(--n-paper); }
 
 /* what is said above the player: the same cream, small */
 html.ds-v2 .saypop { background: #fffdf8; border: 0; border-radius: 12px; box-shadow: 0 2px 0 #e2d2ae; color: #4a3a30; font-family: 'Fredoka', sans-serif; font-weight: 500; backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: none; }

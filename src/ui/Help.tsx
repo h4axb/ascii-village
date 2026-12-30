@@ -45,17 +45,19 @@ function useHelp() {
     };
     const down = (e: PointerEvent) => {
       const t = e.target as Element | null;
-      if (!ref.current?.contains(t) && !t?.closest?.('.ds-help')) close();
+      if (!ref.current?.contains(t) && !t?.closest?.('.ds-help, .ds-help-touch')) close(); // (the "?" closes by its own click)
     };
+    // (only what carries the word: a tap on a phone also scrolls the text field behind the panel)
+    const scroll = (e: Event) => (e.target as Node).contains(ref.current) && close();
     window.addEventListener('keydown', key, true);
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('resize', close);
-    window.addEventListener('scroll', close, true);
+    window.addEventListener('scroll', scroll, true);
     return () => {
       window.removeEventListener('keydown', key, true);
       window.removeEventListener('pointerdown', down, true);
       window.removeEventListener('resize', close);
-      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('scroll', scroll, true);
     };
   }, [shown]); // eslint-disable-line react-hooks/exhaustive-deps
   const bubble = (title: string, help: ReactNode) => {

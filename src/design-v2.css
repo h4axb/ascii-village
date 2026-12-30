@@ -187,7 +187,7 @@ html.ds-v2 .ds-option.landing-option:not(.sel) { background: #f8e8b8; color: #c2
 html.ds-v2 {
   --n-yellow: #ffda6e; --n-edge: #8a6a24; --n-ochre: #c0983f; --n-pale: #f8e8b8; --n-pale-ink: #c2a66c;
   --n-cream: rgba(246, 241, 227, 0.96); --n-paper: #fffdf8; --n-card: #fff5ed; --n-line: #f3ddd5;
-  --n-soft: rgba(226, 210, 174, .22); --n-dim: #efe0b4; --n-dim-edge: #cdb981; --n-dim-ink: #a08b5e; --n-dim-icon: #b89f68; --n-paper-edge: 0 2px 0 #e2d2ae, 0 10px 7px -7px rgba(110, 78, 30, .28);
+  --n-soft: rgba(226, 210, 174, .22); --n-dim: #efe0b4; --n-dim-edge: #cdb981; --n-dim-ink: #a08b5e; --n-dim-icon: #b89f68; --n-paper-shadow: 0 10px 7px -7px rgba(110, 78, 30, .28); --n-paper-edge: 0 2px 0 #e2d2ae, var(--n-paper-shadow);
   --n-ink: #4a3a30; --n-ink2: #8a7166; --n-tag: #f0913f; --n-mitchy: #fbc08f; --n-player: #a5d89a;
 }
 html.ds-v2 .hud, html.ds-v2 .hud *:not(canvas), html.ds-v2 .qp, html.ds-v2 .qp *, html.ds-v2 .fpop, html.ds-v2 .fpop *, html.ds-v2 .ds-panel, html.ds-v2 .ds-panel *:not(pre):not(pre *), html.ds-v2 .ds-sheet, html.ds-v2 .ds-sheet *:not(pre):not(pre *), html.ds-v2 .ds-dialogue-wrap, html.ds-v2 .ds-dialogue-wrap * { font-family: 'Fredoka', sans-serif !important; }
@@ -396,7 +396,7 @@ html.ds-v2 .ds-panel { --pad-t: 24px; --pad-x: 28px; display: flex !important; f
    every other one is quiet: lighter text, ochre icon, no box. One hover for everything to click in them, the X and the back arrow too:
    it becomes the yellow button with the hard edge */
 html.ds-v2 .ds-panel { --hot: 2px 3px 0 var(--n-edge); }
-html.ds-v2 .ds-panel:not(.game-map-panel) { padding: 24px 28px 28px !important; background: var(--n-paper) !important; box-shadow: 0 2px 0 #e2d2ae, 0 10px 7px -7px rgba(110, 78, 30, .28) !important; }
+html.ds-v2 .ds-panel:not(.game-map-panel) { padding: 24px 28px 28px !important; background: var(--n-paper) !important; box-shadow: var(--n-paper-shadow) !important; }
 html.ds-v2 .ds-pick .ds-panel { padding: 16px 18px 18px !important; }
 html.ds-v2 .ds-panel:not(.game-map-panel) > .ds-panel-title, html.ds-v2 .ds-settings-head { margin: 0 0 14px !important; padding: 0 !important; border: 0 !important; }
 html.ds-v2 .ds-panel > .ds-settings-head { margin-top: -5px !important; }
@@ -1012,7 +1012,7 @@ html.ds-v2 .ds-sheet-rail:has(.ds-flag) { position: absolute; inset: 0 auto auto
 @media (prefers-reduced-motion: reduce) { .ds-flag, .ds-item-prompt svg { transition: none !important; } }
 
 /* the map and Recraft: a plain title as on every small panel (the orange bar is the quest card's) */
-html.ds-v2 .game-map-panel.ds-panel { padding: 24px 28px 28px !important; background: var(--n-paper) !important; box-shadow: var(--n-paper-edge) !important; }
+html.ds-v2 .game-map-panel.ds-panel { padding: 24px 28px 28px !important; background: var(--n-paper) !important; box-shadow: var(--n-paper-shadow) !important; }
 html.ds-v2 .ds-panel > .game-map-head { display: flex !important; align-items: center; justify-content: space-between; margin: -5px 0 9px !important; padding: 0 !important; border: 0 !important; background: none !important; }
 html.ds-v2 :is(.game-map-head > .ds-panel-title, .recraft-title.ds-panel-title) { margin: 0 !important; padding: 0 !important; border: 0 !important; color: var(--n-ink) !important; font-size: 20px !important; line-height: 26px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
 html.ds-v2 .game-map-head .ds-iconbtn { width: 36px; height: 36px; margin-right: -8px; background: none !important; box-shadow: none !important; color: var(--n-edge) !important; }
@@ -1044,7 +1044,9 @@ html.ds-v2 .hud-saved { display: flex; align-items: center; gap: 8px; box-sizing
 html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(--n-ochre); filter: none; }
 
 /* ==== notes (recovery/Notes.tsx): a cream slip, 10% below the top ==== */
-.note { position: fixed; left: 50%; top: 10vh; z-index: 9990; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px 12px 16px; border-radius: 16px; background: #fffdf8; box-shadow: var(--n-paper-edge); font: 500 16px/24px 'Fredoka', sans-serif; letter-spacing: 0; color: #4a3a30; text-align: left; animation: note-in .25s ease both; }
+.note { position: fixed; left: 50%; top: 10vh; z-index: 9990; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px 12px 16px; border-radius: 16px; background: #fffdf8; box-shadow: var(--n-paper-shadow); font: 500 16px/24px 'Fredoka', sans-serif; letter-spacing: 0; color: #4a3a30; text-align: left; animation: note-in .25s ease both; }
+/* achievements ("A Little Know-How") alone keep the beige edge */
+.note:has(> .note-icon-star) { box-shadow: var(--n-paper-edge); }
 .note.out { animation: note-out .25s ease both; }
 .note > svg { flex: none; width: 22px; height: 22px; fill: none; stroke: #c0983f; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .note small { display: block; font: 400 14px/21px 'Fredoka', sans-serif; color: #8a7166; }
@@ -1064,8 +1066,7 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 @keyframes note-down { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 @media (prefers-reduced-motion: reduce) { .note-icon-load, .note-icon-down { animation: none; } }
 
-/* ==== words with an explanation (ui/Help.tsx): a dotted underline, the explanation in a bubble.
-   The bubble is the one card with an outline: it opens over cream notes and panels and would melt into them ==== */
+/* ==== words with an explanation (ui/Help.tsx): a dotted underline, the explanation in a bubble ==== */
 .ds-term, .ds-backup { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; letter-spacing: 0; color: inherit; text-align: inherit; cursor: help; }
 .ds-term, .ds-backup-word { text-decoration: underline dotted currentColor 1px; text-underline-offset: 4px; }
 .ds-backup { font: 600 14px/21px 'Fredoka', sans-serif; color: var(--n-ink); cursor: pointer; }
@@ -1073,7 +1074,7 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 :is(.ds-term, .ds-backup, .ds-help-touch):focus-visible { outline: 2px solid var(--n-tag); outline-offset: 2px; border-radius: 4px; }
 .ds-backup-word { padding: 1px 0; border-radius: 3px; }
 .ds-backup:not(.full-btn):is(:hover, :focus-visible) .ds-backup-word, .ds-term:hover { background: var(--n-pale); }
-.ds-help { position: fixed; z-index: 200100; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px; border: 2px solid #e2d2ae; border-radius: 16px; background: var(--n-paper); box-shadow: var(--n-paper-edge); font: 400 14px/21px 'Fredoka', sans-serif; letter-spacing: 0; color: var(--n-ink); text-align: left; }
+.ds-help { position: fixed; z-index: 200100; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px; border-radius: 16px; background: var(--n-paper); box-shadow: var(--n-paper-shadow); font: 400 14px/21px 'Fredoka', sans-serif; letter-spacing: 0; color: var(--n-ink); text-align: left; }
 .ds-help > * + * { margin-top: 10px; }
 .ds-help > .ds-help-title + * { margin-top: 14px; }
 .ds-help-title { font: 600 16px/24px 'Fredoka', sans-serif; }
@@ -1081,12 +1082,12 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 .ds-help-text b { font-weight: 600; }
 .ds-help kbd { display: inline-block; box-sizing: border-box; min-width: 22px; padding: 0 5px; border-radius: 6px; background: var(--n-yellow); box-shadow: 1px 2px 0 var(--n-edge); font: 600 12px/20px 'Fredoka', sans-serif; color: var(--n-ink); text-align: center; }
 /* on a touch screen the backup link downloads, so its explanation has a button of its own */
-.ds-help-touch { display: none; place-items: center; position: relative; width: 22px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--n-dim); font: 600 14px/1 'Fredoka', sans-serif; color: var(--n-ink); cursor: help; }
-.ds-help-touch::after { content: ''; position: absolute; inset: -10px; } /* (a finger's width to tap) */
+.ds-help-touch { display: none; place-items: center; position: relative; width: 16px; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--n-dim); font: 600 12px/1 'Fredoka', sans-serif; color: var(--n-ink); cursor: help; }
+.ds-help-touch::after { content: ''; position: absolute; inset: -13px; } /* (a finger's width to tap) */
 @media (hover: none) { .ds-help-touch { display: grid; } }
 .full-screen p + p { margin-top: 16px; }
 .full-btns .ds-backup-wrap { display: block; position: relative; }
-.full-btns .ds-help-touch { position: absolute; right: 10px; top: calc(50% - 11px); margin: 0; background: var(--n-paper); }
+.full-btns .ds-help-touch { position: absolute; right: 10px; top: calc(50% - 8px); margin: 0; background: var(--n-paper); }
 
 /* what is said above the player: the same cream, small */
 html.ds-v2 .saypop { background: #fffdf8; border: 0; border-radius: 12px; box-shadow: 0 2px 0 #e2d2ae; color: #4a3a30; font-family: 'Fredoka', sans-serif; font-weight: 500; backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: none; }
@@ -1131,7 +1132,7 @@ html.ds-v2 .ds-item.faded .ds-detail-art { opacity: .45; }
 html.ds-v2 .ds-panel-text.ds-panel-sub, html.ds-v2 .ds-panel-text.ds-panel-sub * { font-size: 14px !important; line-height: 21px !important; }
 html.ds-v2 .ds-panel-text.ds-panel-sub { color: var(--n-ink2) !important; }
 html.ds-v2 .ds-panel-text:has(+ .ds-panel-sub) { margin-bottom: 10px; }
-html.ds-v2 .ds-panel .ds-help-touch { font-size: 14px !important; }
+html.ds-v2 .ds-panel .ds-help-touch.ds-help-touch { font-size: 12px !important; font-weight: 600 !important; line-height: 1 !important; }
 html.ds-v2 button.hud-saved { border: 0; cursor: pointer; }
 
 /* a craft that takes long (ui/Blueprint.tsx Slow): on the blue sheet only, cut off at its edges.

@@ -6,7 +6,7 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1098 commits, 93 merged pull requests, 79 days.
+1100 commits, 93 merged pull requests, 79 days.
 
 ## 2026-12-30
 
@@ -21,6 +21,8 @@ always matches the history: to go back to any state, use its hash
 | 15:30 | `bf4d716` | **PR #95** merged (h4axb/claude/autosave-recovery): Autosave, self-repair and the missing states |
 | 15:27 | `f128150` | Design system: the button table with its two states |
 | 15:26 | `42ecf5c` | Autosave, self-repair and the missing states; two button states everywhere |
+| 15:13 | `cdc95d8` | Finished look: missing states and four open screens in one list |
+| 14:16 | `936bb5c` | UI/UX checklist for game changes, linked from CLAUDE.md |
 | 01:07 | `959b2a2` | **PR #94** merged (h4axb/claude/paint-mode-redesign): Paint mode, calmer panels and one design system for the windows |
 | 01:06 | `7485eb9` | New look for inventory, shop, dialogue answers, Recraft and map |
 

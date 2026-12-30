@@ -6,6 +6,8 @@
 // CraftModal owns the state.
 import type { AiDown } from './llm';
 import { Panel } from './ui';
+import { NEW_DESIGN } from './design';
+import { useOffline } from './recovery/online';
 
 export const AI_RETRY_MS = 2 * 60 * 1000;
 
@@ -85,6 +87,7 @@ export function AiDownPopup({
   attempt,
   retryAt,
   retrying,
+  inField = false,
   now,
   onRetry,
   onLeave,
@@ -93,11 +96,39 @@ export function AiDownPopup({
   attempt: number; // 1: the first failure (an automatic retry follows); 2+: still failing, or failing again after a reload
   retryAt: number | null;
   retrying: boolean;
+  inField?: boolean; // the idea wasn't sent yet
   now: number;
   onRetry: () => void;
   onLeave: () => void;
 }) {
+  const offline = useOffline();
   const stillDown = attempt > 1;
+  if (NEW_DESIGN)
+    return (
+      <Panel title="Mitchy cannot craft right now" className="ai-down">
+        <p className="ds-panel-text">
+          The connection is down. Your <b>token is safe</b> and your idea is still {inField ? 'in the field' : 'here'}.{' '}
+          {retrying ? (
+            'Trying again…'
+          ) : retryAt ? (
+            <>
+              Next try in <b>{clock(retryAt - now)}</b>.
+            </>
+          ) : null}
+        </p>
+        {stillDown && !offline && <p className="ds-panel-text">It still doesn’t work, so please tell your host.</p>}
+        <div className="ds-options">
+          {!retrying && (
+            <button className="ds-option sel" onClick={onRetry}>
+              Try again now
+            </button>
+          )}
+          <button className="ds-option" onClick={onLeave}>
+            Leave the workshop
+          </button>
+        </div>
+      </Panel>
+    );
   const cause = causeOf(info);
   return (
     <Panel title={cause.title} className="ai-down">

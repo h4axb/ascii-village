@@ -32,7 +32,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useMitchyLook } from './useMitchyLook';
 import * as S from './sprites';
-import { craftItem, imageResult, mitchyChat, getMitchyLine, preflightCraft, clarifyPrompt, localClarify, type ClarifyResult } from './llm';
+import { craftItem, imageResult, unreachable, mitchyChat, getMitchyLine, preflightCraft, clarifyPrompt, localClarify, type ClarifyResult } from './llm';
 import type { AiDown, ClarifyQuestion, CraftClarify, CraftConcept, OwnedItem, ShopItem } from './llm';
 import { AiDownPopup, AI_RETRY_MS, noteAiDown, clearAiDown } from './AiDownPopup';
 import { clarifyGuidance } from './craft';
@@ -66,6 +66,7 @@ import {
   type SpriteLook,
 } from './ui';
 import { NEW_DESIGN } from './design';
+import { isOffline } from './recovery/online';
 import { Blueprint } from './ui/Blueprint';
 import { applyEdit, craftNow, planLines, readPlan, revise, START_COLOURS, START_SIZES, SURPRISE_IDEAS, type Plan } from './craft/imagePlan';
 import { PaintWorkshop, type PaintHandle } from './craft/PaintWorkshop';
@@ -246,6 +247,8 @@ export default function CraftModal({
   reworks,
   money,
   onSpend,
+  draft,
+  onDraft,
   onBugReport,
   onConsume,
   onClose,
@@ -277,6 +280,9 @@ export default function CraftModal({
   reworks?: { used: number; of: number; chain?: string; onRework?: (n: number) => void };
   money: number;
   onSpend: (coins: number) => void; // negative = refund
+  // the idea typed in an earlier, cut off visit; onDraft keeps the current one
+  draft?: string;
+  onDraft?: (idea: string | undefined) => void;
   // an object the game does not know yet was reported for a next patch
   onBugReport?: () => void;
   onConsume: (equip: boolean, item: ShopItem) => void; // spend token, equip if asked — does NOT close
@@ -311,7 +317,11 @@ export default function CraftModal({
           },
         ],
   );
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(draft ?? '');
+  // (a sent idea stays kept until its result is taken)
+  useEffect(() => {
+    if (phase === 'input') onDraft?.(input.trim() ? input : undefined);
+  }, [input, phase]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busyLine, setBusyLine] = useState<string | null>(null);
   const [stage, setStage] = useState<string | null>(null);
   const [partial, setPartial] = useState<string[]>([]);
@@ -392,12 +402,40 @@ export default function CraftModal({
     setStage(null);
     setPartial([]);
     setBusyLine(null);
-    const failedBefore = noteAiDown(); // it already failed before a reload: treat it as a repeat
+    // it already failed before a reload: treat it as a repeat (no connection: that is no reason to call the host)
+    const failedBefore = !(NEW_DESIGN && isOffline()) && noteAiDown();
     setAiDown((a) => {
       const attempt = a ? a.attempt + 1 : failedBefore ? 2 : 1;
-      return { info, attempt, retryAt: attempt === 1 ? Date.now() + AI_RETRY_MS : null, retrying: false, retry };
+      return { info, attempt, retryAt: attempt === 1 || NEW_DESIGN ? Date.now() + AI_RETRY_MS : null, retrying: false, retry };
     });
   }
+  // (the new design) No connection: a step that needs Mitchy's crafting doesn't
+  // even start. What is typed stays in the field; once it's back, the step runs.
+  function connected(step: 'submit' | 'doRevise'): boolean {
+    if (!NEW_DESIGN || !isOffline()) return true;
+    const was = phase;
+    const info: AiDown = { failure: 'network', status: null, detail: 'offline' };
+    const again = () => {
+      if (isOffline()) return goOffline(info, again);
+      setAiDown(null);
+      setPhase(was);
+      window.setTimeout(() => steps.current[step](), 0);
+    };
+    goOffline(info, again);
+    return false;
+  }
+  const steps = useRef({ submit: () => {}, doRevise: () => {} });
+  steps.current = { submit, doRevise };
+  useEffect(() => {
+    if (!NEW_DESIGN || !aiDown) return;
+    const t = { id: 0 };
+    const on = () => (t.id = window.setTimeout(retryAi, 500));
+    window.addEventListener('online', on);
+    return () => {
+      window.removeEventListener('online', on);
+      window.clearTimeout(t.id);
+    };
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   function retryAi() {
     const a = aiDown;
     if (!a || a.retrying) return;
@@ -486,7 +524,7 @@ export default function CraftModal({
     rework?: Result,
     // result: (imagePlan) the craft already running (a finished draft, an
     // edit) instead of craftItem; quiet: the player's line is already shown
-    how: { say?: string; direct?: boolean; surprise?: boolean; result?: Promise<CraftResult>; quiet?: boolean } = {},
+    how: { say?: string; direct?: boolean; surprise?: boolean; result?: () => Promise<CraftResult>; quiet?: boolean } = {},
   ) {
     const craftPrompt = rework ? `${rework.prompt}, but ${text}` : text;
     if (!how.quiet) push({ who: 'me', kind: 'text', text: how.say ?? text });
@@ -515,7 +553,7 @@ export default function CraftModal({
         setBusyLine(null);
         void building();
       }
-      void (how.result ?? craftItem(
+      void (how.result?.() ?? craftItem(
         craftPrompt,
         {
           onStage: (s: string) => setStage(s),
@@ -533,6 +571,13 @@ export default function CraftModal({
         setAiDown(null);
         clearAiDown();
         finish(r, log);
+      }).catch((err: unknown) => {
+        if (closed.current) return;
+        const down = NEW_DESIGN && unreachable(err);
+        if (down) return goOffline(down, () => draw(cl, log, true));
+        console.warn('[craft] failed:', err);
+        setAiDown(null);
+        finish({ ok: false, reply: 'Hmm, that one slipped through my paws. Want to try it again?' }, log);
       });
     };
 
@@ -832,6 +877,8 @@ export default function CraftModal({
     void readPlan(prompt, base)
       .then((p) => {
         if (closed.current) return;
+        setAiDown(null);
+        clearAiDown();
         setIplan(p);
         setPlanBusy(false);
         // Mitchy says back what goes into the picture, casually, in 2-3 bubbles
@@ -846,6 +893,11 @@ export default function CraftModal({
       })
       .catch((err: unknown) => {
         if (closed.current) return;
+        const down = NEW_DESIGN && unreachable(err);
+        if (down) {
+          setPlanBusy(false);
+          return goOffline(down, () => makePlan(text, base));
+        }
         // no plan: craft it right away, the normal way
         console.warn('[craft] plan failed, crafting directly:', err);
         setPlanBusy(false);
@@ -882,12 +934,14 @@ export default function CraftModal({
     // the item, its history and a recraft keep what the player typed; the image
     // prompt is built from the plan's full description inside craftNow
     const wish = plan.prompt;
-    const result = craftNow(plan)
+    const result = () => craftNow(plan)
       .then(({ craft, prompt }) => {
         pendingImg.current = { url: craft.refImage, prompt, plan };
         return imageResult(craft, wish);
       })
-      .catch((err: unknown) => {
+      .catch((err: unknown): CraftResult | Promise<CraftResult> => {
+        const down = NEW_DESIGN && unreachable(err);
+        if (down) return { ok: false, reply: '', aiDown: down };
         console.warn('[craft] image craft failed, crafting the normal way:', err);
         return craftItem(wish);
       });
@@ -956,7 +1010,7 @@ export default function CraftModal({
   }
   function doRevise() {
     const img = lastImg.current, prev = popup, p = proposal;
-    if (!img || !prev || !p || craftsUsed >= CRAFTS) return;
+    if (!img || !prev || !p || craftsUsed >= CRAFTS || !connected('doRevise')) return;
     setCraftsUsed((n) => n + 1);
     setVersions((v) => [...v, { res: prev, img }]);
     flushFb();
@@ -965,7 +1019,14 @@ export default function CraftModal({
     setProposal(null);
     setPopup(null);
     pendingImg.current = { url: img.url, prompt: p.prompt, plan: img.plan };
-    const result = applyEdit(img.plan, img.url, p.prompt).then((c) => imageResult(c, `${prev.prompt}, but ${p.change}`));
+    const result = () =>
+      applyEdit(img.plan, img.url, p.prompt)
+        .then((c) => imageResult(c, `${prev.prompt}, but ${p.change}`))
+        .catch((err: unknown) => {
+          // (it didn't work out: the design before comes back, see finish)
+          if (!(NEW_DESIGN && unreachable(err))) setVersions((v) => v.slice(0, -1));
+          throw err;
+        });
     startCraft(p.change, prev, { say: 'Do it!', direct: true, result });
   }
   function cancelRevise() {
@@ -991,6 +1052,8 @@ export default function CraftModal({
   const canPlan = imagePlan && phase === 'planning' && !!iplan && !planBusy;
   const canSend = (settled || !!input.trim()) && (planReady || canPlan || (imagePlan && revising && !!input.trim() && !planBusy) || (!!input.trim() && !done && !popup && phase !== 'clarifying' && phase !== 'picking'));
   function submit() {
+    // (chatting with Mitchy while she works needs no crafting)
+    if (!busy && canSend && !connected('submit')) return;
     if (imagePlan) {
       const t = input.trim();
       // refining: a change to propose (free)
@@ -1966,6 +2029,7 @@ export default function CraftModal({
             attempt={aiDown.attempt}
             retryAt={aiDown.retryAt}
             retrying={aiDown.retrying}
+            inField={!!input.trim()}
             now={now}
             onRetry={retryAi}
             onLeave={() => leave()}

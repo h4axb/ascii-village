@@ -62,6 +62,14 @@ export function SaveIcon({ className }: P) {
   );
 }
 
+export function CheckIcon({ className }: P) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
 // the floppy disk with an arrow out of it: saves, then leaves
 export function SaveExitIcon({ className }: P) {
   return (

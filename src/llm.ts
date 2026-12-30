@@ -53,6 +53,8 @@ import { fallbackNote, fitToGame, typoDistance } from './craft/colours';
 import { readPrompt, type PromptRead } from './craft/readPrompt';
 import { SVG_PROMPT, coverage, parseDrawing, rasterSvg } from './craft/svgDraw';
 import { LINK } from './link';
+import { NEW_DESIGN } from './design';
+import { isOffline } from './recovery/online';
 import { closestWords, kindOf, promptParts, themeOfObject, type Theme } from './craft/lexicon';
 import { fallbackSubject, missingAssetNote } from './craft/fallbackCraft';
 import { renderPlan, templatePlan } from './craft/spritePipeline';
@@ -761,7 +763,10 @@ async function craftFixed(prompt: string, ui: CraftUiHooks | undefined, opts: Cr
       return untrained ? { ...out, note: untrained } : out;
     } catch (err) {
       console.warn('[craft] pipeline error:', err);
-      // the AI unreachable, or anything else breaking: the fallback
+      // (the new design) crafting can't be reached: it waits, the token stays
+      const down = NEW_DESIGN && unreachable(err);
+      if (down) return { ok: false, reply: '', aiDown: down };
+      // anything else breaking: the fallback
       return fallbackCraft(prompt, opts, read, err instanceof AiServiceError ? `AI unreachable (${err.failure})` : String(err));
     }
   }
@@ -1058,6 +1063,18 @@ export interface AiDown {
 }
 export const aiDownOf = (e: AiServiceError): AiDown => ({ failure: e.failure, status: e.status, detail: e.detail });
 export { AiServiceError };
+
+// Did a call fail because crafting can't be reached at all right now: no
+// connection, no answer, or the service itself is down? null: something else
+// (then the craft goes on another way).
+export function unreachable(err: unknown): AiDown | null {
+  const text = err instanceof Error ? err.message : String(err);
+  if (isOffline()) return { failure: 'network', status: null, detail: text };
+  if (err instanceof AiServiceError) return err.failure === 'network' || err.failure === 'timeout' || err.failure === 'server' ? aiDownOf(err) : null;
+  // (the picture calls throw plain errors: craftlab/api.ts; fetch, a TypeError)
+  if (err instanceof TypeError && /fetch|network|load failed/i.test(text)) return { failure: 'network', status: null, detail: text };
+  return null;
+}
 
 // The /1 pre-clarification, asked before drawing: always the mood question
 // with all eight moods, then ONE question the model picks for this prompt

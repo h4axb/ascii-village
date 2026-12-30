@@ -100,7 +100,7 @@ import { describeInteraction, runInteraction } from './interact';
 import type { InteractRef, InteractCtx, InteractActions } from './interact';
 import { applyOutfit } from './outfit';
 import type { Outfit } from './outfit';
-import { SunIcon, MoonIcon, CoinIcon, SaveIcon, KeysIcon, SlidersIcon } from './icons';
+import { SunIcon, MoonIcon, CoinIcon, SaveIcon, SaveExitIcon, KeysIcon, SlidersIcon } from './icons';
 import { ColoredSprite, SolidSpriteCanvas, darken, type Overlay } from './ColoredSprite';
 import { GATE_OPEN, GATE_OPEN_SOLID } from './fence';
 import { assetOf } from './assets';
@@ -135,7 +135,7 @@ import { trodden } from './terrainStrokes';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
 import { PLAYER_FEET, feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
-import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
+import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, MenuList, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, IconBrush, ShopFlags, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
 import { getMarkerPosition } from './sceneMarkers';
 import { useWorldEditor } from './editor';
@@ -1652,7 +1652,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
           <div className="ds-panel" role="dialog" aria-label="Start a new game?" onClick={(e) => e.stopPropagation()}>
             <div className="ds-panel-title">Start a new game?</div>
             <p className="ds-panel-text">
-              Your current saved game will be deleted and you will start again from the beginning.
+              Your current saved game <b>will be deleted</b> and you will start again from the beginning.
             </p>
             <div className="ds-actions">
               <button className="ds-action go" onClick={handleStartNewGame}>
@@ -3781,7 +3781,7 @@ function Game() {
     {
       label: (
         <>
-          Recraft <IconCoin size={16} /> {RECRAFT_PRICE} Gold
+          Recraft <IconCoin size={16} /> {RECRAFT_PRICE}
         </>
       ),
       sub: "Change an existing item's prompt and craft it again.",
@@ -4851,7 +4851,7 @@ function Game() {
       // (tests) jump to a step, run its hint, and what the hint did
       setStep: (part: QuestState['part'], step: number) => questRef.current && setQuest({ ...questRef.current, part, step }),
       hint: () => runHint(),
-      hintState: () => ({ pan, marks: hintMarks, card: hintCard?.pages[0] ?? null, toast }),
+      hintState: () => ({ pan, marks: hintMarks, card: hintCard, toast }),
       equip: (ownedId: string) => {
         const o = bag.find((b) => b.ownedId === ownedId);
         if (o) equipOwned(o);
@@ -5790,7 +5790,7 @@ function Game() {
   useEffect(() => {
     if (questObjective && seenStep === null) setSeenStep(questObjective.id);
   }, [questObjective, seenStep]);
-  const [hintCard, setHintCard] = useState<{ pages: string[]; i: number } | null>(null);
+  const [hintCard, setHintCard] = useState<string | null>(null);
   const hintCardRef = useRef(hintCard);
   hintCardRef.current = hintCard;
   const hintRun = hintLock || !!hintCard;
@@ -5868,7 +5868,7 @@ function Game() {
     if (runClockRef.current) runClockRef.current.hints++;
     logEvent('hint', { step: obj.id, shows: h.card ? 'card' : h.focus ? `focus:${h.focus}` : h.blink ? 'blink' : 'none' });
     if (h.card) {
-      setHintCard({ pages: h.card.pages, i: 0 });
+      setHintCard(h.card);
       return;
     }
     if (h.blink) {
@@ -5897,10 +5897,6 @@ function Game() {
     await sleep(HINT_GLIDE_MS);
     setCamTween(null);
     setHintLock(false);
-  }
-  // the picture hint: next page, or close it on the last (or Esc)
-  function stepHintCard(close = false) {
-    setHintCard((hc) => (!hc || close || hc.i >= hc.pages.length - 1 ? null : { ...hc, i: hc.i + 1 }));
   }
 
   // ---- watering (see `watering` above) ----
@@ -6874,7 +6870,7 @@ function Game() {
     if (hintCardRef.current) {
       if (!ev.repeat && (k === 'enter' || k === 'f' || k === ' ' || k === 'escape')) {
         ev.preventDefault();
-        stepHintCard(k === 'escape');
+        setHintCard(null);
       }
       return;
     }
@@ -8630,22 +8626,17 @@ function Game() {
       {/* a picture hint (the light bulb): placeholder text until the art is
           drawn - the [bracketed] line says what the picture will show */}
       {hintCard && (
-        <div className="overlay hint-overlay" onClick={(e) => e.target === e.currentTarget && stepHintCard(true)}>
+        <div className="overlay hint-overlay" onClick={(e) => e.target === e.currentTarget && setHintCard(null)}>
           <div className="ds-panel hint-card" role="dialog" aria-label="hint">
             <div className="ds-panel-title">Hint</div>
-            {hintCard.pages[hintCard.i].split('\n').map((line, j) => (
+            {hintCard.split('\n').map((line, j) => (
               <p key={j} className={line.startsWith('[') ? 'hint-pic' : 'ds-panel-text'}>
                 {line}
               </p>
             ))}
             <div className="hint-foot">
-              {hintCard.pages.length > 1 && (
-                <span className="hint-page">
-                  {hintCard.i + 1} / {hintCard.pages.length}
-                </span>
-              )}
-              <button className="ds-action go" onClick={() => stepHintCard()}>
-                <span>{hintCard.i < hintCard.pages.length - 1 ? 'Next' : 'Got it'}</span>
+              <button className="ds-action go" onClick={() => setHintCard(null)}>
+                <span>Got it</span>
               </button>
             </div>
           </div>
@@ -8907,59 +8898,46 @@ function Game() {
           )}
 
           {modal.t === 'settings' && !modal.page && (
-            <Panel title="Settings" hint="[Esc] to close" className="ds-settings">
-              <div className="ds-settings-section">Game</div>
-              <div className="ds-actions ds-settings-actions">
-                <button className="ds-action" onClick={saveGameToStorage} disabled={saving}>
-                  <span className="ds-action-icon">
-                    <SaveIcon className="ds-save-icon" />
-                  </span>
-                  <span>Save Game</span>
-                </button>
-              </div>
-              <div className="ds-muted ds-settings-note">writes your progress to this browser</div>
-              {!START_EDITOR && (
-                <>
-                  <div className="ds-actions ds-settings-actions">
-                    <button className="ds-action" onClick={backToStartScreen}>
-                      <span className="ds-action-icon">
-                        <IconBack size={16} />
-                      </span>
-                      <span>Start screen</span>
-                    </button>
-                  </div>
-                  <div className="ds-muted ds-settings-note">saves your game, then goes back to the start screen</div>
-                </>
-              )}
-              <div className="ds-settings-section">More</div>
-              <div className="ds-actions ds-settings-actions">
-                <button
-                  className="ds-action ds-settings-open"
-                  onClick={() => {
-                    setModal({ t: 'settings', page: 'controls' });
-                    }}
-                >
-                  <span className="ds-action-icon">
-                    <KeysIcon className="ds-save-icon" />
-                  </span>
-                  <span>Controls</span>
-                  <span className="ds-settings-chev" aria-hidden>
-                    ›
-                  </span>
-                </button>
-                {/* crafting panel 2 only: the preferences it crafts with */}
-                {CRAFT_FEEDBACK && (
-                  <button className="ds-action ds-settings-open" onClick={() => setModal({ t: 'settings', page: 'prefs' })}>
-                    <span className="ds-action-icon">
-                      <SlidersIcon className="ds-save-icon" />
-                    </span>
-                    <span>Crafting preferences</span>
-                    <span className="ds-settings-chev" aria-hidden>
-                      ›
-                    </span>
-                  </button>
-                )}
-              </div>
+            <Panel title="Settings" className="ds-settings">
+              <MenuList
+                rows={[
+                  {
+                    name: saving ? 'Saving…' : 'Save game',
+                    sub: <>Saves your progress in <b>this browser</b>.</>,
+                    icon: <SaveIcon />,
+                    go: () => !saving && saveGameToStorage(),
+                  },
+                  ...(START_EDITOR
+                    ? []
+                    : [
+                        {
+                          name: 'Return to title',
+                          sub: <>Your progress will be <b>saved automatically</b>.</>,
+                          icon: <SaveExitIcon />,
+                          go: backToStartScreen,
+                        },
+                      ]),
+                  { name: 'Controls', icon: <KeysIcon />, opens: true, go: () => setModal({ t: 'settings', page: 'controls' }) },
+                  // crafting panel 2 only: the preferences it crafts with
+                  ...(CRAFT_FEEDBACK
+                    ? [{ name: 'Crafting preferences', icon: <SlidersIcon />, opens: true, go: () => setModal({ t: 'settings', page: 'prefs' }) }]
+                    : []),
+                  // Mitchy's saju reading (MitchyTalk.tsx) keeps the birthday in this browser
+                  ...(hasBirthDate()
+                    ? [
+                        {
+                          name: 'Forget my birthday',
+                          sub: <>Mitchy <b>asks again</b> before the next reading.</>,
+                          go: () => {
+                            forgetBirthDate();
+                            showToast('Mitchy forgot your birthday.');
+                            setModal({ t: 'settings' });
+                          },
+                        },
+                      ]
+                    : []),
+                ]}
+              />
               {/* the review build: the developer's own AI key (review.ts) */}
               {REVIEW && (
                 <>
@@ -8967,36 +8945,11 @@ function Game() {
                   <ReviewAi />
                 </>
               )}
-              {/* the user test's id for this run (quest/session.ts) */}
-              {testSession && !REVIEW && (
-                <div className="ds-muted ds-settings-note">
-                  Test ID {testSession.participantId} · order {testSession.order}
-                </div>
-              )}
-              {/* Mitchy's saju reading (MitchyTalk.tsx) keeps the birthday in this browser */}
-              {hasBirthDate() && (
-                <>
-                  <div className="ds-settings-section">Mitchy’s star readings</div>
-                  <div className="ds-actions ds-settings-actions">
-                    <button
-                      className="ds-action"
-                      onClick={() => {
-                        forgetBirthDate();
-                        showToast('Mitchy forgot your birthday.');
-                        setModal({ t: 'settings' });
-                      }}
-                    >
-                      <span>Forget my birthday</span>
-                    </button>
-                  </div>
-                  <div className="ds-muted ds-settings-note">she will ask again next time you want a reading</div>
-                </>
-              )}
             </Panel>
           )}
 
           {modal.t === 'settings' && modal.page && (
-            <Panel hint="[Esc] back" className={'ds-settings ds-settings-page ' + modal.page}>
+            <Panel className={'ds-settings ds-settings-page ' + modal.page}>
               <div className="ds-settings-head">
                 <button className="ds-iconbtn" onClick={() => setModal({ t: 'settings' })} aria-label="back to settings">
                   <IconBack />
@@ -9016,6 +8969,12 @@ function Game() {
                       ))}
                     />
                   ))}
+                  {/* the user test's id for this run (quest/session.ts) */}
+                  {testSession && !REVIEW && (
+                    <div className="ds-muted ds-settings-note">
+                      Test ID {testSession.participantId} · order {testSession.order}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <CraftPrefsSettings />
@@ -9047,7 +9006,8 @@ function Game() {
               sel={modal.sel}
               onSel={(i) => setModal({ ...modal, sel: i })}
               onPick={(i) => (i === 0 ? void questLand(modal.x, modal.y) : setModal(null))}
-              hint="[↑/↓] select · [Enter] confirm · [Esc] stay on board"
+              keys={[undefined, 'Esc']}
+              enter
             />
           )}
 
@@ -9075,7 +9035,7 @@ function Game() {
               sel={modal.sel}
               onSel={(i) => setModal({ t: 'houseMenu', sel: i })}
               onPick={(i) => setModal({ t: 'storage', slot: i, sel: 0, menuOpen: false })}
-              hint="[↑/↓] select · [Enter] open · [Esc] close"
+              enter
             />
           )}
 
@@ -9148,7 +9108,7 @@ function Game() {
                     setModal(null);
                     if (i === 0) doInteraction(modal.ref);
                   }}
-                  hint="[F] yes · [Esc] no · click to choose"
+                  keys={['F', 'Esc']}
                 />
               );
             })()}
@@ -9253,22 +9213,24 @@ function Game() {
               const mins = (ms: number) => Math.max(0, Math.ceil(ms / 60000));
               const status =
                 c.stage === 'ready'
-                  ? 'Fully grown and ready to harvest!'
+                  ? <>Fully grown and <b>ready to harvest</b>!</>
                   : c.stage === 'failed'
-                    ? 'It dried out. Pluck it out to replant.'
+                    ? <>It <b>dried out</b>. Pluck it out to replant.</>
                     : isFillCrop(c)
                       ? (() => {
                           const { bar, drop } = waterLevel(c, wt);
                           return bar > 0
                             ? `Water bar ${Math.round(bar * 100)}% - keep pouring until it's full and it's grown.`
-                            : `Thirsty! Water it within ${mins(drop * DRY_MS)} min or it dries out.`;
+                            : <>Thirsty! Water it within <b>{mins(drop * DRY_MS)} min</b> or it dries out.</>;
                         })()
                     : c.dormant
                       ? 'A freshly planted seed. Water it to make it grow.'
-                      : `${Math.round(st.progress * 100)}% grown, matures in about ${mins(st.msToMature)} min. ` +
-                        (st.thirsty
-                          ? `Thirsty! Water it within ${mins(st.msToFail)} min.`
-                          : `Watered, next in about ${mins(st.msToDue)} min.`);
+                      : (
+                          <>
+                            {Math.round(st.progress * 100)}% grown, matures in about {mins(st.msToMature)} min.{' '}
+                            {st.thirsty ? 'Thirsty! Water it within' : 'Watered, next in about'} <b>{mins(st.thirsty ? st.msToFail : st.msToDue)} min</b>.
+                          </>
+                        );
               return (
                 <ChoicePanel
                   title={c.name}
@@ -9285,7 +9247,8 @@ function Game() {
                   sel={modal.sel ?? 0}
                   onSel={(i) => setModal({ ...modal, sel: i })}
                   onPick={(i) => cropPick(c, i)}
-                  hint="[↑/↓] select · [Enter] confirm · [Esc] return"
+                  keys={[undefined, 'Esc']}
+                  enter
                 />
               );
             })()}
@@ -9405,7 +9368,7 @@ function RecraftSheet({
                   {rec && <span className="ds-muted">{ago(rec.at)}</span>}
                 </span>
                 <button className="ds-option recraft-btn" onClick={() => onRecraft(o, rec)}>
-                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE} Gold
+                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE}
                 </button>
               </div>
             );
@@ -9431,7 +9394,7 @@ function RecraftSheet({
                   <span className="ds-muted">Placed in the world</span>
                 </span>
                 <button className="ds-option recraft-btn" disabled aria-disabled>
-                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE} Gold
+                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE}
                 </button>
               </div>
             );
@@ -9498,10 +9461,10 @@ function ShopBuy({
     <>
       <Split>
         <div className="ds-buy">
-          <div className="ds-buy-head">
+          {!NEW_DESIGN && <div className="ds-buy-head">
             <span className="ds-sec-label">Mitchy’s stock</span>
             <span className="ds-muted">{unlimited ? 'unlimited tokens' : `${Math.max(0, tokensLeft)} token${tokensLeft === 1 ? '' : 's'} left${daily ? ' today' : ''}`}</span>
-          </div>
+          </div>}
           <SlotGrid
             slots={items.map((it) => ({
               key: it.id,
@@ -9514,13 +9477,17 @@ function ShopBuy({
               const it = items.find((x) => x.id === sl.key);
               if (it) onPick(it);
             }}
-            minSlots={15}
+            minSlots={NEW_DESIGN ? 20 : 15}
           />
         </div>
         {picked ? (
           <DetailPanel
             look={{ sprite: picked.sprite, color: picked.color, palette: picked.palette, colors: picked.colors, bg: picked.bg }}
             title={picked.name}
+            tag={{
+              price: picked.price,
+              amount: isToken && !unlimited ? `${Math.max(0, tokensLeft)} left${daily ? ' today' : ''}` : undefined,
+            }}
             stats={[
               { icon: <IconCoin />, value: picked.price, label: 'Price' },
               ...(isToken && !unlimited ? [{ icon: <IconBag />, value: Math.max(0, tokensLeft), label: daily ? 'Left today' : 'Left' }] : []),
@@ -9618,7 +9585,9 @@ function ShopSheet({
   const price = item ? basePrice(item) : 0;
   const n = item ? Math.max(1, Math.min(amount, inv[item])) : 0;
 
-  const rail = sellOnly ? undefined : (
+  const rail = sellOnly ? undefined : NEW_DESIGN ? (
+    <ShopFlags tab={tab} onTab={onTab} />
+  ) : (
     <>
       {(['buy', 'sell'] as const).map((t) => (
         <button
@@ -9666,6 +9635,7 @@ function ShopSheet({
               <DetailPanel
                 look={baseLook(item)}
                 title={ITEM_INFO[item].name}
+                tag={{ price, amount: `×${inv[item]}` }}
                 stats={[
                   { icon: <IconCoin />, value: price, label: 'Sell Price' },
                   { icon: <IconBag />, value: inv[item], label: 'In Inventory' },
@@ -9906,6 +9876,7 @@ function InventorySheet({
         look={baseLook(base)}
         title={ITEM_INFO[base].name}
         titleAside={coinValue(basePrice(base))}
+        tag={{ price: basePrice(base), amount: `×${inv[base]}` }}
         stats={[{ icon: <IconBag />, value: inv[base], label: pay ? 'Owned' : 'In Inventory' }]}
         extra={payBlock}
         actions={
@@ -9928,18 +9899,29 @@ function InventorySheet({
         : { labels: [] as string[], pick: () => {} }
       : ownedOptList(owned);
     const iconFor = (l: string) =>
-      l === 'Plant in garden' ? <IconSprout /> : l === 'Place in world' ? <IconMap /> : l === 'Use token' ? <IconSpark /> : <IconHand />;
+      l === 'Plant in garden' ? <IconSprout /> : l === 'Place in world' ? <IconMap /> : l === 'Use token' ? <IconSpark /> : NEW_DESIGN && l === 'Paint' ? <IconBrush /> : <IconHand />;
+    // the new design shows no tags, only the prompt, folded away (DetailPanel prompt)
+    const promptTag = owned.tags?.find((t) => t.startsWith('prompt: '));
+    const chips = NEW_DESIGN ? [] : (owned.tags ?? []);
     const nameFor = (l: string) => (l === 'Equip' ? 'Equip to hand' : l === 'Unequip' ? 'Put away' : l);
     detail = (
       <DetailPanel
         look={{ sprite: owned.sprite, colors: owned.colors, bg: owned.bg, palette: owned.palette, color: owned.color, texture: owned.textureModifier }}
         title={owned.name}
         titleAside={coinValue(owned.price)}
+        tag={{ price: owned.price, amount: equippedId === owned.ownedId ? 'In hand' : '×1' }}
+        prompt={promptTag?.slice('prompt: '.length)}
         stats={[{ icon: <IconBag />, value: 1, label: equippedId === owned.ownedId ? 'In Hand' : 'In Inventory' }]}
         actions={labels.map((l, i) => ({ icon: iconFor(l), label: nameFor(l), onClick: () => pick(i) }))}
       >
-        <p>{owned.desc}</p>
-        {owned.funcDesc && <p className="ds-muted">{owned.funcDesc}</p>}
+        {NEW_DESIGN ? (
+          <p>{[owned.desc, owned.funcDesc].filter(Boolean).join(' ')}</p>
+        ) : (
+          <>
+            <p>{owned.desc}</p>
+            {owned.funcDesc && <p className="ds-muted">{owned.funcDesc}</p>}
+          </>
+        )}
         {/* A crafted item's effect only applies once it's PLACED near the
             beds; without saying so, a magical-sounding item looks broken. */}
         {owned.fn && !isCosmetic(owned.fn) && (
@@ -9947,9 +9929,9 @@ function InventorySheet({
             Effect: {describeEffect(owned.fn)} <span className="ds-muted">(place it near your crops)</span>
           </p>
         )}
-        {owned.tags && owned.tags.length > 0 && (
+        {chips.length > 0 && (
           <div className="ds-chips">
-            {owned.tags.map((t) => (
+            {chips.map((t) => (
               <span key={t} className={'ds-chip' + (t.startsWith('prompt: ') ? ' ds-chip-prompt' : '')}>
                 {t}
               </span>
@@ -9989,7 +9971,7 @@ function InventorySheet({
       onBack={onBack}
       onClose={onClose}
       money={money}
-      footer={equipPick ? 'pick something to hold · [Esc] cancel' : plantPick ? 'pick what to plant here · [Esc] cancel' : undefined}
+      footer={equipPick ? 'pick something to hold' : plantPick ? 'pick what to plant here' : undefined}
       // the new design: the same frame as the crafting and shop windows (UMSETZUNGSPLAN 1g)
       fill={NEW_DESIGN}
     >
@@ -10083,7 +10065,7 @@ function StoragePanel({
   const selKey = entry ? `${entry.where}:${entry.item}` : null;
   const n = entry ? (entry.where === 'store' ? storage[entry.item] : inv[entry.item]) : 0;
   return (
-    <Sheet label={`Storage ${slot + 1}`} onBack={onBack} onClose={onClose} money={money} footer="[↑/↓] select · [Enter] move one · [Esc] back">
+    <Sheet label={`Storage ${slot + 1}`} onBack={onBack} onClose={onClose} money={money}>
       <Split>
         <div className="ds-storage-cols">
           <div className="ds-sec-label">Storage {slot + 1}</div>
@@ -10100,7 +10082,7 @@ function StoragePanel({
               { icon: <IconSprout size={18} />, value: storage[entry.item], label: 'in this storage' },
             ]}
             actions={[
-              { label: entry.where === 'inv' ? 'Store one' : 'Take one', onClick: () => onAct(entry), variant: 'go' },
+              { label: `${entry.where === 'inv' ? 'Store' : 'Take'} one [Enter]`, onClick: () => onAct(entry), variant: 'go' },
               ...(n > 1
                 ? [{ label: entry.where === 'inv' ? `Store all (${n})` : `Take all (${n})`, onClick: () => onActAll(entry) }]
                 : []),

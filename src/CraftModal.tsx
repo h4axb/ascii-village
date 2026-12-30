@@ -67,7 +67,7 @@ import {
 } from './ui';
 import { NEW_DESIGN } from './design';
 import { Blueprint } from './ui/Blueprint';
-import { applyEdit, craftNow, planLines, readPlan, revise, STARTER_TAGS, type Plan } from './craft/imagePlan';
+import { applyEdit, craftNow, planLines, readPlan, revise, START_COLOURS, START_SIZES, SURPRISE_IDEAS, type Plan } from './craft/imagePlan';
 import { PaintWorkshop, type PaintHandle } from './craft/PaintWorkshop';
 import { PaintLeave } from './craft/PaintLeave';
 import type { PaintWorld } from './craft/PaintFrame';
@@ -81,6 +81,23 @@ const KIND_WORDS: Record<string, string> = { vehicle: 'vehicles', pets: 'pets', 
 const othersLook = (c: OthersCraft): SpriteLook => ({ sprite: c.sprite.lines, colors: c.sprite.colors, bg: c.sprite.bg, palette: c.sprite.palette });
 // the plan's suggestions the player hasn't added yet
 const freshSuggestions = (p: Plan) => p.intent.suggestions.filter((s) => !p.prompt.toLowerCase().includes(s.toLowerCase()));
+
+// (imagePlan) how long Mitchy types a message, like a person in a messenger:
+// 1.2 s for a short one, 4.5 s at most
+function typingMs(t: Turn): number {
+  const text = t.kind === 'text' ? t.text : t.kind === 'alts' ? t.intro : t.kind === 'revise' ? [...t.changes, t.keeps].join(' ') : '';
+  return Math.min(4500, Math.max(1200, 700 + text.length * 25));
+}
+const TypingDots = () => (
+  <span className="cw3-dots">
+    <span />
+    <span />
+    <span />
+  </span>
+);
+// the start tags: what they make Mitchy ask
+type StartPick = 'colour' | 'size';
+const START_ASK: Record<StartPick, string> = { colour: 'What color should it be?', size: 'What size should it be?' };
 
 export const PROMPT_MAX = 80;
 // One paid rework of a finished design: the player says what to change and
@@ -346,7 +363,19 @@ export default function CraftModal({
   const [paintAsk, setPaintAsk] = useState(false); // "Go back?"
   const [revising, setRevising] = useState(false);
   const [proposal, setProposal] = useState<{ prompt: string; changes: string[]; keeps: string; change: string } | null>(null);
-  const [tagsOpen, setTagsOpen] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false); // the plan's ideas: only after a click into the field
+  // the start tags: the one being asked about, and the picked ones (tags in the field)
+  const [startAsk, setStartAsk] = useState<StartPick | null>(null);
+  const [startPicks, setStartPicks] = useState<Partial<Record<StartPick, string>>>({});
+  const surprise = useRef(''); // the idea last filled in
+  // Mitchy writes like a person (/1b, /1c): of `thread` the first `shown` turns are
+  // in the chat, the rest she types one after another. The player's own lines
+  // appear at once, before what she hasn't sent yet
+  const live = imagePlan;
+  const [shown, setShown] = useState(() => (resume ? thread.length - 1 : 0));
+  const shownRef = useRef(shown);
+  const [asking, setAsking] = useState(0); // answers of hers still on their way
+  const [playerTyping, setPlayerTyping] = useState(false);
   // the picture behind the result on the table (what a refinement edits), and
   // the earlier versions (to go back to)
   type ImgState = { url: string; prompt: string; plan: Plan };
@@ -411,7 +440,40 @@ export default function CraftModal({
   useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
   useEffect(() => onDoneChange(done), [done, onDoneChange]);
 
-  const push = (t: Turn) => setThread((l) => [...l, t]);
+  const push = (t: Turn) => {
+    if (!live || t.who !== 'me') return setThread((l) => [...l, t]);
+    const at = shownRef.current++;
+    setShown(shownRef.current);
+    setThread((l) => [...l.slice(0, at), t, ...l.slice(at)]);
+  };
+  const waiting = live && (planBusy || asking > 0);
+  const nextTurn = live ? thread[shown] : undefined;
+  const settled = !waiting && !nextTurn; // she has sent everything
+  // the time she already "typed" while her answer was on its way counts
+  const typedSince = useRef(0);
+  useEffect(() => {
+    if (waiting) typedSince.current = Date.now();
+  }, [waiting]);
+  const craftedAt = useRef(0);
+  useLayoutEffect(() => {
+    if (!busy) craftedAt.current = Date.now();
+  }, [busy]);
+  useLayoutEffect(() => {
+    if (!nextTurn || painting) return;
+    const show = () => setShown(++shownRef.current);
+    // a finished craft is there at once: the blueprint was the wait
+    if (nextTurn.who === 'me' || (nextTurn.kind === 'result' && !busy && Date.now() - craftedAt.current < 300)) return show();
+    const spent = typedSince.current ? Date.now() - typedSince.current : 0;
+    typedSince.current = 0;
+    const t = window.setTimeout(show, Math.max(400, typingMs(nextTurn) - spent));
+    return () => window.clearTimeout(t);
+  }, [nextTurn, !!painting]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the player's own dots: until the message is sent or a while after the last key
+  useEffect(() => {
+    if (!playerTyping) return;
+    const t = window.setTimeout(() => setPlayerTyping(false), input ? 3000 : 0);
+    return () => window.clearTimeout(t);
+  }, [playerTyping, input]);
 
   // ---- crafting ----
   // `rework`: the previous result being adjusted — `text` is then only the
@@ -927,7 +989,7 @@ export default function CraftModal({
   // (an adjustment is sent from its own option, not from Craft it!)
   const planReady = phase === 'clarifying' && !!clar && !clar.locked && clar.step >= clar.questions.length;
   const canPlan = imagePlan && phase === 'planning' && !!iplan && !planBusy;
-  const canSend = planReady || canPlan || (imagePlan && revising && !!input.trim() && !planBusy) || (!!input.trim() && !done && !popup && phase !== 'clarifying' && phase !== 'picking');
+  const canSend = (settled || !!input.trim()) && (planReady || canPlan || (imagePlan && revising && !!input.trim() && !planBusy) || (!!input.trim() && !done && !popup && phase !== 'clarifying' && phase !== 'picking'));
   function submit() {
     if (imagePlan) {
       const t = input.trim();
@@ -977,11 +1039,35 @@ export default function CraftModal({
       // chat with Mitchy while she works — independent of the pipeline
       push({ who: 'me', kind: 'text', text });
       setInput('');
-      mitchyChat(text).then((reply) => push({ who: 'mitchy', kind: 'text', text: reply }));
+      setAsking((n) => n + 1);
+      mitchyChat(text)
+        .then((reply) => push({ who: 'mitchy', kind: 'text', text: reply }))
+        .finally(() => setAsking((n) => n - 1));
       return;
     }
     setInput('');
-    startCraft(text);
+    const { colour, size } = startPicks;
+    setStartPicks({});
+    setStartAsk(null);
+    startCraft([text, colour, size].filter(Boolean).join(', '));
+  }
+  // a start tag: Mitchy asks, the choices take the tags' place
+  function askStart(what: StartPick) {
+    setStartAsk(what);
+    const last = thread[thread.length - 1];
+    if (!(last.kind === 'text' && last.text === START_ASK[what])) push({ who: 'mitchy', kind: 'text', text: START_ASK[what] });
+  }
+  function pickStart(what: StartPick, value: string) {
+    setStartPicks((p) => ({ ...p, [what]: value }));
+    setStartAsk(null);
+    inputRef.current?.focus();
+  }
+  function surpriseMe() {
+    const ideas = SURPRISE_IDEAS.filter((i) => i !== input);
+    surprise.current = ideas[Math.floor(Math.random() * ideas.length)];
+    setInput(surprise.current);
+    setStartAsk(null);
+    inputRef.current?.focus();
   }
 
   // ---- (feedback) storing the rating ----
@@ -1199,8 +1285,8 @@ export default function CraftModal({
   const lastConcepts = phase === 'choosing' && lastMitchy?.kind === 'concepts' ? lastMitchy : null;
   type Opt = { label: string; go: () => void; disabled?: boolean; title?: string; cls?: string; icon?: ReactNode };
   const asked = phase === 'clarifying' && clar && !clar.locked && clar.step < clar.questions.length ? clar.questions[clar.step] : null;
-  const options: Opt[] = viewRec
-    ? []
+  const options: Opt[] = viewRec || !settled
+    ? [] // (Mitchy is still writing: the buttons come after her last message)
     : asked
       ? [
           ...asked.options.map((o, j) => ({ label: o.label, go: () => answerClar(j) })),
@@ -1362,7 +1448,7 @@ export default function CraftModal({
       </Bubble>,
     );
   } else {
-    thread.forEach((t, i) => {
+    (live ? thread.slice(0, shown) : thread).forEach((t, i) => {
       if (t.kind === 'text') add(t.who, <Bubble key={i}>{t.text}</Bubble>);
       else if (t.kind === 'drawing')
         add(
@@ -1384,6 +1470,7 @@ export default function CraftModal({
                 questions={clar.questions}
                 picks={clar.questions.map((_, j) => clar.picks[j] ?? null)}
                 locked={clar.locked}
+                onSkip={() => commitClar(true)}
                 onPick={(q, pick) =>
                   setClar((c) => (c && !c.locked ? { ...c, picks: c.picks.map((p, j) => (j === q ? pick : p)) } : c))
                 }
@@ -1495,6 +1582,13 @@ export default function CraftModal({
           </Bubble>,
         );
     });
+    if (!settled)
+      add(
+        'mitchy',
+        <Bubble key="typing" className="cw3-typing">
+          <TypingDots />
+        </Bubble>,
+      );
     if (busy && NEW_DESIGN)
       // the new design: no "…" bubble, Mitchy's answer is the blueprint itself (UMSETZUNGSPLAN 3);
       // a line she says while working still gets its bubble
@@ -1528,14 +1622,30 @@ export default function CraftModal({
           </div>
         </Bubble>,
       );
+    if (live && playerTyping && input.trim())
+      add(
+        'me',
+        <Bubble key="me-typing" className="cw3-typing">
+          <TypingDots />
+        </Bubble>,
+      );
   }
 
-  // keep the newest message in view
-  const chatSize = groups.reduce((n, g) => n + g.bubbles.length, 0) + partial.length + options.length;
+  // keep the newest message in view: whatever joins or leaves the chat (each
+  // counted on its own: buttons that go may not hide a message that comes)
+  const chatSize = [...groups.map((g) => g.bubbles.length), partial.length, options.length].join();
+  const follow = useRef(false);
   useLayoutEffect(() => {
     const el = chatRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [chatSize, viewRec, busyLine, adjusting, fb?.vote, fb?.reasons.length, fb?.commentOpen, fb?.rstep, fb?.ownOpen]);
+    if (!el) return;
+    const calm = !live || !follow.current || busy || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    follow.current = true;
+    const end = () => el.scrollTo({ top: el.scrollHeight, behavior: calm ? 'auto' : 'smooth' });
+    end();
+    // pictures and cards get their height a moment later
+    const t = window.setTimeout(end, 350);
+    return () => window.clearTimeout(t);
+  }, [chatSize, shown, viewRec, painting, busyLine, adjusting, fb?.vote, fb?.reasons.length, fb?.commentOpen, fb?.rstep, fb?.ownOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the rating panel just appeared under the result: glide down to it
   useEffect(() => {
@@ -1544,14 +1654,27 @@ export default function CraftModal({
   }, [rateShown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // what leaving now keeps (see leave())
-  function leaveText(): string | undefined {
+  function leaveText(): ReactNode {
     if (done) return undefined;
     const last = choices || feedback || clarify ? lastResult.current : null;
     if (last && reworking.current)
-      return `Mitchy is still reworking it. Your last finished design, ${last.item.name}, goes into your inventory, and your ${ADJUST_PRICE} coins come back.`;
-    if (last) return `Your last design, ${last.item.name}, goes into your inventory.`;
-    if (busy) return 'Mitchy is still building. Your unused token stays safe in your inventory.';
-    return 'Your unused token stays safe in your inventory.';
+      return (
+        <>
+          Mitchy is still reworking it. Your last finished design, <b>{last.item.name}</b>, goes into your <b>inventory</b>, and your{' '}
+          <b>{ADJUST_PRICE} coins</b> come back.
+        </>
+      );
+    if (last)
+      return (
+        <>
+          Your last design, <b>{last.item.name}</b>, goes into your <b>inventory</b>.
+        </>
+      );
+    return (
+      <>
+        {busy && 'Mitchy is still building. '}Your <b>unused token</b> stays in your <b>inventory</b>.
+      </>
+    );
   }
 
   // (imagePlan) the button says what it does: ask about a change, add a detail
@@ -1576,7 +1699,7 @@ export default function CraftModal({
       ? 'What should change? e.g. make the sail red …'
       : phase === 'clarifying'
       ? asked
-        ? 'Pick an answer above, or press Esc to skip'
+        ? 'Pick an answer above, or skip'
         : 'Change an answer above, or press Craft it'
       : popup && fb && clarify && fb.rstep !== 'done'
       ? 'Rate it above first'
@@ -1589,6 +1712,10 @@ export default function CraftModal({
       : done
         ? 'Come back with another token'
         : "Describe what you'd like to craft …";
+
+  // the start tags' row, and what was picked there
+  const starting = live && settled && !viewRec && !popup && (phase === 'input' || phase === 'failed');
+  const picked = (['colour', 'size'] as const).flatMap((w) => (startPicks[w] ? [[w, startPicks[w]] as const] : []));
 
   return (
     <Sheet label="Mitchy's Workshop" onBack={back} onClose={() => onConfirmChange(true)} money={money} fill>
@@ -1644,7 +1771,7 @@ export default function CraftModal({
                 </ChatMessage>
               ))
             )}
-            {fb && clarify && (popup || fb.rstep === 'done') && (rateShown || fb.rstep === 'done') && !viewRec && !adjusting && !revising && (
+            {fb && settled && clarify && (popup || fb.rstep === 'done') && (rateShown || fb.rstep === 'done') && !viewRec && !adjusting && !revising && (
               <RatingPanel
                 vote={fb.vote}
                 step={fb.rstep}
@@ -1721,20 +1848,50 @@ export default function CraftModal({
         </div>
 
         <div className="cw3-bottom" ref={bottomRef}>
-          {imagePlan && tagsOpen && !input.trim() && !popup && !busy && (phase === 'input' || phase === 'failed' || phase === 'planning') && (
+          {starting && (
+            <div className="cw3-tags" role="listbox" aria-label={startAsk ? START_ASK[startAsk] : 'Ideas'}>
+              {startAsk ? (
+                <>
+                  <button type="button" className="cw3-chip add" aria-label="Back" title="Back" onClick={() => setStartAsk(null)}>
+                    ‹
+                  </button>
+                  {(startAsk === 'colour' ? START_COLOURS : START_SIZES).map(({ name, hex }) => (
+                    <button key={name} type="button" className="cw3-chip add" onClick={() => pickStart(startAsk, name)}>
+                      {hex && <span className="cw3-dab" style={{ background: hex }} />}
+                      {name}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <button type="button" className="cw3-chip add" onClick={() => askStart('colour')}>
+                    Color
+                  </button>
+                  <button type="button" className="cw3-chip add" onClick={() => askStart('size')}>
+                    Size
+                  </button>
+                  {/* (never over the player's own words) */}
+                  {(!input.trim() || input === surprise.current) && (
+                    <button type="button" className="cw3-chip add" onClick={surpriseMe}>
+                      Surprise me
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {imagePlan && tagsOpen && settled && !input.trim() && !popup && phase === 'planning' && iplan && freshSuggestions(iplan).length > 0 && (
             <div className="cw3-tags" role="listbox" aria-label="Ideas">
-              <span className="ds-muted">{phase === 'planning' ? 'Add to the plan:' : 'Ideas:'}</span>
-              {(phase === 'planning' && iplan && freshSuggestions(iplan).length ? freshSuggestions(iplan) : STARTER_TAGS).map((tag) => (
+              <span className="ds-muted">Add to the plan:</span>
+              {freshSuggestions(iplan).map((tag) => (
                 <button
                   key={tag}
                   type="button"
                   className="cw3-chip add"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
-                    if (phase === 'planning' && iplan) {
-                      push({ who: 'me', kind: 'text', text: tag });
-                      makePlan(tag, iplan);
-                    } else setInput((v) => (v.trim() ? `${v.trim()}, ${tag}` : tag).slice(0, PROMPT_MAX));
+                    push({ who: 'me', kind: 'text', text: tag });
+                    makePlan(tag, iplan);
                   }}
                 >
                   {tag}
@@ -1743,6 +1900,30 @@ export default function CraftModal({
             </div>
           )}
           <Frame className="cw3-prompt" brackets={false}>
+            {picked.length > 0 && (
+              <span className="cw3-picks">
+                {picked.map(([what, value]) => {
+                  const hex = START_COLOURS.find((c) => what === 'colour' && c.name === value)?.hex;
+                  return (
+                    <span key={what} className="cw3-chip cw3-pick">
+                      {hex && <span className="cw3-dab" style={{ background: hex }} />}
+                      {value}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${value}`}
+                        title="Remove"
+                        onClick={() => {
+                          setStartPicks((p) => ({ ...p, [what]: undefined }));
+                          inputRef.current?.focus();
+                        }}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  );
+                })}
+              </span>
+            )}
             <input
               ref={inputRef}
               className="cw3-input"
@@ -1750,11 +1931,14 @@ export default function CraftModal({
               autoFocus
               maxLength={PROMPT_MAX}
               disabled={(!!popup && !adjusting && !revising) || done || phase === 'clarifying' || phase === 'picking'}
-              onFocus={() => imagePlan && setTagsOpen(true)}
+              onClick={() => imagePlan && setTagsOpen(true)}
               onBlur={() => window.setTimeout(() => setTagsOpen(false), 120)}
-              placeholder={placeholder}
+              placeholder={picked.length ? 'And what should it be?' : placeholder}
               aria-label="Describe what you'd like to craft"
-              onChange={(e) => setInput(e.target.value.slice(0, PROMPT_MAX))}
+              onChange={(e) => {
+                setInput(e.target.value.slice(0, PROMPT_MAX));
+                setPlayerTyping(!!e.target.value.trim());
+              }}
               onKeyDown={(e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') return; // global save
                 if (e.key === 'Enter' && input.trim()) submit();
@@ -1789,13 +1973,21 @@ export default function CraftModal({
         </div>
       )}
 
-      {/* Leaving always asks. [F] leave · [Esc] stay */}
+      {/* Leaving always asks. [F] leaves, Esc stays */}
       {painting && !aiDown && (confirmClose || paintAsk) && (
         <PaintLeave
           key={confirmClose ? 'close' : 'back'}
           way={confirmClose ? 'close' : 'back'}
           paint={paint}
-          text={!confirmClose ? undefined : paint.current?.unsaved() ? `Your ${painting.item.name} goes into your inventory either way.` : leaveText()}
+          text={
+            !confirmClose ? undefined : paint.current?.unsaved() ? (
+              <>
+                Your <b>{painting.item.name}</b> goes into your <b>inventory</b> either way.
+              </>
+            ) : (
+              leaveText()
+            )
+          }
           onGo={(drop) => (confirmClose ? leave(drop) : paintBack())}
           onStay={() => {
             setPaintAsk(false);
@@ -1812,7 +2004,7 @@ export default function CraftModal({
             sel={leaveSel}
             onSel={setLeaveSel}
             onPick={(i) => (i === 0 ? leave() : onConfirmChange(false))}
-            hint="[F] leave · [Esc] stay"
+            keys={['F', 'Esc']}
           />
         </div>
       )}

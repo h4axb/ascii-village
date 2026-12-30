@@ -62,6 +62,17 @@ export function SaveIcon({ className }: P) {
   );
 }
 
+// the floppy disk with an arrow out of it: saves, then leaves
+export function SaveExitIcon({ className }: P) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M19.5 12v-4.5l-3-3h-12v15h7" />
+      <path d="M7.5 4.5v6h7.5v-6" />
+      <path d="M14.5 17.5h7M18.7 14.7l2.8 2.8-2.8 2.8" />
+    </svg>
+  );
+}
+
 // the HUD's coin: the same gold clover coin as the UI's (ui/pixelIcons.ts)
 export function CoinIcon({ className }: P) {
   return <PixelIcon map={COIN_SMALL} colors={COIN_COLORS} px={1} className={className} />;

@@ -76,15 +76,15 @@ export type StepId =
 // quest panel (App.tsx's runHint). `focus` locks the player and glides the
 // camera to the objective (then back); `bubble` leaves a "!" over it until
 // the step is done; `sparkles` twinkle around the nearest resources; `blink`
-// flashes the Controls bookmark; `card` is a picture hint in a modal - its
-// pages describe the picture in [brackets] until the art is drawn.
+// flashes the Controls bookmark; `card` is a picture hint in a modal, one
+// at a time - it describes the picture in [brackets] until the art is drawn.
 export type HintTarget = 'resource' | 'house' | 'mitchy' | 'shop' | 'pond' | 'garden' | 'crop';
 export interface Hint {
   focus?: HintTarget;
   bubble?: boolean;
   sparkles?: boolean;
   blink?: 'controls';
-  card?: { pages: string[] };
+  card?: string;
 }
 
 export interface Objective {
@@ -150,11 +150,7 @@ export const QUESTLINE_1: Questline = {
       task: 'Craft a way across the water',
       sub: 'Find your own way across the water to Mitchy’s shop.',
       hint: {
-        card: {
-          pages: [
-            '[Picture: a little boat inside a speech bubble]\nUse the crafting token from your inventory to make something that floats, then place it on the water.',
-          ],
-        },
+        card: '[Picture: a little boat inside a speech bubble]\nUse the crafting token from your inventory to make something that floats, then place it on the water.',
       },
     },
   ],
@@ -172,11 +168,7 @@ export const QUESTLINE_2: Questline = {
       task: 'Craft a watering tool',
       sub: 'Create something to help your first plant grow.',
       hint: {
-        card: {
-          pages: [
-            '[Picture: a watering can inside a speech bubble]\nBuy a crafting token in Mitchy’s shop and create something that can water plants.',
-          ],
-        },
+        card: '[Picture: a watering can inside a speech bubble]\nBuy a crafting token in Mitchy’s shop and create something that can water plants.',
       },
     },
     {
@@ -202,12 +194,7 @@ export const QUESTLINE_2: Questline = {
       task: 'Water your plant',
       sub: 'Give your new plant the care it needs to grow.',
       hint: {
-        card: {
-          pages: [
-            '[Picture: the I key inside a speech bubble]\nPress I to open your inventory.',
-            '[Picture: the inventory opens, the watering can is clicked and equipped - equip animation]\nHold your watering tool, then walk up to your plant and press F.',
-          ],
-        },
+        card: '[Picture: the I key, then the watering can is equipped in the inventory]\nPress I and hold your watering tool, then walk up to your plant and press F.',
       },
     },
     {
@@ -248,7 +235,7 @@ export const REPLAY: Questline = {
       icon: '🛶',
       task: 'Craft a way across the water',
       sub: 'Create another way to reach Mitchy’s shop.',
-      hint: { card: { pages: ['[Picture: a ship with a ? on it]\nYour crafting token can make something that floats.'] } },
+      hint: { card: '[Picture: a ship with a ? on it]\nYour crafting token can make something that floats.' },
     },
     {
       id: 'tool',
@@ -256,7 +243,7 @@ export const REPLAY: Questline = {
       icon: '💧',
       task: 'Craft a watering tool',
       sub: 'Create something to help your next plant grow.',
-      hint: { card: { pages: ['[Picture: a watering can with a ? above it]\nCreate something that can water plants.'] } },
+      hint: { card: '[Picture: a watering can with a ? above it]\nCreate something that can water plants.' },
     },
     {
       id: 'fill',
@@ -280,7 +267,7 @@ export const REPLAY: Questline = {
       icon: '💧',
       task: 'Water your plant',
       sub: 'Help your plant grow.',
-      hint: { card: { pages: ['[Picture: the player walks up to the seed, then the F key]\nWith your watering tool in hand, walk up to your plant and press F.'] } },
+      hint: { card: '[Picture: the player walks up to the seed, then the F key]\nWith your watering tool in hand, walk up to your plant and press F.' },
     },
     {
       id: 'harvest',
@@ -288,7 +275,7 @@ export const REPLAY: Questline = {
       icon: '🌿',
       task: 'Harvest your plant',
       sub: 'Gather what you’ve grown.',
-      hint: { card: { pages: ['[Picture: the player stands next to the grown crop, the F key]\nOnce it has grown, stand next to it and press F.'] } },
+      hint: { card: '[Picture: the player stands next to the grown crop, the F key]\nOnce it has grown, stand next to it and press F.' },
     },
     {
       id: 'companion',

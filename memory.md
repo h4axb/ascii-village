@@ -6,12 +6,26 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1083 commits, 89 merged pull requests, 78 days.
+1091 commits, 90 merged pull requests, 79 days.
+
+## 2026-12-30
+
+| Time | Commit | Change |
+|---|---|---|
+| 01:06 | `7485eb9` | New look for inventory, shop, dialogue answers, Recraft and map |
 
 ## 2026-12-29
 
 | Time | Commit | Change |
 |---|---|---|
+| 20:12 | `b216e5e` | One blur behind every panel: map, rating, name entry and workshop questions too |
+| 19:59 | `ad0531b` | Panels: unselected buttons quiet (lighter text and icons, no box) |
+| 19:53 | `d7578d5` | Panels: dark text on the selected yellow button |
+| 19:11 | `633c460` | Small panels on the game's own tokens: ink, hard edge, line icons, type scale |
+| 19:02 | `5763a8a` | Settings as menu rows, one hover for all panel buttons, one page per hint |
+| 18:44 | `a4a3ec4` | Small panels on paper: no orange bar, one yellow button, inline key hints, key words semibold |
+| 18:04 | `a3068df` | Crafting chat: Mitchy types message by message, start tags, orange panel tops, keys in the buttons |
+| 17:36 | `11fd495` | **PR #93** merged (h4axb/claude/paint-mode-redesign): Paint mode redesign |
 | 17:35 | `d017870` | Paint panel: save button, a question before leaving, grid and zoom under the picture, divider between the colors |
 | 17:03 | `253e0af` | Paint panel: colors sorted by hue (OKLCH), bigger picture, clearer grid, percentage between - and + |
 | 16:54 | `16fe0fd` | Paint panel: soft, round sidebar (tools and extra colors in trays), grid switch beside the zoom |

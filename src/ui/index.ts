@@ -3,7 +3,8 @@
 //
 //   <Sheet>        translucent frame: back ←, close ✕, currency
 //   <Split>        two columns: content | detail
-//   <SlotGrid>     equal item slots, sprite fitted, count bottom-right
+//   <SlotGrid>     equal item slots, sprite fitted
+//   <ShopFlags>    the shop's Buy / Sell post-its at the sheet's left edge
 //   <DetailPanel>  picture + name + stat rows / description / actions
 //   <FitSprite>    an ASCII sprite fitted into a fixed box
 //   <Dialogue>     a character's line: name tab, framed box, ▼, options
@@ -23,5 +24,7 @@ export { FitSprite, type SpriteLook } from './FitSprite';
 export { Dialogue, NextArrow } from './Dialogue';
 export { Row, Stepper } from './Controls';
 export { Panel, ChoicePanel, PanelCloseContext } from './Panel';
+export { MenuList, type MenuRow } from './MenuList';
+export { ShopFlags } from './PostIt';
 export { ChatMessage, Bubble, Portrait, Frame, type Speaker } from './Chat';
 export * from './icons';

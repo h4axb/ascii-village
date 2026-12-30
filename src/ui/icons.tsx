@@ -40,6 +40,13 @@ export const IconArrowRight = ({ size }: IconProps) => (
   </Icon>
 );
 
+// a row that opens a page of its own
+export const IconChevron = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M9.5 6l6 6-6 6" />
+  </Icon>
+);
+
 export const IconClose = ({ size }: IconProps) => (
   <Icon size={size}>
     <path d="M6 6l12 12M18 6L6 18" />
@@ -158,6 +165,13 @@ export const IconGrid = ({ size }: IconProps) => (
   <Icon size={size}>
     <rect x="4" y="4" width="16" height="16" rx="2.5" />
     <path d="M9.3 4v16M14.7 4v16M4 9.300h16M4 14.700h16" />
+  </Icon>
+);
+// a brush, painting an item by hand
+export const IconBrush = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M20.3 3.700c-3.600 1.300-7.600 4.900-9.800 8.300l2.600 2.600c3.400-2.200 6.200-6.800 7.200-10.900z" />
+    <path d="M10.5 12.600c-2.300-.5-4 .8-4.300 3-.2 1.700-1 2.700-2.500 3.300 3.500 1.900 9 .9 9-3.300" />
   </Icon>
 );
 export const IconEye = ({ size }: IconProps) => (

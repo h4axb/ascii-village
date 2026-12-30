@@ -640,6 +640,19 @@
   margin: 0 0 18px;
   line-height: 1.6;
 }
+.ds-panel-text b {
+  font-weight: 600; /* the words the decision hangs on */
+}
+/* the key behind an action's name: "Leave [F]" */
+.ds-option-keyed {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.ds-option-key {
+  font-size: 0.76em !important;
+  font-weight: 400 !important;
+}
 .ds-panel-art {
   display: flex;
   justify-content: center;
@@ -657,10 +670,10 @@
   color: var(--ds-text-muted);
   font-size: 12px;
 }
-/* options inside a panel: full width, the ▶ marker sits in the padding */
+/* options inside a panel: in the panel's middle, the ▶ marker sits in the left padding */
 .ds-panel .ds-options {
   width: auto;
-  padding-left: 22px;
+  padding: 0 22px;
 }
 .ds-panel .ds-option {
   backdrop-filter: none;
@@ -1121,8 +1134,7 @@
   z-index: 5;
   display: grid;
   place-items: center;
-  border-radius: 16px;
-  background: rgba(5, 5, 5, 0.35);
+  /* only keeps clicks off what's below: the workshop stays as bright as it is */
 }
 
 @media (max-width: 820px) {
@@ -1351,8 +1363,32 @@
 .ds-settings-section:first-of-type {
   margin-top: 0;
 }
-.ds-actions.ds-settings-actions {
-  margin-top: 6px;
+/* the rows of a menu panel (MenuList.tsx) */
+.ds-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ds-menu-icon,
+.ds-menu-chev {
+  flex: none;
+  display: grid;
+}
+.ds-menu-icon {
+  width: 22px;
+}
+.ds-menu-icon svg {
+  width: 22px;
+  height: 22px;
+}
+.ds-menu-text {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.ds-menu-name,
+.ds-menu-sub {
+  display: block;
 }
 .ds-settings-note {
   margin-top: 6px;
@@ -1811,12 +1847,6 @@
 }
 /* Settings: Controls and Crafting preferences are pages of their own,
    opened from the main page; each has a back button next to its title */
-.ds-settings-open .ds-settings-chev {
-  margin-left: auto;
-  color: var(--ds-text-muted);
-  font-size: 20px;
-  line-height: 1;
-}
 .ds-settings-head {
   display: flex;
   align-items: center;
@@ -1868,8 +1898,15 @@
   position: absolute;
   top: 10px;
   right: 14px;
-  font-size: 11px;
-  color: var(--ds-text-muted);
+  padding: 4px 10px;
+  border: 1px solid var(--ds-line);
+  border-radius: 999px;
+  background: none;
+  color: var(--ds-text-soft);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
 }
 .cl-title {
   margin: 0 0 4px;
@@ -2492,7 +2529,7 @@
   font-size: 15px;
 }
 .ds-pick .ds-options {
-  padding-left: 0; /* clicked, not arrow-selected */
+  padding: 0; /* clicked, not arrow-selected */
 }
 .ds-pick .ds-option:hover {
   border-color: var(--ds-line-strong);
@@ -2836,7 +2873,88 @@ button.cw3-chip:disabled {
   font-size: 12px;
   line-height: 1.2;
 }
-/* the ideas above the prompt field (on focus) */
+/* someone is writing: three dots, one after another */
+.cw3-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 1.2em;
+}
+.cw3-dots > span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  animation: cw3-dot 1.2s ease-in-out infinite;
+}
+.cw3-dots > span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.cw3-dots > span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+@keyframes cw3-dot {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 0.9;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cw3-dots > span {
+    animation: none;
+  }
+}
+/* a colour's dab in its tag, as in the paint workshop */
+.cw3-dab {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin: -2px 6px -2px -2px;
+  vertical-align: middle;
+  border-radius: 49% 53% 48% 52%;
+  box-shadow: inset 0 -2px 0 rgba(102, 48, 15, 0.09), inset 0 0 0 1px rgba(104, 74, 27, 0.18);
+}
+/* picked start tags, in the field before the text */
+.cw3-picks {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.cw3-pick {
+  display: inline-flex;
+  align-items: center;
+}
+.cw3-pick > button {
+  width: 24px;
+  height: 24px;
+  margin: -4px -8px -4px 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .cw3-prompt:has(.cw3-picks) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .cw3-picks {
+    flex: 1 0 100%;
+    padding-top: 10px;
+  }
+}
+/* the tags above the prompt field */
 .cw3-tags {
   padding: 0 0 8px;
 }

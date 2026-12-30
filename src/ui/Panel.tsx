@@ -43,6 +43,8 @@ export function ChoicePanel({
   onSel,
   onPick,
   hint,
+  keys,
+  enter,
   art,
   details,
 }: {
@@ -53,10 +55,23 @@ export function ChoicePanel({
   onSel: (i: number) => void;
   onPick: (i: number) => void;
   hint?: ReactNode;
+  // the key of each option, written into its button: "Leave [F]"
+  keys?: readonly (string | undefined)[];
+  enter?: boolean; // the arrows move the selection: the selected one also says [Enter]
   art?: ReactNode; // optional picture above the question (e.g. Mitchy)
   // per option: a richer label (an icon, a price) and a line saying what it does
   details?: readonly ({ label?: ReactNode; sub?: ReactNode } | undefined)[];
 }) {
+  // the key stands right behind the action's name, small and light
+  const named = (name: ReactNode, i: number) => {
+    const k = keys?.[i] ?? (enter && i === sel ? 'Enter' : undefined);
+    if (!k) return name;
+    return (
+      <span className="ds-option-keyed">
+        {name} <span className="ds-option-key">[{k}]</span>
+      </span>
+    );
+  };
   return (
     <Panel title={title} hint={hint} className="ds-choice">
       {art && <div className="ds-panel-art">{art}</div>}
@@ -76,11 +91,11 @@ export function ChoicePanel({
           >
             {details?.[i]?.sub ? (
               <>
-                <span className="ds-option-label">{details[i]!.label ?? o}</span>
+                <span className="ds-option-label">{named(details[i]!.label ?? o, i)}</span>
                 <span className="ds-option-sub">{details[i]!.sub}</span>
               </>
             ) : (
-              (details?.[i]?.label ?? o)
+              named(details?.[i]?.label ?? o, i)
             )}
           </button>
         ))}

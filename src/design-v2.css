@@ -187,6 +187,7 @@ html.ds-v2 .ds-option.landing-option:not(.sel) { background: #f8e8b8; color: #c2
 html.ds-v2 {
   --n-yellow: #ffda6e; --n-edge: #8a6a24; --n-ochre: #c0983f; --n-pale: #f8e8b8; --n-pale-ink: #c2a66c;
   --n-cream: rgba(246, 241, 227, 0.96); --n-paper: #fffdf8; --n-card: #fff5ed; --n-line: #f3ddd5;
+  --n-soft: rgba(226, 210, 174, .22); --n-dim: #efe0b4; --n-dim-edge: #cdb981; --n-dim-ink: #74603f; --n-paper-edge: 0 2px 0 #e2d2ae, 0 10px 7px -7px rgba(110, 78, 30, .28);
   --n-ink: #4a3a30; --n-ink2: #8a7166; --n-tag: #f0913f; --n-mitchy: #fbc08f; --n-player: #a5d89a;
 }
 html.ds-v2 .hud, html.ds-v2 .hud *:not(canvas), html.ds-v2 .qp, html.ds-v2 .qp *, html.ds-v2 .fpop, html.ds-v2 .fpop *, html.ds-v2 .ds-panel, html.ds-v2 .ds-panel *:not(pre):not(pre *), html.ds-v2 .ds-sheet, html.ds-v2 .ds-sheet *:not(pre):not(pre *), html.ds-v2 .ds-dialogue-wrap, html.ds-v2 .ds-dialogue-wrap * { font-family: 'Fredoka', sans-serif !important; }
@@ -354,7 +355,11 @@ html.ds-v2 .hud-coins::before, html.ds-v2 .ds-currency::before { content: ''; po
 html.ds-v2 .hud-coin-amount { color: var(--n-ochre) !important; font-weight: 500 !important; font-size: 20px !important; letter-spacing: .3px !important; }
 
 /* --- the see-through layer behind panels and sheets --------------------------------------- */
-html.ds-v2 .overlay:has(> .ds-sheet), html.ds-v2 .overlay:has(> .ds-panel), html.ds-v2 .overlay:has(.ds-panel) { background: rgba(28, 28, 26, 0.2) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
+/* one layer for all of them: windows, small panels, the map, Mitchy's rating, the name entry */
+html.ds-v2 :is(.overlay:has(.ds-sheet, .ds-panel), .game-map-overlay, .rq-scrim), html.ds-v2 .introb-dialogue-wrap:has(> .introb-name-entry)::before { background: rgba(28, 28, 26, 0.2) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
+html.ds-v2 .introb-dialogue-wrap:has(> .introb-name-entry)::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: auto; }
+/* a question inside the workshop: the same blur over the whole window, but no darker (the layer around it is already there) */
+html.ds-v2 .cw3-scrim { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 html.ds-v2 .ds-bracket { display: none !important; }
 
 /* --- buttons everywhere ------------------------------------------------------------------- */
@@ -379,34 +384,73 @@ html.ds-v2 .ds-sheet-top { margin-bottom: 22px !important; }
 /* one frame size for crafting, shop and inventory: the card 1100 px wide (crafting panel v87), from under the bar to the bottom */
 html.ds-v2 .ds-sheet .ds-sheet-inner { width: min(1100px, 92vw) !important; box-sizing: border-box; }
 html.ds-v2 .ds-sheet-corner { gap: 14px !important; }
-html.ds-v2 .ds-sheet-body { background: var(--n-cream) !important; border-radius: 24px !important; padding: 36px 40px !important; box-shadow: none !important; }
-html.ds-v2 .ds-slot { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; box-shadow: none !important; }
-html.ds-v2 .ds-slot.sel { border-color: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transform: none !important; }
-html.ds-v2 .ds-slot-tag, html.ds-v2 .ds-slot-count { color: var(--n-ink2) !important; font-weight: 600 !important; }
-html.ds-v2 .ds-detail { background: var(--n-card) !important; border: 2px solid var(--n-line) !important; border-radius: 18px !important; box-shadow: none !important; color: var(--n-ink) !important; }
-html.ds-v2 .ds-detail * { border-color: var(--n-line) !important; }
-html.ds-v2 .ds-detail-art { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; }
-html.ds-v2 .ds-detail-title, html.ds-v2 .ds-detail-title * { color: var(--n-ink) !important; font-weight: 600 !important; }
-html.ds-v2 .ds-stat-value { color: var(--n-ink) !important; font-weight: 600 !important; }
-html.ds-v2 .ds-stat-label, html.ds-v2 .ds-detail-desc, html.ds-v2 .ds-muted, html.ds-v2 .ds-detail-desc * { color: var(--n-ink2) !important; }
-html.ds-v2 .ds-stat-icon, html.ds-v2 .ds-detail-title-aside { color: var(--n-ochre) !important; }
+html.ds-v2 .ds-sheet-body { background: var(--n-cream) !important; border-radius: 24px !important; padding: 32px !important; box-shadow: none !important; }
 
 /* --- choice panel (Mitchy: Talk / Recraft / Sell) ----------------------------------------- */
 html.ds-v2 .ds-panel { background: var(--n-cream) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; color: var(--n-ink) !important; }
-/* Mitchy's choice: the avatar on top, the name tag right under it and touching it, then the options */
-html.ds-v2 .ds-panel { display: flex !important; flex-direction: column !important; }
-html.ds-v2 .ds-panel > .ds-panel-art { order: 1; margin-bottom: 0 !important; }
-html.ds-v2 .ds-panel > .ds-panel-title { order: 2; }
-html.ds-v2 .ds-panel > :not(.ds-panel-art):not(.ds-panel-title):not(.ds-panel-x) { order: 3; }
-html.ds-v2 .ds-panel-title { display: block !important; align-self: center; position: relative; z-index: 2; margin: -8px 0 18px !important; background: var(--n-tag); color: #fff !important; border: 0 !important; border-radius: 999px; padding: 4px 22px !important; font-weight: 600 !important; font-size: 16px !important; transform: none; }
-/* Mitchy's choice (the panel with the avatar): the name tag stands straight */
-html.ds-v2 .ds-panel:has(> .ds-panel-art) > .ds-panel-title { transform: none; }
+html.ds-v2 .ds-panel { --pad-t: 24px; --pad-x: 28px; display: flex !important; flex-direction: column !important; }
+
+/* the small panels (questions, menus, settings, hints), in the same tokens as the quest card and the
+   sheets: paper with the quest card's edge, ink text, coin-brown line icons, 20 / 18 / 16 / 14 px type.
+   No bar (orange is the quest card's), one yellow button at most: the picked option or the way on;
+   every other one is quiet: lighter text, ochre icon, no box. One hover for everything to click in them, the X and the back arrow too:
+   it becomes the yellow button with the hard edge */
+html.ds-v2 .ds-panel { --hot: 2px 3px 0 var(--n-edge); }
+html.ds-v2 .ds-panel:not(.game-map-panel) { padding: 24px 28px 28px !important; background: var(--n-paper) !important; box-shadow: 0 2px 0 #e2d2ae, 0 10px 7px -7px rgba(110, 78, 30, .28) !important; }
+html.ds-v2 .ds-pick .ds-panel { padding: 16px 18px 18px !important; }
+/* over the bright workshop: the thin line of the cards, so it stands off the white bubbles */
+html.ds-v2 :is(.cw3-scrim, .ds-pick) .ds-panel:not(.game-map-panel) { border: 2px solid var(--n-line) !important; }
+html.ds-v2 .ds-panel:not(.game-map-panel) > .ds-panel-title, html.ds-v2 .ds-settings-head { margin: 0 0 14px !important; padding: 0 !important; border: 0 !important; }
+html.ds-v2 .ds-panel > .ds-settings-head { margin-top: -5px !important; }
+html.ds-v2 .ds-settings-head > .ds-panel-title { margin: 0 !important; padding: 0 !important; border: 0 !important; }
+html.ds-v2 .ds-panel:not(.game-map-panel) .ds-panel-title { color: var(--n-ink) !important; font-weight: 600 !important; font-size: 20px !important; line-height: 26px !important; letter-spacing: 0 !important; }
+html.ds-v2 .ds-panel.has-x > :is(.ds-panel-title, .ds-settings-head) { padding-right: 40px !important; }
+html.ds-v2 .ds-panel-text, html.ds-v2 .ds-panel-text * { font-size: 16px !important; line-height: 24px !important; color: var(--n-ink) !important; }
+html.ds-v2 .ds-panel :is(.ds-panel-x, .ds-settings-head .ds-iconbtn) { width: 36px; height: 36px; background: none !important; box-shadow: none !important; color: var(--n-edge) !important; }
+html.ds-v2 .ds-panel :is(.ds-panel-x, .ds-settings-head .ds-iconbtn) svg { color: inherit !important; }
+html.ds-v2 .ds-panel-x { top: 19px; right: 20px; z-index: 3; }
+html.ds-v2 .ds-settings-head .ds-iconbtn { margin-left: -7px; }
+/* options, actions and menu rows: one size, one inset */
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-options { padding: 0 !important; gap: 6px !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) { position: relative; min-height: 0 !important; padding: 11px 16px !important; border-radius: 16px !important; background: none !important; box-shadow: none !important; color: var(--n-ink2) !important; opacity: 1 !important; font-weight: 500 !important; font-size: 18px !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-option::before { display: none !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) :is(span, b, svg, svg *) { color: inherit !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) svg { color: var(--n-ochre) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option.sel, .ds-action:is(.go, :hover, :focus-visible):not(:disabled)) svg { color: var(--n-edge) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) :is(.ds-option-sub, .ds-menu-sub) { color: var(--n-ink2) !important; font-size: 14px !important; line-height: 21px !important; font-weight: 400 !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option-sub, .ds-menu-sub) b { font-weight: 600 !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option.sel, .ds-action.go, .introb-name-submit, .rq-btn:hover) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-ink) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-option.sel :is(.ds-option-sub, .ds-menu-sub) { color: inherit !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-panel-x, .ds-settings-head .ds-iconbtn, .ds-action:not(:disabled)):is(:hover, :focus-visible) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-edge) !important; outline: none; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-action:not(:disabled):is(:hover, :focus-visible) { color: var(--n-ink) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel:has(.ds-panel-x:hover) .ds-option.sel, html.ds-v2 .ds-panel.ds-panel.ds-panel:has(:is(.ds-action:not(.go), .ds-panel-x):hover) .ds-action.go { background: none !important; box-shadow: none !important; color: var(--n-ink2) !important; } /* (one yellow at a time) */
+html.ds-v2 .ds-panel.ds-panel.ds-panel:has(.ds-panel-x:hover) .ds-option.sel svg { color: var(--n-ochre) !important; }
+html.ds-v2 .ds-pick .ds-panel.ds-panel.ds-panel .ds-option:is(:first-child, :hover) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-ink) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .rq-btn:not(:hover) { background: var(--n-pale) !important; color: var(--n-edge) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action):disabled { background: none !important; box-shadow: none !important; color: var(--n-pale-ink) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-action.go:disabled { background: var(--n-pale) !important; }
+/* fields, keys and small print */
+html.ds-v2 .ds-panel.ds-panel .fb-settings { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+html.ds-v2 .ds-panel.ds-panel .introb-name-input { background: #fffcf6 !important; border: 1.5px solid #c9a99c !important; border-radius: 14px !important; color: var(--n-ink) !important; font-size: 16px !important; }
+html.ds-v2 .ds-panel.ds-panel .introb-name-input::placeholder { color: #9b8278 !important; }
+html.ds-v2 .ds-panel .ds-controls .ds-row, html.ds-v2 .ds-panel :is(.fb-settings-intro, .fb-settings-row, .fb-settings-foot) { font-size: 14px !important; line-height: 21px; color: var(--n-ink2) !important; }
+html.ds-v2 .ds-panel .fb-settings-scope { font-size: 16px; font-weight: 500; color: var(--n-ink); }
+html.ds-v2 .ds-panel .fb-settings select { font-size: 14px; color: var(--n-ink); border: 1.5px solid #c9a99c; padding: 4px 8px; }
+/* (the quest card's keys) */
+html.ds-v2 .ds-panel .ds-kbd { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 5px; font: 600 12px 'Fredoka', sans-serif; color: var(--n-edge); background: var(--n-paper); border: 1.5px solid #dcc99f; border-bottom-width: 3px; border-radius: 6px; }
+html.ds-v2 .ds-panel .ds-settings-section { padding-left: 16px; }
+html.ds-v2 .ds-panel .ds-controls .ds-settings-note { margin: 12px 0 0 !important; }
+html.ds-v2 .ds-panel.ds-settings:not(.ds-settings-page) { width: min(420px, 92vw); }
+/* the HUD (quest card, coins, picture) steps back behind a panel as it does behind crafting and the inventory */
+html.ds-v2 .overlay:not(.hint-overlay):has(> .ds-panel) { z-index: 1001; }
+
+
 /* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14;
    Mitchy's own panels set --mitchy-face to his current look (pixelAvatar.ts mitchyAvatarStyle) */
 html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { width: 92px !important; height: 92px !important; padding: 0 !important; background: var(--mitchy-face, url('./assets/design/mitchy.svg')) 50% 50% / var(--mitchy-face-size, 125% 125%) no-repeat !important; border: 3.5px solid #fff !important; border-radius: 14px !important; overflow: hidden !important; box-sizing: border-box; }
 html.ds-v2 .ds-panel .ds-panel-face > * { visibility: hidden !important; }
-html.ds-v2 .ds-panel-text { color: var(--n-ink) !important; }
 html.ds-v2 .ds-portrait-box, html.ds-v2 .ds-panel-face { background-color: var(--n-mitchy) !important; border: 3.5px solid #fff !important; border-radius: 14px !important; box-shadow: none !important; }
+html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { border: 0 !important; } /* (white on paper) */
 html.ds-v2 .ds-option:not(.landing-option) { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transition: transform .15s; }
 html.ds-v2 .ds-option:not(.landing-option), html.ds-v2 .ds-option-label { font-weight: 500 !important; font-size: 18px !important; color: var(--n-edge) !important; }
 html.ds-v2 .ds-option-sub { color: #a8873e !important; font-weight: 400 !important; font-size: 13px !important; }
@@ -415,20 +459,19 @@ html.ds-v2 .ds-option:not(.landing-option).sel, html.ds-v2 .ds-option:not(.landi
 html.ds-v2 .ds-option:not(.landing-option).sel::before { color: var(--n-tag) !important; border-left-color: var(--n-tag) !important; }
 
 /* --- the dialogue box --------------------------------------------------------------------- */
-html.ds-v2 .ds-dialogue { background: var(--n-paper) !important; border: 0 !important; border-radius: 24px !important; box-shadow: none !important; backdrop-filter: none !important; }
+html.ds-v2 .ds-dialogue { background: var(--n-paper) !important; border: 0 !important; border-radius: 24px !important; box-shadow: var(--n-paper-edge) !important; backdrop-filter: none !important; }
 html.ds-v2 .ds-dialogue, html.ds-v2 .ds-shop-talk { position: relative; overflow: visible !important; }
 /* the name tag sits ON the box's top edge (half above, half on it), 32 px from the left corner,
-   sized to the box: 36 px tall, 19 px text (the chat bubbles' tag is 25 px on a far smaller bubble) */
+   sized to the box: 36 px tall, 18 px text (the chat bubbles' tag is 25 px on a far smaller bubble) */
 html.ds-v2 .ds-dialogue-name { position: absolute !important; top: 0 !important; left: 32px !important; right: auto !important; bottom: auto !important; margin: 0 !important;
   transform: translateY(-50%) !important; transform-origin: left center;
-  height: 36px; line-height: 36px !important; padding: 0 28px !important; background: var(--n-tag) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; font-weight: 600 !important; font-size: 19px !important; box-shadow: none !important; }
+  height: 36px; line-height: 36px !important; padding: 0 28px !important; background: var(--n-tag) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; font-weight: 600 !important; font-size: 18px !important; box-shadow: none !important; }
 html.ds-v2 .ds-dialogue-text, html.ds-v2 .ds-dialogue-text * { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 18px !important; line-height: 1.5 !important; }
 html.ds-v2 .ds-dialogue .next-arrow { color: var(--n-tag) !important; }
 
 /* --- fixes: no old text glow on the HUD numbers; the shop's action column ------------------ */
 html.ds-v2 .hud-clock-time, html.ds-v2 .hud-coin-amount, html.ds-v2 .hud-orbit-label, html.ds-v2 .fpop-name { text-shadow: none !important; -webkit-text-stroke: 0 !important; filter: none !important; }
-html.ds-v2 .ds-shop-actions { background: var(--n-card) !important; border: 2px solid var(--n-line) !important; border-radius: 18px !important; box-shadow: none !important; }
-html.ds-v2 .ds-shop-amount, html.ds-v2 .ds-stepper { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 14px !important; color: var(--n-ink) !important; }
+html.ds-v2 .ds-stepper { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 12px !important; color: var(--n-ink) !important; }
 html.ds-v2 .ds-shop-amount *, html.ds-v2 .ds-stepper * { color: var(--n-ink) !important; }
 html.ds-v2 .ds-shop-amount button, html.ds-v2 .ds-stepper button { background: transparent !important; border: 0 !important; color: var(--n-ochre) !important; }
 html.ds-v2 .ds-shop-actions .ds-option:not(.landing-option):disabled, html.ds-v2 .ds-option:not(.landing-option):disabled { background: var(--n-pale) !important; color: var(--n-pale-ink) !important; box-shadow: none !important; transform: none !important; opacity: 1 !important; }
@@ -439,8 +482,6 @@ html.ds-v2 .ds-detail { flex: 1 1 auto !important; min-width: 0 !important; }
 
 /* content centred in the frame's height (shop and inventory), not stuck to the top */
 html.ds-v2 .ds-sheet.fill .ds-sheet-body, html.ds-v2 .ds-sheet.fill .ds-sheet-main { justify-content: center !important; }
-/* shop: more room between the item part (slots + details) and Mitchy's line + the amount/sell column */
-html.ds-v2 .ds-shop-bottom { margin-top: 56px !important; }
 /* inventory: 4 rows as today; the item preview starts level with the slots' top, the pair centred in the frame */
 html.ds-v2 .ds-sheet:not(:has(.ds-shop-bottom)) .ds-split { align-items: flex-start !important; }
 
@@ -653,7 +694,6 @@ html.ds-v2 .fb-vote-btn.on, html.ds-v2 .fb-chip.on, html.ds-v2 .fb-answer.on, ht
   background: #ffda6e !important;
   box-shadow: 2px 3px 0 #8a6a24 !important;
 }
-html.ds-v2 .cw3-scrim { background: rgba(28, 28, 26, 0.2) !important; }
 html.ds-v2 .cw3-history { background: #fff5ed !important; border: 2px solid #f3ddd5 !important; border-radius: 18px !important; color: #4a3a30 !important; }
 
 /* ---- the blueprint while Mitchy crafts (3) ------------------------------------------ */
@@ -765,8 +805,6 @@ html.ds-v2 .ds-fit > pre, html.ds-v2 .cw3-art pre { font-family: var(--game-font
   html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom, .cw3)) .ds-grid { max-height: none !important; overflow: visible !important; }
   html.ds-v2 .ds-sheet.fill:not(:has(.ds-shop-bottom, .cw3)) .ds-detail { max-height: none !important; overflow: visible !important; }
 }
-/* the prompt under an item's tags: plain text, no pill around it */
-html.ds-v2 .ds-chip.ds-chip-prompt { flex-basis: 100%; border: 0 !important; border-radius: 0 !important; background: none !important; padding: 2px 0 0 !important; font-size: 12px; line-height: 1.5; }
 
 /* ---- scroll bars that show only while scrolling (src/ui/autoHideScroll.ts) -----------
    Chrome/Safari: the -webkit- bar (thin thumb, no arrows), which only works while the
@@ -845,3 +883,143 @@ html.ds-v2 .pw-save:not(:disabled) { color: var(--n-edge) !important; }
 @media (max-width: 820px) {
   html.ds-v2 .ds-frame.cw3:has(> .pw) { padding: 14px !important; }
 }
+html.ds-v2 .cl-skip { background: var(--n-pale) !important; border: 0 !important; color: var(--n-pale-ink) !important; font: 500 12px 'Fredoka', sans-serif !important; }
+
+/* ---- windows: inventory, shop, storage, Recraft, map, and the dialogue answers ----------
+   What leads: the item slots and the character's line, on paper. What helps with it steps back:
+   the item card is a soft beige field without outline or lines, the buttons stand on their own
+   below it, never with a box behind them. Type 20 / 18 / 16 / 14, radius 16 (buttons, item card)
+   and 12 (slots, fields), distances in steps of 4. */
+
+/* item slots: only the picture. Picked: an even outline in butter yellow, 3.5 px as the avatars'
+   frames; hovered: the slot's own thin line in yellow */
+html.ds-v2 .ds-slot { background: var(--n-paper) !important; border: 2px solid var(--n-line) !important; border-radius: 12px !important; box-shadow: none !important; }
+html.ds-v2 .ds-slot.filled:not(.disabled):is(:hover, :focus-visible) { border-color: var(--n-yellow) !important; outline: none; }
+html.ds-v2 .ds-slot.sel { border-color: var(--n-yellow) !important; box-shadow: 0 0 0 1.5px var(--n-yellow) !important; transform: none !important; }
+
+/* the item card (ui/DetailPanel.tsx): price and amount in one tag, the rest centred */
+html.ds-v2 .ds-sheet .ds-split { gap: 32px; }
+html.ds-v2 .ds-detail { padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: var(--n-ink) !important; }
+html.ds-v2 :is(.ds-item, .ds-detail-empty) { position: relative; box-sizing: border-box; padding: 20px 24px !important; background: var(--n-soft) !important; border-radius: 16px !important; }
+html.ds-v2 .ds-detail-empty { font-size: 16px; line-height: 24px; text-align: center; color: #7a6257 !important; }
+html.ds-v2 .ds-item { --n-ink2: #7a6257; } /* (readable on the beige) */
+html.ds-v2 .ds-item-tag { position: absolute; top: 14px; right: 14px; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 4px; border-radius: 99px; background: rgba(226, 210, 174, .4); font-size: 16px; line-height: 20px; font-weight: 500; color: var(--n-ink); }
+html.ds-v2 .ds-item-tag > span { display: flex; align-items: center; gap: 6px; padding-left: 8px; }
+html.ds-v2 .ds-item-tag > span:last-child { padding-right: 8px; }
+html.ds-v2 .ds-item-tag > b { padding: 2px 12px; border-radius: 99px; background: var(--n-paper); color: var(--n-ink2); font-weight: 500; }
+html.ds-v2 .ds-item .ds-detail-art { width: 180px; height: 148px; margin: 0 auto 8px; background: none; border: 0; }
+html.ds-v2 .ds-item .ds-detail-title { display: block; padding: 0; border: 0; text-align: center; color: var(--n-ink); font-size: 20px; line-height: 26px; font-weight: 600; overflow-wrap: anywhere; }
+html.ds-v2 .ds-item .ds-detail-desc { margin: 4px 0 0; padding: 0; border: 0; text-align: center; color: var(--n-ink2); font-size: 16px; line-height: 24px; }
+html.ds-v2 .ds-item .ds-detail-desc p { margin: 0; }
+html.ds-v2 .ds-item .ds-detail-desc p + p { margin-top: 4px; font-size: 14px; line-height: 21px; }
+html.ds-v2 :is(.ds-item, .ds-sheet) .ds-muted { color: var(--n-ink2) !important; }
+html.ds-v2 .ds-item .ds-stat { padding: 6px 0; border: 0; color: var(--n-ink2); }
+html.ds-v2 .ds-item .ds-stat-value { font-weight: 500; color: var(--n-ink); }
+html.ds-v2 .ds-item .ds-stat-icon { color: var(--n-ochre); }
+html.ds-v2 .ds-item .ds-stat-label { font-size: 14px; color: var(--n-ink2); }
+/* the prompt: a line that opens */
+html.ds-v2 .ds-item-prompt { margin-top: 8px; }
+html.ds-v2 .ds-item-prompt button { display: flex; align-items: center; gap: 16px; padding: 6px 8px; border: 0; border-radius: 12px; background: none; font: 500 16px/24px 'Fredoka', sans-serif; color: var(--n-ink2); cursor: pointer; }
+html.ds-v2 .ds-item-prompt button:hover { color: var(--n-ink); }
+html.ds-v2 .ds-item-prompt button:focus-visible { outline: 2px solid var(--n-tag); }
+html.ds-v2 .ds-item-prompt svg { color: var(--n-ochre); transition: transform .15s; }
+html.ds-v2 .ds-item-prompt.open svg { transform: rotate(90deg); }
+html.ds-v2 .ds-item-prompt p { margin: 0 8px 4px 46px; font-size: 14px; line-height: 21px; color: var(--n-ink2); overflow-wrap: anywhere; }
+
+/* option buttons outside the small panels (dialogue answers, item actions, Buy / Sell, Recraft):
+   the yellow button, greyed out until it is hovered or picked. Only one is yellow at a time */
+html.ds-v2 .ds-detail .ds-actions { gap: 10px; margin-top: 16px; padding: 0; border: 0; }
+html.ds-v2 :is(.ds-dialogue-wrap, .ds-shop-actions) .ds-options.ds-options { gap: 10px; padding: 0; background: none; border: 0; box-shadow: none; }
+html.ds-v2 .ds-detail .ds-action.ds-action, html.ds-v2 :is(.ds-dialogue-wrap, .ds-shop-actions, .recraft-row) .ds-option.ds-option:not(.landing-option) {
+  padding: 11px 16px !important; border: 0 !important; border-radius: 16px !important; font-size: 18px !important; line-height: 26px !important; font-weight: 500 !important; opacity: 1 !important;
+  background: var(--n-dim) !important; box-shadow: 2px 3px 0 var(--n-dim-edge) !important; color: var(--n-dim-ink) !important; }
+html.ds-v2 .ds-detail .ds-action.ds-action { gap: 16px; }
+html.ds-v2 .ds-detail .ds-action .ds-action-icon { width: auto; color: var(--n-ochre); }
+html.ds-v2 :is(.ds-dialogue-wrap, .ds-shop-actions) .ds-option.ds-option::before { display: none !important; }
+html.ds-v2 .ds-detail .ds-action.ds-action:is(.go, :hover, :focus-visible):not(:disabled),
+html.ds-v2 :is(.ds-dialogue-wrap, .ds-shop-actions) .ds-option.ds-option.sel:not(:disabled):not(.landing-option),
+html.ds-v2 .recraft-row .ds-option.ds-option:is(:hover, :focus-visible):not(:disabled):not(.landing-option) {
+  background: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; color: var(--n-ink) !important; outline: none; }
+html.ds-v2 .ds-detail .ds-action:is(.go, :hover, :focus-visible):not(:disabled) .ds-action-icon { color: var(--n-edge); }
+html.ds-v2 .ds-detail .ds-actions:has(.ds-action:not(.go):hover) .ds-action.ds-action.go:not(:hover):not(:disabled) { background: var(--n-dim) !important; box-shadow: 2px 3px 0 var(--n-dim-edge) !important; color: var(--n-dim-ink) !important; }
+/* not possible now: paler, no edge, faint text */
+html.ds-v2 .ds-detail .ds-action.ds-action:disabled, html.ds-v2 :is(.ds-dialogue-wrap, .ds-shop-actions, .recraft-row) .ds-option.ds-option:disabled:not(.landing-option) { background: var(--n-pale) !important; box-shadow: none !important; color: var(--n-pale-ink) !important; }
+html.ds-v2 :is(.ds-dialogue-wrap, .ds-shop-actions, .recraft-row) .ds-option.ds-option.ds-option :is(span, b) { color: inherit !important; }
+
+/* the shop: buying and selling have every part in the same place, only the amount field is added */
+html.ds-v2 .ds-shop-bottom { justify-content: flex-start; align-items: stretch; gap: 32px; height: 156px; margin-top: 40px !important; }
+html.ds-v2 .ds-sheet:has(.ds-shop-bottom) :is(.ds-detail, .ds-shop-actions) { flex: 1 1 0 !important; width: auto; min-width: 0; }
+html.ds-v2 .ds-dialogue.ds-shop-talk { flex: none; box-sizing: border-box; padding: 32px 24px 20px; }
+html.ds-v2 .ds-shop-actions { justify-content: flex-start; gap: 10px; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; }
+html.ds-v2 .ds-shop-amount { height: 40px; box-sizing: border-box; padding: 0 16px; border: 0 !important; border-radius: 12px !important; background: rgba(255, 253, 248, .7) !important; font-size: 16px; font-weight: 500; }
+/* Buy / Sell: two post-its at the card's left edge (ui/PostIt.tsx), as the quest card's bookmarks:
+   the picked one lies on the paper and sticks out 72 px, the other one 48 px from under it */
+html.ds-v2 .ds-sheet-body.has-rail { position: relative; }
+html.ds-v2 .ds-sheet-rail:has(.ds-flag) { position: absolute; inset: 0 auto auto 0; width: 0; height: 0; }
+.ds-flag { position: absolute; right: 0; width: 48px; height: 47px; padding: 0; border: 0; background: none; overflow: hidden; cursor: pointer; transition: width .24s cubic-bezier(.3, .7, .3, 1); }
+.ds-flag svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.ds-flag.buy { top: 32px; --f: #9fd3e6; --fon: #7cc3dd; --e: #3f7f9f; }
+.ds-flag.sell { top: 86px; --f: #f7c3cf; --fon: #f2a7bb; --e: #b45e78; }
+.ds-flag-edge { fill: var(--e); transform: translate(2px, 3px); }
+.ds-flag-face { fill: var(--f); transition: fill .2s; }
+.ds-flag-icon { fill: none; stroke: var(--e); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ds-flag:not(.on):is(:hover, :focus-visible) { width: 62px; }
+.ds-flag.on { right: -22px; width: 94px; overflow: visible; z-index: 5; }
+.ds-flag.on .ds-flag-face { fill: var(--fon); }
+.ds-flag.on .ds-flag-edge { transform: translate(2px, 0); }
+.ds-flag:focus { outline: none; }
+.ds-flag:focus-visible svg { filter: drop-shadow(0 0 2px var(--n-tag)) drop-shadow(0 0 1px var(--n-tag)); }
+/* room for them beside the card */
+@media (min-width: 821px) {
+  html.ds-v2 .ds-sheet:has(.ds-flag) .ds-sheet-inner { width: min(1100px, 92vw, 100vw - 156px) !important; }
+}
+/* phones have none there: they stand on the card's top edge, under the back arrow */
+@media (max-width: 820px) {
+  .ds-flag.ds-flag.ds-flag { top: auto; right: auto; bottom: 0; width: 47px; height: 49px; overflow: hidden; }
+  .ds-flag:not(.on):is(:hover, :focus-visible) { width: 47px; }
+  .ds-flag.buy { left: 20px; }
+  .ds-flag.sell { left: 74px; }
+  .ds-flag svg { left: 0; top: 0; transform-origin: 0 0; transform: rotate(90deg) translate(0, -45px); }
+  .ds-flag-edge { transform: translate(3px, -2px); }
+  .ds-flag-icon { transform: rotate(-90deg); transform-origin: 29px 21px; }
+  .ds-flag.ds-flag.ds-flag:not(.on) { height: 41px; }
+}
+/* phones: slots, item, line and buttons under each other, five slots to the card's width, one scroll
+   area in the card (the shop's inside it, so the post-its on its edge aren't cut off) */
+@media (max-width: 820px) {
+  html.ds-v2 .ds-sheet:not(:has(.cw3)) { --ds-gap: 8px; --ds-slot: min(92px, calc((100vw - 82px) / 5)); }
+  html.ds-v2 .ds-sheet.fill:not(:has(.cw3)) .ds-sheet-inner { width: 100% !important; }
+  html.ds-v2 .ds-sheet.fill:not(:has(.cw3)) .ds-sheet-body.ds-sheet-body { flex: 1 1 0 !important; height: auto !important; min-height: 0; box-sizing: border-box; padding: 20px 16px !important; justify-content: flex-start !important; overflow-y: auto; }
+  html.ds-v2 .ds-sheet.fill:not(:has(.cw3)) .ds-sheet-body.has-rail { padding: 0 !important; overflow: visible; }
+  html.ds-v2 .ds-sheet.fill:not(:has(.cw3)) .ds-sheet-main.ds-sheet-main { min-width: 0; padding: 20px 16px; justify-content: flex-start !important; overflow-y: auto; border-radius: 24px; }
+  html.ds-v2 .ds-sheet:not(:has(.cw3)) .ds-split { flex: none; flex-direction: column; align-items: center; gap: 16px; }
+  html.ds-v2 .ds-sheet:not(:has(.cw3)) .ds-grid { max-height: none; overflow: visible; }
+  html.ds-v2 .ds-sheet:not(:has(.cw3)) .ds-detail.ds-detail { flex: none !important; align-self: stretch; width: 100%; max-height: none; overflow: visible; }
+  html.ds-v2 .ds-item { padding: 14px 20px !important; }
+  html.ds-v2 .ds-item .ds-detail-art { height: 96px; margin-top: 22px; }
+  /* two empty rows are enough here, so the buttons are in sight without scrolling */
+  html.ds-v2 .ds-sheet.fill .ds-slot:not(.filled):nth-child(n + 11) { display: none; }
+  html.ds-v2 .ds-shop-bottom.ds-shop-bottom { flex: none; flex-direction: column; height: auto; gap: 14px; margin-top: 32px !important; }
+  html.ds-v2 .ds-dialogue.ds-shop-talk { width: 100%; padding: 28px 20px 18px; }
+  html.ds-v2 .ds-sheet:has(.ds-shop-bottom) .ds-shop-actions { flex: none !important; width: 100%; }
+  html.ds-v2 .ds-sheet:not(.fill, :has(.cw3)) { --ds-slot: calc((92vw - 72px) / 5); }
+  html.ds-v2 .ds-sheet:not(.fill, :has(.cw3)) .ds-sheet-body { padding: 20px 16px !important; }
+  html.ds-v2 .recraft-row { flex-wrap: wrap; gap: 12px 16px; }
+  html.ds-v2 .recraft-text { flex: 1 1 calc(100% - 94px); }
+  html.ds-v2 .recraft-btn { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ds-flag, .ds-item-prompt svg { transition: none !important; } }
+
+/* the map and Recraft: a plain title as on every small panel (the orange bar is the quest card's) */
+html.ds-v2 .game-map-panel.ds-panel { padding: 24px 28px 28px !important; background: var(--n-paper) !important; box-shadow: var(--n-paper-edge) !important; }
+html.ds-v2 .ds-panel > .game-map-head { display: flex !important; align-items: center; justify-content: space-between; margin: -5px 0 9px !important; padding: 0 !important; border: 0 !important; background: none !important; }
+html.ds-v2 :is(.game-map-head > .ds-panel-title, .recraft-title.ds-panel-title) { margin: 0 !important; padding: 0 !important; border: 0 !important; color: var(--n-ink) !important; font-size: 20px !important; line-height: 26px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+html.ds-v2 .game-map-head .ds-iconbtn { width: 36px; height: 36px; margin-right: -8px; background: none !important; box-shadow: none !important; color: var(--n-edge) !important; }
+html.ds-v2 .game-map-head .ds-iconbtn:is(:hover, :focus-visible) { background: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; outline: none; }
+html.ds-v2 .recraft { width: 100%; margin-top: 4px; gap: 12px; }
+html.ds-v2 .recraft-sub { font-size: 14px; line-height: 21px; }
+html.ds-v2 .recraft-list { display: flex; flex-direction: column; gap: 12px; padding: 0; border: 0; border-radius: 0; background: none; }
+html.ds-v2 .recraft-row { padding: 16px; border: 0; border-radius: 16px; background: var(--n-paper); }
+html.ds-v2 .recraft-thumb { border: 0; border-radius: 12px; background: var(--n-cream); }
+html.ds-v2 .recraft-name { font-size: 18px; font-weight: 500; }
+html.ds-v2 .recraft-prompt, html.ds-v2 .recraft-text .ds-muted { font-size: 14px; line-height: 21px; opacity: 1; color: var(--n-ink2); }

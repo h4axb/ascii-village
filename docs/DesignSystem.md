@@ -488,6 +488,8 @@ it; every new rule hangs off `html.ds-v2`.
 
 ## 10. Adding something new
 
+How to get from a task to a final design: [UiChecklist.md](UiChecklist.md).
+
 1. Build it from the components in `src/ui/` where one fits.
 2. Use the tokens above; a new colour needs a reason (and a line here).
 3. Pressable → yellow + hard edge; not picked → faint; can't work → not shown; a card → cream, a

@@ -74,9 +74,9 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 - **Spacing:** 6 · 10 · 16 · 24 · 32 · 40. Between buttons 10, icon to text 16, panel padding 24 / 28, window padding 32.
 - **Title to subtext 14**, in every panel, note and help bubble; 10 between the text lines under it, 24 before a panel's buttons.
 - **A panel's buttons** reach 16 past the text on both sides, so their words start on the title's line.
-- **Help bubbles** open 10 under the panel or note they belong to, never over it.
+- **Help bubbles** open 6 under the underlined word, starting with it. They have a 2 px `#e2d2ae` outline, because they lie over the white panel.
 - **Hard edge** `2px 3px 0`: under everything you can press. Brown when yellow, `#cdb981` when faint.
-- **Paper edge** `0 2px 0 #e2d2ae` plus a short soft shadow: achievement notes and the dialogue box only. White panels, other notes and help bubbles have just the soft shadow, no line.
+- **Paper edge** `0 2px 0 #e2d2ae` plus a short soft shadow: achievement notes and the dialogue box only. White panels and other notes have just the soft shadow, no line.
 - **Large windows have no shadow and no outline.** The dashed line belongs to the quest card only.
 
 ---

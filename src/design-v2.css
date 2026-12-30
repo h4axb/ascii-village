@@ -358,8 +358,9 @@ html.ds-v2 .hud-coin-amount { color: var(--n-ochre) !important; font-weight: 500
 /* one layer for all of them: windows, small panels, the map, Mitchy's rating, the name entry */
 html.ds-v2 :is(.overlay:has(.ds-sheet, .ds-panel), .game-map-overlay, .rq-scrim), html.ds-v2 .introb-dialogue-wrap:has(> .introb-name-entry)::before { background: rgba(28, 28, 26, 0.2) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
 html.ds-v2 .introb-dialogue-wrap:has(> .introb-name-entry)::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: auto; }
-/* a question inside the workshop: the same blur over the whole window, but no darker (the layer around it is already there) */
-html.ds-v2 .cw3-scrim { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+/* a question inside the workshop: the same blur, but no darker (the layer around it is already there). The workshop
+   itself is blurred: a second backdrop-filter inside that layer would lay a blurred copy over the sharp edges */
+html.ds-v2 .ds-sheet-inner:has(.cw3-scrim) :is(.ds-sheet-top, .ds-sheet-body > :not(.cw3-scrim)) { filter: blur(6px); }
 html.ds-v2 .ds-bracket { display: none !important; }
 
 /* --- buttons everywhere ------------------------------------------------------------------- */
@@ -1066,7 +1067,8 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 @keyframes note-down { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 @media (prefers-reduced-motion: reduce) { .note-icon-load, .note-icon-down { animation: none; } }
 
-/* ==== words with an explanation (ui/Help.tsx): a dotted underline, the explanation in a bubble ==== */
+/* ==== words with an explanation (ui/Help.tsx): a dotted underline, the explanation in a bubble.
+   It opens over the white panel, so it alone has an outline, or the two would melt together ==== */
 .ds-term, .ds-backup { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; letter-spacing: 0; color: inherit; text-align: inherit; cursor: help; }
 .ds-term, .ds-backup-word { text-decoration: underline dotted currentColor 1px; text-underline-offset: 4px; }
 .ds-backup { font: 600 14px/21px 'Fredoka', sans-serif; color: var(--n-ink); cursor: pointer; }
@@ -1074,7 +1076,7 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 :is(.ds-term, .ds-backup, .ds-help-touch):focus-visible { outline: 2px solid var(--n-tag); outline-offset: 2px; border-radius: 4px; }
 .ds-backup-word { padding: 1px 0; border-radius: 3px; }
 .ds-backup:not(.full-btn):is(:hover, :focus-visible) .ds-backup-word, .ds-term:hover { background: var(--n-pale); }
-.ds-help { position: fixed; z-index: 200100; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px; border-radius: 16px; background: var(--n-paper); box-shadow: var(--n-paper-shadow); font: 400 14px/21px 'Fredoka', sans-serif; letter-spacing: 0; color: var(--n-ink); text-align: left; }
+.ds-help { position: fixed; z-index: 200100; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px; border: 2px solid #e2d2ae; border-radius: 16px; background: var(--n-paper); box-shadow: var(--n-paper-shadow); font: 400 14px/21px 'Fredoka', sans-serif; letter-spacing: 0; color: var(--n-ink); text-align: left; }
 .ds-help > * + * { margin-top: 10px; }
 .ds-help > .ds-help-title + * { margin-top: 14px; }
 .ds-help-title { font: 600 16px/24px 'Fredoka', sans-serif; }

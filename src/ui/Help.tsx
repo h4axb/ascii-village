@@ -11,18 +11,17 @@ import { SAVE_KEYS, isTouch } from '../text';
 
 const EDGE = 12; // the bubble keeps this far from the screen's edge
 const WIDTH = 320;
-const GAP = 10; // from the panel to the bubble
+const GAP = 6; // from the underline to the bubble
 const ROOM = 200; // what the longest bubble needs
 
 function useHelp() {
-  const [at, setAt] = useState<{ word: DOMRect; card?: DOMRect } | null>(null);
+  const [at, setAt] = useState<DOMRect | null>(null);
   const ref = useRef<HTMLElement | null>(null);
   const closing = useRef(0);
   const id = useId();
   const open = () => {
     window.clearTimeout(closing.current);
-    const el = ref.current;
-    if (el) setAt({ word: el.getBoundingClientRect(), card: el.closest('.ds-panel, .note')?.getBoundingClientRect() });
+    if (ref.current) setAt(ref.current.getBoundingClientRect());
   };
   const close = () => {
     window.clearTimeout(closing.current);
@@ -63,16 +62,15 @@ function useHelp() {
   const bubble = (title: string, help: ReactNode) => {
     if (!at) return null;
     const w = Math.min(WIDTH, window.innerWidth - 2 * EDGE);
-    // under the panel or note the word is in, never over it; above it where there's no room
-    const box = at.card ?? at.word;
-    const left = Math.max(EDGE, box.left, Math.min(at.word.left + at.word.width / 2 - w / 2, window.innerWidth - w - EDGE));
-    const above = window.innerHeight - box.bottom < ROOM && box.top > ROOM;
+    // right under the underlined word, starting with it; above it where there's no room
+    const left = Math.max(EDGE, Math.min(at.left, window.innerWidth - w - EDGE));
+    const above = window.innerHeight - at.bottom < ROOM && at.top > ROOM;
     return createPortal(
       <span
         className="ds-help"
         role="tooltip"
         id={id}
-        style={{ width: w, left, ...(above ? { bottom: window.innerHeight - box.top + GAP } : { top: box.bottom + GAP }) }}
+        style={{ width: w, left, ...(above ? { bottom: window.innerHeight - at.top + GAP } : { top: at.bottom + GAP }) }}
         onPointerEnter={open}
         onPointerLeave={(e) => e.pointerType === 'mouse' && closeSoon()}
         onClick={(e) => e.stopPropagation()}

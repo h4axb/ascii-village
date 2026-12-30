@@ -111,8 +111,8 @@ explicitly.
   `filter: drop-shadow(2px 3px 0 #8a6a24)` on the whole shape instead (coin
   pill + bag, the quest bookmarks).
 - **No shadows, no borders on the large windows.** Depth comes from the edge,
-  the cream/paper contrast and the scrim. White panels, notes
-  and help bubbles have only a short soft shadow (`--n-paper-shadow`), no outline and no edge line. Achievement
+  the cream/paper contrast and the scrim. White panels and notes
+  have only a short soft shadow (`--n-paper-shadow`), no outline and no edge line. Achievement
   notes (star) and the dialogue box have the paper edge too (`--n-paper-edge`: 2 px `#e2d2ae` and that shadow).
 - **Avatars:** 68 px (56 px on phones), white 3.5 px frame, radius 14, the
   picture zoomed to 125 % (the player: 140 %, aimed at the face).
@@ -149,7 +149,7 @@ Every full-screen window is built from these, so they share one look.
 | `<Row>` `<Stepper>` | label/value rows, a − n + control | stepper on paper, 2 px line, radius 12, ochre buttons |
 | `<Currency>` | the money pill | yellow pill, coin bag overlapping its left end, a light inner arc, the edge as drop-shadow |
 | `<Blueprint>` | Mitchy drawing the craft | blue paper (`#4a82ea`), white lines, status + bar under it; scales with its bubble (container units). After 45 s (`Slow`; dev: `/?slowcraft=ms`) a blue tint (`rgba(36, 84, 176, .72)`, blur 6 px) covers the sheet, exactly to its edges and not the rolls. In its very middle only a turning white arrow in a 60 px round button, no text, no outline; hover or focus, and while its question is open, = × with what cancelling does under it. The whole sheet is the button. A click opens the `<ChoicePanel>` "Cancel crafting?" |
-| `<Term>` `<TokenTerm>` `<BackupLink>` (`Help.tsx`) | a word with an explanation | 600, dotted underline (1 px in the text's colour, 4 px below), pale yellow behind it (`--n-pale`) on hover; the explanation in a cream bubble (`#fffdf8`, no outline, the panels' soft shadow; radius 16, padding 16, 320 px wide; title 16/24 600, text 14/21 400, 12 px keys as yellow caps) on hover, focus or tap, 10 px under its panel or note (above it without room); Escape or a click elsewhere closes it. The backup link downloads on click, so without a mouse its help has a round "?" beside it (16 px, 42 px to tap) |
+| `<Term>` `<TokenTerm>` `<BackupLink>` (`Help.tsx`) | a word with an explanation | 600, dotted underline (1 px in the text's colour, 4 px below), pale yellow behind it (`--n-pale`) on hover; the explanation in a cream bubble (`#fffdf8`, 2 px `#e2d2ae` outline, because it opens over the white panel, and the panels' soft shadow; radius 16, padding 16, 320 px wide; title 16/24 600, text 14/21 400, 12 px keys as yellow caps) on hover, focus or tap, 6 px under the underlined word, starting with it (above it without room); Escape or a click elsewhere closes it. The backup link downloads on click, so without a mouse its help has a round "?" beside it (16 px, 42 px to tap) |
 | icons (`icons.tsx`) | thin-line icons in `currentColor` + pixel icons (`PixelIcon`) | ochre on yellow; turn coin brown on hover |
 
 ---

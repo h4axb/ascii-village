@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-105 commits, 26 merged pull requests, 9 days.
+106 commits, 26 merged pull requests, 9 days.
 
 ## 2026-12-30
 
 | Time | Commit | Change |
 |---|---|---|
+| 23:15 | `1f95a3e` | Panels: no outline, buttons in line with the title, help bubble under the panel |
 | 22:52 | `cc633cd` | New notices, bubble and craft panel use the design system's own units |
 | 22:26 | `a180ce2` | Game texts after the English review; crafting never resends on its own |
 | 16:22 | `e225954` | **PR #97** merged (h4axb/claude/hopeful-cori-twtquf): Quest panel: lifted page corner and page stack; UI/UX checklist |

@@ -135,7 +135,7 @@ import { trodden } from './terrainStrokes';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
 import { PLAYER_FEET, feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
-import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, MenuList, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, type Slot, type Action } from './ui';
+import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, MenuList, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, IconBrush, ShopFlags, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
 import { getMarkerPosition } from './sceneMarkers';
 import { useWorldEditor } from './editor';
@@ -3781,7 +3781,7 @@ function Game() {
     {
       label: (
         <>
-          Recraft <IconCoin size={16} /> {RECRAFT_PRICE} Gold
+          Recraft <IconCoin size={16} /> {RECRAFT_PRICE}
         </>
       ),
       sub: "Change an existing item's prompt and craft it again.",
@@ -9368,7 +9368,7 @@ function RecraftSheet({
                   {rec && <span className="ds-muted">{ago(rec.at)}</span>}
                 </span>
                 <button className="ds-option recraft-btn" onClick={() => onRecraft(o, rec)}>
-                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE} Gold
+                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE}
                 </button>
               </div>
             );
@@ -9394,7 +9394,7 @@ function RecraftSheet({
                   <span className="ds-muted">Placed in the world</span>
                 </span>
                 <button className="ds-option recraft-btn" disabled aria-disabled>
-                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE} Gold
+                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE}
                 </button>
               </div>
             );
@@ -9461,10 +9461,10 @@ function ShopBuy({
     <>
       <Split>
         <div className="ds-buy">
-          <div className="ds-buy-head">
+          {!NEW_DESIGN && <div className="ds-buy-head">
             <span className="ds-sec-label">Mitchy’s stock</span>
             <span className="ds-muted">{unlimited ? 'unlimited tokens' : `${Math.max(0, tokensLeft)} token${tokensLeft === 1 ? '' : 's'} left${daily ? ' today' : ''}`}</span>
-          </div>
+          </div>}
           <SlotGrid
             slots={items.map((it) => ({
               key: it.id,
@@ -9477,13 +9477,17 @@ function ShopBuy({
               const it = items.find((x) => x.id === sl.key);
               if (it) onPick(it);
             }}
-            minSlots={15}
+            minSlots={NEW_DESIGN ? 20 : 15}
           />
         </div>
         {picked ? (
           <DetailPanel
             look={{ sprite: picked.sprite, color: picked.color, palette: picked.palette, colors: picked.colors, bg: picked.bg }}
             title={picked.name}
+            tag={{
+              price: picked.price,
+              amount: isToken && !unlimited ? `${Math.max(0, tokensLeft)} left${daily ? ' today' : ''}` : undefined,
+            }}
             stats={[
               { icon: <IconCoin />, value: picked.price, label: 'Price' },
               ...(isToken && !unlimited ? [{ icon: <IconBag />, value: Math.max(0, tokensLeft), label: daily ? 'Left today' : 'Left' }] : []),
@@ -9581,7 +9585,9 @@ function ShopSheet({
   const price = item ? basePrice(item) : 0;
   const n = item ? Math.max(1, Math.min(amount, inv[item])) : 0;
 
-  const rail = sellOnly ? undefined : (
+  const rail = sellOnly ? undefined : NEW_DESIGN ? (
+    <ShopFlags tab={tab} onTab={onTab} />
+  ) : (
     <>
       {(['buy', 'sell'] as const).map((t) => (
         <button
@@ -9629,6 +9635,7 @@ function ShopSheet({
               <DetailPanel
                 look={baseLook(item)}
                 title={ITEM_INFO[item].name}
+                tag={{ price, amount: `×${inv[item]}` }}
                 stats={[
                   { icon: <IconCoin />, value: price, label: 'Sell Price' },
                   { icon: <IconBag />, value: inv[item], label: 'In Inventory' },
@@ -9869,6 +9876,7 @@ function InventorySheet({
         look={baseLook(base)}
         title={ITEM_INFO[base].name}
         titleAside={coinValue(basePrice(base))}
+        tag={{ price: basePrice(base), amount: `×${inv[base]}` }}
         stats={[{ icon: <IconBag />, value: inv[base], label: pay ? 'Owned' : 'In Inventory' }]}
         extra={payBlock}
         actions={
@@ -9891,18 +9899,29 @@ function InventorySheet({
         : { labels: [] as string[], pick: () => {} }
       : ownedOptList(owned);
     const iconFor = (l: string) =>
-      l === 'Plant in garden' ? <IconSprout /> : l === 'Place in world' ? <IconMap /> : l === 'Use token' ? <IconSpark /> : <IconHand />;
+      l === 'Plant in garden' ? <IconSprout /> : l === 'Place in world' ? <IconMap /> : l === 'Use token' ? <IconSpark /> : NEW_DESIGN && l === 'Paint' ? <IconBrush /> : <IconHand />;
+    // the new design shows no tags, only the prompt, folded away (DetailPanel prompt)
+    const promptTag = owned.tags?.find((t) => t.startsWith('prompt: '));
+    const chips = NEW_DESIGN ? [] : (owned.tags ?? []);
     const nameFor = (l: string) => (l === 'Equip' ? 'Equip to hand' : l === 'Unequip' ? 'Put away' : l);
     detail = (
       <DetailPanel
         look={{ sprite: owned.sprite, colors: owned.colors, bg: owned.bg, palette: owned.palette, color: owned.color, texture: owned.textureModifier }}
         title={owned.name}
         titleAside={coinValue(owned.price)}
+        tag={{ price: owned.price, amount: equippedId === owned.ownedId ? 'In hand' : '×1' }}
+        prompt={promptTag?.slice('prompt: '.length)}
         stats={[{ icon: <IconBag />, value: 1, label: equippedId === owned.ownedId ? 'In Hand' : 'In Inventory' }]}
         actions={labels.map((l, i) => ({ icon: iconFor(l), label: nameFor(l), onClick: () => pick(i) }))}
       >
-        <p>{owned.desc}</p>
-        {owned.funcDesc && <p className="ds-muted">{owned.funcDesc}</p>}
+        {NEW_DESIGN ? (
+          <p>{[owned.desc, owned.funcDesc].filter(Boolean).join(' ')}</p>
+        ) : (
+          <>
+            <p>{owned.desc}</p>
+            {owned.funcDesc && <p className="ds-muted">{owned.funcDesc}</p>}
+          </>
+        )}
         {/* A crafted item's effect only applies once it's PLACED near the
             beds; without saying so, a magical-sounding item looks broken. */}
         {owned.fn && !isCosmetic(owned.fn) && (
@@ -9910,9 +9929,9 @@ function InventorySheet({
             Effect: {describeEffect(owned.fn)} <span className="ds-muted">(place it near your crops)</span>
           </p>
         )}
-        {owned.tags && owned.tags.length > 0 && (
+        {chips.length > 0 && (
           <div className="ds-chips">
-            {owned.tags.map((t) => (
+            {chips.map((t) => (
               <span key={t} className={'ds-chip' + (t.startsWith('prompt: ') ? ' ds-chip-prompt' : '')}>
                 {t}
               </span>

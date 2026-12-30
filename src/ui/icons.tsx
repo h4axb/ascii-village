@@ -167,6 +167,13 @@ export const IconGrid = ({ size }: IconProps) => (
     <path d="M9.3 4v16M14.7 4v16M4 9.300h16M4 14.700h16" />
   </Icon>
 );
+// a brush, painting an item by hand
+export const IconBrush = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M20.3 3.700c-3.600 1.300-7.600 4.900-9.800 8.300l2.600 2.600c3.400-2.200 6.200-6.800 7.200-10.900z" />
+    <path d="M10.5 12.600c-2.300-.5-4 .8-4.300 3-.2 1.700-1 2.700-2.500 3.300 3.500 1.900 9 .9 9-3.300" />
+  </Icon>
+);
 export const IconEye = ({ size }: IconProps) => (
   <Icon size={size}>
     <path d="M2.8 12C5 8 8.2 6 12 6s7 2 9.2 6c-2.2 4-5.4 6-9.2 6s-7-2-9.2-6z" />

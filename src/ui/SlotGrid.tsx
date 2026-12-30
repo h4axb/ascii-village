@@ -1,8 +1,11 @@
 // A grid of equal item slots (5 columns). Always shows at least `minSlots`
 // (empty ones included, so the grid keeps its shape); more items add rows,
 // and the grid scrolls inside its fixed height rather than growing.
+// The new design draws only the picture: amount and mark are in the detail
+// card (and in the slot's accessible name).
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
+import { NEW_DESIGN } from '../design';
 import { FitSprite, type SpriteLook } from './FitSprite';
 
 export interface Slot {
@@ -49,7 +52,7 @@ export function SlotGrid({
               e.stopPropagation();
               if (!s.disabled) onSelect(s);
             }}
-            aria-label={s.note ? `${s.label}: ${s.note}` : s.label}
+            aria-label={(s.note ? `${s.label}: ${s.note}` : s.label) + (NEW_DESIGN ? (s.count !== undefined ? `, ${s.count}` : '') + (s.tag === 'EQ' ? ', in hand' : '') : '')}
             aria-pressed={s.key === selected}
             onMouseEnter={(e) => {
               if (!s.note) return setTip(null);
@@ -59,8 +62,8 @@ export function SlotGrid({
             onMouseLeave={() => setTip(null)}
           >
             <FitSprite look={s.look} fill={0.72} maxScale={2.2} cells />
-            {s.count !== undefined && <span className="ds-slot-count">{s.count}</span>}
-            {s.tag && <span className="ds-slot-tag">{s.tag}</span>}
+            {!NEW_DESIGN && s.count !== undefined && <span className="ds-slot-count">{s.count}</span>}
+            {!NEW_DESIGN && s.tag && <span className="ds-slot-tag">{s.tag}</span>}
           </button>
         ) : (
           <div key={`empty-${i}`} className="ds-slot" aria-hidden />

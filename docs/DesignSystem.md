@@ -157,9 +157,8 @@ Every full-screen window is built from these, so they share one look.
 | State | Face | Text | Edge |
 |---|---|---|---|
 | Picked / default action | `#ffda6e` | `#8a6a24`; in panels, windows and dialogue answers `#4a3a30` | `2px 3px 0 #8a6a24` |
-| Not picked (dialogue answers, item actions, shop, Recraft) | `#efe0b4` | `#a08b5e` | `2px 3px 0 #cdb981` |
-| Not picked (small panels) | none | `--n-ink2` | none |
-| Not picked (start screen, chat) | `#f8e8b8` | `#c2a66c` | none |
+| Not picked (everywhere but the crafting chat) | `#efe0b4` | `#a08b5e` | `2px 3px 0 #cdb981` |
+| Not picked (crafting chat) | `#f8e8b8` | `#c2a66c` | none |
 | Disabled | `#f8e8b8` | `#c2a66c` | none (craft button: toned-down edge `#dcc07e`) |
 | Icon button (back, close) | yellow, radius 12 | ochre icon, coin brown on hover | hard edge |
 

@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1094 commits, 92 merged pull requests, 79 days.
+1095 commits, 92 merged pull requests, 79 days.
 
 ## 2026-12-30
 
 | Time | Commit | Change |
 |---|---|---|
+| 16:06 | `4943bed` | Quest panel: two more pages in the stack |
 | 16:00 | `04bbac7` | Quest panel: lifted page corner and a clean page stack |
 | 15:30 | `bf4d716` | **PR #95** merged (h4axb/claude/autosave-recovery): Autosave, self-repair and the missing states |
 | 15:27 | `f128150` | Design system: the button table with its two states |

@@ -3,7 +3,8 @@
 How the game's interface looks and behaves: the start screen, the HUD,
 panels, sheets (crafting, inventory, shop), dialogue and chat. The world's art
 (terrain, sprites) has its own guides: [ArtStyleGuide.md](ArtStyleGuide.md)
-and [Theme.md](Theme.md).
+and [Theme.md](Theme.md). The short version on one page:
+[ASCIIA-BAY-Design-System.md](../ASCIIA-BAY-Design-System.md).
 
 Source of truth is the code, this file summarises it:
 
@@ -24,10 +25,10 @@ If the code and this file disagree, the code wins and this file gets updated.
 1. **Warm and friendly, not techy.** Cream paper, butter yellow, coin brown,
    one orange accent. No dark glass, no glow, no outlines around cards.
 2. **One button language.** Every pressable thing is butter yellow with a hard
-   coin-brown edge (`2px 3px 0`). Not picked: the same button greyed out
-   (`--n-dim`, its own dull edge). Not possible now: paler, no edge.
+   coin-brown edge (`2px 3px 0`). Not picked: the same button, faint
+   (`--n-dim`, its own dull edge). Not possible now: not shown.
 3. **Selection is shown, never guessed.** The picked option is yellow with its
-   edge; all others are greyed out (on the start screen: pale, and a white arrow). Keyboard and mouse select the
+   edge; all others are faint (the start screen's picked one also has a white arrow). Keyboard and mouse select the
    same way.
 4. **The world stays visible.** Panels and sheets sit on a light, blurred
    scrim (`rgba(28, 28, 26, 0.2)` + `blur(6px)`), never a black curtain.
@@ -54,12 +55,12 @@ If the code and this file disagree, the code wins and this file gets updated.
 | `--n-yellow` | `#ffda6e` | butter yellow: buttons, picked options, pills (clock, coins), bookmarks |
 | `--n-edge` | `#8a6a24` | coin brown: the hard edge under buttons, button text, hover of icons |
 | `--n-ochre` | `#c0983f` | icons on yellow, coin amounts |
-| `--n-pale` | `#f8e8b8` | not picked / disabled button face |
+| `--n-pale` | `#f8e8b8` | not picked in the crafting chat, the craft button while it can't be used |
 | `--n-pale-ink` | `#c2a66c` | text on pale buttons |
 | `--n-dim` / `-edge` / `-ink` | `#efe0b4` / `#cdb981` / `#a08b5e` (icons `#b89f68`) | the faint button: every option that isn't picked. Low contrast on purpose (about 2.5): only the picked one stands out |
 | `--n-soft` | `rgba(226, 210, 174, 0.22)` | the item card: a soft field without outline |
-| `--n-cream` | `rgba(246, 241, 227, 0.96)` | the main card surface (sheets, panels, quest card) |
-| `--n-paper` | `#fffdf8` | inner surfaces: slots, dialogue box, chat bubbles, art boxes |
+| `--n-cream` | `rgba(246, 241, 227, 0.96)` | the main card surface (sheets, quest card) |
+| `--n-paper` | `#fffdf8` | small panels, notes, and what sits on a card: slots, dialogue box, chat bubbles, art boxes |
 | `--n-card` | `#fff5ed` | secondary cards: result card, feedback panels |
 | `--n-line` | `#f3ddd5` | the 2 px border of slots and secondary cards |
 | `--n-ink` | `#4a3a30` | body text |
@@ -83,8 +84,8 @@ panel still built on them follows the design without rules of its own:
 |---|---|---|
 | Start screen title | `16x8 Pxl Sans` (`src/fonts/16x8pxl-sans.ttf`) | 12.2vw, one line, white, no outline; 1 font pixel = font-size / 20 |
 | Interface text | `Fredoka` (variable 300–700, `src/fonts/fredoka-latin-var.woff2`) | body 16–18 / 500 |
-| Option / action label | Fredoka | 18 / 500, coin brown |
-| Option subline | Fredoka | 13 / 400, `#a8873e` |
+| Option / action label | Fredoka | 18 / 500, ink when picked, `--n-dim-ink` when not |
+| Option subline | Fredoka | 14 / 400, in the label's colour |
 | Name tag | Fredoka | 13.5–19 / 600, white on `--n-tag` |
 | Dialogue text | Fredoka | 18 / 500, line height 1.5 |
 | Chat bubble | Fredoka | 16 / 500, line height 24 px |
@@ -109,8 +110,9 @@ explicitly.
   and on picked things. Where a clip-path or a bag would cut it, it is a
   `filter: drop-shadow(2px 3px 0 #8a6a24)` on the whole shape instead (coin
   pill + bag, the quest bookmarks).
-- **No soft shadows, no borders on main cards.** Depth comes from the edge,
-  the cream/paper contrast and the scrim.
+- **No shadows, no borders on the large windows.** Depth comes from the edge,
+  the cream/paper contrast and the scrim. Small panels, the dialogue box and notes
+  have the paper edge (`--n-paper-edge`: 2 px `#e2d2ae` and a short soft shadow).
 - **Avatars:** 68 px (56 px on phones), white 3.5 px frame, radius 14, the
   picture zoomed to 125 % (the player: 140 %, aimed at the face).
 
@@ -141,9 +143,9 @@ Every full-screen window is built from these, so they share one look.
 | `<ShopFlags>` | Buy / Sell in the shop | two post-its at the card's left edge, the quest card's bookmarks mirrored (see Bookmarks) |
 | `<FitSprite>` | an ASCII sprite fitted into a fixed box | keeps the game's grid font |
 | `<Dialogue>` | a character's line | paper box, radius 24; orange name tag sits ON the top edge (half above), 32 px from the left, 36 px tall; ▼ in orange is the one way on; answers beside it (phones: below), on their own without a box |
-| `<Panel>` / `<ChoicePanel>` / `<MenuList>` | a small centred card (questions, menus, settings, hints) | paper, radius 24, padding 24/28, the quest card's edge (`0 2px 0 #e2d2ae` and its short shadow); no orange bar (that is the quest card's). Type: title 20/26 600, option and row names 18/500, text 16/24 500, second lines 14/21 400. Colour: `--n-ink`, second lines `--n-ink2`, icons and keys `--n-edge`; on the yellow button too (dark text, coin-brown icon), so the picked one reads best. Icons 22 px, line 1.5, as everywhere. One yellow button at most (the picked option or the way on), every other one quiet: no box, text `--n-ink2`, icon `--n-ochre`. One hover for all that can be clicked in them (options, rows, X, back arrow): it becomes the yellow button with the hard edge. Menu rows: icon, name, one line below, chevron if it opens a page; 16 px between icon and text, 6 px between rows. Over the workshop and the world (Leave?, the pick popup) they get the cards' 2 px `--n-line`. The HUD is blurred behind them as behind the sheets. The key right behind the action's name, 8 px away, smaller (0.76 em) and 400: Leave [F], Stay [Esc]. In the text only the words the decision hangs on are 600: Your **unused token** stays in your **inventory**. |
+| `<Panel>` / `<ChoicePanel>` / `<MenuList>` | a small centred card (questions, menus, settings, hints) | paper, radius 24, padding 24/28, the quest card's edge (`0 2px 0 #e2d2ae` and its short shadow); no orange bar (that is the quest card's). Type: title 20/26 600, option and row names 18/500, text 16/24 500, second lines 14/21 400. Colour: `--n-ink`, second lines `--n-ink2`, icons and keys `--n-edge`; on the yellow button too (dark text, coin-brown icon), so the picked one reads best. Icons 22 px, line 1.5, as everywhere. One yellow button at most (the picked option or the way on), every other one faint (`--n-dim`, icon `--n-dim-icon`), X and back arrow plain. One hover for all that can be clicked in them (options, rows, X, back arrow): it becomes the yellow button with the hard edge. Menu rows: icon, name, one line below, chevron if it opens a page; 16 px between icon and text, 10 px between rows. Over the workshop and the world (Leave?, the pick popup) they get the cards' 2 px `--n-line`. The HUD is blurred behind them as behind the sheets. The key right behind the action's name, 8 px away, smaller (0.76 em) and 400: Leave [F], Stay [Esc]. In the text only the words the decision hangs on are 600: Your **unused token** stays in your **inventory**. |
 | `<ChatMessage>` `<Bubble>` `<Portrait>` | a conversation (crafting chat) | avatar left (Mitchy) or right (player); bubbles start 44 px below the avatar's top so the ear points at its middle; tag tilted −3.5° (player: green, +3.5°) |
-| `<Row>` `<Stepper>` | label/value rows, a − n + control | stepper on paper, 2 px line, radius 14, ochre buttons |
+| `<Row>` `<Stepper>` | label/value rows, a − n + control | stepper on paper, 2 px line, radius 12, ochre buttons |
 | `<Currency>` | the money pill | yellow pill, coin bag overlapping its left end, a light inner arc, the edge as drop-shadow |
 | `<Blueprint>` | Mitchy drawing the craft | blue paper (`#4a82ea`), white lines, status + bar under it; scales with its bubble (container units) |
 | icons (`icons.tsx`) | thin-line icons in `currentColor` + pixel icons (`PixelIcon`) | ochre on yellow; turn coin brown on hover |
@@ -159,7 +161,7 @@ Every full-screen window is built from these, so they share one look.
 | Picked / default action | `#ffda6e` | `#8a6a24`; in panels, windows and dialogue answers `#4a3a30` | `2px 3px 0 #8a6a24` |
 | Not picked (everywhere but the crafting chat) | `#efe0b4` | `#a08b5e` | `2px 3px 0 #cdb981` |
 | Not picked (crafting chat) | `#f8e8b8` | `#c2a66c` | none |
-| Disabled | `#f8e8b8` | `#c2a66c` | none (craft button: toned-down edge `#dcc07e`) |
+| Craft button while it can't be used | `#f8e8b8` | `#c2a66c` | toned down, `#dcc07e` |
 | Icon button (back, close) | yellow, radius 12 | ochre icon, coin brown on hover | hard edge |
 
 Hover makes any of them the yellow button. Only one is yellow at a time. The
@@ -179,9 +181,9 @@ stand straight. A panel's title is plain text, no tag.
 ### Surfaces, in order of depth
 
 1. **Scrim** over the world: `rgba(28, 28, 26, 0.2)`, `blur(6px)`.
-2. **Card** (`--n-cream`): the sheet's body, panels, the quest card.
-3. **Paper** (`--n-paper`): what sits on the card (slots, bubbles, the
-   dialogue box, art boxes).
+2. **Card** (`--n-cream`): the sheet's body, the quest card.
+3. **Paper** (`--n-paper`): small panels, the dialogue box, notes, and what sits
+   on the card (slots, bubbles, art boxes).
 4. **Secondary card** (`--n-card` + 2 px `--n-line`): details, the result card,
    feedback panels in the chat.
 
@@ -237,7 +239,7 @@ scrolling.
   The start editor's frame and `prefers-reduced-motion` show it still.
 - Buttons in a column (4.5vw / 38vh, width `clamp(240px, 21.4vw, 380px)`): the
   first (Start / Continue) is 1.12× taller; each button tilted a little; the
-  picked one yellow with a white arrow, the others pale.
+  picked one yellow with a white arrow, the others faint.
 - All of it is set in the start editor (`/start-editor`, Start screen tab) and
   read as CSS variables (`--st-title-*`, `--st-btn-*`).
 - Phones (aspect < 9/10): one centred column, the title on top, buttons
@@ -248,6 +250,7 @@ scrolling.
 | Element | Look |
 |---|---|
 | Clock (top left) | yellow pill, sun icon in ochre, time 18 px coin brown, hard edge |
+| Last save (10 px right of the clock) | the clock's pill, same height, disk icon 18 px, text 14 / 400; hidden without a time (§8e) |
 | Quest card (left) | a tear-off notepad, see §8c |
 | Avatar (bottom left) | as in the game; its menu buttons yellow with ochre icons, labels on cream pills |
 | Coins (bottom left) | the money pill |
@@ -319,8 +322,8 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 - **One way on.** A dialogue line moves on only via ▼ (or Enter / click on the
   box), never on its own while there's something to read.
 - **Back and close are always in the same place** (the sheet's top bar).
-- **Disabled is visible**, never hidden: the pale state, with a reason in the
-  detail or the chat where it helps.
+- **What can't work isn't shown**; what does work takes its place, and Mitchy says why
+  (§4). Only parts that come and go while typing stay and rest: the craft button, − and +.
 - **Feedback near the action:** the craft button shows the progress
   (blueprint), the result slides in where the blueprint was.
 
@@ -335,13 +338,15 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   |---|---|---|
   | ink `#4a3a30` on cream `#f6f1e3` | 9.6 | AA everywhere |
   | ink2 `#8a7166` on paper `#fffdf8` | 4.5 | AA, just |
-  | coin brown `#8a6a24` on yellow `#ffda6e` | 3.7 | large text only: keep button labels ≥ 18 px / 500 |
+  | coin brown `#8a6a24` on yellow `#ffda6e` | 3.7 | below AA for body text: the clock (18 px) and the last-save pill (14 px) |
   | white on tag orange `#f0913f` | 2.4 | below AA: tags stay short, 600 weight, and never carry the only copy of a word |
   | ochre `#c0983f` on yellow | 2.0 | icons only, never text |
-  | pale ink `#c2a66c` on pale `#f8e8b8` | 1.9 | deliberately low: only the not-picked state, whose label shows again when picked |
+  | ink `#4a3a30` on yellow `#ffda6e` (picked buttons) | 8.0 | AA everywhere |
+  | faint ink `#a08b5e` on faint `#efe0b4` | 2.5 | deliberately low: only the not-picked state, clear again when picked |
+  | pale ink `#c2a66c` on pale `#f8e8b8` | 1.9 | the same, in the crafting chat |
 
-  The tag orange and the button text are the two known weak spots; darken
-  them first if contrast becomes a requirement.
+  The tag orange and the coin brown on the yellow pills are the two known weak spots;
+  darken them first if contrast becomes a requirement.
 - Every dialog has an accessible name (`Sheet` `label`, `Panel` `title`);
   icon buttons carry `aria-label`.
 - The picked option is also marked by its darker text and edge, the picked slot by
@@ -485,8 +490,9 @@ it; every new rule hangs off `html.ds-v2`.
 
 1. Build it from the components in `src/ui/` where one fits.
 2. Use the tokens above; a new colour needs a reason (and a line here).
-3. Pressable → yellow + hard edge; not picked → greyed out; a card → cream, a
+3. Pressable → yellow + hard edge; not picked → faint; can't work → not shown; a card → cream, a
    secondary field in it → `--n-soft` without outline.
 4. Put its rules in `src/design-v2.css` under `html.ds-v2`, in the section of
    its screen.
-5. Check it at 390, 834 and 1300 px wide.
+5. Give it its empty, offline and failed state too (§8e).
+6. Check it at 390, 834 and 1300 px wide.

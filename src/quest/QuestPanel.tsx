@@ -311,12 +311,19 @@ function TabArt({ kind }: { kind: 'quest' | 'controls' }) {
 }
 // the notepad's sheets, drawn as one picture so no edge of one shows beside another: the top sheet
 // (w x h) ends in a corner that bends up and a little out to the right; the pages under it are
-// straight, their right edge PAGE_IN px inside the card's, their lower edges PAGE_GAP px apart
+// straight, their right edge PAGE_IN px inside the card's, stacked as in PAGES
 const LIFT = 9; // the corner's tip, above the sheet's bottom edge
 const LIFT_OUT = 3.5; // ... and right of its right edge
 const PAGE_IN = 3;
-const PAGE_GAP = 4; // from one page's lower edge to the next
-const PAGES = ['#f7f2e5', '#f6ecd9', '#f4e6cc', '#f3e0c0']; // top to bottom, a little warmer each
+// top to bottom: how much of each page shows (closer together further down, as in perspective) and
+// its colour, a little warmer each
+const PAGES: [number, string][] = [
+  [4, '#f7f2e5'],
+  [4, '#f6ecd9'],
+  [3, '#f4e6cc'],
+  [2, '#f3e0c0'],
+];
+const pageY = (i: number) => PAGES.slice(0, i).reduce((y, [gap]) => y + gap, 0);
 const TEAR_Y = 71; // the dashed line: a finished sheet is torn off here
 // right edge, tip, bottom edge back to the left; from the point (w, top) on
 const liftPath = (w: number, h: number) =>
@@ -325,11 +332,11 @@ function StackArt({ w, h }: { w: number; h: number }) {
   if (!w) return null;
   const r = w - PAGE_IN;
   return (
-    <svg className="qn-stack" width={w + 4} height={h + PAGES.length * PAGE_GAP} aria-hidden>
-      {PAGES.map((fill, i) => (
+    <svg className="qn-stack" width={w + 4} height={h + pageY(PAGES.length)} aria-hidden>
+      {PAGES.map(([gap, fill], i) => (
         <g key={fill}>
-          <rect y={h + i * PAGE_GAP} width={r} height={PAGE_GAP} fill={fill} />
-          {i > 0 && <rect className="qn-line" y={h + i * PAGE_GAP} width={r} height="1" />}
+          <rect y={h + pageY(i)} width={r} height={gap} fill={fill} />
+          {i > 0 && <rect className="qn-line" y={h + pageY(i)} width={r} height="1" />}
         </g>
       ))}
       {/* the shade in the gap under the lifted corner, running out as the line under the sheet */}

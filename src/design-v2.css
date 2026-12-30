@@ -225,12 +225,15 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
    the bottom one a bit further and the other way, each with its own tone and a soft shadow; tilted by a skew, not a
    turn, so their right edges stay upright, in one line with the orange head's (nothing sticks out beside the card) */
 .qn-page { position: absolute; left: -10px; top: 40px; border-radius: 0 24px 24px 0; border-bottom: 1.5px solid rgba(138, 106, 36, .28); box-shadow: 0 6px 4px -4px rgba(110, 78, 30, .2); transform-origin: 0 100%; }
-.qn-p1 { right: 0; bottom: -10px; background: #ece0c2; z-index: 1; transform: skewY(.25deg); }
-.qn-p2 { right: 0; bottom: -19px; background: #dcc9a0; border-bottom-width: 2px; border-bottom-color: rgba(138, 106, 36, .32); box-shadow: 0 10px 7px -7px rgba(110, 78, 30, .28); z-index: 0; transform: skewY(-.45deg); }
+.qn-p1 { right: 0; bottom: -5px; background: #ece0c2; z-index: 1; transform: skewY(.25deg); }
+.qn-p2 { right: 0; bottom: -12px; background: #dcc9a0; border-bottom-width: 2px; border-bottom-color: rgba(138, 106, 36, .32); box-shadow: 0 10px 7px -7px rgba(110, 78, 30, .28); z-index: 0; transform: skewY(-.45deg); }
 /* the card grows with its step (title, task, keys) up to the screen's room; the bookmark always keeps
    the same gap (padding-right: the 24 px the picked one covers + 32 px); the subtext and the head
-   title wrap / clip inside it instead of widening it (contain: inline-size) */
-.qn-card { position: relative; z-index: 2; width: max-content; min-width: 314px; max-width: min(560px, calc(100vw - 90px)); min-height: 204px; padding-bottom: 24px; background: var(--n-cream); border-bottom: 2px solid #e2d2ae; border-radius: 0 24px 24px 0; color: var(--n-ink); pointer-events: auto; overflow: hidden; }
+   title wrap / clip inside it instead of widening it (contain: inline-size). It lies lifted off the
+   stack: it covers most of the middle sheet and its shadow falls on the sheets under it */
+.qn-card { position: relative; z-index: 2; width: max-content; min-width: 314px; max-width: min(560px, calc(100vw - 90px)); min-height: 212px; padding-bottom: 32px; background: var(--n-cream); border-bottom: 2px solid #e2d2ae; border-radius: 0 24px 24px 0; box-shadow: 0 3px 4px rgba(74, 52, 18, .3), 0 9px 16px rgba(74, 52, 18, .28); color: var(--n-ink); pointer-events: auto; overflow: hidden; transition: box-shadow .24s var(--ease); }
+/* folded in: no shadow left at the screen edge */
+.qn.col .qn-card { box-shadow: none; }
 .qn-head { contain: inline-size; height: 62px; background: var(--n-tag); border-radius: 0 24px 0 0; padding: 22px 60px 0 24px; }
 .qn-title { display: block; font-weight: 600; font-size: 14px; line-height: 17px; letter-spacing: .3px; color: #fff; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qn-tear { margin-top: 8px; border-top: 1px dashed #d2b481; }

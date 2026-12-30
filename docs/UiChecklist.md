@@ -3,6 +3,7 @@
 Work through this for every UI/UX change in Asciia Bay, top to bottom. The
 design is final when every box in §6 is ticked. Values, tokens and components
 are in [DesignSystem.md](DesignSystem.md); this file says how to decide.
+What is decided and what is still open: [FinishedLook.md](FinishedLook.md).
 Not for `/feedback` (its rules are in `CLAUDE.md`).
 
 **The goal:** the UI does its job better, with as little change to the design
@@ -21,6 +22,7 @@ system as possible. Minimal and clean beats new.
 
 - [ ] Search `src/ui/`, `DesignSystem.md` and the other screens for UI with the same or a similar job.
 - [ ] Note how it is built: component, text size, colour, icon, spacing.
+- [ ] Also look at the shared pieces in `FinishedLook.md` §1 (note, panel, full page, empty window).
 - [ ] Can this UI use the same one? Then use it.
 - [ ] A similar UI elsewhere doesn't match? **Ask with a proposal:** show both
       places, name the difference, say which one should win and why. Change the
@@ -100,7 +102,7 @@ system as possible. Minimal and clean beats new.
 - [ ] Nothing can be removed without losing meaning.
 - [ ] Every size, colour and spacing comes from the design system, or was approved.
 - [ ] Before/after from the real game at **1300 × 1000, 834 × 1112 and 390 × 844**.
-- [ ] `DesignSystem.md` matches what was built.
+- [ ] `DesignSystem.md` matches what was built, and the state is ticked in `FinishedLook.md`.
 - [ ] Mismatches found on the way are listed with a proposal each.
 - [ ] The user has said yes to the result.
 

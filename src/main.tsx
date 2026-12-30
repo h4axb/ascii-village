@@ -8,6 +8,10 @@ import './styles.css';
 import './design-v2.css';
 import { installAutoHideScroll } from './ui/autoHideScroll';
 import { LOADER_VIDEO } from './boot';
+import { NEW_DESIGN } from './design';
+import { CrashGuard } from './recovery/CrashGuard';
+import { ErrorScreen } from './recovery/ErrorScreen';
+import { lastSavedAt } from './save';
 
 installAutoHideScroll();
 
@@ -66,6 +70,10 @@ function mount(font: FontLoad) {
       <Suspense fallback={null}>
         <Dashboard />
       </Suspense>
+    ) : NEW_DESIGN ? (
+      <CrashGuard>
+        <App />
+      </CrashGuard>
     ) : (
       <App />
     ),
@@ -89,12 +97,24 @@ function shown() {
   return new Promise<void>((res) => {
     const t0 = performance.now();
     const check = () => {
-      if (document.querySelector('.landing, .player-rig, .cin-root, [data-introa-cursor], .invite-block') || performance.now() - t0 > 8000)
+      if (document.querySelector('.landing, .player-rig, .cin-root, [data-introa-cursor], .invite-block, .full-screen, .tab-panel') || performance.now() - t0 > 8000)
         requestAnimationFrame(() => requestAnimationFrame(() => res()));
       else requestAnimationFrame(check);
     };
     check();
   });
+}
+
+// (once per tab and 5 minutes)
+function triedReload(): boolean {
+  try {
+    const K = 'asciia-load-retry';
+    const last = Number(sessionStorage.getItem(K)) || 0;
+    sessionStorage.setItem(K, String(Date.now()));
+    return Date.now() - last < 5 * 60_000;
+  } catch {
+    return true; // storage blocked: never risk a loop
+  }
 }
 
 async function start() {
@@ -111,7 +131,20 @@ async function start() {
     rootEl.innerHTML = `<div class="font-gate loading"><span class="gate-loader">${LOADER_VIDEO}</span></div>`;
     boot = { el: rootEl.firstElementChild as HTMLElement, stop: () => {}, done: () => Promise.resolve() };
   }
-  const [r] = await Promise.all([loadGameFont(), loadApp()]);
+  let r: FontLoad;
+  try {
+    [r] = await Promise.all([loadGameFont(), loadApp()]);
+  } catch (err) {
+    // a game file didn't arrive
+    if (!NEW_DESIGN) throw err;
+    console.error('[boot] the game could not load:', err);
+    window.__bootLoader = undefined;
+    // once by itself: after an update the old page asks for files that are gone
+    if (navigator.onLine && !triedReload()) return window.location.reload();
+    createRoot(rootEl).render(<ErrorScreen kind="load" savedAt={lastSavedAt()} />);
+    await boot.done();
+    return;
+  }
   window.__bootLoader = undefined;
   if (r === 'ok') {
     // the game mounts under the loading screen; once its first screen is drawn, the loading screen

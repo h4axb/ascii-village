@@ -117,6 +117,9 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   // something lies over the panel (the leave question): keys and preview rest
   covered?: boolean;
   onBack: () => void; // Esc
+  // a painting from an earlier, cut off visit; onDraft keeps the current one (undefined: all saved)
+  draft?: Look;
+  onDraft?: (look: Look | undefined) => void;
   onSave: (edited: ShopItem) => void;
 }>(function PaintWorkshop({
   item,
@@ -125,11 +128,13 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   world,
   covered = false,
   onBack,
+  draft,
+  onDraft,
   onSave,
 }, handle) {
   const start = useMemo(() => toCells(item), [item]);
-  const [cells, setCells] = useState<Cell[][]>(start);
-  const [past, setPast] = useState<Cell[][][]>([]);
+  const [cells, setCells] = useState<Cell[][]>(() => (draft ? toCells(draft) : start));
+  const [past, setPast] = useState<Cell[][][]>(() => (draft ? [start] : []));
   const [future, setFuture] = useState<Cell[][][]>([]);
   const [tool, setTool] = useState<Tool>('pen');
   // the swatches: the item's colours, then the game's others, each sorted by hue
@@ -384,6 +389,11 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
   // moving the picture: Space / the middle button, or two fingers (which also zoom)
   const [space, setSpace] = useState(false);
   const [saved, setSaved] = useState(start); // the cells as last saved
+  useEffect(() => {
+    if (!onDraft) return;
+    const t = window.setTimeout(() => onDraft(cells === saved ? undefined : cellsToLook(cells)), 300);
+    return () => window.clearTimeout(t);
+  }, [cells, saved]); // eslint-disable-line react-hooks/exhaustive-deps
   const pan = useRef<{ id: number; x: number; y: number } | null>(null);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const down = (e: RPointerEvent<HTMLCanvasElement>) => {

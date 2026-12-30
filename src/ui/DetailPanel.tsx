@@ -67,6 +67,7 @@ export function DetailPanel({
   extra,
   actions = [],
   empty,
+  faded,
 }: {
   look?: SpriteLook;
   title?: string;
@@ -77,6 +78,7 @@ export function DetailPanel({
   children?: ReactNode; // description block
   extra?: ReactNode; // a screen-specific block under the description (e.g. payment controls)
   actions?: Action[];
+  faded?: boolean; // the picture steps back (sold out)
   empty?: ReactNode; // shown instead when nothing is selected
 }) {
   if (!look || !title) {
@@ -113,7 +115,7 @@ export function DetailPanel({
   if (NEW_DESIGN)
     return (
       <aside className="ds-detail">
-        <div className="ds-item">
+        <div className={'ds-item' + (faded ? ' faded' : '')}>
           {tag && (tag.price !== undefined || tag.amount) && (
             <div className="ds-item-tag">
               {tag.price !== undefined && (

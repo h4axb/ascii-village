@@ -94,13 +94,21 @@ import {
   daySeedOf,
 } from './time';
 import type { TimeConfig } from './time';
-import { loadSave, writeSave, writeSaveForLink, parseSave, downloadSaveFile, deleteSave, tabInGame, setTabInGame } from './save';
+import { loadSave, loadSaveFrom, writeSave, writeSaveForLink, replaceSave, parseSave, downloadSaveFile, deleteSave, tabInGame, setTabInGame, setLiveSnapshot, wasCutOff, markOpen, claimSave, type PaintLook } from './save';
+import { gameLeft, gameStarted, previousNote, restoredNote } from './recovery/CrashGuard';
+import { Notes } from './recovery/Notes';
+import { OFFLINE_NOTE, addNote, clearNotes, dropNote } from './recovery/notes';
+import { useOffline } from './recovery/online';
+import { Signs } from './recovery/Signs';
+import { TabPanel } from './recovery/TabPanel';
+import { askOtherTabs, lostToOtherTab, onTabRole, setTabSave, startPlaying, tabRole, waitForChoice } from './recovery/tabs';
+import { lastSavedText, savedParts } from './recovery/time';
 import type { SaveState } from './save';
 import { describeInteraction, runInteraction } from './interact';
 import type { InteractRef, InteractCtx, InteractActions } from './interact';
 import { applyOutfit } from './outfit';
 import type { Outfit } from './outfit';
-import { SunIcon, MoonIcon, CoinIcon, SaveIcon, SaveExitIcon, KeysIcon, SlidersIcon } from './icons';
+import { SunIcon, MoonIcon, CoinIcon, CheckIcon, SaveIcon, SaveExitIcon, KeysIcon, SlidersIcon } from './icons';
 import { ColoredSprite, SolidSpriteCanvas, darken, type Overlay } from './ColoredSprite';
 import { GATE_OPEN, GATE_OPEN_SOLID } from './fence';
 import { assetOf } from './assets';
@@ -665,6 +673,13 @@ const DAILY_COIN_CAP = 40;
 // "a thing happened," short enough not to feel like lag. The CSS animation
 // duration (styles.css, .hud-tc) is matched to this exact value.
 const SAVE_INDICATOR_MS = 550;
+// the autosave (the new design; the start editor only borrows a save)
+const AUTOSAVE = NEW_DESIGN && !START_EDITOR;
+const AUTOSAVE_WAIT_MS = 900;
+const AUTOSAVE_EVERY_MS = 60_000;
+const SAVED_TICK_MS = 2000; // the tick on "Save game"
+const OFFLINE_NOTE_MS = 3000; // no connection for this long: the note
+let firstStart = true; // no game has run on this page yet
 // How much earlier than a full WALK_MS/DASH_MS the very first left/right step
 // off idle fires, so it lands safely before that direction's walk-frame timer
 // flips off frame 1 (see freshStartDirRef in the component below) instead of
@@ -914,6 +929,18 @@ const BUG_REPORT = {
   sub: "Thanks for helping us improve the game! The issue has been reported, and we'll try to add it in the next patch.",
 };
 
+// The "Save game" button's second line (Settings): "Last saved at 14:05."
+function SavedLine({ at }: { at: number | null }) {
+  const p = savedParts(at);
+  return (
+    p && (
+      <span className="saved-line">
+        Last saved {p.day && `${p.day} `}at <b>{p.time}</b>.
+      </span>
+    )
+  );
+}
+
 // A first-discovery toast (see discover in Game): floats in at the top
 // centre, holds 2 s, floats out, then hands over to the next one.
 const DISCOVERY_MS = 200 + 3000 + 300;
@@ -945,6 +972,16 @@ const INVITE_TEXT: Record<Exclude<InviteState, 'ok' | 'consent'>, { title: strin
 };
 function InviteBlocked({ state }: { state: Exclude<InviteState, 'ok' | 'consent'> }) {
   const t = INVITE_TEXT[state];
+  if (NEW_DESIGN)
+    return (
+      <div className="full-screen" role="alert">
+        <div>
+          <Signs />
+          <h2>{t.title}</h2>
+          <p>{t.text}</p>
+        </div>
+      </div>
+    );
   return (
     <div className="invite-block">
       <div className="ds-panel" role="alert">
@@ -960,8 +997,8 @@ function InviteBlocked({ state }: { state: Exclude<InviteState, 'ok' | 'consent'
 function Consent({ onAgree, onDecline }: { onAgree: () => void; onDecline: () => void }) {
   const [ok, setOk] = useState(false);
   return (
-    <div className="invite-block">
-      <div className="ds-panel consent" role="dialog" aria-labelledby="consent-title">
+    <div className={NEW_DESIGN ? 'full-screen consent-page' : 'invite-block'}>
+      <div className={NEW_DESIGN ? 'consent' : 'ds-panel consent'} role="dialog" aria-labelledby="consent-title">
         <h2 id="consent-title">{CONSENT.title}</h2>
         {CONSENT.intro.map((t) => (
           <p key={t}>{t}</p>
@@ -977,14 +1014,28 @@ function Consent({ onAgree, onDecline }: { onAgree: () => void; onDecline: () =>
         <label className="consent-check">
           <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} /> {CONSENT.agree}
         </label>
-        <div className="consent-actions">
-          <button className="ds-action go" disabled={!ok} onClick={onAgree}>
-            <span>{CONSENT.start}</span>
-          </button>
-          <button className="ds-action" onClick={onDecline}>
-            <span>{CONSENT.decline}</span>
-          </button>
-        </div>
+        {NEW_DESIGN ? (
+          <div className="full-btns">
+            {/* (Start can't work before the box is ticked: it comes with it) */}
+            {ok && (
+              <button className="full-btn first" onClick={onAgree}>
+                {CONSENT.start}
+              </button>
+            )}
+            <button className="full-btn" onClick={onDecline}>
+              {CONSENT.decline}
+            </button>
+          </div>
+        ) : (
+          <div className="consent-actions">
+            <button className="ds-action go" disabled={!ok} onClick={onAgree}>
+              <span>{CONSENT.start}</span>
+            </button>
+            <button className="ds-action" onClick={onDecline}>
+              <span>{CONSENT.decline}</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1078,9 +1129,57 @@ export default function App() {
       setResuming(false);
     });
   }, [resuming, invite]); // eslint-disable-line react-hooks/exhaustive-deps
-  const leave = async (agreed = false) => {
-    if (leaving) return;
-    if (PERSONAL_LINK && !(await enterRun(agreed))) return;
+  // ---- one tab plays (recovery/tabs.ts) ----
+  // the game is drawn once this tab may play; `run` counts its starts from the
+  // save (after another tab played, that tab's save is loaded)
+  const [role, setRole] = useState(tabRole);
+  const [run, setRun] = useState(() => (!TAB_GUARD || tabRole() === 'play' ? 1 : 0));
+  const go = useRef<(() => void) | null>(null); // what waits for the player's choice
+  useEffect(
+    () =>
+      onTabRole((r) => {
+        setRole((was) => {
+          if (r === 'play' && was !== 'hold' && was !== 'play') setRun((n) => n + 1);
+          return r;
+        });
+        if (r === 'play') {
+          go.current?.();
+          go.current = null;
+        }
+      }),
+    [],
+  );
+  // straight into the game (a refresh, a personal link's run)
+  useEffect(() => {
+    if (!started || START_EDITOR) return;
+    if (!TAB_GUARD) return claimSave();
+    if (tabRole() !== 'out') return;
+    void askOtherTabs().then((other) => (other ? waitForChoice() : startPlaying()));
+  }, [started]);
+  const asking = useRef(false);
+  const consentBefore = useRef<(() => void) | undefined>(undefined);
+  // before: what else happens once this tab may play (New Game, Upload Save)
+  const leave = async (agreed = false, before?: () => void) => {
+    if (leaving || asking.current) return;
+    if (PERSONAL_LINK) {
+      consentBefore.current = before;
+      const ok = await enterRun(agreed);
+      if (!ok) return;
+    }
+    if (TAB_GUARD) {
+      asking.current = true;
+      const other = await askOtherTabs();
+      asking.current = false;
+      go.current = () => {
+        before?.();
+        openGame();
+      };
+      return other ? waitForChoice() : startPlaying();
+    }
+    before?.();
+    openGame();
+  };
+  const openGame = () => {
     setLeaving(true);
     // the new design: the iris (StartIris.tsx) closes onto beige, starts the
     // game once the screen is covered and opens again from the player
@@ -1090,6 +1189,15 @@ export default function App() {
   const [iris, setIris] = useState(false);
   const irisEl = iris && <StartIris onCovered={() => setStarted(true)} />;
   if (invite !== 'ok' && invite !== 'checking' && invite !== 'consent') return <InviteBlocked state={invite} />;
+  if (consent === 'declined' && NEW_DESIGN)
+    return (
+      <div className="full-screen" role="status">
+        <div>
+          <Signs />
+          <p>{CONSENT.declined}</p>
+        </div>
+      </div>
+    );
   if (consent === 'declined')
     return (
       <div className="invite-block">
@@ -1098,25 +1206,28 @@ export default function App() {
         </div>
       </div>
     );
-  if (consent === 'ask') return <Consent onAgree={() => void leave(true)} onDecline={() => setConsent('declined')} />;
+  if (consent === 'ask') return <Consent onAgree={() => void leave(true, consentBefore.current)} onDecline={() => setConsent('declined')} />;
   if (resuming) return null; // the loading screen stays up (main.tsx)
   // one tree for both, so the circle (and its loading screen) stays mounted
   // while the game takes over underneath it
   return (
     <>
       {started ? (
-        <Game />
+        run > 0 && <Game key={run} />
       ) : (
         <>
-          {startMap && <Landing map={startMap} onStart={() => void leave()} />}
+          {startMap && <Landing map={startMap} onStart={(before) => void leave(false, before)} />}
           {!NEW_DESIGN && <div className="landing-fade" style={{ opacity: leaving ? 1 : 0, transition: `opacity ${LANDING_FADE_MS}ms ease` }} />}
         </>
       )}
       {irisEl}
+      {TAB_GUARD && (role === 'ask' || role === 'hold' || role === 'gone' || role === 'closed') && <TabPanel role={role} />}
     </>
   );
 }
 const LANDING_FADE_MS = 500;
+// the new design asks when the game is open twice (the start editor is no game)
+const TAB_GUARD = NEW_DESIGN && !START_EDITOR;
 
 // Where a structure is drawn and how it's stacked: its box (a scaled sprite
 // shrinks about its bottom-centre, so the offsets keep (x, y) the top-left of
@@ -1446,9 +1557,10 @@ function useScreen(): { w: number; portrait: boolean } {
 // `preview`: the start editor's full-window preview (its map is already
 // showing); `uiOnly`: just the title and the buttons, drawn in the start
 // editor's frame on the map (EditorLayers StartLayer) — not clickable
-function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: () => void; map: StartMap; preview?: boolean; uiOnly?: boolean }) {
+function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (before?: () => void) => void; map: StartMap; preview?: boolean; uiOnly?: boolean }) {
   const START_SCREEN: StartScreen = useMemo(() => startScreenOf(map.doc), [map.doc]);
   const [error, setError] = useState<string | null>(null);
+  const [errorSel, setErrorSel] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   // Computed once at mount — Landing only ever shows before Game exists, so
   // there's no live game state to react to here, just whatever's already in
@@ -1476,13 +1588,12 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
       // save uploaded on /1 moves to /2 (and the other way round)
       const target = parsed.testSession ? linkOfOrder(parsed.testSession.order) : null;
       if (target && target !== LINK) {
-        writeSaveForLink(target, parsed);
+        if (!writeSaveForLink(target, parsed)) return setError('This browser cannot save.');
         const intro = window.location.pathname.startsWith('/intro') ? '/intro' : '';
         window.location.assign(`${intro}/${target}`);
         return;
       }
-      writeSave(parsed);
-      onStart();
+      onStart(() => void replaceSave(parsed));
     };
     reader.onerror = () => setError('Could not read that file.');
     reader.readAsText(file);
@@ -1492,21 +1603,23 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
   const actions: { label: string; run: () => void; disabled?: boolean }[] = [
     ...(hasSave
       ? [
-          { label: 'Continue', run: onStart },
+          { label: 'Continue', run: () => onStart() },
           { label: 'New Game', run: () => setConfirmNewGame(true) },
         ]
-      : [{ label: 'Start', run: onStart }]),
+      : [{ label: 'Start', run: () => onStart() }]),
     { label: 'Upload Save', run: () => fileRef.current?.click() },
-    { label: 'Export Save', run: () => handleExport(), disabled: !hasSave },
+    // (nothing to export yet: not shown in the new design)
+    ...(hasSave || !NEW_DESIGN ? [{ label: 'Export Save', run: () => handleExport(), disabled: !hasSave }] : []),
   ];
   const [sel, setSel] = useState(0);
-  const keysRef = useRef({ actions, sel, confirmNewGame });
-  keysRef.current = { actions, sel, confirmNewGame };
+  const covered = confirmNewGame || (NEW_DESIGN && !!error);
+  const keysRef = useRef({ actions, sel, covered });
+  keysRef.current = { actions, sel, covered };
   useEffect(() => {
     if (uiOnly) return; // the editor's frame: the keys are the editor's
     const onKey = (ev: KeyboardEvent) => {
       const k = keysRef.current;
-      if (k.confirmNewGame) return;
+      if (k.covered) return;
       const step = ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowUp' ? -1 : 0;
       if (step) {
         ev.preventDefault();
@@ -1532,16 +1645,15 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
     if (s) downloadSaveFile(s);
   }
 
-  // Deletes ONLY the gameplay save (see save.ts's deleteSave — never
-  // localStorage.clear(), so every piece of developer/editor persistence survive untouched),
-  // then starts a genuinely fresh runtime game. Nothing writes a new save
+  // Takes ONLY the gameplay save away (see save.ts's replaceSave: the old game
+  // stays as a copy of its own, and every piece of developer/editor persistence
+  // survives untouched), then starts a genuinely fresh runtime game. Nothing writes a new save
   // to localStorage here — the new game stays unsaved until the player
   // explicitly uses Settings -> Save Game, so Intro Part B (gated on
   // SaveState.introDone) correctly runs again.
   function handleStartNewGame() {
-    deleteSave();
     setConfirmNewGame(false);
-    onStart();
+    onStart(() => void replaceSave(null));
   }
 
   return (
@@ -1616,7 +1728,11 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
           type="file"
           accept=".json,application/json"
           className="landing-file-input"
-          onChange={(e) => e.target.files?.[0] && handleUploadFile(e.target.files[0])}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = ''; // (the same file can be picked again)
+            if (f) handleUploadFile(f);
+          }}
         />
         <div className="ds-options landing-actions" role="listbox">
           {actions.map((a, i) => (
@@ -1641,10 +1757,26 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
             </button>
           ))}
         </div>
-        {error && <div className="landing-save-error">{error}</div>}
+        {error && !NEW_DESIGN && <div className="landing-save-error">{error}</div>}
         {/* the review build: the developer's own AI key (review.ts) */}
         {REVIEW && <ReviewAi compact />}
       </div>
+
+      {error && NEW_DESIGN && (
+        <div className="overlay" onClick={(e) => e.target === e.currentTarget && setError(null)}>
+          <ChoicePanel
+            title={error === 'This browser cannot save.' ? 'This browser cannot save' : 'This is not a save file'}
+            question={error === 'This browser cannot save.' ? 'Your save file was not loaded.' : 'Asciia Bay saves end in .json. Your game here has not changed.'}
+            options={['Choose another file', 'Back']}
+            sel={errorSel}
+            onSel={setErrorSel}
+            onPick={(i) => {
+              setError(null);
+              if (i === 0) fileRef.current?.click();
+            }}
+          />
+        </div>
+      )}
 
       {confirmNewGame && (
         <div className="overlay" onClick={() => setConfirmNewGame(false)}>
@@ -1742,7 +1874,8 @@ const INTRO_LINK: 'skip' | 'force' | 'default' = /^\/([034]|test|start-editor)\/
 
 function Game() {
   // load once; all initial state comes from the save blob when present
-  const [saved] = useState<SaveState | null>(loadSave);
+  const [loaded] = useState(loadSaveFrom);
+  const saved: SaveState | null = loaded?.save ?? null;
   // The unified intro (18 stages: laptop/MYLL prologue -> wake up on the
   // island -> meet Mitchy) auto-triggers for a brand-new save, per spec: no
   // reload, no separate start button, no manual action anywhere in the
@@ -1876,7 +2009,10 @@ function Game() {
   );
   const [removed, setRemoved] = useState<Set<string>>(() => new Set(saved?.removedIds ?? []));
   const [shaken, setShaken] = useState<Set<string>>(() => new Set(saved?.shaken ?? []));
-  const [dynamicEnts, setDynamicEnts] = useState<Ent[]>([]);
+  // fallen fruit, still there while its growth window lasts
+  const [dynamicEnts, setDynamicEnts] = useState<Ent[]>(() =>
+    saved?.ground && saved.ground.window === growthWindowOf(worldTime(timeCfgRef.current)) ? saved.ground.ents : [],
+  );
   const [crops, setCrops] = useState<PlantedCrop[]>(() => saved?.plantedCrops ?? []);
   // Pre-gate saves carried {top, bottom}; save.ts's migrate() folds those into
   // the single {gate} this expects, so nothing legacy-shaped reaches here.
@@ -2339,26 +2475,27 @@ function Game() {
 
   // when the growth window rolls over: loose apples despawn, stale
   // exceptions (from old windows) are pruned so the save doesn't grow forever
+  const windowSeen = useRef(growthWindow);
   useEffect(() => {
-    setDynamicEnts([]);
+    if (windowSeen.current !== growthWindow) setDynamicEnts([]);
+    windowSeen.current = growthWindow;
     setRemoved((s) => new Set([...s].filter((id) => id.includes(`-${growthWindow}-`))));
     setShaken((s) => new Set([...s].filter((k) => k.endsWith(`@${growthWindow}`))));
   }, [growthWindow]);
 
   // ---- save snapshot builder ----
-  // No automatic/background writes to localStorage any more — the save
-  // system now has exactly three player-facing actions (Start Screen ->
-  // Continue, Settings -> Save Game, Ctrl+S) and NONE of them fire on
-  // their own. snapRef stays the single source of truth for "what does
-  // the current runtime state look like as a SaveState", built fresh on
-  // every read so it's never stale by the time an explicit save happens.
+  // snapRef is the single source of truth for "what does the current runtime
+  // state look like as a SaveState", built fresh on every read so it's never
+  // stale by the time a save happens (saveNow, the autosave below).
   const snapRef = useRef<() => SaveState>(() => null as never);
   snapRef.current = () => ({
     version: 1,
     ...timeCfgRef.current,
     player: { x: player.x, y: player.y },
     inv,
-    money,
+    // a token or coins are only used up together with their result: what an
+    // unfinished craft took in advance is still the player's
+    money: money + craftPaid(),
     storages,
     bag,
     equippedId: equipped?.ownedId ?? null,
@@ -2380,13 +2517,147 @@ function Game() {
     testSession: testSession ?? undefined,
     bonusGiven: bonusGiven || undefined,
     runClock: runClockRef.current ?? undefined,
+    ground: fallen.length ? { window: growthWindow, ents: fallen } : undefined,
+    drafts: draftsRef.current.idea || draftsRef.current.paint ? { ...draftsRef.current } : undefined,
   });
+  const fallen = dynamicEnts.filter((e) => !removed.has(e.id)).map(({ fallFrom: _, ...e }) => e);
+  // coins paid in the open crafting panel whose result isn't there yet
+  const craftSpentRef = useRef(0);
+  const craftPaid = () => (modal?.t !== 'craft' ? 0 : (modal.recraft && !recraftDoneRef.current ? RECRAFT_PRICE : 0) + craftSpentRef.current);
+  // unfinished work: the typed idea, a painting before Save. They are there
+  // again when the workshop opens after a crash
+  const draftsRef = useRef<{ idea?: string; paint?: { ownedId: string; look: PaintLook } }>({ ...saved?.drafts });
+  function setDraft(d: { idea?: string; paint?: { ownedId: string; look: PaintLook } }) {
+    draftsRef.current = { ...draftsRef.current, ...d };
+    queueSave();
+  }
+
+  // ---- saving ----
+  const [lastSaved, setLastSaved] = useState<number | null>(saved?.savedAt ?? null);
+  const writtenRef = useRef<string | null>(null); // the state as it was last written
+  const saveFailedRef = useRef(false);
+  const leftRef = useRef(false); // the game is over for this page: nothing is saved any more
+  // Writes the save (checked, save.ts writeSave). `manual`: the player asked,
+  // so it also writes when nothing changed, and a failure is said again.
+  // true: everything is saved
+  function saveNow(manual = false): boolean {
+    if (leftRef.current) return true;
+    const s = snapRef.current();
+    const state = JSON.stringify(s);
+    if (!manual && state === writtenRef.current) return true;
+    const res = writeSave(s);
+    if (res.ok) {
+      writtenRef.current = state;
+      saveFailedRef.current = false;
+      dropNote('cannot-save');
+      setLastSaved(res.at);
+      return true;
+    }
+    if (res.why === 'other-tab') {
+      lostToOtherTab();
+      return false;
+    }
+    if (NEW_DESIGN && (manual || !saveFailedRef.current))
+      addNote({ id: 'cannot-save', icon: 'disk', title: 'This browser cannot save', lines: ['Your progress is lost when you close this tab.'], backup: true });
+    saveFailedRef.current = true;
+    return false;
+  }
+  const saveNowRef = useRef(saveNow);
+  saveNowRef.current = saveNow;
+
+  // Autosave (the new design): within a second of every lasting action,
+  // several in a row together; every minute if anything changed, walking too;
+  // and when the tab is hidden or closed. Never in the middle of a scene.
+  const saveTimer = useRef(0);
+  const inSceneRef = useRef(false);
+  const introRunningRef = useRef(introPending); // the intro starts over after a reload: nothing to save in it
+  function queueSave() {
+    if (!AUTOSAVE || saveTimer.current) return;
+    saveTimer.current = window.setTimeout(() => {
+      saveTimer.current = 0;
+      if (inSceneRef.current) queueSave();
+      else if (tabRole() === 'play') saveNowRef.current();
+    }, AUTOSAVE_WAIT_MS);
+  }
+  useEffect(() => {
+    if (writtenRef.current === null) {
+      // the first look: what was loaded, nothing to save yet
+      writtenRef.current = JSON.stringify(snapRef.current());
+      return;
+    }
+    queueSave();
+  }, [inv, money, storages, bag, equipped, removed, shaken, dynamicEnts, crops, doors, openGates, placedItems, tokenBuys, coinGrants, discoveries, playerName, introDone, introStage, quest, testSession]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!AUTOSAVE) return;
+    const save = () => tabRole() === 'play' && saveNowRef.current();
+    const hide = () => document.visibilityState === 'hidden' && !introRunningRef.current && save();
+    const close = () => {
+      if (!introRunningRef.current) save();
+      if (tabRole() === 'play') markOpen(false);
+    };
+    // (back from the browser's page cache)
+    const back = (e: PageTransitionEvent) => e.persisted && markOpen(true);
+    const iv = window.setInterval(() => !inSceneRef.current && save(), AUTOSAVE_EVERY_MS);
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', close);
+    window.addEventListener('pageshow', back);
+    setTabSave(() => !introRunningRef.current && saveNowRef.current());
+    return () => {
+      window.clearInterval(iv);
+      window.clearTimeout(saveTimer.current);
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', close);
+      window.removeEventListener('pageshow', back);
+      setTabSave(() => {});
+    };
+  }, []);
+  // for a crash (recovery/CrashGuard.tsx): the last state that was drawn
+  const lastGoodRef = useRef(snapRef.current);
+  useEffect(() => {
+    lastGoodRef.current = snapRef.current;
+  });
+  useEffect(() => {
+    if (!AUTOSAVE) return;
+    setLiveSnapshot(() => lastGoodRef.current());
+    gameStarted();
+    // the first start on this page: how did the last visit end?
+    if (firstStart) {
+      if (saved && loaded!.from === 'previous') previousNote(saved.savedAt ?? null);
+      else if (saved && wasCutOff()) restoredNote(saved.savedAt ?? null);
+    }
+    firstStart = false;
+    markOpen(true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- the connection ----
+  const offline = useOffline();
+  const offlineShown = useRef(false);
+  useEffect(() => {
+    if (!NEW_DESIGN) return;
+    if (offline) {
+      // (a short drop says nothing)
+      const t = window.setTimeout(() => {
+        offlineShown.current = true;
+        addNote(OFFLINE_NOTE);
+      }, OFFLINE_NOTE_MS);
+      return () => window.clearTimeout(t);
+    }
+    dropNote('offline');
+    if (offlineShown.current) addNote({ id: 'online', icon: 'on', title: 'You’re back online' });
+    offlineShown.current = false;
+  }, [offline]);
 
   // Settings -> Start screen: the only way back to it while the tab is open
   // (a refresh stays in the game). Saves first, so nothing is lost.
   function backToStartScreen() {
-    writeSave(snapRef.current());
+    if (!saveNow(true) && NEW_DESIGN) {
+      setModal(null); // the note says why
+      return;
+    }
     setTabInGame(false);
+    clearNotes();
+    markOpen(false);
+    gameLeft();
     window.location.reload();
   }
 
@@ -2408,13 +2679,29 @@ function Game() {
   }, []);
 
   // ---- Settings -> Save Game ----
-  // The ONLY action that writes the persistent gameplay SaveState to
-  // localStorage. Does not touch developer/editor persistence (the
+  // Writes the persistent gameplay SaveState to localStorage (the autosave
+  // does so too). Does not touch developer/editor persistence (the
   // world editor's files), which live elsewhere entirely.
+  // The new design says it in the button itself: Saving…, then a tick. If it
+  // failed, the button goes back and the note says what to do.
+  const [saveButton, setSaveButton] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const saveButtonTimer = useRef(0);
+  useEffect(() => () => window.clearTimeout(saveButtonTimer.current), []);
   function saveGameToStorage() {
-    if (savingRef.current) return;
-    writeSave(snapRef.current());
-    flashSavingIndicator();
+    if (!NEW_DESIGN) {
+      if (savingRef.current) return;
+      saveNow(true);
+      return flashSavingIndicator();
+    }
+    if (saveButton === 'saving') return;
+    window.clearTimeout(saveButtonTimer.current);
+    setSaveButton('saving');
+    saveButtonTimer.current = window.setTimeout(() => {
+      const ok = saveNowRef.current(true);
+      setSaveButton(ok ? 'saved' : 'idle');
+      if (!ok) setModal(null);
+      else saveButtonTimer.current = window.setTimeout(() => setSaveButton('idle'), SAVED_TICK_MS);
+    }, SAVE_INDICATOR_MS);
   }
 
   // ---- Ctrl+S: download-only backup ----
@@ -4741,10 +5028,12 @@ function Game() {
     setQuest({ ...q, part: 'transition', step: 0, riding: false });
     if (q.snapshot) questPlaceForSecond(q.snapshot);
     await sleep(120); // let the new state render, so the save holds it
-    writeSave(snapRef.current());
+    const ok = saveNow();
     await sleep(Math.max(0, SAVE_SCREEN_MS - (performance.now() - t0)));
-    setSaveScreen('saved');
-    await sleep(700);
+    if (ok || !NEW_DESIGN) {
+      setSaveScreen('saved');
+      await sleep(700);
+    }
     setSaveScreen(null);
   }
 
@@ -4934,7 +5223,7 @@ function Game() {
     return () => window.clearInterval(iv);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (bonusGiven) writeSave(snapRef.current());
+    if (bonusGiven) saveNow();
   }, [bonusGiven]);
 
   // ---- the run log (quest/runlog.ts): where the player is, each finished
@@ -4975,18 +5264,18 @@ function Game() {
   useEffect(() => {
     if (!introDone || introDoneAtMountRef.current) return;
     introDoneAtMountRef.current = true;
-    writeSave(snapRef.current());
+    saveNow();
   }, [introDone]);
   // a painted item (inventory → Paint → Save) is saved at once, like a quest
   // step: otherwise a reload brings back the last saved, unpainted look
   const [paintSaved, setPaintSaved] = useState(0);
   useEffect(() => {
-    if (paintSaved) writeSave(snapRef.current());
+    if (paintSaved) saveNow();
   }, [paintSaved]);
   // a user test shouldn't depend on remembering to save: every quest step
   // (and every first discovery) is written straight away
   useEffect(() => {
-    if (QUEST_ENABLED && quest) writeSave(snapRef.current());
+    if (QUEST_ENABLED && quest) saveNow();
   }, [quest, discoveries]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Checkpoints: a new quest part (questline 1 -> 2, the ratings, the switch
@@ -4998,7 +5287,7 @@ function Game() {
     const prev = prevPartRef.current;
     prevPartRef.current = quest?.part;
     if (!QUEST_ENABLED || !quest || prev === undefined || prev === quest.part) return;
-    writeSave(snapRef.current());
+    saveNow();
     setCheckpoint((n) => n + 1);
     const t = window.setTimeout(() => setCheckpoint(0), CHECKPOINT_MS);
     return () => window.clearTimeout(t);
@@ -5010,7 +5299,8 @@ function Game() {
     if (!QUEST_ENABLED || !questRef.current || discoveriesRef.current.includes(id)) return;
     discoveriesRef.current = [...discoveriesRef.current, id];
     setDiscoveries(discoveriesRef.current);
-    setDiscoveryQueue((q) => [...q, id]);
+    if (NEW_DESIGN) addNote({ id, icon: 'star', title: DISCOVERIES[id].title, lines: [`First discovery. ${DISCOVERIES[id].sub}`] });
+    else setDiscoveryQueue((q) => [...q, id]);
   }
   useEffect(() => {
     if (modal?.t === 'settings') discover('settings');
@@ -5046,7 +5336,7 @@ function Game() {
         agent: navigator.userAgent.slice(0, 160),
       });
     }
-    if (QUEST_ENABLED && testSession && questRef.current) writeSave(snapRef.current());
+    if (QUEST_ENABLED && testSession && questRef.current) saveNow();
   }, [testSession]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Kicks off once IntroA (stages 1-14) has finished AND we're still "not
@@ -5779,6 +6069,8 @@ function Game() {
   const cineLock = !!cinematic || introAActive || hintLock;
   const cineLockRef = useRef(false);
   cineLockRef.current = cineLock;
+  inSceneRef.current = cineLock;
+  introRunningRef.current = introAActive || cinematic === 'introB';
   const [hintMarks, setHintMarks] = useState<HintTarget[]>([]);
   const [hintSparkles, setHintSparkles] = useState<string[]>([]);
   const [blinkControls, setBlinkControls] = useState(false);
@@ -6326,11 +6618,32 @@ function Game() {
 
   function closeCraft() {
     const m = modalRef.current;
+    setDraft({ idea: undefined });
     if (m?.t === 'craft' && m.recraft && !recraftDoneRef.current) {
       setMoney((mo) => mo + RECRAFT_PRICE);
       showToast(`no recraft this time - your ${RECRAFT_PRICE} coins are back.`);
     }
+    craftSpentRef.current = 0;
     setModal(null);
+  }
+
+  // What the shop's buy side offers (the new design): what can't work isn't
+  // shown, the way that does work takes its place
+  function buyActions(m: Extract<Modal, { t: 'shop' }>): ShopAction[] {
+    const bye = { label: 'Never mind.', run: () => setModal(null) };
+    const it = m.confirm;
+    if (!it) return [bye];
+    if (it.kind === 'token' && tokensLeftToday <= 0) return [{ ...bye, label: QUEST_ENABLED ? bye.label : 'See you tomorrow' }];
+    if (money < it.price) return [{ label: 'Sell something', run: () => setModal({ ...m, tab: 'sell', pick: null, amount: 1, line: null, csel: 0, confirm: null }) }, bye];
+    return [{ label: <>Buy for <IconCoin size={16} /> {it.price}</>, run: buyConfirm }, bye];
+  }
+  function buyLine(m: Extract<Modal, { t: 'shop' }>): string | null {
+    const it = m.confirm;
+    if (!it) return m.line;
+    if (it.kind === 'token' && tokensLeftToday <= 0)
+      return QUEST_ENABLED ? 'that’s all my tokens, sorry!' : 'that’s all my tokens for today. come back tomorrow!';
+    const short = it.price - money;
+    return short > 0 ? `you’re ${short} coin${short === 1 ? '' : 's'} short for that one. got something to sell?` : m.line;
   }
 
   // ---- buy / craft / equip ----
@@ -6396,10 +6709,13 @@ function Game() {
       ownedId: `own-${Date.now()}`,
       ...(panel ? { chain: panel.chain, recrafts: panel.used } : {}),
     };
+    craftSpentRef.current = 0;
+    setDraft({ idea: undefined });
     if (!free) questCrafted(owned, equip);
     // a recraft: the new item takes the old one's place
     if (replaces) {
       recraftDoneRef.current = true;
+      draftsRef.current.paint = undefined; // (an old painting of it would undo the recraft)
       if (equippedRef.current?.ownedId === replaces) unequip();
     }
     setBag((b) => [...b.filter((x) => x.ownedId !== tokenId && x.ownedId !== replaces), owned]);
@@ -6504,6 +6820,10 @@ function Game() {
       };
     }
     if (m.t === 'shop' && m.tab === 'buy') {
+      if (NEW_DESIGN) {
+        const a = buyActions(m);
+        return { sel: Math.min(m.csel, a.length - 1), n: a.length, upd: (s) => ({ ...m, csel: s }), go: (s) => a[s]?.run() };
+      }
       // 0 = Buy for …, 1 = Never mind.
       return {
         sel: m.csel,
@@ -6513,6 +6833,9 @@ function Game() {
       };
     }
     if (m.t === 'shop' && m.tab === 'sell') {
+      // (nothing to sell: only Never mind)
+      if (NEW_DESIGN && !ITEM_TYPES.some((it) => inv[it] > 0 && !UNSELLABLE.has(it)))
+        return { sel: 0, n: 1, upd: () => m, go: () => setModal(null) };
       // 0 = Sell for …, 1 = Never mind.
       return {
         sel: m.csel,
@@ -7463,6 +7786,7 @@ function Game() {
         style={{ '--hud-avatar': `${HUD_AVATAR}px`, '--hud-btn': `${HUD_BTN}px` } as React.CSSProperties}
       >
         <div className="hud-tl">
+          <div className="hud-time">
           <div className={'hud-clock' + (isNightOf(wt) ? ' night' : '')}>
             {isNightOf(wt) ? (
               <MoonIcon className="hud-clock-icon" />
@@ -7470,6 +7794,13 @@ function Game() {
               <SunIcon className="hud-clock-icon" />
             )}
             <span className="hud-clock-time">{timeStr}</span>
+          </div>
+          {NEW_DESIGN && lastSavedText(lastSaved) && (
+            <div className="hud-saved">
+              <SaveIcon className="hud-saved-icon" />
+              {lastSavedText(lastSaved)}
+            </div>
+          )}
           </div>
           {questObjective && questLine && !questHidden && !cinematic && (
             <QuestPanel
@@ -8643,8 +8974,9 @@ function Game() {
         </div>
       )}
 
-      {/* a first discovery: top centre, one at a time */}
-      {bugReport > 0 && (
+      {NEW_DESIGN && <Notes ready={!introAActive && cinematic !== 'introB'} onBackup={downloadBackup} />}
+      {/* a first discovery: top centre, one at a time (the new design: a note) */}
+      {!NEW_DESIGN && bugReport > 0 && (
         <DiscoveryToast
           key={`bug-${bugReport}`}
           kicker="BUG REPORT"
@@ -8653,7 +8985,7 @@ function Game() {
           onDone={() => setBugReport(0)}
         />
       )}
-      {!bugReport && discoveryQueue[0] && (
+      {!NEW_DESIGN && !bugReport && discoveryQueue[0] && (
         <DiscoveryToast
           key={discoveryQueue[0]}
           title={DISCOVERIES[discoveryQueue[0]].title}
@@ -8761,6 +9093,7 @@ function Game() {
                   <button
                     className="ds-action go"
                     onClick={() => {
+                      leftRef.current = true;
                       deleteSave();
                       setTabInGame(false);
                       window.location.assign('/');
@@ -8902,9 +9235,14 @@ function Game() {
               <MenuList
                 rows={[
                   {
-                    name: saving ? 'Saving…' : 'Save game',
-                    sub: <>Saves your progress in <b>this browser</b>.</>,
-                    icon: <SaveIcon />,
+                    name: saving || saveButton === 'saving' ? 'Saving…' : saveButton === 'saved' ? 'Saved' : 'Save game',
+                    sub: (
+                      <>
+                        Saves your progress in <b>this browser</b>.
+                        {NEW_DESIGN && lastSavedText(lastSaved) && <SavedLine at={lastSaved} />}
+                      </>
+                    ),
+                    icon: saveButton === 'saved' ? <CheckIcon /> : <SaveIcon />,
                     go: () => !saving && saveGameToStorage(),
                   },
                   ...(START_EDITOR
@@ -9077,7 +9415,10 @@ function Game() {
                 tokensLeft: tokensLeftToday,
                 daily: !QUEST_ENABLED,
                 picked: modal.confirm,
-                line: modal.limited
+                actions: NEW_DESIGN ? buyActions(modal) : undefined,
+                line: NEW_DESIGN
+                  ? buyLine(modal)
+                  : modal.limited
                   ? QUEST_ENABLED
                     ? `that's all ${SHOP_TOKENS} tokens, sorry!`
                     : `that's all ${SHOP_TOKENS} tokens for today. come back tomorrow!`
@@ -9129,6 +9470,8 @@ function Game() {
                       savedNote={`Saved your ${o.name}!`}
                       covered={!!modal.ask}
                       onBack={() => ask('back')}
+                      draft={draftsRef.current.paint?.ownedId === o.ownedId ? draftsRef.current.paint.look : undefined}
+                      onDraft={(look) => setDraft({ paint: look ? { ownedId: o.ownedId, look } : undefined })}
                       onSave={(edited) => {
                         const look = { sprite: edited.sprite, colors: edited.colors, bg: edited.bg, palette: edited.palette, color: edited.color };
                         setBag((b) => b.map((x) => (x.ownedId === o.ownedId ? { ...x, ...look } : x)));
@@ -9144,7 +9487,10 @@ function Game() {
                       key={modal.ask}
                       way={modal.ask}
                       paint={paintRef}
-                      onGo={() => setModal(modal.ask === 'back' ? { t: 'detailOwned', ownedId: o.ownedId, sel: 0 } : null)}
+                      onGo={() => {
+                        setDraft({ paint: undefined });
+                        setModal(modal.ask === 'back' ? { t: 'detailOwned', ownedId: o.ownedId, sel: 0 } : null);
+                      }}
                       onStay={() => ask(undefined)}
                     />
                   )}
@@ -9182,8 +9528,13 @@ function Game() {
                 cover: true,
               }}
               money={money}
-              onSpend={(coins) => setMoney((mo) => mo - coins)}
-              onBugReport={() => setBugReport(Date.now())}
+              onSpend={(coins) => {
+                craftSpentRef.current += coins;
+                setMoney((mo) => mo - coins);
+              }}
+              draft={modal.recraft ? undefined : draftsRef.current.idea}
+              onDraft={modal.recraft ? undefined : (idea) => setDraft({ idea })}
+              onBugReport={() => (NEW_DESIGN ? addNote({ id: 'bug', icon: 'star', title: BUG_REPORT.title, lines: [BUG_REPORT.sub] }) : setBugReport(Date.now()))}
               resume={modal.recraft ? { name: modal.recraft.name, chat: modal.recraft.chat, item: modal.recraft.item, prompt: modal.recraft.prompt } : undefined}
               reworks={
                 QUEST_ENABLED && !modal.token.free && craftPanelRef.current
@@ -9354,7 +9705,12 @@ function RecraftSheet({
       <div className="recraft">
         <p className="ds-muted recraft-sub">Change an existing item's prompt and craft it again.</p>
         <div className="recraft-list">
-          {items.length === 0 && placed.length === 0 && <div className="ds-muted recraft-empty">Nothing crafted yet.</div>}
+          {items.length === 0 && placed.length === 0 &&
+            (NEW_DESIGN ? (
+              <Empty icon={<IconSpark size={40} />} title="Nothing to recraft yet" text="Craft something with a token first. Then you can change it here." />
+            ) : (
+              <div className="ds-muted recraft-empty">Nothing crafted yet.</div>
+            ))}
           {items.map((o) => {
             const rec = recOf(o);
             return (
@@ -9413,6 +9769,21 @@ function RecraftSheet({
   );
 }
 
+// An empty window (the new design): what is missing, and how to get it
+const Empty = ({ icon, title, text }: { icon: ReactNode; title: string; text: string }) => (
+  <div className="empty">
+    {icon}
+    <b>{title}</b>
+    <span>{text}</span>
+  </div>
+);
+const IconCoinLine = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 8v8M14.2 9.6c-.5-.6-1.2-.9-2.2-.9-1.3 0-2.2.6-2.2 1.5 0 2.2 4.5.9 4.5 3.2 0 1-.9 1.6-2.3 1.6-1 0-1.8-.3-2.3-1" />
+  </svg>
+);
+
 // A resource's description, as the Inventory shows it — the shop's sell
 // screen shows the very same text for the same item.
 function BaseItemText({ item, fact }: { item: ItemType; fact: string | null }) {
@@ -9441,6 +9812,11 @@ interface ShopBuyProps {
   line: string | null;
   onPick: (it: ShopItem) => void;
   onBuy: () => void;
+  actions?: ShopAction[]; // the new design's buttons (App buyActions)
+}
+interface ShopAction {
+  label: ReactNode;
+  run: () => void;
 }
 function ShopBuy({
   tokens,
@@ -9450,6 +9826,7 @@ function ShopBuy({
   line,
   onPick,
   onBuy,
+  actions,
   sel,
   onSel,
   onClose,
@@ -9482,6 +9859,7 @@ function ShopBuy({
         </div>
         {picked ? (
           <DetailPanel
+            faded={NEW_DESIGN && isToken && tokensLeft <= 0}
             look={{ sprite: picked.sprite, color: picked.color, palette: picked.palette, colors: picked.colors, bg: picked.bg }}
             title={picked.name}
             tag={{
@@ -9518,6 +9896,19 @@ function ShopBuy({
         </div>
         <div className="ds-shop-actions">
           <div className="ds-options" role="listbox">
+            {actions?.map((a, i) => (
+              <button
+                key={i}
+                role="option"
+                aria-selected={sel === i || actions.length === 1}
+                className={'ds-option ds-shop-sell' + (sel === i || actions.length === 1 ? ' sel' : '')}
+                onMouseEnter={() => onSel(i)}
+                onClick={a.run}
+              >
+                {a.label}
+              </button>
+            ))}
+            {!actions && <>
             <button
               role="option"
               aria-selected={sel === 0}
@@ -9537,6 +9928,7 @@ function ShopBuy({
             >
               Never mind.
             </button>
+            </>}
           </div>
         </div>
       </div>
@@ -9644,7 +10036,7 @@ function ShopSheet({
                 <BaseItemText item={item} fact={fact} />
               </DetailPanel>
             ) : (
-              <DetailPanel empty="Nothing to sell yet." />
+              <DetailPanel empty={NEW_DESIGN ? <Empty icon={<IconCoinLine />} title="Nothing to sell yet" text="Flowers, coconuts and what you grow can be sold here." /> : 'Nothing to sell yet.'} />
             )}
           </Split>
           <div className="ds-shop-bottom">
@@ -9655,11 +10047,11 @@ function ShopSheet({
               <span className="ds-bracket bl" />
               <span className="ds-bracket br" />
               <div className="ds-dialogue-text">
-                {line ?? (item ? 'Which items would you like to sell?' : 'Looks like you have nothing to sell yet.')}
+                {line ?? (item ? 'Which items would you like to sell?' : NEW_DESIGN ? 'nothing in your bag yet? come back when you found something!' : 'Looks like you have nothing to sell yet.')}
               </div>
             </div>
             <div className="ds-shop-actions">
-              <div className="ds-shop-amount" role="group" aria-label="Amount to sell">
+              {(item || !NEW_DESIGN) && <div className="ds-shop-amount" role="group" aria-label="Amount to sell">
                 {/* back from 1 wraps round to everything you have */}
                 <button
                   disabled={!item || inv[item] <= 1}
@@ -9682,9 +10074,9 @@ function ShopSheet({
                     <path d="M1 1l9 6-9 6z" fill="currentColor" />
                   </svg>
                 </button>
-              </div>
+              </div>}
               <div className="ds-options" role="listbox">
-                <button
+                {(item || !NEW_DESIGN) && <button
                   role="option"
                   aria-selected={sel === 0}
                   className={'ds-option ds-shop-sell' + (sel === 0 ? ' sel' : '')}
@@ -9693,11 +10085,11 @@ function ShopSheet({
                   onClick={onSell}
                 >
                   Sell for <IconCoin size={16} /> {n * price}
-                </button>
+                </button>}
                 <button
                   role="option"
                   aria-selected={sel === 1}
-                  className={'ds-option' + (sel === 1 ? ' sel' : '')}
+                  className={'ds-option' + (sel === 1 || (NEW_DESIGN && !item) ? ' sel' : '')}
                   onMouseEnter={() => onSel(1)}
                   onClick={onClose}
                 >
@@ -9962,7 +10354,11 @@ function InventorySheet({
       </aside>
     );
   } else {
-    detail = <DetailPanel empty="Your inventory is empty." />;
+    detail = (
+      <DetailPanel
+        empty={NEW_DESIGN ? <Empty icon={<IconBag size={40} />} title="Your bag is empty" text="Pick wildflowers or shake a palm tree. What you find lands here." /> : 'Your inventory is empty.'}
+      />
+    );
   }
 
   return (

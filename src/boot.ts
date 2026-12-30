@@ -22,9 +22,9 @@ declare global {
 // script-driven signs froze after their first stroke.
 export const LOADER_VIDEO = '<video muted autoplay loop playsinline preload="auto" aria-hidden="true"><source src="/loader.webm" type="video/webm"><source src="/loader.mp4" type="video/mp4"></video>';
 
-const root = document.getElementById('root');
-if (root && !NOT_GAME.test(window.location.pathname) && !root.firstChild) {
-  // on <body>, over the game: the game mounts under it, then it fades (done)
+// the screen on <body>, over the game: the game mounts under it, then it fades (done).
+// Also for the game's own restart after a crash (recovery/CrashGuard.tsx)
+export function showLoader() {
   const gate = document.createElement('div');
   gate.className = 'font-gate loading boot-gate';
   gate.innerHTML = `<span class="gate-loader">${LOADER_VIDEO}</span>`;
@@ -37,5 +37,8 @@ if (root && !NOT_GAME.test(window.location.pathname) && !root.firstChild) {
         res();
       }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400);
     });
-  window.__bootLoader = { el: gate, stop: () => gate.remove(), done };
+  return { el: gate as HTMLElement, stop: () => gate.remove(), done };
 }
+
+const root = document.getElementById('root');
+if (root && !NOT_GAME.test(window.location.pathname) && !root.firstChild) window.__bootLoader = showLoader();

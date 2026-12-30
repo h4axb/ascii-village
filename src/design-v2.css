@@ -187,7 +187,7 @@ html.ds-v2 .ds-option.landing-option:not(.sel) { background: #f8e8b8; color: #c2
 html.ds-v2 {
   --n-yellow: #ffda6e; --n-edge: #8a6a24; --n-ochre: #c0983f; --n-pale: #f8e8b8; --n-pale-ink: #c2a66c;
   --n-cream: rgba(246, 241, 227, 0.96); --n-paper: #fffdf8; --n-card: #fff5ed; --n-line: #f3ddd5;
-  --n-soft: rgba(226, 210, 174, .22); --n-dim: #efe0b4; --n-dim-edge: #cdb981; --n-dim-ink: #74603f; --n-paper-edge: 0 2px 0 #e2d2ae, 0 10px 7px -7px rgba(110, 78, 30, .28);
+  --n-soft: rgba(226, 210, 174, .22); --n-dim: #efe0b4; --n-dim-edge: #cdb981; --n-dim-ink: #a08b5e; --n-dim-icon: #b89f68; --n-paper-edge: 0 2px 0 #e2d2ae, 0 10px 7px -7px rgba(110, 78, 30, .28);
   --n-ink: #4a3a30; --n-ink2: #8a7166; --n-tag: #f0913f; --n-mitchy: #fbc08f; --n-player: #a5d89a;
 }
 html.ds-v2 .hud, html.ds-v2 .hud *:not(canvas), html.ds-v2 .qp, html.ds-v2 .qp *, html.ds-v2 .fpop, html.ds-v2 .fpop *, html.ds-v2 .ds-panel, html.ds-v2 .ds-panel *:not(pre):not(pre *), html.ds-v2 .ds-sheet, html.ds-v2 .ds-sheet *:not(pre):not(pre *), html.ds-v2 .ds-dialogue-wrap, html.ds-v2 .ds-dialogue-wrap * { font-family: 'Fredoka', sans-serif !important; }
@@ -1023,3 +1023,71 @@ html.ds-v2 .recraft-row { padding: 16px; border: 0; border-radius: 16px; backgro
 html.ds-v2 .recraft-thumb { border: 0; border-radius: 12px; background: var(--n-cream); }
 html.ds-v2 .recraft-name { font-size: 18px; font-weight: 500; }
 html.ds-v2 .recraft-prompt, html.ds-v2 .recraft-text .ds-muted { font-size: 14px; line-height: 21px; opacity: 1; color: var(--n-ink2); }
+
+/* ==== every option button has two states: yellow (picked or hovered) and faint (all others).
+   What can't work isn't shown: the way that does work takes its place ==================== */
+html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel :is(.ds-options, .ds-actions) { gap: 10px !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel :is(.ds-option:not(.sel), .ds-action:not(.go):not(:hover):not(:focus-visible)) { background: var(--n-dim) !important; box-shadow: 2px 3px 0 var(--n-dim-edge) !important; color: var(--n-dim-ink) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel .ds-option:not(.sel) :is(.ds-option-sub, .ds-menu-sub, .ds-menu-sub b, .saved-line, .saved-line b) { color: var(--n-dim-ink) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel :is(.ds-option:not(.sel), .ds-action:not(.go):not(:hover):not(:focus-visible)) svg { color: var(--n-dim-icon) !important; }
+html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel:has(.ds-panel-x:hover) .ds-option.sel, html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel:has(:is(.ds-action:not(.go), .ds-panel-x):hover) .ds-action.go { background: var(--n-dim) !important; box-shadow: 2px 3px 0 var(--n-dim-edge) !important; color: var(--n-dim-ink) !important; }
+html.ds-v2 .ds-pick .ds-panel.ds-panel.ds-panel.ds-panel .ds-option:is(:first-child, :hover) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-ink) !important; }
+html.ds-v2 .ds-option.landing-option:not(.sel) { background: var(--n-dim); color: var(--n-dim-ink); box-shadow: 2px 3px 0 var(--n-dim-edge); opacity: 1; }
+html.ds-v2 .ds-detail .ds-action:not(.go):not(:hover):not(:focus-visible) .ds-action-icon { color: var(--n-dim-icon); }
+html.ds-v2 .ds-option-label:has(+ .ds-option-sub) { display: block; }
+html.ds-v2 .saved-line { display: block; }
+
+/* ==== the last save, next to the clock: the clock's pill, smaller text ==== */
+html.ds-v2 .hud-time { display: flex; align-items: stretch; gap: 10px; }
+html.ds-v2 .hud-saved { display: flex; align-items: center; gap: 8px; box-sizing: border-box; margin-top: 4px; padding: 0 16px 0 12px; border-radius: 999px; background: var(--n-yellow); box-shadow: 2px 3px 0 var(--n-edge); color: var(--n-edge); font: 400 14px/21px 'Fredoka', sans-serif; letter-spacing: 0; white-space: nowrap; text-shadow: none; -webkit-text-stroke: 0; }
+html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(--n-ochre); filter: none; }
+
+/* ==== notes (recovery/Notes.tsx): a cream slip, 10% below the top ==== */
+.note { position: fixed; left: 50%; top: 10vh; z-index: 9990; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; box-sizing: border-box; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px 12px 16px; border-radius: 16px; background: #fffdf8; box-shadow: var(--n-paper-edge); font: 500 16px/24px 'Fredoka', sans-serif; letter-spacing: 0; color: #4a3a30; text-align: left; animation: note-in .25s ease both; }
+.note.out { animation: note-out .25s ease both; }
+.note > svg { flex: none; width: 22px; height: 22px; fill: none; stroke: #c0983f; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.note small { display: block; font: 400 14px/21px 'Fredoka', sans-serif; color: #8a7166; }
+@keyframes note-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+@keyframes note-out { to { opacity: 0; transform: translate(-50%, -8px); } }
+@media (prefers-reduced-motion: reduce) { .note, .note.out { animation: none; } }
+:is(.note, .full-screen) .key { display: inline-block; box-sizing: border-box; min-width: 22px; padding: 0 7px; border: 0; border-radius: 7px; background: #ffda6e; box-shadow: 1px 2px 0 #8a6a24; font: 500 13px/20px 'Fredoka', sans-serif; color: #4a3a30; text-align: center; }
+:is(.note, .full-screen) .text-link { display: inline; padding: 0; border: 0; background: none; font: inherit; font-weight: 500; color: #8a6a24; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* what is said above the player: the same cream, small */
+html.ds-v2 .saypop { background: #fffdf8; border: 0; border-radius: 12px; box-shadow: 0 2px 0 #e2d2ae; color: #4a3a30; font-family: 'Fredoka', sans-serif; font-weight: 500; backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: none; }
+
+/* ==== the whole screen (recovery/ErrorScreen.tsx, blocked links, the consent) ==== */
+.full-screen { position: fixed; inset: 0; z-index: 99990; display: grid; place-items: center; box-sizing: border-box; padding: 24px; overflow: auto; background: #f4ead9; font-family: 'Fredoka', sans-serif; letter-spacing: 0; color: #4a3a30; }
+.full-screen > div { width: min(420px, 100%); text-align: center; }
+.full-signs { display: block; width: 168px; height: 168px; margin: 0 auto 40px; }
+.full-screen h2 { margin: 0 0 16px; font: 600 24px/30px 'Fredoka', sans-serif; color: #4a3a30; }
+.full-screen p { margin: 0; font: 400 16px/28px 'Fredoka', sans-serif; color: #7a6257; text-wrap: balance; }
+.full-screen b { font-weight: 600; }
+.full-btns { display: flex; flex-direction: column; gap: 16px; width: 280px; max-width: 100%; margin: 40px auto 0; }
+.full-btn { display: block; width: 100%; padding: 11px 16px; border: 0; border-radius: 16px; background: #efe0b4; box-shadow: 2px 3px 0 #cdb981; font: 500 18px/26px 'Fredoka', sans-serif; color: #a08b5e; text-align: center; cursor: pointer; }
+.full-btns:not(:has(.full-btn:is(:hover, :focus-visible))) .full-btn.first, .full-btn:is(:hover, :focus-visible) { background: #ffda6e; box-shadow: 2px 3px 0 #8a6a24; color: #4a3a30; outline: none; }
+.full-screen.consent-page > div { width: min(560px, 100%); text-align: left; }
+.consent-page ul { margin: 12px 0; padding-left: 20px; font: 400 16px/24px 'Fredoka', sans-serif; color: #7a6257; }
+.consent-page p { line-height: 24px; text-wrap: wrap; }
+.consent-page p + p { margin-top: 8px; }
+.consent-page .consent-check { display: flex; align-items: center; gap: 12px; margin: 16px 0 0; font: 500 16px/24px 'Fredoka', sans-serif; color: #4a3a30; }
+.consent-page .consent-check input { appearance: none; flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; border-radius: 8px; background: #efe0b4; box-shadow: 2px 3px 0 #cdb981; cursor: pointer; }
+.consent-page .consent-check input:checked { background: #ffda6e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a3a30' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 18px no-repeat; box-shadow: 2px 3px 0 #8a6a24; }
+.consent-page .consent-check input:focus-visible { outline: 2px solid #f0913f; outline-offset: 2px; }
+.consent-page .full-btns { flex-direction: row-reverse; width: 100%; margin-top: 24px; }
+
+/* the game in two tabs: over everything, the panel in the middle */
+.overlay.tab-panel { position: fixed; inset: 0; z-index: 200010; } /* (over the closing circle too) */
+
+/* ==== empty windows ==== */
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; }
+.empty svg { width: 40px; height: 40px; margin-bottom: 8px; color: #c0983f !important; stroke-width: 1.3; }
+.empty b { font: 600 20px/26px 'Fredoka', sans-serif; color: #4a3a30; }
+.empty span { max-width: 34ch; font: 400 16px/24px 'Fredoka', sans-serif; color: #7a6257; }
+.recraft-list .empty { padding: 76px 20px 96px; }
+/* sold out: the picture steps back */
+html.ds-v2 .ds-item.faded .ds-detail-art { opacity: .45; }
+
+@media (max-width: 640px) {
+  .consent-page .full-btns { flex-direction: column-reverse; }
+}

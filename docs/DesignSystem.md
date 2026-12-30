@@ -56,7 +56,7 @@ If the code and this file disagree, the code wins and this file gets updated.
 | `--n-ochre` | `#c0983f` | icons on yellow, coin amounts |
 | `--n-pale` | `#f8e8b8` | not picked / disabled button face |
 | `--n-pale-ink` | `#c2a66c` | text on pale buttons |
-| `--n-dim` / `-edge` / `-ink` | `#efe0b4` / `#cdb981` / `#74603f` | the button greyed out: not picked (contrast 4.6) |
+| `--n-dim` / `-edge` / `-ink` | `#efe0b4` / `#cdb981` / `#a08b5e` (icons `#b89f68`) | the faint button: every option that isn't picked. Low contrast on purpose (about 2.5): only the picked one stands out |
 | `--n-soft` | `rgba(226, 210, 174, 0.22)` | the item card: a soft field without outline |
 | `--n-cream` | `rgba(246, 241, 227, 0.96)` | the main card surface (sheets, panels, quest card) |
 | `--n-paper` | `#fffdf8` | inner surfaces: slots, dialogue box, chat bubbles, art boxes |
@@ -157,7 +157,7 @@ Every full-screen window is built from these, so they share one look.
 | State | Face | Text | Edge |
 |---|---|---|---|
 | Picked / default action | `#ffda6e` | `#8a6a24`; in panels, windows and dialogue answers `#4a3a30` | `2px 3px 0 #8a6a24` |
-| Not picked (dialogue answers, item actions, shop, Recraft) | `#efe0b4` | `#74603f` | `2px 3px 0 #cdb981` |
+| Not picked (dialogue answers, item actions, shop, Recraft) | `#efe0b4` | `#a08b5e` | `2px 3px 0 #cdb981` |
 | Not picked (small panels) | none | `--n-ink2` | none |
 | Not picked (start screen, chat) | `#f8e8b8` | `#c2a66c` | none |
 | Disabled | `#f8e8b8` | `#c2a66c` | none (craft button: toned-down edge `#dcc07e`) |
@@ -165,6 +165,11 @@ Every full-screen window is built from these, so they share one look.
 
 Hover makes any of them the yellow button. Only one is yellow at a time. The
 white ▶ arrow (`.sel::before`) is the start screen's and the chat's only.
+
+**Only two states, everywhere** (panels, start screen, full-screen messages): yellow (picked or
+hovered) and faint (all others). An option that can't work is not shown: the way that does work
+takes its place ("Sell something" when the coins don't reach, only the closing button when nothing
+is left to buy or sell, no "Export Save" without a save).
 
 ### Name tags
 
@@ -445,6 +450,29 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
   Its gallery draws every asset with the game's own renderer; drag an F to nudge it. **save**
   writes `src/data/interactLook.json`, which the game reads (no code change needed); **copy JSON**
   exports it.
+
+## 8e. Saving, messages and errors (`src/recovery/`, `src/save.ts`; not on `/alt`)
+
+- **Autosave:** within a second of every lasting action, every 60 s if anything changed, when the
+  tab is hidden or closed, and on a crash. Never during a scene or the intro. A save is checked
+  (`isSound`) before it is written, then read back. Kept: the newest, the one before
+  (`-prev`), the game a New Game or an upload replaced (`-replaced`), a newest save the game kept
+  crashing on (`-aside`).
+- **New lasting state** belongs in `snapRef` (App.tsx) and in the autosave effect's list below it; if the
+  game needs it to run, also in `isSound`. Coins or tokens taken before their result exists are added
+  back in the snapshot (`craftPaid`).
+- **The last save** stands in a pill next to the clock and in the "Save game" button: "Last saved at
+  14:05", "yesterday at 14:05", "on 28 Dec 2026 at 14:05". Never relative ("3 minutes ago"). No time
+  known, or one in the future: hidden.
+- **Notes** (`addNote`): cream, centred, 10% below the top, ochre icon, one at a time. They wait for the
+  world and for the player to move, stay 3 s, fade. First discoveries are notes too.
+- **Repair** (`CrashGuard`): save, restart under the loading animation, "Progress restored"; crashing again
+  right after loading: the save before; after a few tries the error screen.
+- **Error screen** (`ErrorScreen`): cream page, the four signs 168 px, 40 px to the title, 16 px to the
+  text (16/28 px, balanced), 40 px to the buttons, 16 px between them. No red, no codes.
+- **Two tabs** (`tabs.ts`, `TabPanel`): one plays, the player picks which.
+- **Offline:** crafting and the horoscope rest; everything else plays on.
+- **Empty windows** (`Empty`): 40 px icon, what is missing, how to get it.
 
 ## 9. The old design (`/alt`)
 

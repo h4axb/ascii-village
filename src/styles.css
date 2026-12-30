@@ -327,6 +327,7 @@ pre {
   align-items: flex-start;
 }
 
+.hud-time { display: contents; }
 .hud-clock {
   display: flex;
   align-items: center;

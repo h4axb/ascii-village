@@ -14,6 +14,8 @@ import { MITCHY_NAME } from './introPartB';
 import { dailySaju } from './saju';
 import { Bubble, ChatMessage, Frame, Sheet, type Speaker } from './ui';
 import { useMitchyLook } from './useMitchyLook';
+import { NEW_DESIGN } from './design';
+import { isOffline, useOffline } from './recovery/online';
 
 // his portrait follows his current look (the world editor can swap it)
 const mitchySpeaker = (): Speaker => ({ name: MITCHY_NAME, look: S.MITCHY_PORTRAIT_LOOK, solid: {}, cover: true, fill: 1 });
@@ -79,6 +81,8 @@ export function forgetBirthDate() {
 }
 
 const LUCK_Q = 'What do the stars say about my luck today?';
+// (the new design) no connection: no reading, not even a made-up one
+const NO_STARS = 'i cannot see the stars right now, the connection is down. ask me again once it is back, purr.';
 const MIN_BIRTH = '1900-01-01';
 
 type Line = { who: 'mitchy' | 'me'; text: string };
@@ -96,11 +100,12 @@ export function MitchyTalk({
 }) {
   useMitchyLook();
   const mitchy = mitchySpeaker();
+  const offline = useOffline() && NEW_DESIGN;
   const [lines, setLines] = useState<Line[]>(() => [
     { who: 'mitchy', text: first ? TOKEN_LINE : GREETINGS[Math.floor(Math.random() * GREETINGS.length)] },
   ]);
   const [busy, setBusy] = useState(false);
-  const [sel, setSel] = useState(0);
+  const [picked, setSel] = useState(0);
   const [askingBirth, setAskingBirth] = useState(false);
   const [birth, setBirth] = useState('');
   const chatRef = useRef<HTMLDivElement>(null);
@@ -121,10 +126,12 @@ export function MitchyTalk({
 
   // the reading itself, for a stored birthday answer ("none": a general horoscope)
   function readStars(answer: string) {
+    if (NEW_DESIGN && isOffline()) return Promise.resolve(NO_STARS);
     const known = storedLuck(answer);
     if (known) return Promise.resolve(`the stars have not changed since earlier today, purr. ${known}`);
     const saju = answer === 'none' ? null : dailySaju(answer, new Date());
     return mitchyLuck(name, new Date().toDateString(), saju).then((text) => {
+      if (NEW_DESIGN && isOffline()) return NO_STARS; // lost on the way: that's no real reading
       storeLuck(answer, text);
       return text;
     });
@@ -149,7 +156,7 @@ export function MitchyTalk({
         : `I was born on ${new Date(`${answer}T12:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}.`;
     ask(said, () =>
       answer === 'none'
-        ? readStars(answer).then((t) => `no worries, the stars still have a hint for u. ${t}`)
+        ? readStars(answer).then((t) => (t === NO_STARS ? t : `no worries, the stars still have a hint for u. ${t}`))
         : readStars(answer),
     );
   }
@@ -160,9 +167,10 @@ export function MitchyTalk({
       label: 'Hey Mitchy, how are you doing?',
       go: () => ask('Hey Mitchy, how are you doing?', () => mitchySmallTalk(name)),
     },
-    { label: LUCK_Q, go: luck },
+    ...(offline ? [] : [{ label: LUCK_Q, go: luck }]),
     { label: 'See you later!', go: onClose },
   ];
+  const sel = Math.min(picked, options.length - 1);
 
   // arrows + Enter pick a reply (Esc closes, handled by the game)
   useEffect(() => {

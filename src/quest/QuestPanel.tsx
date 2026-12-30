@@ -3,7 +3,7 @@
 // slides closed to a bookmark tab; a second bookmark under it opens the
 // game's controls in the same sliding card. Presentational; App.tsx owns the
 // state and decides when it shows.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Objective } from './quests';
 import { PixelIcon } from '../ui/PixelIcon';
 import { NEW_DESIGN } from '../design';
@@ -266,8 +266,8 @@ export function QuestPanel(props: QuestPanelProps) {
 }
 
 // ---- the new design: a tear-off notepad ------------------------------------------------------
-// An orange head, a dashed tear line under it, the step below; two paper pages peek out under
-// the card. The bookmarks are post-its at its right edge: the picked one lies on the paper
+// An orange head, a dashed tear line under it, the step below; the sheet's bottom right corner
+// lifts off the two pages under it (StackArt). The bookmarks are post-its at its right edge: the picked one lies on the paper
 // (no bottom edge), the other one under it. Clicking the picked one folds the paper off to the
 // left: the bookmarks stay at the screen edge, the hint pops up above them.
 // A finished step: its title and icon are struck through, then the sheet (with the picked
@@ -309,12 +309,36 @@ function TabArt({ kind }: { kind: 'quest' | 'controls' }) {
     </svg>
   );
 }
-// the sheet's torn top edge
-const teeth = (w: number) => {
-  const pts = ['0% 100%', '0% 2px'];
-  for (let x = 0; x <= w; x += 6) pts.push(`${x}px ${(x / 6) % 2 ? 0 : 3}px`);
-  pts.push('100% 0', '100% 100%');
-  return `polygon(${pts.join(',')})`;
+// the notepad's sheets, drawn as one picture so no edge of one shows beside another: the top sheet
+// (w x h) ends in a corner that bends up and a little out to the right; the pages under it are
+// straight, their right edge PAGE_IN px inside the card's, their lower edges 4 px apart
+const LIFT = 9; // the corner's tip, above the sheet's bottom edge
+const LIFT_OUT = 3.5; // ... and right of its right edge
+const PAGE_IN = 3;
+const PAGES_H = 8; // what the two pages add under the card
+const TEAR_Y = 71; // the dashed line: a finished sheet is torn off here
+// right edge, tip, bottom edge back to the left; from the point (w, top) on
+const liftPath = (w: number, h: number) =>
+  `V${h - 52}C${w} ${h - 34} ${w + 1.2} ${h - 22} ${w + LIFT_OUT} ${h - LIFT}C${w - 18} ${h - 2.6} ${w - 42} ${h} ${w - 76} ${h}H0Z`;
+function StackArt({ w, h }: { w: number; h: number }) {
+  if (!w) return null;
+  const r = w - PAGE_IN;
+  return (
+    <svg className="qn-stack" width={w + 4} height={h + PAGES_H} aria-hidden>
+      <path className="qn-page2" d={`M0 ${h}H${r}V${h + PAGES_H}H0Z`} />
+      <path className="qn-page1" d={`M0 ${h}H${r}V${h + 4}H0Z`} />
+      <path className="qn-line" d={`M0 ${h + 4}H${r}v1H0Z`} />
+      {/* the shade in the gap under the lifted corner, running out as the line under the sheet */}
+      <path className="qn-shade" d={`M0 ${h - 14}H${r}V${h + 1}H0Z`} />
+      <path className="qn-sheet" d={`M0 40H${w}${liftPath(w, h)}`} />
+    </svg>
+  );
+}
+// the torn-off sheet's outline: teeth along the top, the lifted corner at the bottom
+const tornPath = (w: number, h: number) => {
+  let d = 'M0 2';
+  for (let x = 0; x < w; x += 6) d += `L${x} ${(x / 6) % 2 ? 0 : 3}`;
+  return `path('${d}L${w} 0${liftPath(w, h)}')`;
 };
 
 // a click on the panel's buttons doesn't take the keyboard's focus: the game's keys keep working,
@@ -342,12 +366,21 @@ function QuestPanelV2({
   const timers = useRef<number[]>([]);
   const cardRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  // the card's width (it grows with its step): everything on its right edge follows it (--cw)
-  useEffect(() => {
+  // the card's size (it grows with its step): everything on its right edge follows it (--cw), the
+  // sheets are drawn to it
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
     const card = cardRef.current;
     const root = rootRef.current;
     if (!card || !root) return;
-    const ro = new ResizeObserver(() => root.style.setProperty('--cw', card.offsetWidth + 'px'));
+    const measure = () => {
+      const w = card.offsetWidth;
+      const h = card.offsetHeight;
+      root.style.setProperty('--cw', w + 'px');
+      setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
     ro.observe(card);
     return () => ro.disconnect();
   }, []);
@@ -370,21 +403,17 @@ function QuestPanelV2({
       const card = cardRef.current;
       const fx = fxRef.current;
       if (!card || !fx) return;
-      const h = Math.max(0, card.offsetHeight - 71) + 'px';
-      const layer = (cls: string) => {
-        const d = document.createElement('div');
-        d.className = cls;
-        d.style.height = h;
-        return d;
-      };
-      const under = layer('qn-under');
-      const fresh = layer('qn-fresh');
-      const sheet = layer('qn-rip');
+      const w = card.offsetWidth;
+      const h = Math.max(0, card.offsetHeight - TEAR_Y);
+      const sheet = document.createElement('div');
+      sheet.className = 'qn-rip';
+      sheet.style.height = h + 'px';
       const paper = document.createElement('div');
       paper.className = 'qn-rip-paper';
-      paper.style.clipPath = teeth(card.offsetWidth);
+      paper.style.clipPath = tornPath(w, h);
       const copy = card.cloneNode(true) as HTMLElement;
       copy.className = 'qn-card qn-rip-copy';
+      copy.style.width = w + 'px';
       copy.removeAttribute('aria-hidden');
       paper.appendChild(copy);
       sheet.appendChild(paper);
@@ -395,7 +424,7 @@ function QuestPanelV2({
         tab.removeAttribute('aria-label');
         sheet.appendChild(tab);
       }
-      fx.replaceChildren(under, fresh, sheet);
+      fx.replaceChildren(sheet);
       setPhase('rip');
       if (reduce) sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
       else
@@ -410,12 +439,7 @@ function QuestPanelV2({
           { duration: 540, easing: 'cubic-bezier(.3,0,.25,1)', fill: 'forwards' },
         );
     });
-    at(freshAt, () => {
-      setPhase('fresh');
-      fxRef.current
-        ?.querySelector('.qn-fresh')
-        ?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduce ? 120 : V2_FRESH_MS, easing: 'ease-out', fill: 'forwards' });
-    });
+    at(freshAt, () => setPhase('fresh')); // the page under it lightens to a fresh sheet (CSS)
     at(inAt, () => {
       fxRef.current?.replaceChildren();
       setPhase('in');
@@ -452,8 +476,7 @@ function QuestPanelV2({
     <div ref={rootRef} className={'qn' + (open ? '' : ' col') + (phase !== 'idle' ? ' beat-' + phase : '')}>
       <div className="qn-slide">
       <div className="qn-paper">
-        <div className="qn-page qn-p2" />
-        <div className="qn-page qn-p1" />
+        <StackArt w={size.w} h={size.h} />
         <div className="qn-card" ref={cardRef} aria-hidden={!open}>
           <div className="qn-head">
             <span className="qn-title">{controlsView ? 'Controls' : shown.title}</span>

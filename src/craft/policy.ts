@@ -64,8 +64,7 @@ export interface PolicyVerdict {
   reason?: string;
 }
 
-const REFUSAL =
-  "I'd rather not make that one. Try something else — a plant, a tool, a creature, anything that fits the island.";
+export const REFUSAL = 'I can’t make that one. How about a plant, a tool or a little companion?';
 
 export function checkPolicy(prompt: string): PolicyVerdict {
   const norm = normalize(prompt);

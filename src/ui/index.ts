@@ -11,6 +11,7 @@
 //   <Row> <Stepper> label/value rows and a − n + control for detail panels
 //   <Panel> <ChoicePanel>  small centred card; question + options (confirms, menus)
 //   <ChatMessage> <Bubble> <Portrait> <Frame>  a conversation: face box + name, framed bubbles
+//   <Term> <BackupLink>  a word / the backup action with an explanation (dotted underline)
 //   icons          thin-line icons (currentColor)
 //
 // The inventory is the first user; crafting, dialogue, settings and confirm
@@ -27,4 +28,5 @@ export { Panel, ChoicePanel, PanelCloseContext } from './Panel';
 export { MenuList, type MenuRow } from './MenuList';
 export { ShopFlags } from './PostIt';
 export { ChatMessage, Bubble, Portrait, Frame, type Speaker } from './Chat';
+export { Term, TokenTerm, BackupLink, BackupHelp, type BackupOf } from './Help';
 export * from './icons';

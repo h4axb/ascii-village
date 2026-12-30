@@ -153,10 +153,13 @@ export const isColourWord = (w: string) => {
 export function fallbackNote(phrases: ColourPhrase[]): string | null {
   const lost = phrases.filter((p) => !p.plain);
   if (!lost.length) return null;
-  const said = (p: ColourPhrase) => (p.base ? `your ${p.phrase} came out as regular ${p.base === 'gray' ? 'grey' : p.base}` : `the ${p.phrase.replace(/\s+(coloured|colored|colour|color)$/, '')} colours couldn't be mixed and it kept its own colours`);
-  const list = lost.map(said);
-  const joined = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list[0];
-  return `My colour helper didn't answer, so ${joined}.`;
+  // each on its own: the shade as the player wrote it, and what stands in for it
+  return lost
+    .map((p) => {
+      const shade = p.phrase.replace(/\s+(coloured|colored|colour|color)$/, '');
+      return p.base ? `I couldn’t mix ${shade}, so I used ${p.base === 'gray' ? 'grey' : p.base} instead.` : `I couldn’t mix ${shade}, so I kept the original colours.`;
+    })
+    .join(' ');
 }
 
 // ---- the game's palette ----------------------------------------------------

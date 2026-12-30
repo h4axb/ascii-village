@@ -147,7 +147,8 @@ Every full-screen window is built from these, so they share one look.
 | `<ChatMessage>` `<Bubble>` `<Portrait>` | a conversation (crafting chat) | avatar left (Mitchy) or right (player); bubbles start 44 px below the avatar's top so the ear points at its middle; tag tilted −3.5° (player: green, +3.5°) |
 | `<Row>` `<Stepper>` | label/value rows, a − n + control | stepper on paper, 2 px line, radius 12, ochre buttons |
 | `<Currency>` | the money pill | yellow pill, coin bag overlapping its left end, a light inner arc, the edge as drop-shadow |
-| `<Blueprint>` | Mitchy drawing the craft | blue paper (`#4a82ea`), white lines, status + bar under it; scales with its bubble (container units) |
+| `<Blueprint>` | Mitchy drawing the craft | blue paper (`#4a82ea`), white lines, status + bar under it; scales with its bubble (container units). After 45 s (`Slow`; dev: `/?slowcraft=ms`) a blue tint (`rgba(36, 84, 176, .72)`, blur 3 px) covers the sheet, exactly to its edges and not the rolls. In its very middle only a turning white arrow in a 60 px round button, no text, no outline; hover or focus, and while its question is open, = × with what cancelling does under it. The whole sheet is the button. A click opens the `<ChoicePanel>` "Cancel crafting?" |
+| `<Term>` `<TokenTerm>` `<BackupLink>` (`Help.tsx`) | a word with an explanation | 600, dotted underline (1 px in the text's colour, 4 px below), pale yellow behind it (`#fdeebd`) on hover; the explanation in a cream bubble (`#fffdf8`, 2 px `#f0dfb8`, radius 14, 313 px wide; title 16/22 600, text 14/22 400, keys as yellow caps) on hover, focus or tap; Escape or a click elsewhere closes it. The backup link downloads on click, so without a mouse its help has a round "?" beside it (28 px) |
 | icons (`icons.tsx`) | thin-line icons in `currentColor` + pixel icons (`PixelIcon`) | ochre on yellow; turn coin brown on hover |
 
 ---
@@ -170,7 +171,7 @@ white ▶ arrow (`.sel::before`) is the start screen's and the chat's only.
 **Only two states, everywhere** (panels, start screen, full-screen messages): yellow (picked or
 hovered) and faint (all others). An option that can't work is not shown: the way that does work
 takes its place ("Sell something" when the coins don't reach, only the closing button when nothing
-is left to buy or sell, no "Export Save" without a save).
+is left to buy or sell, no backup without a save).
 
 ### Name tags
 

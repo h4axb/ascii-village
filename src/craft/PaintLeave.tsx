@@ -16,11 +16,12 @@ export function PaintLeave({ way, paint, text, onGo, onStay }: {
   // as it stood when the question came up: nothing can be painted meanwhile
   const [{ unsaved, empty }] = useState(() => ({ unsaved: !!paint.current?.unsaved(), empty: !!paint.current?.empty() }));
   const go = way === 'back' ? 'Go back' : 'Leave';
-  const save = { label: way === 'back' ? 'Save & go back' : 'Save & leave', run: () => (paint.current?.save(), onGo(false)) };
+  const stay = { label: 'Keep painting', run: onStay };
+  const drop = { label: 'Discard changes', run: () => onGo(true) };
+  const save = { label: way === 'back' ? 'Save and go back' : 'Save and leave', run: () => (paint.current?.save(), onGo(false)) };
   const options = [
-    // (an empty picture can't be saved)
-    ...(unsaved ? [...(empty ? [] : [save]), { label: `${go} without saving`, run: () => onGo(true) }] : [{ label: go, run: () => onGo(false) }]),
-    { label: 'Keep painting', run: onStay },
+    // (an empty picture can't be saved: the safe choice comes first)
+    ...(!unsaved ? [{ label: go, run: () => onGo(false) }, stay] : empty ? [stay, drop] : [save, drop, stay]),
   ];
   const [sel, setSel] = useState(0);
   const keys = useRef<(k: string) => boolean>(() => false);
@@ -47,13 +48,19 @@ export function PaintLeave({ way, paint, text, onGo, onStay }: {
       {/* no X of its own: "Keep painting" is that */}
       <PanelCloseContext.Provider value={null}>
         <ChoicePanel
-          title={way === 'back' ? 'Go back?' : 'Leave the workshop?'}
+          title={unsaved ? (empty ? 'Discard changes?' : 'Save changes?') : way === 'back' ? 'Go back?' : 'Leave the workshop?'}
           question={
             (unsaved || text) && (
               <>
                 {unsaved && (
                   <>
-                    Your latest changes are <b>not saved</b> yet.{' '}
+                    {empty ? (
+                      'An empty design can’t be saved. Leaving will discard the latest edits.'
+                    ) : (
+                      <>
+                        Leaving <b>without</b> saving will discard the latest edits.
+                      </>
+                    )}{' '}
                   </>
                 )}
                 {text}

@@ -1,30 +1,51 @@
 // The new design's loading panel while Mitchy crafts (UMSETZUNGSPLAN 3, mockup bauplan-silhouette.html):
 // a blue blueprint between two rolls. The paper's grid builds up, then a quiet placeholder outline is
 // drawn round and round with a pen tip until the drawing's lines arrive; they appear row by row on the
-// paper ("drawing line n"). Status and a progress bar under the drawing area.
-import { useEffect, useState } from 'react';
+// paper. Status and a progress bar under the drawing area.
+// A craft that is still running after SLOW_MS says so on the blue sheet itself (never outside it):
+// the sheet blurs and a reload icon turns, nothing else (the sentence is for screen readers); on hover and focus it is a × and the text says what cancelling
+// does. A click asks for the confirmation (CraftModal's panel).
+import { useEffect, useRef, useState } from 'react';
 
 const TICK = 100; // ms, one tick of the mockup's timeline
 const PAPER_TICKS = 12; // phase 1: the grid builds up
 const EXPECT_ROWS = 40; // a drawing's usual height, for the progress bar
+const SLOW_MS = 45_000; // longer than a craft usually takes
+const slowMs = () => (import.meta.env.DEV && Number(new URLSearchParams(window.location.search).get('slowcraft'))) || SLOW_MS; // (/?slowcraft=3000: to look at it)
 
-export function Blueprint({ lines, stage }: { lines: string[]; stage: string | null }) {
+export function Blueprint({
+  lines,
+  stage,
+  sending = false,
+  cancelNote,
+  asking = false,
+  onCancel,
+}: {
+  lines: string[];
+  stage: string | null;
+  sending?: boolean; // the player sent it again after a failure
+  cancelNote?: string; // what cancelling does, shown on hover and focus
+  asking?: boolean; // that question is open
+  onCancel?: () => void; // asks whether to stop this craft
+}) {
   const [t, setT] = useState(0);
+  const born = useRef(Date.now());
+  const slow = !!onCancel && Date.now() - born.current >= slowMs();
   useEffect(() => {
     const id = window.setInterval(() => setT((x) => x + 1), TICK);
     return () => window.clearInterval(id);
   }, []);
   const drawing = lines.length > 0;
-  const dots = '.'.repeat(1 + (Math.floor(t / 4) % 3));
-  const status = drawing
-    ? lines.length >= EXPECT_ROWS
-      ? 'almost done ✦'
-      : `drawing line ${lines.length}`
-    : t < 16
-      ? `sketching the blueprint${dots}`
-      : stage === 'retrying'
-        ? `adjusting${dots}`
-        : `something is taking shape${dots}`;
+  const status =
+    t < 16
+      ? sending
+        ? 'Sending description…'
+        : 'Sketching your idea…'
+      : drawing
+        ? 'Drawing your creation…'
+        : stage === 'retrying' || stage === 'thinking'
+          ? 'Working on your design…'
+          : 'Shaping your design…';
   // the bar: up to 35 % while waiting (slowing down), the rest with the drawing's rows
   const wait = 0.35 * (1 - Math.exp(-t / 120));
   const prog = drawing ? Math.max(wait, 0.35 + 0.65 * Math.min(1, lines.length / EXPECT_ROWS)) : wait;
@@ -32,7 +53,7 @@ export function Blueprint({ lines, stage }: { lines: string[]; stage: string | n
   // the placeholder outline: a rounded rectangle traced by the pen, one lap every 6 s
   const lap = ((t * TICK) % 6000) / 6000;
   return (
-    <div className="cw3-card bp" aria-label="Mitchy is drawing" role="status">
+    <div className="cw3-card bp">
       <svg className="bp-plan" viewBox="105 120 1215 845" aria-hidden="true">
         <defs>
           <pattern id="bp-grid" x="260" y="205" width="33.32" height="33" patternUnits="userSpaceOnUse">
@@ -79,13 +100,46 @@ export function Blueprint({ lines, stage }: { lines: string[]; stage: string | n
           )}
         </div>
         <div className="bp-status">
-          <span>{status}</span>
+          <span role="status">{status}</span>
           <span>{Math.round(prog * 100)} %</span>
         </div>
         <div className="bp-bar">
           <i style={{ width: `${(prog * 100).toFixed(1)}%` }} />
         </div>
       </div>
+      {slow && <Slow note={cancelNote} asking={asking} onCancel={onCancel!} />}
+    </div>
+  );
+}
+
+// Over the blue sheet only: still working, and the way to stop it
+function Slow({ note, asking, onCancel }: { note?: string; asking: boolean; onCancel: () => void }) {
+  return (
+    <div className={'bp-slow' + (asking ? ' asking' : '')}>
+      {/* the whole sheet is the button */}
+      <button
+        type="button"
+        className="bp-stop"
+        onClick={onCancel}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.stopPropagation()}
+        aria-label="Cancel crafting"
+        aria-describedby="bp-slow-why"
+      >
+        <span className="bp-dial">
+          <svg className="bp-turn" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5.2 9.2a7.3 7.3 0 1 1-.3 5M4.6 4.6v5h5" />
+          </svg>
+          <svg className="bp-x" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+          </svg>
+        </span>
+        <span className="bp-slow-why" id="bp-slow-why">
+          {note}
+        </span>
+      </button>
+      <span className="ds-sr" role="status">
+        Crafting is taking longer than usual.
+      </span>
     </div>
   );
 }

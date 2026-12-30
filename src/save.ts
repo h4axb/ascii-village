@@ -204,7 +204,7 @@ export function isSound(v: unknown): v is SaveState {
   );
 }
 
-// Shared by loadSave() (localStorage) and the start screen's Upload Save
+// Shared by loadSave() (localStorage) and the start screen's Import save
 // import (a file's text) — the same JSON needs the same checks and
 // migration either way.
 export function parseSave(raw: string | null): SaveState | null {
@@ -266,10 +266,7 @@ function put(k: string, raw: string): boolean {
 }
 
 // The newest save, or the one before when the newest is broken
-// (or, where the browser can't keep anything, the file just uploaded)
-let unkept: SaveState | null = null;
 export function loadSaveFrom(): { save: SaveState; from: 'newest' | 'previous' } | null {
-  if (unkept) return { save: unkept, from: 'newest' };
   const raw = get(KEY);
   const save = parseSave(raw);
   if (save) return { save, from: 'newest' };
@@ -322,21 +319,20 @@ export function writeSave(s: SaveState): SaveResult {
   // no room: the set aside copies go first, the newest save matters more
   const makeRoom = (k: string) => get(k) !== null && (drop(k), put(KEY, raw));
   if (put(KEY, raw) || makeRoom(ASIDE) || makeRoom(REPLACED)) {
-    unkept = null;
     return { ok: true, at };
   }
   return { ok: false, why: 'failed' };
 }
 
-// Another game takes this one's place (New Game: null; Upload Save: the file's):
+// Another game takes this one's place (New game: null; Import save: the file's):
 // the old one stays as a copy of its own. false: no room, nothing changed.
 export function replaceSave(next: SaveState | null): boolean {
   const ok = replaceAt(KEY, next);
-  unkept = ok ? null : next;
   markOpen(false); // (this game wasn't cut off)
   return ok;
 }
-// Another link's save (Upload Save of a run that belongs to that link)
+// Another link's save (Import save of a run that belongs to that link)
+export const loadSaveForLink = (link: Link): SaveState | null => parseSave(get(linkKeyFor('ascii-village-save', link)));
 export function writeSaveForLink(link: Link, s: SaveState): boolean {
   return replaceAt(linkKeyFor('ascii-village-save', link), s);
 }
@@ -412,7 +408,7 @@ export function setTabInGame(on: boolean) {
 // Safari's ITP wipes script-writable storage (localStorage included) after 7
 // days of Safari use with no interaction on the site — for a fully
 // client-side game (no backend) this download is the recovery path: the
-// player can re-import it via the start screen's Upload Save if their
+// player can re-import it via the start screen's Import save if their
 // browser ever clears the real save.
 export function downloadSaveFile(s: SaveState) {
   const blob = new Blob([JSON.stringify(s)], { type: 'application/json' });

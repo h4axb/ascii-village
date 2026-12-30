@@ -2,10 +2,9 @@
 // call it, what question to ask, and what happens on "yes". Replaces the old
 // proximity-gated `[F]` model (fTarget/gTarget/cropSlot + PRIO + doF()'s
 // switch in App.tsx) — see the session plan for why: hover shows a name from
-// anywhere on screen, click asks a yes/no question, no walking up required.
+// anywhere on screen, click asks a question (its action / Cancel), no walking up required.
 import type { Ent, EntityKind } from './world';
 import type { PlantedCrop, Doors, DoorId } from './farm';
-import { cropStatus } from './farm';
 import type { SlotEffect } from './farm';
 
 export type InteractRef =
@@ -16,17 +15,20 @@ export type InteractRef =
 export interface InteractionCopy {
   name: string;
   question: string;
+  yes: string; // the options: what it does, and the way out
+  no?: string; // (Cancel)
 }
 
 // What each invisible 'hotspot' entity over the house picture is: the front
 // door (house_simplified_regions.json's front_door region) opens the 5-slot
 // home storage menu.
-export type HotspotInfo = { name: string; question: string; act: 'house' };
+export type HotspotInfo = InteractionCopy & { act: 'house' };
 
 export const HOTSPOT_INFO: Record<string, HotspotInfo> = {
   'house-door': {
     name: 'the house',
-    question: 'Do you want to check the house?',
+    question: 'Open home storage?',
+    yes: 'Open',
     act: 'house',
   },
 };
@@ -62,28 +64,20 @@ export function describeInteraction(ref: InteractRef, ctx: InteractCtx): Interac
     const isOpen = ctx.doors[ref.door];
     return {
       name: 'the garden gate',
-      question: isOpen ? 'Do you want to close the garden gate?' : 'Do you want to open the garden gate?',
+      question: isOpen ? 'Close the garden gate?' : 'Open the garden gate?',
+      yes: isOpen ? 'Close' : 'Open',
     };
   }
   if (ref.kind === 'crop') {
     const c = ctx.crops.find((cr) => cr.slot === ref.slot);
     if (!c) return null;
-    const st = cropStatus(c, ctx.wt, ctx.fxFor(ref.slot));
-    const question =
-      c.stage === 'ready'
-        ? `Do you want to harvest this ${c.name}?`
-        : c.stage === 'failed'
-          ? `Do you want to pluck out this dried ${c.name}?`
-          : st.thirsty
-            ? `Do you want to water this ${c.name}?`
-            : `Do you want to check on this ${c.name}?`;
-    return { name: c.name, question };
+    return { name: c.name, question: c.stage === 'failed' ? 'Check this dried plant?' : `Check ${c.name}?`, yes: 'View plant' };
   }
   // ref.kind === 'entity'
   const e = ctx.ents.find((x) => x.id === ref.id);
   if (!e || !e.interactable) return null;
   // an asset tree with fruit (the coconut palm) is shaken like a palm
-  if (e.overlay?.some((o) => o.g !== undefined)) return { name: 'palm tree', question: 'Do you want to shake this palm tree?' };
+  if (e.overlay?.some((o) => o.g !== undefined)) return { name: 'palm tree', question: 'Shake this palm tree?', yes: 'Shake' };
   switch (e.kind) {
     case 'flower':
     case 'stone':
@@ -94,26 +88,26 @@ export function describeInteraction(ref: InteractRef, ctx: InteractCtx): Interac
     case 'iceflower':
     case 'flowerplus': {
       const name = COLLECT_NAME[e.kind] ?? e.kind;
-      return { name, question: `Do you want to collect this ${name}?` };
+      return { name, question: `Collect ${name}?`, yes: 'Collect' };
     }
     case 'palm':
-      return { name: 'palm tree', question: 'Do you want to shake this palm tree?' };
+      return { name: 'palm tree', question: 'Shake this palm tree?', yes: 'Shake' };
     case 'gate': {
       const open = ctx.openGates.has(e.id);
-      return { name: open ? 'close the gate' : 'open the gate', question: open ? 'Do you want to close the gate?' : 'Do you want to open the gate?' };
+      return { name: open ? 'close the gate' : 'open the gate', question: open ? 'Close the gate?' : 'Open the gate?', yes: open ? 'Close' : 'Open' };
     }
     case 'bench':
       return ctx.sittingOn === e.id
-        ? { name: 'stand up', question: 'Do you want to stand up?' }
-        : { name: 'the bench', question: 'Do you want to sit down?' };
+        ? { name: 'stand up', question: 'Stand up?', yes: 'Stand up', no: 'Stay seated' }
+        : { name: 'the bench', question: 'Sit here?', yes: 'Sit' };
     case 'cat':
-      return { name: 'Mitchy', question: 'Do you want to talk to Mitchy?' };
+      return { name: 'Mitchy', question: 'Talk to Mitchy?', yes: 'Talk' };
     case 'shop':
-      return { name: 'the shop', question: 'Do you want to enter the shop?' };
+      return { name: 'the shop', question: 'Enter Mitchy’s shop?', yes: 'Enter' };
     case 'hotspot': {
       const info = HOTSPOT_INFO[e.id];
       if (!info) return null;
-      return { name: info.name, question: info.question };
+      return info;
     }
     default:
       return null;

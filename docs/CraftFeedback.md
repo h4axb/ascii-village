@@ -75,14 +75,14 @@ reflection afterwards. Code: `CraftModal.tsx` (`clarify`), `CraftClarify.tsx`,
    small AI call (`clarifyCraft`): the one other decision that would change
    the sprite the most. If the AI gives none, Mitchy asks the size instead
    (pocket-sized / pet-sized / big). If the AI can't be reached, a popup
-   says why (`AiDownPopup.tsx`).
+   says so (`AiDownPopup.tsx`); nothing is sent again until the player does.
 2. Mitchy asks them one chat message each. The
-   answers are reply buttons, always with "✦ You decide". The text field is
+   answers are reply buttons, always with "✦ Let Mitchy decide". The text field is
    locked; there is no free-text back-and-forth.
-3. After the last answer she shows her plan: every decision with its answers
+3. After the last answer he shows his plan: every decision with its answers
    as tags. A click on another tag changes the answer. The workshop's own
    Craft it! button (green when usable, the same on every link) commits.
-4. Esc skips at any point: open questions become "You decide" and the craft
+4. Esc skips at any point: open questions become "Let Mitchy decide" and the craft
    starts.
 5. The result is rated in a fixed-size panel: ▲ I like it / ▼ Not quite, then
    in the same panel "What did you like?" / "What didn't work for you?" with
@@ -107,7 +107,7 @@ about 2.7× as wide as small.
 
 **What is stored** (same backend as `/2`, `src/feedback/schema.ts`): each
 rating with `positive` ("I like it" tags), `tags` (own and other players'
-tags) and `clarify` (each question, its options, the answer or "You decide",
+tags) and `clarify` (each question, its options, the answer or "Let Mitchy decide", stored as "You decide",
 skipped, time spent, outcome). A clarification that never reached a rating
 (the craft failed or the player left) is stored with `vote: null`.
 

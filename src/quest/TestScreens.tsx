@@ -6,7 +6,7 @@ import { useState } from 'react';
 import * as S from '../sprites';
 import { useMitchyLook } from '../useMitchyLook';
 import { FitSprite, Panel } from '../ui';
-import { RATING_QUESTIONS, RATING_SCALE, TRANSITION_TEXT, type RatingQuestion } from './quests';
+import { RATING_QUESTIONS, RATING_SCALE, TRANSITION, type RatingQuestion } from './quests';
 import { mitchyAvatarStyle } from '../ui/pixelAvatar';
 
 export function QuestComplete({ title, text }: { title: string; text: string }) {
@@ -85,13 +85,12 @@ export function RatingSequence({
 // USERTEST_TRANSITION: gameplay is paused underneath
 export function TestTransition({ onBegin }: { onBegin: () => void }) {
   return (
-    <div className="tt" role="dialog" aria-label="User test transition">
+    <div className="tt" role="dialog" aria-label={TRANSITION.title}>
       <div className="tt-body">
-        {TRANSITION_TEXT.map((t) => (
-          <p key={t}>{t}</p>
-        ))}
+        <h2>{TRANSITION.title}</h2>
+        <p>{TRANSITION.text}</p>
         <button className="ds-action go tt-btn" onClick={onBegin}>
-          <span>Begin second part</span>
+          <span>{TRANSITION.begin}</span>
         </button>
       </div>
     </div>

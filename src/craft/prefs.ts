@@ -60,11 +60,11 @@ export type Scope = 'kind' | 'all' | 'session';
 
 // The answers, as the player sees them.
 export const PREF_INFO: Record<PrefKey, { title: string; labels: Record<PrefValue, string> }> = {
-  detail: { title: 'Detail', labels: { [-1]: 'Fewer glyphs', 0: 'Normal detail', 1: 'Dense glyphs' } },
+  detail: { title: 'Detail', labels: { [-1]: 'Less detail', 0: 'Normal detail', 1: 'More detail' } },
   color: { title: 'Colour', labels: { [-1]: 'Pastel colours', 0: 'Normal colours', 1: 'Vivid colours' } },
-  surprise: { title: 'Surprise', labels: { [-1]: 'Controlled', 0: 'Normal freedom', 1: 'Surprise me' } },
+  surprise: { title: 'Surprise', labels: { [-1]: 'Follow my description', 0: 'Normal freedom', 1: 'Surprise me' } },
   // words the generator doesn't know yet: drawn freely (unpredictable) or left out
-  unknown: { title: 'Unknown words', labels: { [-1]: 'Leave them out', 0: 'Craft them anyway', 1: 'Craft them anyway' } },
+  unknown: { title: 'Unknown words', labels: { [-1]: 'Leave them out', 0: 'Try them anyway', 1: 'Try them anyway' } },
 };
 
 // ---- storage ----

@@ -90,10 +90,10 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 
 | Situation | Shown instead |
 |---|---|
-| Too few coins | "Sell something" and "Never mind." |
+| Too few coins | "Sell something" and "Cancel" |
 | Tokens sold out for today | "See you tomorrow", the picture at 45 % |
-| Nothing to sell | only "Never mind." |
-| No save yet | no "Export Save" |
+| Nothing to sell | only the closing button |
+| No save yet | "Start" instead of "Continue / New game", no backup |
 
 - **Icon buttons** (back, close): yellow, radius 12, ochre icon. In small panels: plain until hovered.
 - **Kept in their own style:** the crafting chat (pale answers without an edge) and its craft button (170 × 58).
@@ -141,10 +141,11 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 |---|---|
 | **Loading** | Cream page, the four signs moving in the bottom right corner |
 | **Note** | Paper slip, centred, 10 % below the top, ochre icon. Waits until the player moves, stays 3 s, fades. One at a time |
-| **Offline** | "You're offline": crafting and the horoscope pause, everything else goes on. Stays until reconnected (phones: 6 s) |
-| **Crafting not reachable** | Panel "Mitchy cannot craft right now": token is safe, countdown to the next try |
+| **Offline** | "Connection lost": crafting and Mitchy’s horoscope pause, everything else goes on. Stays until reconnected (phones: 6 s) |
+| **Crafting takes long** | After 45 s, on the blue sheet only: turning arrow, no text; × explains on hover and asks in a panel |
+| **Crafting not reachable** | Panel "Crafting unavailable" or "Crafting interrupted": the token is safe, last save, backup. Never sends again on its own |
 | **Empty window** | Icon, what is missing, how to get it |
-| **Wrong save file** | Panel "This is not a save file" |
+| **Wrong save file** | Panel "Invalid save file" |
 | **Two tabs** | Panel: the player picks which tab goes on |
 | **Error screen** | Cream page, the four signs standing still, one sentence, one or two buttons. Only if the game can't repair itself |
 | **Blocked link, consent** | The same cream page |
@@ -165,7 +166,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 - Short, friendly, clear: what happened, whether progress is safe, what to do next.
 - No codes and no technical words. No relative times such as "3 minutes ago".
 - Buttons say what they do: "Reload game", "Choose another file".
-- Mitchy talks in lower case and a bit cheeky; the game itself writes normally.
+- Three voices, each with its own page: [System](docs/voice/System.md), [Gameplay](docs/voice/Gameplay.md), [Mitchy](docs/voice/Mitchy.md). All of them write normal English with capital letters.
 
 ---
 

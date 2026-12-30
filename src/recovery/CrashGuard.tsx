@@ -7,7 +7,7 @@ import { showLoader } from '../boot';
 import { lastSavedAt, liveSnapshot, restorePrevious, setLiveSnapshot, writeSave } from '../save';
 import { ErrorScreen, type ErrorKind } from './ErrorScreen';
 import { addNote, clearNotes } from './notes';
-import { lastSavedText } from './time';
+import { UNTIMED, saveTime } from '../text';
 
 const LOADER_MS = 1200; // the loading animation shows at least this long
 const EARLY_MS = 8000; // a crash this soon after the start is the save's own
@@ -24,10 +24,24 @@ export const gameLeft = () => {
 let crashes: number[] = [];
 let usedPrevious = false;
 
-export const restoredNote = (at: number | null) =>
-  addNote({ id: 'restored', icon: 'ok', title: 'Progress restored', lines: [lastSavedText(at)].filter((l) => l !== null) });
-export const previousNote = (at: number | null) =>
-  addNote({ id: 'restored', icon: 'back', title: 'Previous save restored', lines: ['Some recent progress may be missing.', lastSavedText(at)].filter((l) => l !== null) });
+export const restoredNote = (at: number | null) => {
+  const t = saveTime(at);
+  addNote({
+    id: 'restored',
+    icon: 'back',
+    title: 'Progress restored',
+    lines: [t ? `The game resumed from the last save at ${t}.` : `The game resumed from the last save. ${UNTIMED}`],
+  });
+};
+export const previousNote = (at: number | null) => {
+  const t = saveTime(at);
+  addNote({
+    id: 'restored',
+    icon: 'back',
+    title: 'Earlier save restored',
+    lines: [t ? `The game resumed from the save at ${t}. More recent changes may be missing.` : `${UNTIMED} Some recent changes may be missing.`],
+  });
+};
 
 export class CrashGuard extends Component<{ children: ReactNode }, { n: number; crashed: boolean; error: { kind: ErrorKind; at: number | null } | null }> {
   state = { n: 0, crashed: false, error: null as { kind: ErrorKind; at: number | null } | null };

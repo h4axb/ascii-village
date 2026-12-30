@@ -40,7 +40,7 @@ export interface Draft {
 const slotOf = (it: Intent) => LADDER.find((s) => s.name === it.ladder) ?? LADDER[4];
 const lookOf = (x: ReturnType<typeof spriteToItem>): SpriteLook => ({ sprite: x.sprite, colors: x.colors, bg: x.bg, palette: x.palette, color: x.color });
 
-const PLAN_SYSTEM = `You help Mitchy, the cozy crafting shopkeeper of a pixel-art island game. A player tells her what to craft; an image model will paint it as ONE object.
+const PLAN_SYSTEM = `You help Mitchy, the crafting shopkeeper of a pixel-art island game. A player tells Mitchy what to craft. He explains his plan in natural, correctly capitalised English. An image model will paint it as ONE object.
 Read the player's wish and reply with JSON only:
 {"subject": the object in 1-3 words,
  "name": a short charming item name,
@@ -49,7 +49,7 @@ Read the player's wish and reply with JSON only:
  "wish": one paragraph in English for the image prompt: the object and EVERY detail the player asked for (shapes, parts, colours, materials, motifs, mood), nothing left out, nothing simplified. If the wish names an existing design (an anime, film, game, toy, e.g. "One Piece pirate ship"), add that design's recognisable signature features in plain words (its figurehead, the motif on its sail or flag, its colours, its characteristic shapes) so the picture looks like it, but never write the franchise's or character's name and no lettering,
  "details": 3-7 short phrases, the details that must clearly show in the picture (the player's own first, then the signature features you added), e.g. "a white sheep head with a curly mane as figurehead",
  "suggestions": 6-8 short ideas the player could still add (2-4 words each), not repeating what is already in,
- "reply": Mitchy's answer as 2 or 3 short chat bubbles (an array of strings): first a natural, casual reaction to the idea (vary it, never the same opener; may be playful), then ONE flowing sentence or two of what she will put in, in everyday words, weaving in the size, the colours and the details (no lists, no labels like "Size:" or "Colours:", no technical words, no franchise names), then a short question whether to craft it or add something. Warm, short, like texting a friend.}`;
+ "reply": Mitchy's answer as an array of strings. In two or three short bubbles, acknowledge the idea, describe the key features and ask whether to proceed. Use correct grammar and sentence case. Weave the size, the colours and the details into the sentences (no lists, no labels like "Size:" or "Colours:", no technical words, no franchise names) and vary the opening.}`;
 
 const ROOT: Omit<Intent['parts'][number], 'name'> = { id: 'body', archetype: 'body-wide', parent: null, attach: 'center' as never, size: 'large' as never, count: 1, material: 'wood' };
 

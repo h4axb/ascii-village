@@ -1,7 +1,7 @@
 // Runs every quest step's hint (all three questlines) in the dev server and
 // checks it did its job: a focus hint pans the camera (and leaves its "!"
 // when it has a bubble), a card hint opens its card, and none says
-// "nothing ... nearby". Screenshots go to $OUT (default ./hint-shots).
+// it couldn’t locate anything nearby. Screenshots go to $OUT (default ./hint-shots).
 //   npx vite --port 5173 &   then   node scripts/test-hints.mjs
 import { mkdirSync } from 'node:fs';
 
@@ -45,7 +45,7 @@ for (const s of steps) {
   await run;
   const h = s.hint;
   const problems = [];
-  if (st.toast && /nothing/.test(st.toast)) problems.push(`toast "${st.toast}"`);
+  if (st.toast && /nothing|No resources found|Couldn’t locate/.test(st.toast)) problems.push(`toast "${st.toast}"`);
   if (h.focus && Math.hypot(st.pan.x, st.pan.y) < 0.01 && !st.toast) problems.push('camera did not move');
   if (h.focus && h.bubble && !st.marks.includes(h.focus)) problems.push('no "!"');
   if (h.card && !st.card) problems.push('no card');

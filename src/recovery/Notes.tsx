@@ -2,7 +2,8 @@
 // there, waits until the player moves or uses the mouse (so it is never missed),
 // stays 3 more seconds and fades. The offline note stays until the connection is
 // back; on phones, where it lies over the quest title, 6 seconds.
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
+import { BackupLink } from '../ui';
 import { dropNote, useNotes, type NoteIcon } from './notes';
 
 const STAY_MS = 3000;
@@ -17,24 +18,10 @@ const PATHS: Record<NoteIcon, string> = {
   on: 'M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.5a3 3 0 0 1 4 0',
   disk: 'M6 4h10l3 3v13H5V5a1 1 0 0 1 1-1zM9 4v5h6V4M9.5 13.5l5 4M14.5 13.5l-5 4',
   star: 'M12 4l2.4 5 5.4.7-4 3.8 1 5.5-4.8-2.7L7.2 19l1-5.5-4-3.8 5.4-.7z',
+  pencil: 'M5 19l1-4L16 5l3 3L9 18zM14 7l3 3',
+  down: 'M12 4v10M8 10.5l4 4 4-4M5 15v4h14v-4',
+  load: 'M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 3v3.8h-3.8',
 };
-
-// Ctrl S on a computer, a link to tap on a phone
-export const BackupHint = ({ onBackup, before, after }: { onBackup: () => void; before: { keys: ReactNode; link: ReactNode }; after?: ReactNode }) =>
-  isPhone() ? (
-    <>
-      {before.link}
-      <button className="text-link" onClick={onBackup}>
-        {before.link ? 'download a backup' : 'Download a backup'}
-      </button>
-      {after}
-    </>
-  ) : (
-    <>
-      {before.keys}
-      <kbd className="key">Ctrl</kbd> <kbd className="key">S</kbd> to download a backup{after}
-    </>
-  );
 
 // the player moves, clicks, taps or presses a key (a mouse event the browser
 // sends on its own, the mouse standing still, doesn't count)
@@ -66,7 +53,9 @@ export function Notes({ ready, onBackup }: { ready: boolean; onBackup: () => voi
   const notes = useNotes();
   const [shown, setShown] = useState(false);
   const [out, setOut] = useState(false);
-  const note = notes.find((n) => !n.stay) ?? notes[0];
+  const [held, setHeld] = useState(false); // the mouse or the focus is on it: it waits
+  // (one that says what just happened first, then the others, then those that stay)
+  const note = notes.find((n) => n.timed || n.icon === 'load') ?? notes.find((n) => !n.stay) ?? notes[0];
   const id = note?.id;
   useEffect(() => {
     if (shown || !ready || !id) return;
@@ -76,6 +65,7 @@ export function Notes({ ready, onBackup }: { ready: boolean; onBackup: () => voi
   useEffect(() => {
     if (!shown || !note) return;
     setOut(false);
+    if (held) return;
     let t = 0;
     const leave = (ms: number) => {
       t = window.setTimeout(() => {
@@ -84,37 +74,35 @@ export function Notes({ ready, onBackup }: { ready: boolean; onBackup: () => voi
       }, ms);
     };
     let off = () => {};
-    if (!note.stay) off = onceActive(() => leave(STAY_MS));
+    if (note.timed) leave(STAY_MS);
+    else if (!note.stay) off = onceActive(() => leave(STAY_MS));
     else if (isPhone()) leave(PHONE_STAY_MS);
     return () => {
       off();
       window.clearTimeout(t);
     };
-  }, [shown, note]);
+  }, [shown, note, held]);
+  useEffect(() => setHeld(false), [id]);
   if (!note || !shown || !ready) return null;
   return (
-    <div className={'note' + (out ? ' out' : '')} key={note.id} role="status">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
+    <div
+      className={'note' + (out ? ' out' : '')}
+      key={note.id}
+      role="status"
+      onPointerEnter={() => note.backup && setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={`note-icon-${note.icon}`}>
         <path d={PATHS[note.icon]} />
       </svg>
-      <div>
-        {note.title}
-        {(note.lines || note.backup) && (
-          <small>
-            {note.lines?.map((l, i) => (
-              <Fragment key={l}>
-                {i > 0 && <br />}
-                {l}
-              </Fragment>
-            ))}
-            {note.backup && (
-              <>
-                {note.lines && <br />}
-                <BackupHint onBackup={onBackup} before={{ keys: 'Press ', link: '' }} after="." />
-              </>
-            )}
-          </small>
-        )}
+      <div className="note-text">
+        <b>{note.title}</b>
+        {note.lines?.map((l, i) => (
+          <small key={i}>{l}</small>
+        ))}
+        {note.backup && <BackupLink of={note.backup} onBackup={onBackup} />}
       </div>
     </div>
   );

@@ -13,6 +13,7 @@
 //                                 (cinematic C after the vehicle)
 //   rating questions (condition 2) → final survey
 import { LINK } from '../link';
+import { byInput } from '../text';
 
 // The two crafting panels under test
 export type Cond = 'pre' | 'post'; // pre-clarification (CraftClarify) / post-reflection (CraftFeedback)
@@ -41,9 +42,9 @@ export const SURVEY_ID_PARAMS = ['tallyid', 'test_id'];
 // The AI & data notice before a personal link's first start (App.tsx
 // Consent): nothing is recorded before the player agrees.
 export const CONSENT = {
-  title: 'AI & Data Notice',
+  title: 'AI and data use in this playtest',
   intro: [
-    'During this usertest, the game uses AI-supported features to interpret your crafting inputs.',
+    'During this playtest, the game uses AI to interpret crafting descriptions.',
     'To evaluate the playtest, the following session data may be stored under a pseudonymous participant ID:',
   ],
   recorded: ['crafting inputs and generated results', 'feedback and recrafting actions', 'quest and session times', 'help/hint usage', 'technical errors'],
@@ -55,7 +56,7 @@ export const CONSENT = {
   agree: 'I have read this information and agree to participate in the playtest and to the described data collection.',
   start: 'Agree and start',
   decline: 'Don’t take part',
-  declined: 'No problem — nothing was recorded. You can close this tab now.',
+  declined: 'Participation declined. This tab can now be closed.',
 };
 
 export type StepId =
@@ -108,14 +109,14 @@ export const EXPLORE_TILES = 10; // YOUR FIRST STEPS: walk this far
 
 export const QUESTLINE_1: Questline = {
   title: 'NEW BEGINNINGS',
-  intro: 'Your new life on ASCIIA Bay starts here.',
+  intro: 'Your new life in ASCIIA BAY begins here.',
   steps: [
     {
       id: 'explore',
       title: 'YOUR FIRST STEPS',
       icon: '👣',
-      task: 'Walk around a little',
-      sub: 'Look around a little to orientate.',
+      task: 'Explore the island',
+      sub: 'Take a short walk to get your bearings.',
       hint: { blink: 'controls' },
     },
     {
@@ -124,15 +125,15 @@ export const QUESTLINE_1: Questline = {
       icon: '🌸',
       task: `Collect ${GATHER_TARGET} resources`,
       target: GATHER_TARGET,
-      sub: 'Gather a few useful things to start your new life here.',
+      sub: 'Pick up flowers, stones or other useful finds.',
       hint: { focus: 'resource', sparkles: true },
     },
     {
       id: 'store',
       title: 'MAKE YOURSELF AT HOME',
       icon: '🏠',
-      task: 'Store something at home',
-      sub: 'Find a place for the things you’ve gathered.',
+      task: 'Store an item at home',
+      sub: 'Use the storage inside your house.',
       hint: { focus: 'house', bubble: true },
     },
     {
@@ -148,9 +149,9 @@ export const QUESTLINE_1: Questline = {
       title: 'BEYOND THE SHORE',
       icon: '🛶',
       task: 'Craft a way across the water',
-      sub: 'Find your own way across the water to Mitchy’s shop.',
+      sub: 'Mitchy’s shop is across the bay.',
       hint: {
-        card: '[Picture: a little boat inside a speech bubble]\nUse the crafting token from your inventory to make something that floats, then place it on the water.',
+        card: '[Picture: a little boat inside a speech bubble]\nOpen the inventory with I and use a crafting token. Describe something that floats, then place it on the water.',
       },
     },
   ],
@@ -166,17 +167,17 @@ export const QUESTLINE_2: Questline = {
       title: 'A GARDEN OF YOUR OWN',
       icon: '💧',
       task: 'Craft a watering tool',
-      sub: 'Create something to help your first plant grow.',
+      sub: 'Your first plant will need a drink.',
       hint: {
-        card: '[Picture: a watering can inside a speech bubble]\nBuy a crafting token in Mitchy’s shop and create something that can water plants.',
+        card: '[Picture: a watering can inside a speech bubble]\nBuy a crafting token at Mitchy’s shop. Describe something that can water plants.',
       },
     },
     {
       id: 'fill',
       title: 'A LITTLE WATER GOES A LONG WAY',
       icon: '💦',
-      task: 'Fill it at the pond',
-      sub: 'Find some fresh water for your new creation.',
+      task: 'Fill your tool at the pond',
+      sub: 'Equip your watering tool and stand by the water.',
       hint: { focus: 'pond', bubble: true },
     },
     {
@@ -184,7 +185,7 @@ export const QUESTLINE_2: Questline = {
       title: 'PUT DOWN ROOTS',
       icon: '🌱',
       task: 'Plant your seed',
-      sub: 'Find the perfect little spot for your seed.',
+      sub: 'Choose an empty spot in the garden bed.',
       hint: { focus: 'garden', bubble: true },
     },
     {
@@ -192,9 +193,9 @@ export const QUESTLINE_2: Questline = {
       title: 'HELP IT FLOURISH',
       icon: '💧',
       task: 'Water your plant',
-      sub: 'Give your new plant the care it needs to grow.',
+      sub: 'Keep watering until the bar fills.',
       hint: {
-        card: '[Picture: the I key, then the watering can is equipped in the inventory]\nPress I and hold your watering tool, then walk up to your plant and press F.',
+        card: '[Picture: the I key, then the watering can is equipped in the inventory]\nPress I and equip your watering tool. Stand beside your plant and hold F until the bar fills.',
       },
     },
     {
@@ -202,7 +203,7 @@ export const QUESTLINE_2: Questline = {
       title: 'THE FIRST HARVEST',
       icon: '🌿',
       task: 'Harvest your plant',
-      sub: 'Enjoy the first fruits of your care.',
+      sub: 'Pick your crop when it’s fully grown.',
       hint: { focus: 'crop', bubble: true },
     },
     {
@@ -210,7 +211,7 @@ export const QUESTLINE_2: Questline = {
       title: 'A FRIEND OF YOUR OWN',
       icon: '🐾',
       task: 'Craft and equip a companion',
-      sub: 'Bring a little companion into your new life.',
+      sub: 'Use a crafting token to make a friend for your travels.',
       hint: { focus: 'shop', bubble: true }, // the token for it is bought in the shop
     },
     {
@@ -218,7 +219,7 @@ export const QUESTLINE_2: Questline = {
       title: 'SOMETHING TO SHOW',
       icon: '🐈',
       task: 'Talk to Mitchy',
-      sub: 'Share what you’ve accomplished with Mitchy.',
+      sub: 'Show Mitchy what you’ve made.',
       hint: { focus: 'mitchy', bubble: true },
     },
   ],
@@ -227,7 +228,7 @@ export const QUESTLINE_2: Questline = {
 
 export const REPLAY: Questline = {
   title: 'SECOND JOURNEY',
-  intro: 'A familiar journey, with another way to bring your ideas to life.',
+  intro: 'Take another trip across the bay with a new way to craft.',
   steps: [
     {
       id: 'vehicle',
@@ -235,22 +236,22 @@ export const REPLAY: Questline = {
       icon: '🛶',
       task: 'Craft a way across the water',
       sub: 'Create another way to reach Mitchy’s shop.',
-      hint: { card: '[Picture: a ship with a ? on it]\nYour crafting token can make something that floats.' },
+      hint: { card: '[Picture: a ship with a ? on it]\nUse a crafting token from the inventory to make something that floats.' },
     },
     {
       id: 'tool',
       title: 'A GARDEN OF YOUR OWN',
       icon: '💧',
       task: 'Craft a watering tool',
-      sub: 'Create something to help your next plant grow.',
-      hint: { card: '[Picture: a watering can with a ? above it]\nCreate something that can water plants.' },
+      sub: 'Your next plant will need a drink.',
+      hint: { card: '[Picture: a watering can with a ? above it]\nUse a crafting token to make something that can water plants.' },
     },
     {
       id: 'fill',
       title: 'A LITTLE WATER GOES A LONG WAY',
       icon: '💦',
-      task: 'Fill it at the pond',
-      sub: 'Find some fresh water for your new creation.',
+      task: 'Fill your tool at the pond',
+      sub: 'Equip your watering tool and stand by the water.',
       hint: { focus: 'pond', bubble: true },
     },
     {
@@ -258,7 +259,7 @@ export const REPLAY: Questline = {
       title: 'PUT DOWN ROOTS',
       icon: '🌱',
       task: 'Plant your seed',
-      sub: 'Find a little spot for your next seed.',
+      sub: 'Choose an empty spot in the garden bed.',
       hint: { focus: 'garden', bubble: true },
     },
     {
@@ -266,23 +267,23 @@ export const REPLAY: Questline = {
       title: 'HELP IT FLOURISH',
       icon: '💧',
       task: 'Water your plant',
-      sub: 'Help your plant grow.',
-      hint: { card: '[Picture: the player walks up to the seed, then the F key]\nWith your watering tool in hand, walk up to your plant and press F.' },
+      sub: 'Keep watering until the bar fills.',
+      hint: { card: '[Picture: the player walks up to the seed, then the F key]\nEquip your watering tool. Stand beside your plant and hold F until the bar fills.' },
     },
     {
       id: 'harvest',
       title: 'THE FIRST HARVEST',
       icon: '🌿',
       task: 'Harvest your plant',
-      sub: 'Gather what you’ve grown.',
-      hint: { card: '[Picture: the player stands next to the grown crop, the F key]\nOnce it has grown, stand next to it and press F.' },
+      sub: 'Pick your crop when it’s fully grown.',
+      hint: { card: '[Picture: the player stands next to the grown crop, the F key]\nStand beside the fully grown plant and press F to harvest.' },
     },
     {
       id: 'companion',
       title: 'A FRIEND OF YOUR OWN',
       icon: '🐾',
       task: 'Craft and equip a companion',
-      sub: 'Bring another little companion into your world.',
+      sub: 'Use a crafting token to make a friend for your travels.',
       hint: { focus: 'shop', bubble: true },
     },
     {
@@ -290,7 +291,7 @@ export const REPLAY: Questline = {
       title: 'SOMETHING TO SHOW',
       icon: '🐈',
       task: 'Talk to Mitchy',
-      sub: 'Share your creations with Mitchy.',
+      sub: 'Show Mitchy what you’ve made.',
       hint: { focus: 'mitchy', bubble: true },
     },
   ],
@@ -315,41 +316,43 @@ export const SEED_CHOICES: { kind: SeedKind; option: string; name: string; desc:
   },
 ];
 
-// ---- Mitchy's lines (mysterious, enthusiastic, a little odd, warm) ----
+// ---- Mitchy's lines (his voice: docs/voice/Mitchy.md) ----
 export const LINES = {
   // Cinematic A: the token hand-over when the player comes back
   handoverBefore: [
-    'Ah. You found your way back. Good. I was beginning to suspect the flowers had adopted you.',
+    'Ah, there you are! I was beginning to suspect the flowers had adopted you.',
     'You’ve earned something a little special. Hold out your hand.',
   ],
   handoverAfter: [
-    'A crafting token. Describe anything to it and it becomes real. Well, mostly.',
-    'My shop is across the water. Make us something that floats, and we’ll go together.',
+    'It’s a crafting token. Tell me what you’d like to make and what it should do.',
+    'My shop is across the bay. Make us something that floats, and we’ll go together.',
   ],
   // Cinematic B and C: arriving at the shop island (equivalent in length)
-  arrive1: 'There it is. My little shop. Come by when you’ve got a moment, I may have something useful for you.',
-  arrive2: 'There it is again. My little shop. Come by when you’ve got a moment, I may have something useful.',
+  arrive1: 'There it is. My little shop! Stop by when you have a moment. I’ve got something for you.',
+  arrive2: 'There’s my little shop again! Come by when you’re ready. I’ve got something for you.',
   // the housewarming gift at the shop (SEED_CHOICES)
-  giftOffer: 'Welcome to my little shop! Every new villager gets a housewarming gift. Pick one, but I won’t tell you what grows.',
-  giftOfferAgain: 'Back again! Here, another seed for your garden. Which one this time?',
-  giftThanks: 'Good pick. Plant it somewhere nice and give it a drink.',
+  giftOffer: 'Welcome to my shop! Pick a seed for your new garden. What grows is a surprise.',
+  giftOfferAgain: 'Another trip, another seed. Which one takes your fancy this time?',
+  giftThanks: 'A fine choice. Find it a nice spot and give it a drink.',
   // the temporary option when reporting back
-  doneOption: 'I’m done.',
-  doneReply: 'Hm. Not bad at all. You’ve picked things up quickly.',
+  doneOption: 'I’m ready to show you.',
+  doneReply: 'You’ve picked things up quickly. The island suits you.',
   // before the rating questions (one line, identical for both conditions)
-  ratingIntro: 'Before you run off, tell me honestly how that went. A few quick questions.',
+  ratingIntro: 'I’d like to hear how that went for you. I have a few quick questions.',
   // the very end
   end: [
-    'That should do it. You’ve given me quite enough to think about for one day.',
-    'There’s one last short survey outside the game. It should take about five minutes.',
+    'Thank you for spending the day with me. You’ve given me plenty to think about.',
+    'There’s one last survey. It opens in a new tab and takes about five minutes.',
   ],
   // the crafted water vehicle
-  launch: 'Place it on the water.',
+  launch: 'Place on water',
   board: 'Sail',
-  stow: 'Put back in inventory',
+  stow: 'Return to inventory',
   landAsk: 'Go ashore here?',
-  landFar: 'get a little closer to the shore first.',
-  needFill: 'Your watering tool is empty. Fill it at the pond in the south first.',
+  landYes: 'Go ashore',
+  landNo: 'Keep sailing',
+  landFar: 'Move closer to the shore.',
+  needFill: 'Your watering tool is empty. Refill it at the pond.',
 };
 
 // ---- the rating questions, identical for both conditions ----
@@ -371,24 +374,22 @@ export const RATING_QUESTIONS: RatingQuestion[] = [
 ];
 
 // ---- the test transition screen ----
-export const TRANSITION_TEXT = [
-  'Thank you for playing the first half of the prototype.',
-  'The next section will return you to an earlier point in the tutorial.',
-  'You will repeat the crafting-related quests using a different crafting interface. This is intentional and part of the user test.',
-  'Your previous progress has not been lost.',
-  'Continue whenever you’re ready.',
-];
+export const TRANSITION = {
+  title: 'You completed part 1 :)',
+  text: 'Part 2 returns to an earlier point in the tutorial. The crafting quests repeat with a different interface as part of the playtest.',
+  begin: 'Begin Part 2',
+};
 
 // ---- first discoveries: a small toast the first time the player does each
 // of these during the quests (App.tsx's discover), playful since there's no
 // completion animation ----
 export type DiscoveryId = 'resource' | 'settings' | 'controls' | 'map' | 'home';
 export const DISCOVERIES: Record<DiscoveryId, { title: string; sub: string }> = {
-  resource: { title: 'A Pocketful of Possibilities', sub: 'Your first resource is in your inventory. Collected items can be sold at Mitchy’s shop.' },
-  settings: { title: 'A Little Know-How', sub: 'You can revisit Settings anytime.' },
-  controls: { title: 'Getting the Hang of It', sub: 'You can check the controls anytime in Settings.' },
-  map: { title: 'The Lay of the Land', sub: 'Use the map to find your way around the island. Press M to open it anytime.' },
-  home: { title: 'A Place to Call Your Own', sub: 'Welcome home! You can store collected items here.' },
+  resource: { title: 'A Pocketful of Possibilities', sub: 'Your first resource! Sell it at Mitchy’s shop for coins.' },
+  settings: { title: 'A Little Know-How', sub: byInput('Press O to open Settings.', 'Open Settings from the player menu.') },
+  controls: { title: 'Getting the Hang of It', sub: 'Find all controls in Settings.' },
+  map: { title: 'The Lay of the Land', sub: byInput('Press M to open the island map.', 'Open the island map from the player menu.') },
+  home: { title: 'A Place to Call Your Own', sub: 'Welcome home! Store your finds here.' },
 };
 
 // a step by its id, in whichever questline it's in

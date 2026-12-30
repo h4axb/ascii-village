@@ -48,7 +48,7 @@ import {
   MODIFIER_PROMPT,
   type ItemFunction,
 } from './craft/functions';
-import { checkPolicy } from './craft/policy';
+import { checkPolicy, REFUSAL } from './craft/policy';
 import { fallbackNote, fitToGame, typoDistance } from './craft/colours';
 import { readPrompt, type PromptRead } from './craft/readPrompt';
 import { SVG_PROMPT, coverage, parseDrawing, rasterSvg } from './craft/svgDraw';
@@ -245,10 +245,10 @@ const ITEM_POOL: Record<Category, Omit<ShopItem, 'id' | 'kind'>[]> = {
     { name: 'Bonsai', category: 'plant', sprite: [' ,&&,', ' \\||/', ' [__]'], desc: 'A tiny tree, decades in the making.', funcDesc: 'hold it and feel very patient.', price: 12, equip: { mode: 'hold' } },
   ],
   pets: [
-    { name: 'Puppy', category: 'pets', sprite: ['/^-^\\', '(o.o)', ' |_|>'], desc: 'A round, excitable puppy.', funcDesc: 'follows u around wherever u go.', price: 25, equip: { mode: 'pet' } },
-    { name: 'Bunny', category: 'pets', sprite: ['(\\_/)', '(o.o)', '(> <)'], desc: 'Soft. Fast. Judging you.', funcDesc: 'follows u around wherever u go.', price: 18, equip: { mode: 'pet' } },
-    { name: 'Bird', category: 'pets', sprite: [' (o>', ' //\\', ' V_/'], desc: 'A small bird with big opinions.', funcDesc: 'follows u around wherever u go.', price: 15, equip: { mode: 'pet' } },
-    { name: 'Turtle', category: 'pets', sprite: [' ,--.', '(=##=)', ' ~~~~'], desc: 'Slow and steady. Mostly slow.', funcDesc: 'follows u around... eventually.', price: 20, equip: { mode: 'pet' } },
+    { name: 'Puppy', category: 'pets', sprite: ['/^-^\\', '(o.o)', ' |_|>'], desc: 'A round, excitable puppy.', funcDesc: 'follows you around wherever you go.', price: 25, equip: { mode: 'pet' } },
+    { name: 'Bunny', category: 'pets', sprite: ['(\\_/)', '(o.o)', '(> <)'], desc: 'Soft. Fast. Judging you.', funcDesc: 'follows you around wherever you go.', price: 18, equip: { mode: 'pet' } },
+    { name: 'Bird', category: 'pets', sprite: [' (o>', ' //\\', ' V_/'], desc: 'A small bird with big opinions.', funcDesc: 'follows you around wherever you go.', price: 15, equip: { mode: 'pet' } },
+    { name: 'Turtle', category: 'pets', sprite: [' ,--.', '(=##=)', ' ~~~~'], desc: 'Slow and steady. Mostly slow.', funcDesc: 'follows you around... eventually.', price: 20, equip: { mode: 'pet' } },
   ],
   clothing: [
     { name: 'Straw Hat', category: 'clothing', sprite: ['  ___', ' /___\\', '/_____\\'], desc: 'Keeps the sun off. Farm chic.', funcDesc: 'hold it to look like a real farmer.', price: 8, equip: { mode: 'hold' } },
@@ -288,11 +288,11 @@ export const TOKENS_PER_DAY = 3;
 export function universalToken(hourSeed: number): ShopItem {
   return {
     id: `token-${hourSeed}`,
-    name: 'Craft Token',
+    name: 'Crafting token',
     category: 'utensils', // nominal only; the crafted item infers its own
     sprite: TOKEN_SPRITE,
-    desc: 'A blank token, humming with possibility.',
-    funcDesc: 'describe anything you can imagine — and what it should do.',
+    desc: 'A blank crafting token, humming with possibility.',
+    funcDesc: 'Describe what you’d like to make and what it should do.',
     price: TOKEN_PRICE,
     kind: 'token',
     equip: null,
@@ -307,7 +307,7 @@ export function variantToken(variant: 'pre' | 'post', hourSeed: number): ShopIte
   return {
     ...universalToken(hourSeed),
     id: `token-${one ? 'v1' : 'v2'}-${hourSeed}`,
-    name: one ? 'Craft Token · Variant 1' : 'Craft Token · Variant 2',
+    name: one ? 'Crafting token · Variant 1' : 'Crafting token · Variant 2',
     desc: one
       ? 'Variant 1 (ask first): Mitchy asks a few questions before crafting. Free crafting, it doesn’t count for a quest.'
       : 'Variant 2 (tune after): crafts right away, then you rate it and tune future crafts. Free crafting, it doesn’t count for a quest.',
@@ -451,7 +451,7 @@ function buildCraftedItem(
     }
     case 'pets':
       equip = { mode: 'pet' };
-      funcDesc = 'follows u around wherever u go.';
+      funcDesc = 'follows you around wherever you go.';
       break;
     case 'plant':
       equip = { mode: 'hold' };
@@ -664,7 +664,7 @@ async function craftFixed(prompt: string, ui: CraftUiHooks | undefined, opts: Cr
         // deliberately NO suggestions on blocked input
         return {
           ok: false,
-          reply: "let's keep it cozy in my shop... i won't craft that one. try something friendlier?",
+          reply: REFUSAL,
         };
       }
       // With preferences, the planner's own judgement of the main element is
@@ -1009,13 +1009,13 @@ async function craftWithRefs(
   // the surprise is named, so the player can spot it
   if (sp.surpriseName) {
     item.tags = [...(item.tags ?? []), `surprise: ${sp.surpriseName}`];
-    note = [note, `I added a little surprise: ${sp.surpriseName}.`].filter(Boolean).join(' ');
+    note = [note, `I added ${sp.surpriseName} as a little surprise.`].filter(Boolean).join(' ');
   }
   return note ? { ...out, note } : out;
 }
 
 // what Mitchy says after an item drawn without a reference picture (/1)
-const UNTRAINED_NOTE = "I haven't crafted one of these before, so this is a first try. I still need more training for things like this.";
+const UNTRAINED_NOTE = 'I haven’t made one of these before. Here’s my first attempt.';
 // a picked colour ("#d65a4e") in the game's palette, as a hex for the shape
 // template; a colour word is left to the planner
 function pickedHex(c: string | undefined): string | undefined {
@@ -1100,21 +1100,22 @@ export interface CraftClarify {
 // `retry`: the main object isn't a word the game knows (and the model
 // couldn't read it): Mitchy asks for another object instead of questions
 // `reported`: a word the game didn't know was reported for a next patch
-// (the workshop shows the bug-report toast)
+// (logged only: Mitchy’s question about the word is all the player sees)
 export type ClarifyResult = { questions: ClarifyQuestion[]; retry?: undefined; reported?: string } | { retry: string; questions?: undefined; reported?: string };
 // A word the game doesn't know: craft it anyway (the AI draws it freely, so
 // the result is unpredictable) or skip it; read offline, also its closest
 // known word when it looks like a typo
-const craftAnyway = (w: string) => ({ label: 'Craft it anyway', effect: `Mitchy draws "${w}" freely — the result is unpredictable.` });
-const tryAnother = { label: 'Try another object', effect: 'Type another object.', tryAgain: true };
+const craftAnyway = (w: string) => ({ label: 'Craft it anyway', effect: `Mitchy will interpret “${w}” freely. The result may vary.` });
+const noPattern = (w: string) => `I haven’t made “${w}” before. The result may surprise us. Shall I try?`;
+const tryAnother = { label: 'Try another idea', effect: 'Enter a different description.', tryAgain: true };
 function unknownWordQuestion(w: string, closest?: string | null): ClarifyQuestion {
   return {
     topic: w,
-    q: `I don't know "${w}"${closest ? ` — did you mean ${closest}?` : '.'} I can craft it anyway, but how it turns out is unpredictable. Or shall I skip that detail?`,
+    q: closest ? `Did you mean “${closest}” when you wrote “${w}”?` : `I’m not sure how to draw “${w}”. Shall I try it or leave it out?`,
     options: [
       ...(closest ? [{ label: closest, effect: `Read "${w}" as ${closest}.`, replace: [w, closest] as [string, string] }] : []),
       craftAnyway(w),
-      { label: 'Skip this detail', effect: `Leave "${w}" out.`, drop: [w] },
+      { label: 'Skip this detail', effect: `Leave “${w}” out.`, drop: [w] },
     ],
     noDecide: true,
   };
@@ -1127,7 +1128,7 @@ function classQuestion(text: string): ClarifyQuestion | null {
   const used = cb.ref.title.replace(/^pixel\s+/i, '').toLowerCase();
   return {
     topic: cb.asked,
-    q: `I don't have a pattern for a ${cb.asked} yet. I can craft it anyway from my ${used}, but it may turn out different than you imagine. Or do you want to try another object?`,
+    q: `I could use my ${used} pattern for ${cb.asked}. Would you like to try that or choose something else?`,
     options: [{ label: 'Craft it anyway', effect: `Mitchy builds your ${cb.asked} from the ${used} pattern.` }, tryAnother],
     noDecide: true,
   };
@@ -1137,8 +1138,8 @@ function classQuestion(text: string): ClarifyQuestion | null {
 function patternQuestion(d: string): ClarifyQuestion {
   return {
     topic: d,
-    q: `I don't have a pattern for "${d}" yet. I can craft it anyway, but how it turns out is unpredictable. Or shall I skip that detail?`,
-    options: [craftAnyway(d), { label: 'Skip this detail', effect: `Leave "${d}" out.`, drop: [d] }],
+    q: `I’m not sure how to draw “${d}”. Shall I try it or leave it out?`,
+    options: [craftAnyway(d), { label: 'Skip this detail', effect: `Leave “${d}” out.`, drop: [d] }],
     noDecide: true,
   };
 }
@@ -1168,7 +1169,7 @@ function wordQuestions(text: string, unknown: string[], closest?: (w: string) =>
       ? [
           {
             topic: p.main,
-            q: `I don't have a pattern for a ${p.main} yet. I can craft it anyway, but how it turns out is unpredictable. Or do you want to try another object?`,
+            q: noPattern(p.main),
             options: [craftAnyway(p.main), tryAnother],
             noDecide: true,
           },
@@ -1208,7 +1209,7 @@ export async function clarifyPrompt(prompt: string): Promise<ClarifyResult> {
       ? [
           {
             topic: p.main,
-            q: `I don't know a "${p.main}" yet. I can try to craft it anyway, but how it turns out is unpredictable. Or do you want to try another object?`,
+            q: noPattern(p.main),
             options: [craftAnyway(p.main), tryAnother],
             noDecide: true,
           },
@@ -1241,7 +1242,7 @@ export function localClarify(prompt: string): ClarifyResult {
       // a typo of an object it knows: that object, crafted anyway, a surprise, or another one
       mainQs.push({
         topic: parts.main,
-        q: `I don't know "${parts.main}". Did you mean ${obj}?`,
+        q: `Did you mean “${obj}” when you wrote “${parts.main}”?`,
         options: [{ label: obj, effect: `Read "${parts.main}" as ${obj}.`, replace: [parts.main, obj] }, craftAnyway(parts.main), surprise(themeOfObject(obj) ?? parts.theme), tryAnother],
         noDecide: true,
       });
@@ -1252,7 +1253,7 @@ export function localClarify(prompt: string): ClarifyResult {
         questions: [
           {
             topic: parts.main,
-            q: `I don't know a "${parts.main}" yet. I can try to craft it anyway, but how it turns out is unpredictable. Or shall I surprise you, or do you want to try another object?`,
+            q: `I haven’t made “${parts.main}” before. Shall I give it a try, surprise you or start with another idea?`,
             options: [craftAnyway(parts.main), surprise(parts.theme), tryAnother],
             noDecide: true,
           },
@@ -1304,7 +1305,7 @@ export function preQuestions(prompt: string, read?: PromptRead, asked: string[] 
   if (!u.colourNamed)
     qs.push({
       topic: 'Colour',
-      q: 'What colour should it be?',
+      q: 'What colour would you like?',
       options: COLOUR_OPTIONS.map((c) => ({ label: c.label, effect: `Main colour: ${c.label.toLowerCase()}.`, colour: c.word })),
     });
   // the surprise is always asked; the details no reference can draw last
@@ -1369,22 +1370,25 @@ export async function getFunFact(itemName: string): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// Mitchy — the shopkeeper cat NPC. Her chatter is generated by Haiku (fast,
-// cheap, characterful), with static fallback lines when offline or on error.
+// Mitchy — the shopkeeper cat NPC. His chatter is generated by a fast model,
+// with static fallback lines when offline or on error. How he speaks:
+// docs/voice/Mitchy.md (the instructions below follow it).
 // ---------------------------------------------------------------------------
 
 const MITCHY_FALLBACK = [
-  'purrr... nice weather today, huh?',
-  'shake the date palm. trust me.',
-  'i buy almost anything. ALMOST.',
-  'being a shopkeeper cat is honest work.',
-  'flowers sell well this season.',
+  'Lovely weather. Even the washing on the line looks pleased.',
+  'Give the date palm a shake sometime. Just mind your head.',
+  'I buy almost anything. I do draw the line at wet socks.',
+  'Running a shop keeps me on my paws.',
+  'Fresh flowers always brighten up the counter.',
 ];
+const MITCHY_BUSY = 'I’m listening. Give me a moment to finish this bit.';
+const MITCHY_DONE = 'Bring me another idea whenever you’re ready.';
 
-// Free-form chat with Mitchy WHILE she crafts — replies to what the player
+// Free-form chat with Mitchy WHILE he crafts — replies to what the player
 // actually typed, in character, without touching the running pipeline.
 export async function mitchyChat(message: string): Promise<string> {
-  const fallback = MITCHY_FALLBACK[Math.floor(Math.random() * MITCHY_FALLBACK.length)];
+  const fallback = MITCHY_BUSY;
   if (!llmEnabled) {
     await delay(300);
     return fallback;
@@ -1395,10 +1399,11 @@ export async function mitchyChat(message: string): Promise<string> {
         {
           role: 'system',
           content:
-            'You are Mitchy, a cozy, witty shopkeeper CAT in Asciia Bay, a cozy ASCII island-village game. You are ' +
+            MITCHY_CHARACTER +
+            'You are ' +
             'currently BUSY crafting an item for the villager and chatting while you work. ' +
-            'Reply to what they said in lowercase, one short line under 20 words, playful and a ' +
-            'little sassy, occasionally slipping in a "purr". No emoji, no quotes, no preamble. ' +
+            'Answer the player in one natural sentence under 20 words. Use standard capitalisation and a little ' +
+            'warmth. Keep the current task in mind. No emoji, no quotes, no preamble. ' +
             MITCHY_TONE,
         },
         { role: 'user', content: message },
@@ -1414,11 +1419,21 @@ export async function mitchyChat(message: string): Promise<string> {
 
 // Mitchy's writing style: plain, natural sentences — no colons or dashes
 // unless they are truly needed.
+const MITCHY_CHARACTER =
+  'You are Mitchy, the shopkeeper cat of ASCIIA BAY, a cosy island-village game. Mitchy is a warm, observant ' +
+  'shopkeeper. He speaks in natural English with correct grammar and capitalisation. Spell out “you” and “your”. ';
 const MITCHY_TONE =
   'Write natural, flowing sentences. Do not use colons or dashes (":", "-", "–", "—") unless truly necessary.';
 
-export async function getMitchyLine(context = 'a casual idle'): Promise<string> {
-  const fallback = MITCHY_FALLBACK[Math.floor(Math.random() * MITCHY_FALLBACK.length)];
+// `event`: what is happening right now, so the line (and its fallback) fits
+const EVENT_LINES = {
+  idle: { say: 'a casual idle', back: () => pick(MITCHY_FALLBACK) },
+  busy: { say: 'a "hold on, I am working on your item right now"', back: () => MITCHY_BUSY },
+  finished: { say: 'an "all done, come back with another idea and a crafting token" friendly', back: () => MITCHY_DONE },
+};
+export async function getMitchyLine(event: keyof typeof EVENT_LINES = 'idle'): Promise<string> {
+  const { say, back } = EVENT_LINES[event];
+  const fallback = back();
   if (!llmEnabled) {
     await delay(300);
     return fallback;
@@ -1429,12 +1444,12 @@ export async function getMitchyLine(context = 'a casual idle'): Promise<string> 
         {
           role: 'system',
           content:
-            'You are Mitchy, a cozy, witty shopkeeper CAT in Asciia Bay, a cozy ASCII island-village game. ' +
-            'Speak in lowercase, one short line under 18 words, playful and a little sassy, ' +
-            'occasionally slipping in a "purr". No emoji, no quotes, no preamble. ' +
+            MITCHY_CHARACTER +
+            'Write one short, grammatically complete line under 18 words. Use sentence case and an occasional dry ' +
+            'observation about the island. No emoji, no quotes, no preamble. ' +
             MITCHY_TONE,
         },
-        { role: 'user', content: `Say ${context} line to the villager who just walked up.` },
+        { role: 'user', content: `Say ${say} line to the villager in front of you.` },
       ],
       { temperature: 1, maxTokens: 40, model: MODELS.fast, fallbackModel: MODELS.fastFallback },
     );
@@ -1447,29 +1462,28 @@ export async function getMitchyLine(context = 'a casual idle'): Promise<string> 
 
 // ---------------------------------------------------------------------------
 // Talking to Mitchy (MitchyTalk.tsx): small talk, and today's luck — Mitchy
-// is really into horoscopes. Generated in her voice; static lines when
+// is really into horoscopes. Generated in his voice; static lines when
 // offline or on any error, so the chat never breaks.
 // ---------------------------------------------------------------------------
 
 const MITCHY_PERSONA =
-  'You are Mitchy, a cozy, witty shopkeeper CAT in Asciia Bay, a small ASCII island village where the ' +
-  'villager collects dates from the palm tree, flowers, stones, ferns, cacti and ice flowers and sells them ' +
-  'to you. You also craft items from craft tokens. You are really into horoscopes and the stars. You speak in ' +
-  'lowercase, playful and a little sassy, sometimes say "purr" or write "u" for you. No emoji, no quotes, ' +
-  'no preamble. ';
+  MITCHY_CHARACTER +
+  'The villager collects dates from the palm tree, flowers, stones, ferns, cacti and ice flowers and sells them ' +
+  'to you. You also craft items from crafting tokens. You are really into horoscopes and the stars, and a little ' +
+  'dry island humour is welcome. No emoji, no quotes, no preamble. ';
 
 const SMALL_TALK_FALLBACK = [
-  'purr, pretty good. sold three stones before lunch and napped on the counter twice, so a solid day.',
-  'oh u know, sorting flowers by colour and judging everyone who walks past. busy busy.',
-  'tired but happy. the date palm has been extra generous lately, have u noticed?',
-  'honestly great. the sun hit my counter just right this morning and i did not move for an hour.',
+  'Quite well! I sold three stones before lunch and managed two naps. A productive morning.',
+  'I sorted the flowers by colour. Then a breeze came through, and I sorted them again.',
+  'A little tired, but happy. Have you noticed how generous the date palm’s been lately?',
+  'The sun landed on my counter this morning. I kept it company for an hour.',
 ];
 
 const LUCK_FALLBACK = [
-  'the stars say today is a lucky one for u. stones are ur charm, the pond is ur spot and soft blue is ur colour.',
-  'mercury is doing something sneaky, so take it slow. a fresh date from the palm will turn ur luck around, trust me.',
-  'big flower energy today. pick a few by the garden and wear something sunny yellow, good things follow.',
-  'the moon is cozy tonight, so is ur luck. a little fern brings u coins and green is ur colour, purr.',
+  'Your lucky colour is blue. Look for a smooth stone by the pond. The stars insist on a smooth one.',
+  'Mercury suggests a slower pace today. Look for a golden date by the palm tree. Gold is your lucky colour.',
+  'Today favours small beginnings. Look for a flower near the garden and keep an eye out for sunny yellow.',
+  'The moon has a soft spot for ferns today. Your lucky colour is green, and the pond looks promising.',
 ];
 
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
@@ -1494,7 +1508,7 @@ async function mitchyTalkLine(task: string, fallback: string, maxTokens: number)
   }
 }
 
-// "Hey Mitchy, how are you doing?"
+// "Hey, Mitchy. How’s your day going?"
 export function mitchySmallTalk(playerName: string): Promise<string> {
   return mitchyTalkLine(
     `The villager ${playerName} asks how you are doing. Answer in one or two short sentences (under 30 words) ` +
@@ -1504,7 +1518,7 @@ export function mitchySmallTalk(playerName: string): Promise<string> {
   );
 }
 
-// "What do the stars say about my luck today?" With the player's saju
+// "What does Mitchy’s horoscope say today?" With the player's saju
 // (saju.ts, computed in code; the birth date itself is never sent), the
 // reading follows their day master and today's pillar like a real daily saju;
 // without it, a general horoscope.
@@ -1529,8 +1543,8 @@ export function mitchyLuck(playerName: string, day: string, saju?: DailySaju | n
       'their element meeting today\'s element once. Add their lucky colour and one lucky thing from the island ' +
       '(a date, flower, stone, fern, cactus or ice flower). Vague and kind like a real fortune, never gloomy, ' +
       'no Chinese characters.',
-    `ur ${saju.element} meets today's ${saju.todayElement}, so the stars ` +
-      `say today is about ${saju.god.theme}. ${saju.colour} is ur colour, purr.`,
+    `Your element, ${saju.element}, meets today’s element, ${saju.todayElement}. ` +
+      `The stars point to ${saju.god.theme}. Your lucky colour is ${saju.colour}.`,
     140,
   );
 }

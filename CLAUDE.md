@@ -1,5 +1,11 @@
 # Notes for Claude
 
+## Game UI/UX changes: always follow `docs/UiChecklist.md`
+
+For every UI/UX change in the game (not `/feedback`), read
+`docs/UiChecklist.md` first and work through it top to bottom. Nothing is
+implemented before the proposals in its §4 were shown and one was picked.
+
 ## User-test dashboard (`/feedback`, `src/study/`): previews for every UI change
 
 For every change to the dashboard's UI, show a before/after preview, before

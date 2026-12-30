@@ -86,9 +86,9 @@ export function AiDownPopup({
         )}
       </p>
       <p className="ds-panel-text ds-panel-sub">{lastSavedLine(savedAt, hasSave)}</p>
+      {again && <p className="ds-panel-text ds-panel-sub">Back up your progress before reloading.</p>}
       <p className="ds-panel-text ds-panel-sub">
         <BackupLink of="live" onBackup={onBackup} />
-        {again && ' before reloading.'}
       </p>
       <div className="ds-options" onKeyDown={(e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return;

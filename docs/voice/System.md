@@ -42,6 +42,8 @@ exclamation marks, as little "you" as possible.
 
 14 px between title and text, 10 px between text, save time and backup. Bold:
 **crafting token**, **Download a backup**, **haven’t been saved**, the item that
-is kept and the amount refunded. Words with an explanation have a dotted
+is kept and the amount refunded. The backup is always the same line of
+its own, "Download a backup" with a "?" that explains it; the sentence before it
+ends first ("To keep your current progress, back it up first."). Words with an explanation have a dotted
 underline (`src/ui/Help.tsx`): hover, focus or tap shows it, Escape or a click
 elsewhere closes it, and it never starts anything.

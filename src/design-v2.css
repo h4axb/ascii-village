@@ -358,9 +358,12 @@ html.ds-v2 .hud-coin-amount { color: var(--n-ochre) !important; font-weight: 500
 /* one layer for all of them: windows, small panels, the map, Mitchy's rating, the name entry */
 html.ds-v2 :is(.overlay:has(.ds-sheet, .ds-panel), .game-map-overlay, .rq-scrim), html.ds-v2 .introb-dialogue-wrap:has(> .introb-name-entry)::before { background: rgba(28, 28, 26, 0.2) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }
 html.ds-v2 .introb-dialogue-wrap:has(> .introb-name-entry)::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: auto; }
-/* a question inside the workshop: the same blur, but no darker (the layer around it is already there). The workshop
-   itself is blurred: a second backdrop-filter inside that layer would lay a blurred copy over the sharp edges */
-html.ds-v2 .ds-sheet-inner:has(.cw3-scrim) :is(.ds-sheet-top, .ds-sheet-body > :not(.cw3-scrim)) { filter: blur(6px); }
+/* a question inside the workshop: the very same layer, once, over all of it. The window's own layer goes
+   meanwhile: a second one inside it would lay a blurred copy over the sharp edges */
+html.ds-v2 .overlay:has(.ds-sheet .cw3-scrim) { background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: hidden; }
+html.ds-v2 .cw3-scrim { background: rgba(28, 28, 26, 0.2); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+/* (a window too low for it scales the workshop, and this layer with it: larger then, so it still reaches every edge) */
+html.ds-v2 .ds-sheet-inner[style*='scale'] .cw3-scrim { inset: -50%; }
 html.ds-v2 .ds-bracket { display: none !important; }
 
 /* --- buttons everywhere ------------------------------------------------------------------- */
@@ -1072,8 +1075,8 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 .ds-term, .ds-backup { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; letter-spacing: 0; color: inherit; text-align: inherit; cursor: help; }
 .ds-term, .ds-backup-word { text-decoration: underline dotted currentColor 1px; text-underline-offset: 4px; }
 .ds-backup { font: 600 14px/21px 'Fredoka', sans-serif; color: var(--n-ink); cursor: pointer; }
-.ds-backup-wrap { display: inline-flex; align-items: center; gap: 10px; }
-:is(.ds-term, .ds-backup, .ds-help-touch):focus-visible { outline: 2px solid var(--n-tag); outline-offset: 2px; border-radius: 4px; }
+.ds-backup-wrap { display: inline-flex; align-items: center; gap: 6px; }
+:is(.ds-term, .ds-backup, .ds-help-mark):focus-visible { outline: 2px solid var(--n-tag); outline-offset: 2px; border-radius: 4px; }
 .ds-backup-word { padding: 1px 0; border-radius: 3px; }
 .ds-backup:not(.full-btn):is(:hover, :focus-visible) .ds-backup-word, .ds-term:hover { background: var(--n-pale); }
 .ds-help { position: fixed; z-index: 200100; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px; border-radius: 16px; background: var(--n-paper); box-shadow: 0 6px 18px rgba(74, 58, 48, .18); font: 400 14px/21px 'Fredoka', sans-serif; letter-spacing: 0; color: var(--n-ink); text-align: left; }
@@ -1083,13 +1086,14 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 .ds-help-text { display: block; }
 .ds-help-text b { font-weight: 600; }
 .ds-help kbd { display: inline-block; box-sizing: border-box; min-width: 22px; padding: 0 5px; border-radius: 6px; background: var(--n-yellow); box-shadow: 1px 2px 0 var(--n-edge); font: 600 12px/20px 'Fredoka', sans-serif; color: var(--n-ink); text-align: center; }
-/* on a touch screen the backup link downloads, so its explanation has a button of its own */
-.ds-help-touch { display: none; place-items: center; position: relative; width: 16px; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--n-dim); font: 600 12px/1 'Fredoka', sans-serif; color: var(--n-ink); cursor: help; }
-.ds-help-touch::after { content: ''; position: absolute; inset: -13px; } /* (a finger's width to tap) */
-@media (hover: none) { .ds-help-touch { display: grid; } }
+/* the "?" beside every backup link: its explanation */
+.ds-help-mark { flex: none; display: inline-grid; place-items: center; position: relative; width: 16px; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--n-dim); font: 600 12px/1 'Fredoka', sans-serif; color: var(--n-ink); cursor: help; }
+.ds-help-mark::after { content: ''; position: absolute; inset: -3px; }
+.ds-help-mark:is(:hover, :focus-visible, [aria-describedby]) { background: var(--n-yellow); }
+@media (hover: none) { .ds-help-mark::after { inset: -13px -20px -13px -6px; } } /* (a finger's width to tap, not over the link) */
 .full-screen p + p { margin-top: 16px; }
 .full-btns .ds-backup-wrap { display: block; position: relative; }
-.full-btns .ds-help-touch { position: absolute; right: 10px; top: calc(50% - 8px); margin: 0; background: var(--n-paper); }
+.full-btns .ds-help-mark { position: absolute; right: 10px; top: calc(50% - 8px); margin: 0; background: var(--n-paper); }
 
 /* what is said above the player: the same cream, small */
 html.ds-v2 .saypop { background: #fffdf8; border: 0; border-radius: 12px; box-shadow: 0 2px 0 #e2d2ae; color: #4a3a30; font-family: 'Fredoka', sans-serif; font-weight: 500; backdrop-filter: none; -webkit-backdrop-filter: none; text-shadow: none; }
@@ -1134,7 +1138,10 @@ html.ds-v2 .ds-item.faded .ds-detail-art { opacity: .45; }
 html.ds-v2 .ds-panel-text.ds-panel-sub, html.ds-v2 .ds-panel-text.ds-panel-sub * { font-size: 14px !important; line-height: 21px !important; }
 html.ds-v2 .ds-panel-text.ds-panel-sub { color: var(--n-ink2) !important; }
 html.ds-v2 .ds-panel-text:has(+ .ds-panel-sub) { margin-bottom: 10px; }
-html.ds-v2 .ds-panel .ds-help-touch.ds-help-touch { font-size: 12px !important; font-weight: 600 !important; line-height: 1 !important; }
+/* the same line everywhere: bold, alone on its line, its "?" after it */
+html.ds-v2 .ds-panel .ds-backup.ds-backup, html.ds-v2 .ds-panel .ds-backup.ds-backup * { font-weight: 600 !important; }
+.full-btn .ds-backup-word { font-weight: 600; }
+html.ds-v2 .ds-panel .ds-help-mark.ds-help-mark { font-size: 12px !important; font-weight: 600 !important; line-height: 1 !important; }
 html.ds-v2 button.hud-saved { border: 0; cursor: pointer; }
 
 /* a craft that takes long (ui/Blueprint.tsx Slow): on the blue sheet only, cut off at its edges.

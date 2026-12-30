@@ -1575,7 +1575,7 @@ const IMPORT_PROBLEM: Record<ImportProblem, { title: string; text: string }> = {
 };
 
 // a question on the start screen: arrows and Enter pick, Esc is the last option (back)
-function LandingChoice({ title, text, note, options, onPick }: { title: string; text: React.ReactNode; note?: React.ReactNode; options: string[]; onPick: (i: number) => void }) {
+function LandingChoice({ title, text, note, backup, options, onPick }: { title: string; text: React.ReactNode; note?: React.ReactNode; backup?: React.ReactNode; options: string[]; onPick: (i: number) => void }) {
   const [sel, setSel] = useState(0);
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
@@ -1590,7 +1590,7 @@ function LandingChoice({ title, text, note, options, onPick }: { title: string; 
   });
   return (
     <div className="overlay" onClick={(e) => e.target === e.currentTarget && onPick(options.length - 1)}>
-      <ChoicePanel title={title} question={text} note={note} options={options} sel={sel} onSel={setSel} onPick={onPick} />
+      <ChoicePanel title={title} question={text} note={note} backup={backup} options={options} sel={sel} onSel={setSel} onPick={onPick} />
     </div>
   );
 }
@@ -1710,11 +1710,10 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
     const t = saveTime(s?.savedAt);
     return t ? ` from ${t}.` : `. ${UNTIMED}`;
   };
-  const backupFirst = (
-    <>
-      To keep your current progress, <BackupLink of="stored" onBackup={handleBackup} label="download a backup" /> first.
-    </>
-  );
+  const backupFirst = {
+    note: 'To keep your current progress, back it up first.',
+    backup: <BackupLink of="stored" onBackup={handleBackup} />,
+  };
 
   // Takes ONLY the gameplay save away (see save.ts's replaceSave: the old game
   // stays as a copy of its own, and every piece of developer/editor persistence
@@ -1850,7 +1849,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
         <LandingChoice
           title="Replace the current save?"
           text={`Importing this file will replace the save${from(confirmImport)}`}
-          note={backupFirst}
+          {...backupFirst}
           options={['Import save', 'Cancel']}
           onPick={(i) => (i === 0 && picked ? importSave(picked) : setConfirmImport(null))}
         />
@@ -1859,7 +1858,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
         <LandingChoice
           title="Start a new game?"
           text={`Starting over will replace the save${from(loadSave())}`}
-          note={backupFirst}
+          {...backupFirst}
           options={['Start new game', 'Cancel']}
           onPick={(i) => (i === 0 ? handleStartNewGame() : setConfirmNewGame(false))}
         />

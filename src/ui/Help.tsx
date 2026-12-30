@@ -3,7 +3,7 @@
 // close it. Opening the help never does anything else (no download, no craft).
 //
 //   <Term title="…" help="…">crafting token</Term>          a word in a text
-//   <BackupLink of="live" onBackup={…} />         the backup action; its help says
+//   <BackupLink of="live" onBackup={…} />         the backup action and a "?" whose help says
 //                                                 what the file holds and how to use it
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -44,7 +44,7 @@ function useHelp() {
     };
     const down = (e: PointerEvent) => {
       const t = e.target as Element | null;
-      if (!ref.current?.contains(t) && !t?.closest?.('.ds-help, .ds-help-touch')) close(); // (the "?" closes by its own click)
+      if (!ref.current?.contains(t) && !t?.closest?.('.ds-help, .ds-help-mark')) close(); // (the "?" closes by its own click)
     };
     // (only what carries the word: a tap on a phone also scrolls the text field behind the panel)
     const scroll = (e: Event) => (e.target as Node).contains(ref.current) && close();
@@ -162,12 +162,10 @@ export function BackupHelp({ of }: { of: BackupOf }) {
 export function BackupLink({
   of,
   onBackup,
-  label = 'Download a backup',
   className = 'ds-backup',
 }: {
   of: BackupOf;
   onBackup: () => void;
-  label?: string;
   className?: string; // a full button: its own class
 }) {
   const h = useHelp();
@@ -177,7 +175,6 @@ export function BackupLink({
         type="button"
         ref={(el) => void (h.ref.current = el)}
         className={className}
-        {...h.on}
         onClick={(e) => {
           e.stopPropagation();
           h.close();
@@ -185,18 +182,21 @@ export function BackupLink({
         }}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.stopPropagation()}
       >
-        <span className="ds-backup-word">{label}</span>
+        <span className="ds-backup-word">Download a backup</span>
       </button>
-      {/* a touch on the link downloads: the help has a button of its own there */}
+      {/* the link only downloads; the "?" explains, on hover, focus or tap */}
       <button
         type="button"
-        className="ds-help-touch"
+        className="ds-help-mark"
         aria-label="About backups"
+        {...h.on}
         onClick={(e) => {
           e.stopPropagation();
-          if (h.shown) h.close();
+          // (a mouse has opened it by hovering already)
+          if (h.shown && (e.nativeEvent as PointerEvent).pointerType !== 'mouse') h.close();
           else h.open();
         }}
+        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && e.stopPropagation()}
       >
         ?
       </button>

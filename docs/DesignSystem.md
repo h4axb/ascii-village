@@ -33,8 +33,8 @@ If the code and this file disagree, the code wins and this file gets updated.
 4. **The world stays visible.** Panels and sheets sit on a light, blurred
    scrim (`rgba(28, 28, 26, 0.2)` + `blur(6px)`), never a black curtain.
    The same layer behind every window and panel (also the map, the rating and
-   the name entry). Questions inside the workshop and the paint mode blur it
-   the same way but make it no darker. Not behind dialogue lines and the pick
+   the name entry). Questions inside the workshop and the paint mode have the very same layer,
+   once, over the world and the workshop together (never one blur inside another). Not behind dialogue lines and the pick
    popup: they belong to something in the world that has to stay visible.
 5. **Two typefaces, two jobs.** Fredoka for all interface text. The game's
    monospace grid font for anything made of glyphs (sprites, items, the
@@ -149,7 +149,7 @@ Every full-screen window is built from these, so they share one look.
 | `<Row>` `<Stepper>` | label/value rows, a − n + control | stepper on paper, 2 px line, radius 12, ochre buttons |
 | `<Currency>` | the money pill | yellow pill, coin bag overlapping its left end, a light inner arc, the edge as drop-shadow |
 | `<Blueprint>` | Mitchy drawing the craft | blue paper (`#4a82ea`), white lines, status + bar under it; scales with its bubble (container units). After 45 s (`Slow`; dev: `/?slowcraft=ms`) a blue tint (`rgba(36, 84, 176, .72)`, blur 6 px) covers the sheet, exactly to its edges and not the rolls. In its very middle only a turning white arrow in a 60 px round button, no text, no outline; hover or focus, and while its question is open, = × with what cancelling does under it. The whole sheet is the button. A click opens the `<ChoicePanel>` "Cancel crafting?" |
-| `<Term>` `<TokenTerm>` `<BackupLink>` (`Help.tsx`) | a word with an explanation | 600, dotted underline (1 px in the text's colour, 4 px below), pale yellow behind it (`--n-pale`) on hover; the explanation in a cream bubble (`#fffdf8`, no outline; a soft shadow all around, `0 6px 18px rgba(74, 58, 48, .18)`, because it opens over the white panel; radius 16, padding 16, 320 px wide; title 16/24 600, text 14/21 400, 12 px keys as yellow caps) on hover, focus or tap, 6 px under the underlined word, starting with it (above it without room); Escape or a click elsewhere closes it. The backup link downloads on click, so without a mouse its help has a round "?" beside it (16 px, 42 px to tap) |
+| `<Term>` `<TokenTerm>` `<BackupLink>` (`Help.tsx`) | a word with an explanation | 600, dotted underline (1 px in the text's colour, 4 px below), pale yellow behind it (`--n-pale`) on hover; the explanation in a cream bubble (`#fffdf8`, no outline; a soft shadow all around, `0 6px 18px rgba(74, 58, 48, .18)`, because it opens over the white panel; radius 16, padding 16, 320 px wide; title 16/24 600, text 14/21 400, 12 px keys as yellow caps) on hover, focus or tap, 6 px under the underlined word, starting with it (above it without room); Escape or a click elsewhere closes it. The backup link is one line everywhere: "Download a backup", 600, alone on its line, never inside a sentence, and followed by a round "?" (16 px, 6 px after it, `--n-dim`, yellow while open; on touch a finger's width to tap): the "?" opens the explanation with the keys, the link only downloads |
 | icons (`icons.tsx`) | thin-line icons in `currentColor` + pixel icons (`PixelIcon`) | ochre on yellow; turn coin brown on hover |
 
 ---

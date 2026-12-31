@@ -228,11 +228,12 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn.col .qn-stack { transform: translateX(-5px); }
 .qn-sheet { fill: var(--sheet); transition: fill .14s ease-out; }
 .qn-shade, .qn-line { fill: #dfc194; }
-/* the card grows with its step (title, task, keys) up to the screen's room; the bookmark always keeps
-   the same gap (padding-right: the 24 px the picked one covers + 32 px); the subtext and the head
-   title wrap / clip inside it instead of widening it (contain: inline-size) */
-.qn-card { position: relative; z-index: 2; width: max-content; min-width: 314px; max-width: min(560px, calc(100vw - 90px)); min-height: 204px; padding-bottom: 24px; background: linear-gradient(#f7f2e5, #f7f2e5) no-repeat 0 0 / 100% 71px; border-radius: 0 24px 0 0; color: var(--n-ink); pointer-events: auto; overflow: hidden; }
-.qn-head { contain: inline-size; height: 62px; background: var(--n-tag); border-radius: 0 24px 0 0; padding: 22px 60px 0 24px; }
+/* one width for every step and for the controls, so the bookmarks and the hint never move; long text
+   wraps (padding-right: the 24 px the picked bookmark covers + 32 px) */
+.qn-card { position: relative; z-index: 2; width: 314px; min-height: 204px; padding-bottom: 24px; background: linear-gradient(#f7f2e5, #f7f2e5) no-repeat 0 0 / 100% 71px; border-radius: 0 24px 0 0; color: var(--n-ink); pointer-events: auto; overflow: hidden; }
+/* the orange head reaches as far right as the lifted corner's tip (StackArt LIFT_OUT) */
+.qn-head-bg { position: absolute; left: 0; top: 0; width: calc(var(--cw) + 3.5px); height: 62px; background: var(--n-tag); border-radius: 0 24px 0 0; }
+.qn-head { height: 62px; background: var(--n-tag); border-radius: 0 24px 0 0; padding: 22px 32px 0 24px; }
 .qn-title { display: block; font-weight: 600; font-size: 14px; line-height: 17px; letter-spacing: .3px; color: #fff; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qn-tear { margin-top: 8px; border-top: 1px dashed #d2b481; }
 .qn-body { padding: 22px 56px 0 24px; }
@@ -245,7 +246,7 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; color: var(--n-ink2); }
 .qn-bar { flex: 1; height: 6px; border-radius: 3px; background: #ece2c9; overflow: hidden; }
 .qn-bar > span { display: block; height: 100%; background: var(--n-tag); transition: width .3s ease; }
-.qn-sub { margin: 10px 0 0; font-size: 14px; line-height: 21px; color: var(--n-ink2); contain: inline-size; }
+.qn-sub { margin: 10px 0 0; font-size: 14px; line-height: 21px; color: var(--n-ink2); }
 .qn-controls { list-style: none; margin: 0; padding: 16px 56px 0 24px; display: grid; gap: 6px; font-size: 14px; line-height: 21px; color: var(--n-ink2); }
 .qn-controls li { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; }
 .qn .qp-keys { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
@@ -266,9 +267,10 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn-hint.hidden { transform: scale(0); transition: transform .07s ease-in; }
 /* folded in: above the bookmarks at the screen edge */
 .qn-hint.edge { left: 10px; top: 38px; }
-/* the bookmarks: the picked one lies on the paper (z 5), the other under it (z 2) */
-.qn-tab, .qn-tab:hover { position: absolute; left: calc(var(--cw) - 42px); width: 94px; height: 45px; border: 0; padding: 0; background: none; cursor: pointer; pointer-events: auto; z-index: 2;
-  transform: translateX(0); transition: transform .24s var(--ease); }
+/* the bookmarks: the picked one lies on the paper, the other under it. Both are drawn over it (z 5) and
+   the hidden part is cut off at the paper's edge, so it rolls out and in as they slide, without a jump */
+.qn-tab, .qn-tab:hover { position: absolute; left: calc(var(--cw) - 42px); width: 94px; height: 45px; border: 0; padding: 0; background: none; cursor: pointer; pointer-events: auto; z-index: 5;
+  transform: translateX(0); clip-path: inset(-12px -12px -12px 42px); transition: transform .24s var(--ease), clip-path .24s var(--ease); }
 .qn-tab svg { display: block; overflow: visible; }
 .qn-tab-q { top: 87px; --f: #9fd3e6; --fon: #7cc3dd; --e: #3f7f9f; }
 .qn-tab-c { top: 141px; --f: #f7c3cf; --fon: #f2a7bb; --e: #b45e78; }
@@ -276,16 +278,16 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn-tab-face { fill: var(--f); transition: fill .2s; }
 .qn-tab-icon { fill: var(--e); }
 /* picked: slides out 18 px, over the paper, no edge at the bottom */
-.qn-tab.on { transform: translateX(18px); z-index: 5; }
+.qn-tab.on { transform: translateX(18px); clip-path: inset(-12px); }
 .qn-tab.on .qn-tab-edge { transform: translate(2px, 0); }
 .qn-tab.on .qn-tab-face { fill: var(--fon); }
 /* hovered (not picked): slides out too, but stays under the paper until it is clicked */
-.qn-tab:not(.on):hover { transform: translateX(18px); }
+.qn-tab:not(.on):hover { transform: translateX(18px); clip-path: inset(-12px -12px -12px 24px); }
 /* folded in: both bookmarks as default ones at the screen edge; hover nudges one out */
-.qn.col .qn-tab.on { transform: translateX(0); z-index: 2; }
+.qn.col .qn-tab.on { transform: translateX(0); clip-path: inset(-12px -12px -12px 42px); }
 .qn.col .qn-tab.on .qn-tab-edge { transform: translate(2px, 3px); }
 .qn.col .qn-tab.on .qn-tab-face { fill: var(--f); }
-.qn.col .qn-tab:hover { transform: translateX(8px); }
+.qn.col .qn-tab:hover { transform: translateX(8px); clip-path: inset(-12px -12px -12px 34px); }
 /* a soft blink: a finished step waits on the quest bookmark (or a hint points at one) */
 @keyframes qn-nudge { 0%, 100% { filter: none; } 50% { filter: brightness(1.1) drop-shadow(0 0 5px rgba(255, 255, 255, .85)); } }
 .qn-tab.nudge { animation: qn-nudge 1.1s ease-in-out infinite; }
@@ -296,7 +298,7 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn-rip-paper { position: absolute; inset: 0 -4px 0 0; overflow: hidden; background: #f7f2e5; }
 .qn-rip-copy { position: absolute; left: 0; top: -71px; }
 .qn-rip-copy .qn-tt { animation: none; background-size: 100% 3px; }
-.qn .qn-rip-tab { top: 16px; left: calc(var(--cw) - 24px); transform: none; transition: none; z-index: 1; animation: none; }
+.qn .qn-rip-tab { top: 16px; left: calc(var(--cw) - 24px); transform: none; clip-path: none; transition: none; z-index: 1; animation: none; }
 .qn.beat-rip .qn-paper > .qn-card .qn-body, .qn.beat-fresh .qn-paper > .qn-card .qn-body { visibility: hidden; }
 .qn.beat-rip > .qn-tab-q.on { visibility: hidden; }
 .qn.beat-fresh > .qn-tab-q.on { animation: qn-tab-in .16s ease-out; }
@@ -312,8 +314,8 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
    The object under the mouse, or in reach, gets a light-yellow outline round its own shape (an
    SVG filter: the shape grown, its corners softened, flat; the object casts a hard shadow on it
    right and below, the light coming from the top left). In reach it also
-   gets its F badge: the yellow key in a ring of the outline's colour, on its top-right, under the
-   object (the object and its shadow lie on it). */
+   gets its F badge: the yellow key in a ring of the outline's colour, one size for all, centred a
+   little above what the object draws. */
 .ia-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 /* sizes, colours and shadows inline (interactLook.ts) */
 .ia-badge { position: absolute; border-radius: 50%; display: grid; place-items: center; pointer-events: none; animation: ia-pop .17s cubic-bezier(.34, 1.56, .64, 1) both; }
@@ -445,7 +447,28 @@ html.ds-v2 .ds-panel .fb-settings select { font-size: 14px; color: var(--n-ink);
 html.ds-v2 :is(.ds-panel, .ds-help) .ds-kbd, .qn .qp-key { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 22px; height: 20px; margin-bottom: 2px; padding: 0 5px; border: 0; border-radius: 6px; background: var(--n-yellow); box-shadow: 1px 2px 0 var(--n-edge); font: 600 12px 'Fredoka', sans-serif; color: var(--n-ink); }
 html.ds-v2 .ds-panel .ds-settings-section { padding-left: 16px; }
 html.ds-v2 .ds-panel .ds-controls .ds-settings-note { margin: 12px 0 0 !important; }
-html.ds-v2 .ds-panel.ds-settings:not(.ds-settings-page) { width: min(420px, 92vw); }
+/* Settings, its Controls and its preferences: one width and one top edge, so the title, the arrow and
+   the X never move from page to page; only the lower edge follows the content */
+html.ds-v2 .overlay:has(> .ds-settings) { --set-top: max(24px, calc(50dvh - 260px)); align-items: flex-start; padding-top: var(--set-top); }
+html.ds-v2 .ds-panel.ds-settings.ds-settings { width: min(460px, 92vw); max-width: none; max-height: calc(100dvh - var(--set-top, 24px) - 24px); box-sizing: border-box; }
+/* the storage: at the inventory's height on the screen, and one size whether one button or two are
+   offered (room for both is kept, and for a text of two lines) and whatever is picked */
+html.ds-v2 .ds-sheet:has(.ds-storage-cols) { padding-top: 18px; }
+html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-actions { min-height: 108px; }
+html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-item .ds-detail-desc { min-height: 48px; }
+html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-sheet-body { min-height: 526px; }
+@media (min-width: 821px) and (max-width: 1000px) {
+  /* (the narrow item card: three lines) */
+  html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-item .ds-detail-desc { min-height: 72px; }
+  html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-sheet-body { min-height: 550px; }
+}
+/* crafting preferences stay inside their panel and the screen: a long list scrolls under the fixed
+   title and X, one preference per line */
+html.ds-v2 .ds-settings-page.prefs > .ds-settings-head { flex: none; }
+html.ds-v2 .ds-settings-page.prefs > .fb-settings { flex: 0 1 auto; min-height: 0; overflow-y: auto; border-radius: 0 !important; }
+html.ds-v2 .fb-settings-foot { flex-wrap: wrap; gap: 24px; margin-top: 24px; }
+html.ds-v2 .fb-settings-foot .ds-link { padding: 0; }
+html.ds-v2 .fb-settings-rows { grid-template-columns: minmax(0, 1fr); }
 /* the HUD (quest card, coins, picture) steps back behind a panel as it does behind crafting and the inventory */
 html.ds-v2 .overlay:not(.hint-overlay):has(> .ds-panel) { z-index: 1001; }
 
@@ -1057,6 +1080,13 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 .note small { display: block; font: 400 14px/21px 'Fredoka', sans-serif; color: #8a7166; }
 @keyframes note-in { from { opacity: 0; transform: translate(-50%, -8px); } }
 @keyframes note-out { to { opacity: 0; transform: translate(-50%, -8px); } }
+/* no room beside the quest panel when centred: at the right edge instead (panel + bookmark 384, 12 free) */
+@media (min-width: 641px) and (max-width: 1240px) {
+  .note, .note:has(small) { left: auto; right: 16px; transform: none; max-width: calc(100vw - 412px); animation-name: note-in-right; }
+  .note.out { animation-name: note-out-right; }
+}
+@keyframes note-in-right { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes note-out-right { to { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .note, .note.out { animation: none; } }
 /* the title, then 14px as in every panel, then what it means; 10px between the lines */
 .note-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }

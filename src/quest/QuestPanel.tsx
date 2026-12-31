@@ -4,9 +4,11 @@
 // game's controls in the same sliding card. Presentational; App.tsx owns the
 // state and decides when it shows.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import type { Objective } from './quests';
 import { PixelIcon } from '../ui/PixelIcon';
 import { NEW_DESIGN } from '../design';
+import { bezier } from '../gardenLoader';
 
 // A finished step's beat (see QuestPanel): crossed out, then slid out, then
 // the next step slides in. Played only while the quest view is showing.
@@ -278,7 +280,8 @@ const V2_HOLD_MS = 180; // a breath before the rip
 const V2_FRESH_AT = 380; // after the rip starts: the fresh page lays on
 const V2_FRESH_MS = 140;
 const V2_IN_MS = 200; // the next step fades in
-const V2_FOLD_MS = 240; // folding the paper in or out
+const V2_FOLD_MS = 240; // folding the paper in or out, and gliding between quest and controls
+const pageEase = bezier(0.65, 0, 0.35, 1); // the bookmarks' curve (design-v2.css .qn --ease)
 // the post-it: 90 x 42, a notch at the end; out of the card 48 px, picked 66 px
 const TAB_PATH = 'M3 0H87.4Q90 0 89 2.4L80.7 19.5Q80 21 80.7 22.5L89 39.6Q90 42 87.4 42H3Q0 42 0 39V3Q0 0 3 0Z';
 const KEYBOARD_PATH =
@@ -377,7 +380,7 @@ function QuestPanelV2({
   const timers = useRef<number[]>([]);
   const cardRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  // the card's size (it grows with its step): everything on its right edge follows it (--cw), the
+  // the card's size (one width, its height follows its text): what hangs on its right edge follows it (--cw), the
   // sheets are drawn to it
   const [size, setSize] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
@@ -395,6 +398,32 @@ function QuestPanelV2({
     ro.observe(card);
     return () => ro.disconnect();
   }, []);
+  // quest <-> controls: the page glides to its new height and its text fades in while the
+  // bookmarks slide; nothing else moves
+  const viewWas = useRef(view);
+  const glide = useRef(0);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card || viewWas.current === view) return;
+    viewWas.current = view;
+    window.cancelAnimationFrame(glide.current);
+    card.style.height = '';
+    const from = size.h; // (as last drawn: the new text is already in)
+    const to = card.offsetHeight;
+    if (!open || !from || from === to || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    card.style.height = from + 'px';
+    const t0 = performance.now();
+    card.querySelectorAll('.qn-title, .qn-body, .qn-controls').forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: V2_FOLD_MS, easing: 'ease-out' }));
+    const step = (now: number) => {
+      const k = Math.min(1, Math.max(0, (now - t0) / V2_FOLD_MS));
+      const h = Math.round(from + (to - from) * pageEase(k));
+      card.style.height = k < 1 ? h + 'px' : '';
+      flushSync(() => setSize((z) => ({ ...z, h }))); // the drawn page in the same frame as its text
+      if (k < 1) glide.current = window.requestAnimationFrame(step);
+    };
+    glide.current = window.requestAnimationFrame(step);
+  }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => window.cancelAnimationFrame(glide.current), []);
   const fxRef = useRef<HTMLDivElement>(null);
   const questTabRef = useRef<HTMLButtonElement>(null);
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
@@ -487,6 +516,7 @@ function QuestPanelV2({
     <div ref={rootRef} className={'qn' + (open ? '' : ' col') + (phase !== 'idle' ? ' beat-' + phase : '')}>
       <div className="qn-slide">
       <div className="qn-paper">
+        <div className="qn-head-bg" />
         <StackArt w={size.w} h={size.h} />
         <div className="qn-card" ref={cardRef} aria-hidden={!open}>
           <div className="qn-head">

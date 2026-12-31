@@ -200,6 +200,16 @@ Always the yellow pill with the coin bag (`src/assets/design/coin-bag.svg`) on
 its left end and the amount in ochre. The same in the HUD and in every sheet.
 Prices and "Sell for" use the gold coin (`design/icons/coin.svg`).
 
+### Windows keep still
+
+A click inside a window never moves its title, back arrow or X:
+- **Storage** has one size whatever is stored, taken or picked: the item card keeps room for its
+  longest text (two lines, three on tablets) and for both buttons ("Store one", "Store all").
+- **Settings**, Controls and Crafting preferences are all 460 px wide with the same top edge
+  (`--set-top`); only the lower edge follows the content. A list longer than the screen scrolls
+  under the fixed title.
+- A new window: reserve the room for its fullest state, or pin its top edge.
+
 ### Bookmarks
 
 The shop's Buy (blue) and Sell (pink) are the quest card's post-its (§8c), at the
@@ -430,15 +440,16 @@ goes on the click. A date that can't be right shakes the field (400 ms, 8 px) an
 
 ## 8c. Quest panel: the tear-off notepad (`quest/QuestPanel.tsx` `QuestPanelV2`)
 
-- **Card** 314 wide, cream, right corners 24, flush with the screen edge; a
-  2 px `#e2d2ae` bottom edge. Orange head 62 tall (title 14 / 600, uppercase,
-  24 from the left), a `1px dashed #d2b481` tear line 8 px under it. The
-  step: icon + task (500, 24 px on a 1440 screen: `clamp(17px, 1.67vw, 24px)`),
-  then the subtext 14 / 21 `--n-ink2`.
-  The card grows with its step (up to 560 px or the screen's room) so the text always keeps
-  the same 32 px gap to the picked bookmark; the subtext and the head title wrap / clip inside it.
-- **Pages** under it: `#ece2c9` (−0.7°) and `#e0d1b0` (+0.9°), 5 and 11 px
-  below the card, never past its right edge or above the head.
+- **Card** always 314 wide, for every step and for the controls, so the head, the hint and the
+  bookmarks never move and nothing beside it gets covered; only the height follows the text (at least
+  204). Cream, flush with the screen edge. Orange head 62 tall (title 14 / 600, uppercase, 24 from the
+  left, clear of the hint), a `1px dashed #d2b481` tear line 8 px under it. The step: icon + task
+  (500, 24 px on a 1440 screen: `clamp(17px, 1.67vw, 24px)`), then the subtext 14 / 21 `--n-ink2`;
+  both wrap, 32 px short of the picked bookmark.
+- **Sheets** (`StackArt`): the top one's bottom right corner lifts, its tip 3.5 px right of the edge;
+  the orange head (`.qn-head-bg`) reaches exactly as far. Four pages under it, a little warmer each.
+- **Quest / Controls**: the page glides to its new height, the new text fades in and both bookmarks
+  slide, all in the same 0.24 s. Page and text are set in the same frame, so no text shows below it.
 - **Hint**: the yellow button (34) in an orange ring (48) on the head's
   top-right corner.
 - **Bookmarks**: post-its 90 × 42 with a notched end, the edge a second copy
@@ -447,6 +458,8 @@ goes on the click. A date that can't be right shakes the field (400 ms, 8 px) an
   `#b45e78`. Default: under the card, 48 px out, edge right and bottom (2 / 3).
   Picked: on the paper, 66 px out, edge only on the right (2 / 0). Hover on the
   other one: it slides out too (0.24 s) but stays under the paper until clicked.
+  Both are drawn over the paper; the part under it is cut off at the paper's edge (`clip-path`), so
+  the deselected one slides in and the picked one rolls out without a jump.
   Hover colours are set on the panel's buttons (the global `button:hover` is dark).
 - **Fold**: clicking the picked bookmark slides the paper and the bookmarks
   to the left as one (0.24 s, height unchanged) until the bookmarks stick out
@@ -473,9 +486,16 @@ goes on the click. A date that can't be right shakes the field (400 ms, 8 px) an
   - `boat`;
   - `house-door`, `shop-door`: a rectangle round the whole door (its box set in the editor).
 - In reach it also gets the F badge instead of the "F name" label: the yellow key (no shadow)
-  centred in a ring of the outline colour, centred over the object at one height above its drawn
-  top (`fY`), nudged per asset (`fOff`). It keeps the object's depth: where they meet, the object
-  and its shadow lie on it.
+  centred in a ring of the outline colour. The same for every asset, whatever its size:
+  - **size** fixed: key 13.6, with its ring 17.8 world px, never scaled with the object;
+  - **place** centred over what the object draws, its centre 16 world px (`fY`) above the drawn top:
+    a gap of about 4.5 px to the outline, so it is never hidden behind its object;
+  - "what it draws" (`drawnCells`) is every cell with a glyph **or** its own background (the bench's
+    blanket is only background), plus the big overlay glyphs; empty rows and columns don't count;
+  - a door's badge stands over its rectangle, a pond with a tree over the crown.
+  - `fOff` nudges one asset; no asset uses it. Use it only if an asset's drawn box is misleading.
+- It pops in (0.17 s) when the object comes in reach and goes with the outline. It keeps the
+  object's depth, so things in front of the object can cover it. The mouse alone gives the outline, no F.
 - Doors (`house-door`, `shop-door`) are one rectangle round the whole door (`region`, sprite cells).
 - Every value (F height, F ring, F size, outline colour and thickness, object shadow; per asset
   the F offset, outline and shadow, a door's box) is edited live in the world editor's **Interact** tab.
@@ -497,7 +517,9 @@ goes on the click. A date that can't be right shakes the field (400 ms, 8 px) an
   14:05", "yesterday at 14:05", "on 28 Dec 2026 at 14:05". Never relative ("3 minutes ago"). No time
   known, or one in the future: hidden.
 - **Notes** (`addNote`): cream, centred, 10% below the top, ochre icon, one at a time. They wait for the
-  world and for the player to move, stay 3 s, fade. First discoveries are notes too.
+  world and for the player to move, stay 3 s, fade. First discoveries (achievements) are notes too, but
+  don't wait for the player: 3 s, then a 0.25 s fade (`timed`). From 641 to 1240 px wide a note stands at the
+  right edge, not centred, so it never covers the quest panel; on phones it lies over the panel's top.
 - **Repair** (`CrashGuard`): save, restart under the loading animation, "Progress restored"; crashing again
   right after loading: the save before; after a few tries the error screen.
 - **Error screen** (`ErrorScreen`): cream page, the four signs 168 px, 40 px to the title, 16 px to the

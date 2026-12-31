@@ -6,7 +6,7 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-112 commits, 27 merged pull requests, 10 days.
+119 commits, 28 merged pull requests, 10 days.
 
 ## 2026-12-31
 
@@ -17,6 +17,8 @@ always matches the history: to go back to any state, use its hash
 | 14:27 | `86d7865` | Rating: Done in Craft it's place, at least one tag; birthday field without words around it |
 | 14:20 | `b8cffe2` | Birthday typed as DD.MM.YYYY with a shake, larger part 2 page, Done rests while a tag is typed |
 | 14:09 | `49ba23e` | New look for rating, birthday, quest complete, part 2 page and map pins |
+| 00:57 | `603c55d` | Storage and Settings keep still: one size for the storage, one width and top edge for every Settings page |
+| 00:51 | `708bef0` | Quest panel one width with a smooth switch, F badge centred over every asset, preferences stay in their panel |
 | 00:42 | `539d5b9` | **PR #99** merged (h4axb/claude/dazzling-pascal-f5993s): Click panels in the F prompt’s words, no map hint after the intro |
 | 00:39 | `3bb31e5` | Click panels: the F prompt's wording as the question, one panel for all; no map hint after the intro |
 | 00:05 | `a6edd43` | **PR #98** merged (h4axb/claude/dazzling-pascal-f5993s): English text review: new game texts, safer crafting, unified notices |
@@ -99,6 +101,7 @@ always matches the history: to go back to any state, use its hash
 | 18:39 | `b7f2628` | Stone bridge: calmer bow, wider near end, narrow side wall, shoots hanging into the water with ripples, grass at its feet |
 | 18:30 | `22ead5a` | Stone bridge: plants of broad heart leaves in three tiers, the rail stands in front of them |
 | 18:23 | `87a7785` | Stone bridge below the house on /1c: paved bow, brick arch, wooden rails, river running under it |
+| 18:09 | `ce75cea` | Cliff and path brushes in the editor, new cliffs and paths on /1c |
 | 13:35 | `4732b36` | Palme: beim Gehen langsamer mit schnellem Ende, beim Rennen stärker und schneller |
 | 13:29 | `734c39e` | Palme: Schwung und Fall nach Physik, beim Dagegenrennen fällt eine Kokosnuss |
 | 13:21 | `ac065a6` | Pflanzen: neue Bewegungen nach den Vorlagen (Blume, Busch, Gras, Palme) |
@@ -185,14 +188,19 @@ always matches the history: to go back to any state, use its hash
 | 11:33 | `f6fa07b` | **PR #78** merged (h4axb/claude/quest-paper-stack-1797937392): Quest panel: paper stack with a peeking middle sheet |
 | 11:32 | `f705c28` | Quest panel: no dog-ear, middle sheet runs to the card's right edge |
 | 11:25 | `7d143ab` | Quest panel: middle sheet less tilted, subtle dog-ear on the card |
+| 11:03 | `afc4378` | Quest panel: thicker paper stack with a peeking middle sheet |
 | 00:49 | `293c36d` | **PR #77** merged (h4axb/claude/collision-slide-1797859936): Merge pull request #76 from h4axb/main |
 | 00:48 | `d3f7665` | **PR #76** merged (h4axb/main): Merge pull request #74 from h4axb/claude/collision-slide-1797859936 |
 | 00:45 | `158a077` | **PR #74** merged (h4axb/claude/collision-slide-1797859936): Claude/collision slide 1797859936 |
 | 00:44 | `e94159a` | **PR #75** merged (h4axb/claude/cloud-shadows-1797894299): Merge claude/cloud-shadows-1797894299 |
 | 00:39 | `aeead80` | **PR #73** merged (h4axb/claude/mitchy-redesign-1797622554): Mitchy: new vest look with reference proportions and ears |
+| 00:38 | `6dd0ac8` | Mitchy: ears from the ear reference, eyes from the first aspect-corrected trace |
 
 ## 2026-12-21
 
 | Time | Commit | Change |
 |---|---|---|
+| 23:08 | `3f8ace2` | Cloud shadows: soft clouds drifting slowly over the island |
+| 13:54 | `dd89020` | Gliding along a collider: no more back-and-forth, slower, straight to the edge |
 | 13:39 | `28b1d33` | house collision change |
+| 13:32 | `be285e8` | **PR #72** merged (h4axb/claude/collision-mask-editor-1797858315) |

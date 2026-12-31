@@ -58,6 +58,7 @@ import type { Ent, ItemType, EntityKind, WorldDoc } from './world';
 import {
   getFunFact,
   basePrice,
+  TOKEN_PRICE,
   universalToken,
   variantToken,
   TOKENS_PER_DAY,
@@ -94,15 +95,15 @@ import {
   daySeedOf,
 } from './time';
 import type { TimeConfig } from './time';
-import { loadSave, loadSaveFrom, writeSave, writeSaveForLink, replaceSave, parseSave, downloadSaveFile, deleteSave, tabInGame, setTabInGame, setLiveSnapshot, wasCutOff, markOpen, claimSave, type PaintLook } from './save';
+import { loadSave, loadSaveForLink, loadSaveFrom, writeSave, writeSaveForLink, lastSavedAt, replaceSave, parseSave, downloadSaveFile, deleteSave, tabInGame, setTabInGame, setLiveSnapshot, wasCutOff, markOpen, claimSave, type PaintLook } from './save';
 import { gameLeft, gameStarted, previousNote, restoredNote } from './recovery/CrashGuard';
 import { Notes } from './recovery/Notes';
-import { OFFLINE_NOTE, addNote, clearNotes, dropNote } from './recovery/notes';
+import { OFFLINE_NOTE, addNote, backupNote, clearNotes, dropNote } from './recovery/notes';
 import { useOffline } from './recovery/online';
 import { Signs } from './recovery/Signs';
 import { TabPanel } from './recovery/TabPanel';
 import { askOtherTabs, lostToOtherTab, onTabRole, setTabSave, startPlaying, tabRole, waitForChoice } from './recovery/tabs';
-import { lastSavedText, savedParts } from './recovery/time';
+import { NO_SAVE, SAVE_KEYS, UNTIMED, UNTIMED_SAVE, coins, plural, saveTime, timeLeft } from './text';
 import type { SaveState } from './save';
 import { describeInteraction, runInteraction } from './interact';
 import type { InteractRef, InteractCtx, InteractActions } from './interact';
@@ -143,7 +144,7 @@ import { trodden } from './terrainStrokes';
 import { elevationOn, elevStepBlocked, showElevation } from './elevation';
 import { PLAYER_FEET, feetRect, pixelBlocked, sweptFeet } from './collision';
 import { START_EDITOR, START_MAP_CHANNEL } from './mapSource';
-import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, MenuList, PanelCloseContext, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, IconBrush, ShopFlags, type Slot, type Action } from './ui';
+import { Sheet, Frame, Split, SlotGrid, DetailPanel, Panel, ChoicePanel, MenuList, PanelCloseContext, BackupLink, Row, Stepper, FitSprite, IconGear, IconCoin, IconBag, IconHand, IconSprout, IconMap, IconSpark, IconSell, IconBuy, IconBack, IconBrush, ShopFlags, type Slot, type Action } from './ui';
 import { useIntroNarrationTool } from './devIntroNarration';
 import { getMarkerPosition } from './sceneMarkers';
 import { useWorldEditor } from './editor';
@@ -212,7 +213,7 @@ import { BOUNCE_HEIGHT, fallMs } from './treePhysics';
 import { palmFrame, bundleLandingX, fruitLanded, SHAKE_FRAMES, SHAKE_FRAME_MS, SHAKE_MS } from './palmAnim';
 import { pondFrame, waterFrame, POND_FRAME_MS } from './pondAnim';
 import { pondOutline } from './pondOutline';
-import CraftModal from './CraftModal';
+import CraftModal, { RECRAFT_COINS } from './CraftModal';
 import { flushFeedbackOutbox, newFeedbackId, playerId, sendFeedback, SESSION } from './feedback/client';
 import { CraftPrefsSettings } from './CraftFeedback';
 import { LINK, IS_LINK1, IMAGE_CRAFT } from './link';
@@ -224,7 +225,7 @@ import { NEW_DESIGN } from './design';
 import { iaItem, iaLook, iaRevision, onIaLook, setIaItem } from './interactLook';
 import { PixelTitle, MENU_ENTER } from './PixelTitle';
 import { assetLook } from './artDirection';
-import { MitchyTalk, hasBirthDate, forgetBirthDate } from './MitchyTalk';
+import { MitchyTalk, hasBirthDate, saidNoBirthDate, forgetBirthDate } from './MitchyTalk';
 import { QUEST_ENABLED, GATHER_TARGET, EXPLORE_TILES, SEED_CHOICES, type SeedKind, type HintTarget, LINES as QL, FINAL_SURVEY_URL, CONSENT, QUESTLINE_1, DISCOVERIES, objectiveById, type StepId, type DiscoveryId } from './quest/quests';
 import { boatReachable, boatRoute, seaRoute, pathLength, pointAt, smoothBoatPath, type Pt } from './quest/route';
 import { QuestPanel, type QuestView } from './quest/QuestPanel';
@@ -304,6 +305,30 @@ const ITEM_INFO: Record<ItemType, { name: string; desc: string }> = {
   strawberry: { name: 'Strawberries', desc: 'Small, red and sweet - grown from Mitchy’s gift. Mitchy pays well for these.' },
   pumpkin: { name: 'Pumpkin', desc: 'Big, round and orange - grown from Mitchy’s gift. Mitchy pays well for these.' },
 };
+
+// an item in a sentence, counted: "1 pumpkin", "3 strawberries"
+const ITEM_WORDS: Record<ItemType, [string, string]> = {
+  flower: ['wildflower', 'wildflowers'],
+  stone: ['stone', 'stones'],
+  date: ['date', 'dates'],
+  coconut: ['coconut', 'coconuts'],
+  cactus: ['cactus', 'cacti'],
+  fern: ['fern', 'ferns'],
+  iceflower: ['ice flower', 'ice flowers'],
+  seed: ['seed', 'seeds'],
+  bloom: ['Sunbloom', 'Sunblooms'],
+  strawberry: ['strawberry', 'strawberries'],
+  pumpkin: ['pumpkin', 'pumpkins'],
+};
+const itemCount = (n: number, it: ItemType) => plural(n, ...ITEM_WORDS[it]);
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+// an amount in a button: the coin and the number, read out as "20 coins"
+const Price = ({ n }: { n: number }) => (
+  <>
+    <IconCoin size={16} /> {n}
+    <span className="ds-sr">{n === 1 ? ' coin' : ' coins'}</span>
+  </>
+);
 
 const ITEM_SPRITES: Record<ItemType, string[]> = {
   flower: S.FLOWER,
@@ -586,7 +611,7 @@ function describeEffect(fn: ItemFunction): string {
   if (m.yieldBonus > 0) bits.push(`+${m.yieldBonus} per harvest`);
   if (fn.behavior) bits.push(BEHAVIOR_WORDS[fn.behavior.action] ?? 'acts on its own');
   const range = m.radiusTiles === 0 ? 'the bed it sits on' : `${m.radiusTiles} tiles around it`;
-  return bits.length > 0 ? `${bits.join(', ')} — within ${range}.` : 'purely decorative.';
+  return bits.length > 0 ? `${bits.join(', ')}, within ${range}.` : 'purely decorative.';
 }
 
 const emptyInv = (): Record<ItemType, number> =>
@@ -617,7 +642,7 @@ const PLAYER_Z_INDEX = 100000;
 const lastMotion = new WeakMap<HTMLElement, string>();
 
 // what Mitchy's Recraft costs (coins)
-const RECRAFT_PRICE = 12;
+const RECRAFT_PRICE = RECRAFT_COINS;
 // a held item's box, in shares of the player's width / height, and where
 // the left hand is (share of the width from the left edge)
 const HELD_BOX = { w: 0.38, h: 0.26 };
@@ -894,15 +919,15 @@ const CONTROLS: [string, string[]][] = [
   ['Move', ['W', 'A', 'S', 'D']],
   ['Interact / menus', ['Click']],
   ['Dash', ['Shift']],
-  ['Interact (when near) / yes', ['F']],
-  ['Pack the boat into the inventory (when near)', ['B']],
+  ['Interact nearby or confirm', ['F']],
+  ['Return a nearby boat to your inventory', ['B']],
   ['Inventory', ['I']],
   ['Map', ['M']],
   ['Settings', ['O']],
   ...(ZOOM_LOCKED ? [] : [['Zoom', ['Mouse wheel']] as [string, string[]]]),
   ['Choose in menus', ['↑', '↓', 'Enter']],
   ['Back / close', ['Esc']],
-  ['Download a save backup', ['Ctrl', 'S']],
+  ['Download a backup', SAVE_KEYS.split(' + ')],
 ];
 
 // Modals drawn as a full-screen <Sheet> (with its own back / close buttons)
@@ -922,36 +947,22 @@ const FRESH_SHOP: Modal = {
 
 type Bubble = { text: string; width: number } | null;
 
-// what the player sees when they find something the game can't do yet (an
-// object it doesn't know: reported for a next patch, CraftModal onBugReport)
-const BUG_REPORT = {
-  title: "You've discovered a new bug!",
-  sub: "Thanks for helping us improve the game! The issue has been reported, and we'll try to add it in the next patch.",
+// The "Save game" button's second line (Settings): "Last saved at 14:05"
+const lastSavedLabel = (at: number | null) => {
+  const t = saveTime(at);
+  return t && `Last saved at ${t}`;
 };
-
-// The "Save game" button's second line (Settings): "Last saved at 14:05."
-function SavedLine({ at }: { at: number | null }) {
-  const p = savedParts(at);
-  return (
-    p && (
-      <span className="saved-line">
-        Last saved {p.day && `${p.day} `}at <b>{p.time}</b>.
-      </span>
-    )
-  );
-}
 
 // A first-discovery toast (see discover in Game): floats in at the top
 // centre, holds 2 s, floats out, then hands over to the next one.
 const DISCOVERY_MS = 200 + 3000 + 300;
-function DiscoveryToast({ title, sub, onDone, kicker = 'FIRST DISCOVERY' }: { title: string; sub: string; onDone(): void; kicker?: string }) {
+function DiscoveryToast({ title, sub, onDone }: { title: string; sub: string; onDone(): void }) {
   useEffect(() => {
     const t = window.setTimeout(onDone, DISCOVERY_MS);
     return () => window.clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="discovery-toast" role="status" style={{ animationDuration: `${DISCOVERY_MS}ms` }}>
-      <div className="discovery-kicker">{kicker}</div>
       <div className="discovery-title">{title}</div>
       <div className="discovery-sub">{sub}</div>
     </div>
@@ -964,11 +975,11 @@ const SHOP_TOKENS = QUEST_ENABLED ? 2 : TOKENS_PER_DAY;
 
 // What a personal link shows instead of the game (quest/session.ts)
 const INVITE_TEXT: Record<Exclude<InviteState, 'ok' | 'consent'>, { title: string; text: string }> = {
-  finished: { title: 'Thank you!', text: 'You have already completed this test. You can close this tab now.' },
-  expired: { title: 'This link has expired', text: 'The time for this test has run out. Please contact the person who sent you the link.' },
-  'other-device': { title: 'Already opened elsewhere', text: 'This link was opened on another device or browser. Please continue there, or contact the person who sent you the link.' },
-  unknown: { title: 'Link not found', text: 'Please use the personal link you received.' },
-  'no-key': { title: 'Personal link needed', text: 'Please use the personal link you received.' },
+  finished: { title: 'Playtest complete', text: 'Thank you for taking part. This tab can now be closed.' },
+  expired: { title: 'This link has expired', text: 'Please request a new link from the playtest organiser.' },
+  'other-device': { title: 'Playtest already started', text: 'Continue in the original browser on the same device, or contact the playtest organiser.' },
+  unknown: { title: 'Invalid playtest link', text: 'Open the full link from the invitation.' },
+  'no-key': { title: 'Personal link required', text: 'Open the personal link in the playtest invitation.' },
 };
 function InviteBlocked({ state }: { state: Exclude<InviteState, 'ok' | 'consent'> }) {
   const t = INVITE_TEXT[state];
@@ -1157,9 +1168,10 @@ export default function App() {
     void askOtherTabs().then((other) => (other ? waitForChoice() : startPlaying()));
   }, [started]);
   const asking = useRef(false);
-  const consentBefore = useRef<(() => void) | undefined>(undefined);
-  // before: what else happens once this tab may play (New Game, Upload Save)
-  const leave = async (agreed = false, before?: () => void) => {
+  const consentBefore = useRef<(() => boolean | void) | undefined>(undefined);
+  // before: what else happens once this tab may play (New game, Import save);
+  // false: that failed, the start screen stays
+  const leave = async (agreed = false, before?: () => boolean | void) => {
     if (leaving || asking.current) return;
     if (PERSONAL_LINK) {
       consentBefore.current = before;
@@ -1171,13 +1183,11 @@ export default function App() {
       const other = await askOtherTabs();
       asking.current = false;
       go.current = () => {
-        before?.();
-        openGame();
+        if (before?.() !== false) openGame();
       };
       return other ? waitForChoice() : startPlaying();
     }
-    before?.();
-    openGame();
+    if (before?.() !== false) openGame();
   };
   const openGame = () => {
     setLeaving(true);
@@ -1557,10 +1567,40 @@ function useScreen(): { w: number; portrait: boolean } {
 // `preview`: the start editor's full-window preview (its map is already
 // showing); `uiOnly`: just the title and the buttons, drawn in the start
 // editor's frame on the map (EditorLayers StartLayer) — not clickable
-function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (before?: () => void) => void; map: StartMap; preview?: boolean; uiOnly?: boolean }) {
+type ImportProblem = 'invalid' | 'unread' | 'unwritten';
+const IMPORT_PROBLEM: Record<ImportProblem, { title: string; text: string }> = {
+  invalid: { title: 'Invalid save file', text: 'Choose an ASCIIA BAY backup (.json). The current game state hasn’t changed.' },
+  unread: { title: 'Couldn’t read this file', text: 'Choose the file again or select another backup.' },
+  unwritten: { title: 'Couldn’t import save', text: 'This browser couldn’t store the selected file. The current game state hasn’t changed.' },
+};
+
+// a question on the start screen: arrows and Enter pick, Esc is the last option (back)
+function LandingChoice({ title, text, note, backup, options, onPick }: { title: string; text: React.ReactNode; note?: React.ReactNode; backup?: React.ReactNode; options: string[]; onPick: (i: number) => void }) {
+  const [sel, setSel] = useState(0);
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') setSel((s) => (s + (ev.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length);
+      else if (ev.key === 'Escape') onPick(options.length - 1);
+      else if (ev.key === 'Enter' && !(document.activeElement instanceof HTMLButtonElement)) onPick(sel);
+      else return;
+      ev.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  return (
+    <div className="overlay" onClick={(e) => e.target === e.currentTarget && onPick(options.length - 1)}>
+      <ChoicePanel title={title} question={text} note={note} backup={backup} options={options} sel={sel} onSel={setSel} onPick={onPick} />
+    </div>
+  );
+}
+
+function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (before?: () => boolean | void) => void; map: StartMap; preview?: boolean; uiOnly?: boolean }) {
   const START_SCREEN: StartScreen = useMemo(() => startScreenOf(map.doc), [map.doc]);
-  const [error, setError] = useState<string | null>(null);
-  const [errorSel, setErrorSel] = useState(0);
+  const [problem, setProblem] = useState<ImportProblem | null>(null);
+  // the file that was read: waits for a yes when it would replace a save, and for Retry
+  const [picked, setPicked] = useState<SaveState | null>(null);
+  const [confirmImport, setConfirmImport] = useState<SaveState | null>(null); // the save it would replace
   const fileRef = useRef<HTMLInputElement>(null);
   // Computed once at mount — Landing only ever shows before Game exists, so
   // there's no live game state to react to here, just whatever's already in
@@ -1575,44 +1615,56 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
   const sub = START_SCREEN.subtitle;
   const titleSrc = startTitleUrl(title);
 
-  function handleUploadFile(file: File) {
-    setError(null);
+  function handleImportFile(file: File) {
+    setProblem(null);
     const reader = new FileReader();
     reader.onload = () => {
       const parsed = parseSave(String(reader.result));
-      if (!parsed) {
-        setError('Not a valid save file.');
-        return;
-      }
-      // a user-test run continues on the link of its design order: a "BA"
-      // save uploaded on /1 moves to /2 (and the other way round)
-      const target = parsed.testSession ? linkOfOrder(parsed.testSession.order) : null;
-      if (target && target !== LINK) {
-        if (!writeSaveForLink(target, parsed)) return setError('This browser cannot save.');
-        const intro = window.location.pathname.startsWith('/intro') ? '/intro' : '';
-        window.location.assign(`${intro}/${target}`);
-        return;
-      }
-      onStart(() => void replaceSave(parsed));
+      if (!parsed) return setProblem('invalid');
+      setPicked(parsed);
+      const target = importTarget(parsed);
+      const old = target ? loadSaveForLink(target) : loadSave();
+      if (old) setConfirmImport(old);
+      else importSave(parsed);
     };
-    reader.onerror = () => setError('Could not read that file.');
+    reader.onerror = () => setProblem('unread');
     reader.readAsText(file);
+  }
+  // a user-test run continues on the link of its design order: a "BA"
+  // save imported on /1 moves to /2 (and the other way round)
+  function importTarget(s: SaveState) {
+    const target = s.testSession ? linkOfOrder(s.testSession.order) : null;
+    return target && target !== LINK ? target : null;
+  }
+  function importSave(s: SaveState) {
+    setConfirmImport(null);
+    setProblem(null);
+    const target = importTarget(s);
+    if (target) {
+      if (!writeSaveForLink(target, s)) return setProblem('unwritten');
+      const intro = window.location.pathname.startsWith('/intro') ? '/intro' : '';
+      window.location.assign(`${intro}/${target}`);
+      return;
+    }
+    onStart(() => {
+      const ok = replaceSave(s);
+      if (!ok) setProblem('unwritten');
+      return ok;
+    });
   }
 
   // the start screen's choices, top to bottom
-  const actions: { label: string; run: () => void; disabled?: boolean }[] = [
+  const actions: { label: string; run: () => void }[] = [
     ...(hasSave
       ? [
           { label: 'Continue', run: () => onStart() },
-          { label: 'New Game', run: () => setConfirmNewGame(true) },
+          { label: 'New game', run: () => setConfirmNewGame(true) },
         ]
       : [{ label: 'Start', run: () => onStart() }]),
-    { label: 'Upload Save', run: () => fileRef.current?.click() },
-    // (nothing to export yet: not shown in the new design)
-    ...(hasSave || !NEW_DESIGN ? [{ label: 'Export Save', run: () => handleExport(), disabled: !hasSave }] : []),
+    { label: 'Import save', run: () => fileRef.current?.click() },
   ];
   const [sel, setSel] = useState(0);
-  const covered = confirmNewGame || (NEW_DESIGN && !!error);
+  const covered = confirmNewGame || !!confirmImport || !!problem;
   const keysRef = useRef({ actions, sel, covered });
   keysRef.current = { actions, sel, covered };
   useEffect(() => {
@@ -1623,13 +1675,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
       const step = ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowUp' ? -1 : 0;
       if (step) {
         ev.preventDefault();
-        // the next choice that can be picked
-        let i = k.sel;
-        for (let n = 0; n < k.actions.length; n++) {
-          i = (i + step + k.actions.length) % k.actions.length;
-          if (!k.actions[i].disabled) break;
-        }
-        setSel(i);
+        setSel((k.sel + step + k.actions.length) % k.actions.length);
       } else if (ev.key === 'Enter' || ev.key === ' ') {
         if (document.activeElement instanceof HTMLButtonElement) return; // its own click
         ev.preventDefault();
@@ -1640,10 +1686,34 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
     return () => window.removeEventListener('keydown', onKey);
   }, [uiOnly]);
 
-  function handleExport() {
-    const s = loadSave();
-    if (s) downloadSaveFile(s);
+  // Ctrl + S: a backup of the save (of the one about to be replaced, while that is asked)
+  function handleBackup() {
+    const s = confirmImport ?? loadSave();
+    if (!s) return;
+    downloadSaveFile(s);
+    backupNote();
   }
+  const backupRef = useRef(handleBackup);
+  backupRef.current = handleBackup;
+  useEffect(() => {
+    if (uiOnly) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (!(ev.ctrlKey || ev.metaKey) || ev.shiftKey || ev.key.toLowerCase() !== 's') return;
+      ev.preventDefault();
+      if (!ev.repeat) backupRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [uiOnly]);
+  // what a new game or an import would replace
+  const from = (s: SaveState | null) => {
+    const t = saveTime(s?.savedAt);
+    return t ? ` from ${t}.` : `. ${UNTIMED}`;
+  };
+  const backupFirst = {
+    note: 'To keep your current progress, back it up first.',
+    backup: <BackupLink of="stored" onBackup={handleBackup} />,
+  };
 
   // Takes ONLY the gameplay save away (see save.ts's replaceSave: the old game
   // stays as a copy of its own, and every piece of developer/editor persistence
@@ -1653,7 +1723,9 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
   // SaveState.introDone) correctly runs again.
   function handleStartNewGame() {
     setConfirmNewGame(false);
-    onStart(() => void replaceSave(null));
+    onStart(() => {
+      replaceSave(null);
+    });
   }
 
   return (
@@ -1731,7 +1803,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
           onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = ''; // (the same file can be picked again)
-            if (f) handleUploadFile(f);
+            if (f) handleImportFile(f);
           }}
         />
         <div className="ds-options landing-actions" role="listbox">
@@ -1741,8 +1813,7 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
               role="option"
               aria-selected={i === sel}
               className={'ds-option landing-option' + (i === 0 ? ' start' : '') + (i === sel ? ' sel' : '')}
-              disabled={a.disabled}
-              onMouseEnter={() => !a.disabled && setSel(i)}
+              onMouseEnter={() => setSel(i)}
               onClick={a.run}
             >
               {/* ◆ name ◆ on the highlighted one (hover / ↑↓); always laid
@@ -1757,46 +1828,42 @@ function Landing({ onStart, map, preview = false, uiOnly = false }: { onStart: (
             </button>
           ))}
         </div>
-        {error && !NEW_DESIGN && <div className="landing-save-error">{error}</div>}
         {/* the review build: the developer's own AI key (review.ts) */}
         {REVIEW && <ReviewAi compact />}
       </div>
 
-      {error && NEW_DESIGN && (
-        <div className="overlay" onClick={(e) => e.target === e.currentTarget && setError(null)}>
-          <ChoicePanel
-            title={error === 'This browser cannot save.' ? 'This browser cannot save' : 'This is not a save file'}
-            question={error === 'This browser cannot save.' ? 'Your save file was not loaded.' : 'Asciia Bay saves end in .json. Your game here has not changed.'}
-            options={['Choose another file', 'Back']}
-            sel={errorSel}
-            onSel={setErrorSel}
-            onPick={(i) => {
-              setError(null);
-              if (i === 0) fileRef.current?.click();
-            }}
-          />
-        </div>
+      {problem && (
+        <LandingChoice
+          title={IMPORT_PROBLEM[problem].title}
+          text={IMPORT_PROBLEM[problem].text}
+          options={problem === 'unwritten' ? (picked ? ['Retry', 'Back'] : ['Back']) : ['Choose another file', 'Back']}
+          onPick={(i) => {
+            const again = i === 0;
+            if (problem === 'unwritten' && again && picked) return importSave(picked);
+            setProblem(null);
+            if (problem !== 'unwritten' && again) fileRef.current?.click();
+          }}
+        />
       )}
-
+      {confirmImport && (
+        <LandingChoice
+          title="Replace the current save?"
+          text={`Importing this file will replace the save${from(confirmImport)}`}
+          {...backupFirst}
+          options={['Import save', 'Cancel']}
+          onPick={(i) => (i === 0 && picked ? importSave(picked) : setConfirmImport(null))}
+        />
+      )}
       {confirmNewGame && (
-        <div className="overlay" onClick={() => setConfirmNewGame(false)}>
-          {/* the UI design system's confirm card (src/ui) */}
-          <div className="ds-panel" role="dialog" aria-label="Start a new game?" onClick={(e) => e.stopPropagation()}>
-            <div className="ds-panel-title">Start a new game?</div>
-            <p className="ds-panel-text">
-              Your current saved game <b>will be deleted</b> and you will start again from the beginning.
-            </p>
-            <div className="ds-actions">
-              <button className="ds-action go" onClick={handleStartNewGame}>
-                <span>Start New Game</span>
-              </button>
-              <button className="ds-action" onClick={() => setConfirmNewGame(false)}>
-                <span>Cancel</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <LandingChoice
+          title="Start a new game?"
+          text={`Starting over will replace the save${from(loadSave())}`}
+          {...backupFirst}
+          options={['Start new game', 'Cancel']}
+          onPick={(i) => (i === 0 ? handleStartNewGame() : setConfirmNewGame(false))}
+        />
       )}
+      {!uiOnly && !preview && <Notes ready onBackup={handleBackup} />}
     </div>
   );
 }
@@ -1863,7 +1930,7 @@ const CINEMATIC_START = (() => {
 // the intro, in the live game too
 const SKIP_INTRO_LINK = /^\/([12]|1[bc])\/?$/.test(PATH) || /^\/intro\/1[bc]\/?$/.test(PATH) || REVIEW; // (the review build too)
 // the review build's last words instead of the survey (review.ts)
-const REVIEW_END = ['That’s the end of the game. Thank you for playing!', 'Finish the game to go back to the start screen.'];
+const REVIEW_END = ['Thank you for playing!', 'Finishing will clear this playthrough and return to the title screen.'];
 // /1 and /2 (the study orders) play it like / does: once for a new save,
 // never again once it's done (quest steps autosave)
 const INTRO_LINK: 'skip' | 'force' | 'default' = /^\/([034]|test|start-editor)\/?$/.test(PATH)
@@ -2043,7 +2110,6 @@ function Game() {
   const [discoveryQueue, setDiscoveryQueue] = useState<DiscoveryId[]>([]);
   // a crafting "error" the player found (an object the game doesn't know
   // yet, reported for a next patch): the same toast, as a bug report
-  const [bugReport, setBugReport] = useState(0);
   // ---- daily allowances (see time.ts daySeedOf) ----
   // Stored with the day they belong to; a stale day just reads as zero, so
   // nothing has to actively reset them — same idiom as removedIds/shaken.
@@ -2066,7 +2132,7 @@ function Game() {
   const placingRef = useRef(placing);
   placingRef.current = placing;
   // ---- manual save (Ctrl+S): top-center indicator + brief input lock ----
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<string | false>(false); // (/alt's HUD line)
   const savingRef = useRef(saving);
   savingRef.current = saving;
   const savingTimeoutRef = useRef<number | null>(null);
@@ -2224,7 +2290,7 @@ function Game() {
   const [wt, setWt] = useState(() => worldTime(timeCfgRef.current));
   const nothingTimer = useRef<number | undefined>(undefined);
   const toastTimer = useRef<number | undefined>(undefined);
-  const talkedRef = useRef(false); // the first talk with Mitchy plugs the craft tokens (MitchyTalk)
+  const talkedRef = useRef(false); // the first talk with Mitchy plugs the crafting tokens (MitchyTalk)
   const craftBusyRef = useRef(false); // true while a craft generation is in flight
   const craftDoneRef = useRef(false); // true once the craft is finished (token spent) → exit is free
   const recraftDoneRef = useRef(false); // a paid recraft produced its item (else leaving refunds it)
@@ -2536,29 +2602,57 @@ function Game() {
   const [lastSaved, setLastSaved] = useState<number | null>(saved?.savedAt ?? null);
   const writtenRef = useRef<string | null>(null); // the state as it was last written
   const saveFailedRef = useRef(false);
+  const [saveFailed, setSaveFailed] = useState(false); // the pill next to the clock says so, and shows the note again
+  function saveFailedNote() {
+    const lost = <b>haven’t been saved</b>;
+    const at = lastSavedAt();
+    const t = saveTime(at);
+    addNote({
+      id: 'cannot-save',
+      icon: 'disk',
+      title: 'Couldn’t save progress',
+      lines: [
+        t ? (
+          <>
+            Changes since {t} {lost}. Closing the game may erase them.
+          </>
+        ) : loadSave() ? (
+          <>
+            Recent changes {lost}. {UNTIMED_SAVE}
+          </>
+        ) : (
+          <>
+            Recent changes {lost}. {NO_SAVE}
+          </>
+        ),
+      ],
+      backup: 'live',
+    });
+  }
   const leftRef = useRef(false); // the game is over for this page: nothing is saved any more
   // Writes the save (checked, save.ts writeSave). `manual`: the player asked,
   // so it also writes when nothing changed, and a failure is said again.
-  // true: everything is saved
-  function saveNow(manual = false): boolean {
-    if (leftRef.current) return true;
+  // 'saved': written now; 'same': nothing had changed; false: it failed
+  function saveNow(manual = false): 'saved' | 'same' | false {
+    if (leftRef.current) return 'same';
     const s = snapRef.current();
     const state = JSON.stringify(s);
-    if (!manual && state === writtenRef.current) return true;
+    if (!manual && state === writtenRef.current) return 'same';
     const res = writeSave(s);
     if (res.ok) {
       writtenRef.current = state;
       saveFailedRef.current = false;
       dropNote('cannot-save');
+      setSaveFailed(false);
       setLastSaved(res.at);
-      return true;
+      return 'saved';
     }
     if (res.why === 'other-tab') {
       lostToOtherTab();
       return false;
     }
-    if (NEW_DESIGN && (manual || !saveFailedRef.current))
-      addNote({ id: 'cannot-save', icon: 'disk', title: 'This browser cannot save', lines: ['Your progress is lost when you close this tab.'], backup: true });
+    if (NEW_DESIGN && (manual || !saveFailedRef.current)) saveFailedNote();
+    setSaveFailed(true);
     saveFailedRef.current = true;
     return false;
   }
@@ -2643,14 +2737,14 @@ function Game() {
       return () => window.clearTimeout(t);
     }
     dropNote('offline');
-    if (offlineShown.current) addNote({ id: 'online', icon: 'on', title: 'You’re back online' });
+    if (offlineShown.current) addNote({ id: 'online', icon: 'on', title: 'Connection restored' });
     offlineShown.current = false;
   }, [offline]);
 
   // Settings -> Start screen: the only way back to it while the tab is open
   // (a refresh stays in the game). Saves first, so nothing is lost.
   function backToStartScreen() {
-    if (!saveNow(true) && NEW_DESIGN) {
+    if (!saveNow(true)) {
       setModal(null); // the note says why
       return;
     }
@@ -2664,8 +2758,8 @@ function Game() {
   // Shared by both explicit save actions below — just the "Saving…" HUD
   // indicator's on/auto-off timing, factored out so neither action
   // duplicates the timeout bookkeeping.
-  function flashSavingIndicator() {
-    setSaving(true);
+  function flashSavingIndicator(label = 'Saving…') {
+    setSaving(label);
     if (savingTimeoutRef.current !== null) window.clearTimeout(savingTimeoutRef.current);
     savingTimeoutRef.current = window.setTimeout(() => {
       setSaving(false);
@@ -2708,13 +2802,16 @@ function Game() {
   // Deliberately does NOT call writeSave — per the save-system spec, this
   // is a local .json download only (Safari's ITP wipes localStorage after
   // 7 days of no interaction on a site; this file is the player's own
-  // recovery path, re-imported via the start screen's Upload Save), never
+  // recovery path, re-imported via the start screen's Import save), never
   // a browser-storage write. !shiftKey in the keydown handler below leaves
   // Ctrl+Shift+S ("Save As") to the browser.
+  const backupAtRef = useRef(-1000);
   function downloadBackup() {
-    if (savingRef.current) return; // ignore a second Ctrl+S while already showing
+    if (savingRef.current || performance.now() - backupAtRef.current < 1000) return; // a double press is one backup
+    backupAtRef.current = performance.now();
     downloadSaveFile(snapRef.current());
-    flashSavingIndicator();
+    if (NEW_DESIGN) backupNote();
+    else flashSavingIndicator('Backup download started');
   }
 
   // a restored pet needs a position to walk from
@@ -2729,10 +2826,10 @@ function Game() {
   const hourSeedRef = useRef(hourSeed);
   hourSeedRef.current = hourSeed;
 
-  function showToast(text: string) {
+  function showToast(text: string, ms = 2200) {
     window.clearTimeout(toastTimer.current);
     setToast(text);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2200);
+    toastTimer.current = window.setTimeout(() => setToast(null), ms);
   }
 
   // read from `ents`, not STRUCT_ENTS, so Mitchy's talk range and speech bubble
@@ -4023,7 +4120,7 @@ function Game() {
     setTokenFx((f) => (f ? { ...f, go: true } : f));
     await sleep(TOKEN_FX_MS);
     setTokenFx(null);
-    showToast('you received a Craft Token!');
+    showToast('Crafting token received!');
     await sayPartC(HANDOFF_AFTER);
     // ---- Part C step 1 ends here. ----
     // Stage 'partC:questCraft' + one unused token in the bag is the handoff:
@@ -4062,18 +4159,18 @@ function Game() {
 
   // Mitchy's menu; "I'm done." only while reporting back
   // Mitchy's menu: Talk, Recraft (12 coins), Sell Items (+ the quest's "done")
-  const dialogOptions = isStep(quest, 'report') ? ['Talk', 'Recraft', 'Sell Items', QL.doneOption] : ['Talk', 'Recraft', 'Sell Items'];
+  const dialogOptions = isStep(quest, 'report') ? ['Talk', 'Recraft', 'Sell items', QL.doneOption] : ['Talk', 'Recraft', 'Sell items'];
   const dialogDetails = [
     { sub: 'Chat with Mitchy about anything.' },
     {
       label: (
         <>
-          Recraft <IconCoin size={16} /> {RECRAFT_PRICE}
+          Recraft <Price n={RECRAFT_PRICE} />
         </>
       ),
-      sub: "Change an existing item's prompt and craft it again.",
+      sub: 'Describe a new version of an item.',
     },
-    { sub: 'Exchange collected items for gold.' },
+    { sub: 'Exchange collected items for coins.' },
     { sub: 'Tell Mitchy you’ve finished.' },
   ];
 
@@ -4112,7 +4209,7 @@ function Game() {
     await sleep(TOKEN_FX_MS);
     setTokenFx(null);
     setBag((b) => [...b, token]);
-    showToast('you received a Craft Token!');
+    showToast('Crafting token received!');
     await questSay(QL.handoverAfter);
     setDialogue(null);
     // condition 2 starts again from exactly this point (with a fresh token)
@@ -4184,7 +4281,11 @@ function Game() {
           if (reach(x, y) && waterPlacementFits({ x, y, sprite: owned.sprite, scale: owned.scale, rotation: 0 }, entsRef.current, { x, y }, 999))
             at = { x, y };
         }
-    if (!at) return;
+    if (!at) {
+      setModal(null); // (it stays in the bag: from the workshop it was put there before)
+      showToast('No clear route across the bay. Your creation is in your inventory.', 5000);
+      return;
+    }
     const placed = ownedToPlaced(owned, at.x, at.y, 0, `placed-${Date.now()}-boat`);
     setModal(null);
     setBag((b) => b.filter((x) => x.ownedId !== owned.ownedId));
@@ -4747,7 +4848,7 @@ function Game() {
     await questSay([QL.giftThanks]);
     setDialogue(null);
     setInv((v) => ({ ...v, seed: v.seed + 1 }));
-    showToast(`you received a ${pick.name.toLowerCase()}!`);
+    showToast(`${pick.name} added to the inventory.`);
     return pick.kind;
   }
 
@@ -4823,7 +4924,7 @@ function Game() {
         }
     if (!at) {
       setModal(null);
-      showToast('walk up to the shore to put it on the water.');
+      showToast('Find an open spot by the shore.');
       return;
     }
     const placed = ownedToPlaced(owned, at.x, at.y, 0, `placed-${Date.now()}-boat`);
@@ -4832,7 +4933,7 @@ function Game() {
     setPlacedItems((ps) => [...ps, placed]);
     setModal(null);
     setQuest({ ...q, boat: { id: placed.id } });
-    showToast(`${owned.name} is on the water.`);
+    showToast(`${owned.name} is ready to sail.`);
   }
 
   async function questBoard(id: string) {
@@ -4844,7 +4945,7 @@ function Game() {
     const gx = Math.max(b.x - (player.x + PLAYER_T.wT - 1), 0, player.x - (b.x + wT - 1));
     const gy = Math.max(b.y - (player.y + PLAYER_T.hT - 1), 0, player.y - (b.y + hT - 1));
     if (Math.hypot(gx, gy) > BOARD_REACH) {
-      showToast('walk up to the boat first.');
+      showToast('Move closer to the boat.');
       setPickupMenuId(null);
       return;
     }
@@ -4907,7 +5008,7 @@ function Game() {
     setModal(null);
     const spot = landingSpotNear(x, y);
     if (!spot) {
-      showToast('no room to land there.');
+      showToast('No room to land here. Try another spot.');
       return;
     }
     questBusyRef.current = true;
@@ -4932,27 +5033,27 @@ function Game() {
   function fillAtPond() {
     const tool = equippedRef.current;
     if (tool?.tool !== 'water') {
-      showToast('needs a container to fill.');
+      showToast('Equip a watering tool first.');
       return;
     }
     const pond = nearestPond();
     if (!pond || pond.gap > POND_REACH) {
-      showToast('walk up to the pond first.');
+      showToast('Move closer to the pond.');
       return;
     }
     const q = questRef.current;
     if (q && q.waterTool === tool.ownedId) {
       // the quest's tool keeps track of its water
       if (q.filled) {
-        showToast('your watering tool is already full.');
+        showToast('Your watering tool is already full.');
         return;
       }
       setQuest({ ...q, filled: true });
-      showToast(`filled ${tool.name} with pond water!`);
+      showToast(`${tool.name} filled with water.`);
       questDone('fill', { filled: true });
       return;
     }
-    showToast(`filled ${tool.name} with pond water!`);
+    showToast(`${tool.name} filled with water.`);
   }
 
   // "I'm done." while reporting back: Mitchy's line, QUEST COMPLETE, then the
@@ -5030,7 +5131,7 @@ function Game() {
     await sleep(120); // let the new state render, so the save holds it
     const ok = saveNow();
     await sleep(Math.max(0, SAVE_SCREEN_MS - (performance.now() - t0)));
-    if (ok || !NEW_DESIGN) {
+    if (ok) {
       setSaveScreen('saved');
       await sleep(700);
     }
@@ -5216,7 +5317,7 @@ function Game() {
       const tokens = Array.from({ length: extra }, (_, i): OwnedItem => ({ ...universalToken(hourSeedRef.current), ownedId: `own-${Date.now()}-bonus${i}` }));
       setBag((b) => [...b, ...tokens]);
       logEvent('session', { what: 'extra-token', count: extra });
-      showToast(extra > 1 ? `Mitchy slipped you ${extra} extra crafting tokens.` : 'Mitchy slipped you an extra crafting token.');
+      showToast(extra > 1 ? `${extra} extra crafting tokens from Mitchy!` : 'An extra crafting token from Mitchy!');
     };
     void tick();
     const iv = window.setInterval(() => void tick(), 20000);
@@ -5272,25 +5373,48 @@ function Game() {
   useEffect(() => {
     if (paintSaved) saveNow();
   }, [paintSaved]);
+  const prevPartRef = useRef(quest?.part);
   // a user test shouldn't depend on remembering to save: every quest step
   // (and every first discovery) is written straight away
   useEffect(() => {
-    if (QUEST_ENABLED && quest) saveNow();
+    // (a new part: the checkpoint below writes it)
+    if (QUEST_ENABLED && quest && prevPartRef.current === quest.part) saveNow();
   }, [quest, discoveries]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Checkpoints: a new quest part (questline 1 -> 2, the ratings, the switch
-  // to the second crafting design, the end) is saved with the save chip at
-  // the top centre, over every overlay. (Steps themselves save silently.)
-  const [checkpoint, setCheckpoint] = useState(0);
-  const prevPartRef = useRef(quest?.part);
+  // Checkpoints: a new quest part (questline 1 -> 2, the ratings, the end) is
+  // saved with a note at the top centre: Saving… while it is written, then
+  // Progress saved. Nothing new to write or a failed save: no such note.
+  // (Steps themselves save silently; the switch to the second crafting design
+  // has its own black screen, questToTransition.)
+  const [checkpoint, setCheckpoint] = useState<string | null>(null); // (/alt's chip)
+  const checkpointSave = useRef<(() => void) | null>(null);
   useEffect(() => {
     const prev = prevPartRef.current;
     prevPartRef.current = quest?.part;
     if (!QUEST_ENABLED || !quest || prev === undefined || prev === quest.part) return;
-    saveNow();
-    setCheckpoint((n) => n + 1);
-    const t = window.setTimeout(() => setCheckpoint(0), CHECKPOINT_MS);
-    return () => window.clearTimeout(t);
+    if (quest.part === 'transition') return void saveNow();
+    if (JSON.stringify(snapRef.current()) === writtenRef.current) return;
+    const say = (icon: 'load' | 'ok', title: string) =>
+      NEW_DESIGN ? addNote({ id: 'checkpoint', icon, title, timed: icon === 'ok' }) : setCheckpoint(title);
+    say('load', 'Saving…');
+    let t = 0;
+    const write = () => {
+      window.clearTimeout(t);
+      checkpointSave.current = null;
+      if (saveNowRef.current()) {
+        say('ok', 'Progress saved');
+        t = window.setTimeout(() => setCheckpoint(null), CHECKPOINT_MS);
+      } else {
+        dropNote('checkpoint');
+        setCheckpoint(null);
+      }
+    };
+    checkpointSave.current = write;
+    t = window.setTimeout(write, SAVE_INDICATOR_MS);
+    return () => {
+      window.clearTimeout(t);
+      checkpointSave.current?.(); // (the next part came first)
+    };
   }, [quest?.part]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The first time the player does one of the basics during the quests, a
@@ -5299,7 +5423,7 @@ function Game() {
     if (!QUEST_ENABLED || !questRef.current || discoveriesRef.current.includes(id)) return;
     discoveriesRef.current = [...discoveriesRef.current, id];
     setDiscoveries(discoveriesRef.current);
-    if (NEW_DESIGN) addNote({ id, icon: 'star', title: DISCOVERIES[id].title, lines: [`First discovery. ${DISCOVERIES[id].sub}`] });
+    if (NEW_DESIGN) addNote({ id, icon: 'star', title: DISCOVERIES[id].title, lines: [DISCOVERIES[id].sub] });
     else setDiscoveryQueue((q) => [...q, id]);
   }
   useEffect(() => {
@@ -5915,7 +6039,7 @@ function Game() {
     if (toHarvest.length > 0) {
       // reapCrop, not harvestCrop — no per-crop toast, no modal close
       for (const slot of toHarvest) reapCrop(slot);
-      showToast(`your gadgets harvested ${toHarvest.length} plant${toHarvest.length > 1 ? 's' : ''}.`);
+      showToast(`Your gadgets harvested ${plural(toHarvest.length, 'plant')}.`);
     }
     if (coinsToGrant > 0) {
       setMoney((mo) => mo + coinsToGrant);
@@ -6153,6 +6277,15 @@ function Game() {
       .slice(0, n)
       .map((x) => x.e);
   }
+  const HINT_NAMES: Record<HintTarget, string> = {
+    resource: 'a resource',
+    house: 'your house',
+    mitchy: 'Mitchy',
+    shop: 'Mitchy’s shop',
+    pond: 'the pond',
+    garden: 'the garden',
+    crop: 'your plant',
+  };
   async function runHint() {
     const obj = objectiveOf(questRef.current);
     if (!obj || hintLockRef.current || hintCardRef.current || cinematic || modal) return;
@@ -6171,7 +6304,7 @@ function Game() {
     if (!h.focus) return;
     const spot = hintSpot(h.focus);
     if (!spot) {
-      showToast(h.focus === 'resource' ? 'nothing left to pick here. Try another island.' : 'nothing like that nearby right now.');
+      showToast(h.focus === 'resource' ? 'No resources found here. Try another area.' : `Couldn’t locate ${HINT_NAMES[h.focus]} nearby.`);
       return;
     }
     // lock, glide there, mark it, hold, glide back, unlock
@@ -6248,7 +6381,7 @@ function Game() {
       );
       if (full) {
         setWatering((w) => (w ? { ...w, held: false } : w));
-        showToast('fully grown! press F to harvest.');
+        showToast('Ready to harvest! Press F.');
       }
     }, STEP);
     return () => window.clearInterval(iv);
@@ -6561,11 +6694,11 @@ function Game() {
   // ---- Mitchy's Recraft: pay 12, back into that item's chat ----
   function startRecraft(item: OwnedItem, rec: CraftRecord | null) {
     if (reworksLeft(item) <= 0) {
-      setModal({ t: 'recraft', line: `the ${item.name} has had all its reworks, sorry! it stays as it is.` });
+      setModal({ t: 'recraft', line: `I’ve made the last adjustment I can to ${item.name}.` });
       return;
     }
     if (money < RECRAFT_PRICE) {
-      setModal({ t: 'recraft', line: `hmm, a recraft costs ${RECRAFT_PRICE} coins. u don’t have enough yet.` });
+      setModal({ t: 'recraft', line: `Recrafting costs ${coins(RECRAFT_PRICE)}. You’re ${coins(RECRAFT_PRICE - money)} short.` });
       return;
     }
     setMoney((mo) => mo - RECRAFT_PRICE);
@@ -6621,7 +6754,7 @@ function Game() {
     setDraft({ idea: undefined });
     if (m?.t === 'craft' && m.recraft && !recraftDoneRef.current) {
       setMoney((mo) => mo + RECRAFT_PRICE);
-      showToast(`no recraft this time - your ${RECRAFT_PRICE} coins are back.`);
+      showToast(`Recraft cancelled. ${coins(RECRAFT_PRICE)} refunded.`);
     }
     craftSpentRef.current = 0;
     setModal(null);
@@ -6630,20 +6763,20 @@ function Game() {
   // What the shop's buy side offers (the new design): what can't work isn't
   // shown, the way that does work takes its place
   function buyActions(m: Extract<Modal, { t: 'shop' }>): ShopAction[] {
-    const bye = { label: 'Never mind.', run: () => setModal(null) };
+    const bye = { label: 'Cancel', run: () => setModal(null) };
     const it = m.confirm;
     if (!it) return [bye];
-    if (it.kind === 'token' && tokensLeftToday <= 0) return [{ ...bye, label: QUEST_ENABLED ? bye.label : 'See you tomorrow' }];
-    if (money < it.price) return [{ label: 'Sell something', run: () => setModal({ ...m, tab: 'sell', pick: null, amount: 1, line: null, csel: 0, confirm: null }) }, bye];
-    return [{ label: <>Buy for <IconCoin size={16} /> {it.price}</>, run: buyConfirm }, bye];
+    if (it.kind === 'token' && tokensLeftToday <= 0) return [bye];
+    if (money < it.price) return [{ label: 'Sell items', run: () => setModal({ ...m, tab: 'sell', pick: null, amount: 1, line: null, csel: 0, confirm: null }) }, bye];
+    return [{ label: <>Buy for <Price n={it.price} /></>, run: buyConfirm }, bye];
   }
   function buyLine(m: Extract<Modal, { t: 'shop' }>): string | null {
     const it = m.confirm;
     if (!it) return m.line;
     if (it.kind === 'token' && tokensLeftToday <= 0)
-      return QUEST_ENABLED ? 'that’s all my tokens, sorry!' : 'that’s all my tokens for today. come back tomorrow!';
+      return QUEST_ENABLED ? 'That was my last crafting token for this part of your journey.' : 'I’m out of crafting tokens for today. I’ll have more tomorrow.';
     const short = it.price - money;
-    return short > 0 ? `you’re ${short} coin${short === 1 ? '' : 's'} short for that one. got something to sell?` : m.line;
+    return short > 0 ? `You’re ${coins(short)} short. Would you like to sell something?` : m.line;
   }
 
   // ---- buy / craft / equip ----
@@ -6668,7 +6801,7 @@ function Game() {
       // a bought token immediately asks what to craft
       setModal({ t: 'craft', token: owned });
     } else {
-      setModal({ ...m, confirm: null, poor: false, limited: false, line: `the ${it.name} is in ur bag now. enjoy!` });
+      setModal({ ...m, confirm: null, poor: false, limited: false, line: `You’ll find ${it.name} in your inventory. Enjoy!` });
     }
   }
 
@@ -6682,7 +6815,7 @@ function Game() {
     setEquipped(owned);
     setModal(null);
     if (owned.equip.mode === 'vehicle' && owned.equip.float) {
-      showToast('you can sail onto the water now!');
+      showToast('You can sail now!');
     }
     if (owned.equip.mode === 'pet' && !owned.free) questDone('companion');
   }
@@ -6722,7 +6855,7 @@ function Game() {
     if (equip && owned.equip) {
       if (owned.equip.mode === 'pet') { resetPetPath(); setPetPos({ x: Math.max(0, player.x - 2), y: player.y }); }
       setEquipped(owned);
-      if (owned.equip.mode === 'vehicle' && owned.equip.float) showToast('you can sail onto the water now!');
+      if (owned.equip.mode === 'vehicle' && owned.equip.float) showToast('You can sail now!');
     }
   }
 
@@ -6734,9 +6867,9 @@ function Game() {
     const item = m.pick ?? ITEM_TYPES.find((t) => inv[t] > 0 && !UNSELLABLE.has(t));
     if (!item || inv[item] <= 0 || UNSELLABLE.has(item)) return;
     const n = Math.max(1, Math.min(m.amount, inv[item]));
-    const coins = n * basePrice(item);
+    const total = n * basePrice(item);
     setInv((v) => ({ ...v, [item]: Math.max(0, v[item] - n) }));
-    setMoney((mo) => mo + coins);
+    setMoney((mo) => mo + total);
     const left = inv[item] - n;
     setModal((cur) =>
       cur && cur.t === 'shop'
@@ -6745,7 +6878,7 @@ function Game() {
             // sold out: fall back to the first resource still in the bag
             pick: left > 0 ? item : null,
             amount: 1,
-            line: `Thanks! ${n} ${ITEM_INFO[item].name} for ${coins} coin${coins === 1 ? '' : 's'}.`,
+            line: `Thank you! That’s ${coins(total)} for ${itemCount(n, item)}.`,
           }
         : cur,
     );
@@ -6824,7 +6957,7 @@ function Game() {
         const a = buyActions(m);
         return { sel: Math.min(m.csel, a.length - 1), n: a.length, upd: (s) => ({ ...m, csel: s }), go: (s) => a[s]?.run() };
       }
-      // 0 = Buy for …, 1 = Never mind.
+      // 0 = Buy for …, 1 = Cancel
       return {
         sel: m.csel,
         n: 2,
@@ -6833,10 +6966,10 @@ function Game() {
       };
     }
     if (m.t === 'shop' && m.tab === 'sell') {
-      // (nothing to sell: only Never mind)
+      // (nothing to sell: only Cancel)
       if (NEW_DESIGN && !ITEM_TYPES.some((it) => inv[it] > 0 && !UNSELLABLE.has(it)))
         return { sel: 0, n: 1, upd: () => m, go: () => setModal(null) };
-      // 0 = Sell for …, 1 = Never mind.
+      // 0 = Sell for …, 1 = Cancel
       return {
         sel: m.csel,
         n: 2,
@@ -6859,7 +6992,7 @@ function Game() {
     if (m.t === 'interact') {
       return {
         sel: m.sel,
-        n: 2, // 0 = Yes, 1 = No
+        n: 2, // 0 = the action, 1 = Cancel
         upd: (s) => ({ ...m, sel: s }),
         // Close FIRST, then act: several interactions (the house's storage
         // menu, the shop, Mitchy's dialog) open a modal of their own, and
@@ -6896,9 +7029,9 @@ function Game() {
     // never held in the hand)
     const launchIt = canPlace && !!owned.equip?.float && !!questRef.current;
     if (owned.kind === 'token') labels.push('Use token');
-    else if (owned.equip && !launchIt) labels.push(isEquipped ? 'Unequip' : 'Equip');
+    else if (owned.equip && !launchIt) labels.push(isEquipped ? 'Put away' : 'Equip');
     if (launchIt) labels.push(QL.launch);
-    else if (canPlace) labels.push('Place in world');
+    else if (canPlace) labels.push('Place on island');
     // (/1b) an image-crafted item can be painted by hand
     if (IMAGE_CRAFT && owned.bg) labels.push('Paint');
     return {
@@ -6906,7 +7039,7 @@ function Game() {
       pick: (i) => {
         const label = labels[i];
         if (label === 'Plant in garden') return plantOwned(owned);
-        if (label === 'Place in world') return startPlacement(owned);
+        if (label === 'Place on island') return startPlacement(owned);
         if (label === 'Paint') return setModal({ t: 'paint', ownedId: owned.ownedId });
         if (label === QL.launch) return isStep(questRef.current, 'vehicle') && !owned.free ? questLaunch(owned) : questDropBoat(owned);
         return ownedAction(owned);
@@ -6925,7 +7058,7 @@ function Game() {
     const slot = at !== undefined && !crops.some((c) => c.slot === at) ? at : freeSlot();
     if (slot < 0) {
       setModal(null);
-      showToast('the garden bed is full!');
+      showToast('Garden bed full. Clear a spot to plant more.');
       return;
     }
     setInv((v) => ({ ...v, [it]: v[it] - 1 }));
@@ -6939,7 +7072,7 @@ function Game() {
         : createCrop(slot, ITEM_INFO[it].name, ITEM_SPRITES[it], 'plant', { kind: 'base', it }, wt);
     setCrops((cs) => [...cs, crop]);
     setModal(null);
-    showToast(`planted a ${ITEM_INFO[it].name.toLowerCase()}!`);
+    showToast(`${ITEM_INFO[it].name} planted!`);
     if (it === 'seed') questDone('plant', { seedCrop: crop.id });
   }
 
@@ -6947,14 +7080,14 @@ function Game() {
     const slot = at !== undefined && !crops.some((c) => c.slot === at) ? at : freeSlot();
     if (slot < 0) {
       setModal(null);
-      showToast('the garden bed is full!');
+      showToast('Garden bed full. Clear a spot to plant more.');
       return;
     }
     setBag((b) => b.filter((x) => x.ownedId !== o.ownedId));
     if (equipped?.ownedId === o.ownedId) unequip();
     setCrops((cs) => [...cs, createCrop(slot, o.name, o.sprite, o.category, { kind: 'owned', item: o }, wt)]);
     setModal(null);
-    showToast(`planted ${o.name}!`);
+    showToast(`${o.name} planted!`);
   }
 
   // ---- free-form world placement (ghost cursor, mouse-driven) ----
@@ -7030,7 +7163,7 @@ function Game() {
     setBag((b) => b.filter((x) => x.ownedId !== p.owned.ownedId));
     if (equipped?.ownedId === p.owned.ownedId) unequip();
     setPlacing(null);
-    showToast(`placed ${p.owned.name}!`);
+    showToast(`${p.owned.name} placed.`);
   }
 
   function pickupPlaced(id: string) {
@@ -7039,7 +7172,7 @@ function Game() {
     setPlacedItems((ps) => ps.filter((x) => x.id !== id));
     setBag((b) => [...b, placedToOwned(p, `own-${Date.now()}-${Math.floor(Math.random() * 1000)}`)]);
     setPickupMenuId(null);
-    showToast(`returned ${p.name} to inventory`);
+    showToast(`${p.name} returned to your inventory.`);
   }
 
   function toggleDoor(d: DoorId) {
@@ -7069,7 +7202,7 @@ function Game() {
   // Water crops (all growing ones, or just the given slot). Needs the can.
   function waterCrops(slot?: number) {
     if (equipped?.tool !== 'water') {
-      showToast('equip your watering can first!');
+      showToast('Equip a watering tool first.');
       return;
     }
     const q = questRef.current;
@@ -7081,11 +7214,11 @@ function Game() {
       (c) => c.stage === 'growing' && (slot === undefined || c.slot === slot),
     );
     if (targets.length === 0) {
-      showToast('nothing to water right now.');
+      showToast('No plants need water here.');
       return;
     }
     soakCrops(new Set(targets.map((c) => c.id)), slot === undefined ? 0.25 : 0);
-    if (slot === undefined || !targets.some(isFillCrop)) showToast(`splash! watered ${targets.length} plant${targets.length > 1 ? 's' : ''}.`);
+    if (slot === undefined || !targets.some(isFillCrop)) showToast(`Watered ${plural(targets.length, 'plant')}!`);
     // (a free watering can from /test waters, but doesn't count for the quest)
     if (q?.seedCrop && !equipped.free && targets.some((c) => c.id === q.seedCrop)) questDone('water');
   }
@@ -7094,7 +7227,7 @@ function Game() {
   // harvest and by a placed item's harvest_area action, which fires for
   // several beds at once and must not stack a toast (or close a modal) per
   // crop. Returns what it yielded so the caller can word its own message.
-  function reapCrop(slot: number): string | null {
+  function reapCrop(slot: number): { text: string; it?: ItemType; n: number } | null {
     const c = crops.find((x) => x.slot === slot);
     if (!c || c.stage !== 'ready') return null;
     // Extra crops from any placed item covering this bed (already clamped).
@@ -7106,7 +7239,7 @@ function Game() {
       // pumpkin (21) or three strawberries (7 each)
       const n = (it === 'strawberry' ? 3 : it === 'bloom' || it === 'pumpkin' ? 1 : 2) + bonus;
       setInv((v) => ({ ...v, [it]: v[it] + n }));
-      return `${n} ${ITEM_INFO[it].name.toLowerCase()}`;
+      return { text: itemCount(n, it), it, n };
     }
     const item = c.harvest.item;
     const n = 1 + bonus;
@@ -7116,7 +7249,7 @@ function Game() {
       ownedId: `own-${Date.now()}-${i}-${Math.floor(Math.random() * 1000)}`,
     }));
     setBag((b) => [...b, ...copies]);
-    return n > 1 ? `${n}x ${item.name}` : item.name;
+    return { text: `${item.name} × ${n}`, n };
   }
 
   function harvestCrop(slot: number) {
@@ -7125,19 +7258,20 @@ function Game() {
     if (!yielded) return;
     if (seed) {
       questDone('harvest');
-      // what the harvest fetches at the shop (three berries or one plant)
-      const c = crops.find((x) => x.slot === slot);
-      const it = c?.harvest.kind === 'base' ? c.harvest.it : null;
-      const worth = it ? (it === 'strawberry' ? 3 : 1) * basePrice(it) : 20;
-      window.setTimeout(() => showToast(`${yielded} sell for ${worth} coins at the shop, just enough for a crafting token!`), 1800);
+      // what the harvest fetches at the shop, and whether that is a crafting token
+      if (yielded.it && !UNSELLABLE.has(yielded.it)) {
+        const worth = yielded.n * basePrice(yielded.it);
+        const tip = worth >= TOKEN_PRICE ? `Sell your harvest for ${coins(worth)}. That’s enough for a crafting token.` : `Sell your harvest for ${coins(worth)} at Mitchy’s shop.`;
+        window.setTimeout(() => showToast(tip, 5000), 1800);
+      }
     }
-    showToast(`harvested ${yielded}!`);
+    showToast(`Harvested ${yielded.text}!`);
     setModal(null);
   }
 
-  // A plant's choices: its one action (water / harvest / clear), then Return
+  // A plant's choices: its one action (water / harvest / remove), then Back
   function cropOptions(c: PlantedCrop): string[] {
-    return [c.stage === 'ready' ? 'Harvest' : c.stage === 'failed' ? 'Pluck out' : 'Water', 'Return'];
+    return [c.stage === 'ready' ? 'Harvest' : c.stage === 'failed' ? 'Remove plant' : 'Water', 'Back'];
   }
   function cropPick(c: PlantedCrop, i: number) {
     if (i === 1) return setModal(null);
@@ -7161,10 +7295,10 @@ function Game() {
     if (q && wasQuestSeed && plantStep >= 0 && q.step > plantStep) {
       setInv((v) => ({ ...v, seed: v.seed + 1 }));
       setQuest({ ...q, step: plantStep, seedCrop: undefined });
-      showToast('plucked out the dried plant. here’s your seed back.');
+      showToast('Dried plant removed. Your seed is back in your inventory.');
       return;
     }
-    showToast('plucked out the dried plant.');
+    showToast('Dried plant removed.');
   }
 
   // ---- keyboard ----
@@ -7795,10 +7929,16 @@ function Game() {
             )}
             <span className="hud-clock-time">{timeStr}</span>
           </div>
-          {NEW_DESIGN && lastSavedText(lastSaved) && (
+          {NEW_DESIGN && saveFailed && (
+            <button className="hud-saved" onClick={saveFailedNote}>
+              <SaveIcon className="hud-saved-icon" />
+              Couldn’t save progress
+            </button>
+          )}
+          {NEW_DESIGN && !saveFailed && lastSavedLabel(lastSaved) && (
             <div className="hud-saved">
               <SaveIcon className="hud-saved-icon" />
-              {lastSavedText(lastSaved)}
+              {lastSavedLabel(lastSaved)}
             </div>
           )}
           </div>
@@ -7845,7 +7985,7 @@ function Game() {
         {saving && (
           <div className="hud-tc">
             <SaveIcon className="hud-tc-icon" />
-            <span className="hud-tc-label">Saving…</span>
+            <span className="hud-tc-label">{saving}</span>
           </div>
         )}
 
@@ -8464,7 +8604,7 @@ function Game() {
                                   { label: QL.board, go: () => void questBoard(p.id) },
                                   { label: QL.stow, go: () => questStowBoat(p.id) },
                                 ]
-                              : [{ label: 'Return to Inventory', go: () => pickupPlaced(p.id) }]
+                              : [{ label: 'Return to inventory', go: () => pickupPlaced(p.id) }]
                             ).map((o) => (
                               <button key={o.label} className="ds-option" onClick={o.go}>
                                 {o.label}
@@ -8884,7 +9024,7 @@ function Game() {
                         {ref.kind === 'crop'
                           ? (() => {
                               const st = crops.find((c) => c.slot === ref.slot)?.stage;
-                              return `${st === 'ready' ? 'harvest' : st === 'failed' ? 'pluck out' : 'water'} ${copy.name.toLowerCase()}`;
+                              return `${st === 'ready' ? 'harvest' : st === 'failed' ? 'remove' : equipped?.tool === 'water' ? 'hold to water' : 'water'} ${copy.name.toLowerCase()}`;
                             })()
                           : ref.kind === 'door'
                             ? doors[ref.door]
@@ -8939,7 +9079,7 @@ function Game() {
                   {boatPrompt.kind === 'board' && (
                     <>
                       <kbd className="fpop-key">B</kbd>
-                      <span className="fpop-name">pack into inventory</span>
+                      <span className="fpop-name">return to inventory</span>
                     </>
                   )}
                 </div>
@@ -8976,16 +9116,7 @@ function Game() {
 
       {NEW_DESIGN && <Notes ready={!introAActive && cinematic !== 'introB'} onBackup={downloadBackup} />}
       {/* a first discovery: top centre, one at a time (the new design: a note) */}
-      {!NEW_DESIGN && bugReport > 0 && (
-        <DiscoveryToast
-          key={`bug-${bugReport}`}
-          kicker="BUG REPORT"
-          title={BUG_REPORT.title}
-          sub={BUG_REPORT.sub}
-          onDone={() => setBugReport(0)}
-        />
-      )}
-      {!NEW_DESIGN && !bugReport && discoveryQueue[0] && (
+      {!NEW_DESIGN && discoveryQueue[0] && (
         <DiscoveryToast
           key={discoveryQueue[0]}
           title={DISCOVERIES[discoveryQueue[0]].title}
@@ -9076,7 +9207,7 @@ function Game() {
                 <button
                   className="ds-action go"
                   onClick={questToTransition}
-                  title="Continue to the next part of the user test."
+                  title="Continue to the next part of the playtest."
                 >
                   <span>Continue</span>
                 </button>
@@ -9119,27 +9250,27 @@ function Game() {
                   <span>Open final survey</span>
                 </button>
                 )}
-                {quest.part === 'end' && <p className="ds-muted">Thank you for playing. You can close this tab now.</p>}
+                <p className="ds-muted">{quest.part === 'end' ? 'Please complete the survey in the new tab. If it didn’t open, try opening it again.' : 'The survey opens in a new tab.'}</p>
               </div>
             )
           }
         />
       )}
       {quest?.part === 'transition' && <TestTransition onBegin={questBeginSecond} />}
-      {checkpoint > 0 && (
-        <div className="checkpoint-chip" key={checkpoint}>
+      {checkpoint && (
+        <div className="checkpoint-chip" role="status">
           <SaveIcon className="hud-tc-icon" />
-          <span className="hud-tc-label">Saving…</span>
+          <span className="hud-tc-label">{checkpoint}</span>
         </div>
       )}
       {saveScreen && (
         <div className="save-screen" role="status" aria-live="polite">
           {saveScreen === 'saving' ? (
             <p>
-              Saving your progress<span className="save-screen-dots" aria-hidden />
+              Saving progress<span className="save-screen-dots" aria-hidden />
             </p>
           ) : (
-            <p>Progress saved on this device.</p>
+            <p>Progress saved in this browser.</p>
           )}
         </div>
       )}
@@ -9149,7 +9280,7 @@ function Game() {
       {mapHint && (
         <div className="map-hint-toast" style={{ '--map-hint-ms': `${MAP_HINT_VISIBLE_MS}ms` } as React.CSSProperties}>
           <div className="map-hint-toast-inner">
-            <span className="key-hl">M</span> — Map
+            <span className="key-hl">M</span> · Map
           </div>
         </div>
       )}
@@ -9238,8 +9369,8 @@ function Game() {
                     name: saving || saveButton === 'saving' ? 'Saving…' : saveButton === 'saved' ? 'Saved' : 'Save game',
                     sub: (
                       <>
-                        Saves your progress in <b>this browser</b>.
-                        {NEW_DESIGN && lastSavedText(lastSaved) && <SavedLine at={lastSaved} />}
+                        Saves progress in this browser.
+                        {NEW_DESIGN && lastSavedLabel(lastSaved) && <span className="saved-line">{lastSavedLabel(lastSaved)}</span>}
                       </>
                     ),
                     icon: saveButton === 'saved' ? <CheckIcon /> : <SaveIcon />,
@@ -9250,7 +9381,7 @@ function Game() {
                     : [
                         {
                           name: 'Return to title',
-                          sub: <>Your progress will be <b>saved automatically</b>.</>,
+                          sub: 'Progress is saved automatically before returning to the title screen.',
                           icon: <SaveExitIcon />,
                           go: backToStartScreen,
                         },
@@ -9264,11 +9395,12 @@ function Game() {
                   ...(hasBirthDate()
                     ? [
                         {
-                          name: 'Forget my birthday',
-                          sub: <>Mitchy <b>asks again</b> before the next reading.</>,
+                          name: saidNoBirthDate() ? 'Reset preference for Mitchy’s horoscope' : 'Forget my birthday',
+                          sub: saidNoBirthDate() ? undefined : 'Mitchy will ask again next time.',
                           go: () => {
+                            const said = saidNoBirthDate() ? 'Mitchy will ask again next time.' : 'Mitchy forgot your birthday.';
                             forgetBirthDate();
-                            showToast('Mitchy forgot your birthday.');
+                            showToast(said);
                             setModal({ t: 'settings' });
                           },
                         },
@@ -9340,7 +9472,7 @@ function Game() {
             <ChoicePanel
               title="Boat"
               question={QL.landAsk}
-              options={['Yes', 'No']}
+              options={[QL.landYes, QL.landNo]}
               sel={modal.sel}
               onSel={(i) => setModal({ ...modal, sel: i })}
               onPick={(i) => (i === 0 ? void questLand(modal.x, modal.y) : setModal(null))}
@@ -9365,10 +9497,10 @@ function Game() {
 
           {modal.t === 'houseMenu' && (
             <ChoicePanel
-              title="Home Storage"
+              title="Home storage"
               options={storages.map((s, i) => {
                 const n = ITEM_TYPES.reduce((sum, t) => sum + s[t], 0);
-                return `Storage ${i + 1}${n ? ` (${n} items)` : ' (empty)'}`;
+                return `Storage ${i + 1} (${n ? plural(n, 'item') : 'empty'})`;
               })}
               sel={modal.sel}
               onSel={(i) => setModal({ t: 'houseMenu', sel: i })}
@@ -9418,12 +9550,8 @@ function Game() {
                 actions: NEW_DESIGN ? buyActions(modal) : undefined,
                 line: NEW_DESIGN
                   ? buyLine(modal)
-                  : modal.limited
-                  ? QUEST_ENABLED
-                    ? `that's all ${SHOP_TOKENS} tokens, sorry!`
-                    : `that's all ${SHOP_TOKENS} tokens for today. come back tomorrow!`
-                  : modal.poor
-                    ? 'hmm, u don’t have enough coins for that one yet.'
+                  : modal.limited || modal.poor
+                    ? buyLine(modal)
                     : modal.line,
                 onPick: (it) =>
                   setModal((m) => (m && m.t === 'shop' ? { ...m, confirm: it, csel: 0, poor: false, limited: false, line: null } : m)),
@@ -9440,7 +9568,7 @@ function Game() {
                 <ChoicePanel
                   title={copy.name}
                   question={copy.question}
-                  options={['Yes', 'No']}
+                  options={[copy.yes, copy.no ?? 'Cancel']}
                   sel={modal.sel}
                   onSel={(i) => setModal({ ...modal, sel: i })}
                   onPick={(i) => {
@@ -9467,7 +9595,7 @@ function Game() {
                       world={paintWorld}
                       item={o}
                       title={`Paint your ${o.name}`}
-                      savedNote={`Saved your ${o.name}!`}
+                      savedNote={`Changes saved to ${o.name}.`}
                       covered={!!modal.ask}
                       onBack={() => ask('back')}
                       draft={draftsRef.current.paint?.ownedId === o.ownedId ? draftsRef.current.paint.look : undefined}
@@ -9528,13 +9656,18 @@ function Game() {
                 cover: true,
               }}
               money={money}
-              onSpend={(coins) => {
-                craftSpentRef.current += coins;
-                setMoney((mo) => mo - coins);
+              onSpend={(n) => {
+                craftSpentRef.current += n;
+                setMoney((mo) => mo - n);
               }}
               draft={modal.recraft ? undefined : draftsRef.current.idea}
               onDraft={modal.recraft ? undefined : (idea) => setDraft({ idea })}
-              onBugReport={() => (NEW_DESIGN ? addNote({ id: 'bug', icon: 'star', title: BUG_REPORT.title, lines: [BUG_REPORT.sub] }) : setBugReport(Date.now()))}
+              onDraftLost={() =>
+                addNote({ id: 'draft-lost', icon: 'pencil', title: 'Description unavailable', lines: ['The last description couldn’t be restored. Enter it again to continue.'] })
+              }
+              savedAt={lastSaved}
+              hasSave={lastSaved !== null || !!loadSave()}
+              onBackup={downloadBackup}
               resume={modal.recraft ? { name: modal.recraft.name, chat: modal.recraft.chat, item: modal.recraft.item, prompt: modal.recraft.prompt } : undefined}
               reworks={
                 QUEST_ENABLED && !modal.token.free && craftPanelRef.current
@@ -9561,27 +9694,23 @@ function Game() {
               const c = crops.find((x) => x.slot === modal.slot);
               if (!c) return null;
               const st = cropStatus(c, wt, fxFor(c.slot));
-              const mins = (ms: number) => Math.max(0, Math.ceil(ms / 60000));
               const status =
                 c.stage === 'ready'
-                  ? <>Fully grown and <b>ready to harvest</b>!</>
+                  ? 'Ready to harvest!'
                   : c.stage === 'failed'
-                    ? <>It <b>dried out</b>. Pluck it out to replant.</>
+                    ? 'This plant dried out. Remove it to plant something new.'
                     : isFillCrop(c)
                       ? (() => {
                           const { bar, drop } = waterLevel(c, wt);
                           return bar > 0
-                            ? `Water bar ${Math.round(bar * 100)}% - keep pouring until it's full and it's grown.`
-                            : <>Thirsty! Water it within <b>{mins(drop * DRY_MS)} min</b> or it dries out.</>;
+                            ? `Water bar at ${Math.round(bar * 100)}%. Keep watering until it’s full.`
+                            : `Water within ${timeLeft(drop * DRY_MS)} to keep this plant from drying out.`;
                         })()
-                    : c.dormant
-                      ? 'A freshly planted seed. Water it to make it grow.'
-                      : (
-                          <>
-                            {Math.round(st.progress * 100)}% grown, matures in about {mins(st.msToMature)} min.{' '}
-                            {st.thirsty ? 'Thirsty! Water it within' : 'Watered, next in about'} <b>{mins(st.thirsty ? st.msToFail : st.msToDue)} min</b>.
-                          </>
-                        );
+                      : c.dormant
+                        ? 'Water this seed to help it grow.'
+                        : `${Math.round(st.progress * 100)}% grown. Ready in about ${timeLeft(st.msToMature)}. ${
+                            st.thirsty ? `Water within ${timeLeft(st.msToFail)}.` : `Water again in about ${timeLeft(st.msToDue)}.`
+                          }`;
               return (
                 <ChoicePanel
                   title={c.name}
@@ -9703,13 +9832,13 @@ function RecraftSheet({
     <Sheet label="Recraft" money={money} onBack={onBack} onClose={onClose}>
       <div className="ds-panel-title recraft-title">Recraft</div>
       <div className="recraft">
-        <p className="ds-muted recraft-sub">Change an existing item's prompt and craft it again.</p>
+        <p className="ds-muted recraft-sub">Describe a new version of an item. The finished design will replace the original.</p>
         <div className="recraft-list">
           {items.length === 0 && placed.length === 0 &&
             (NEW_DESIGN ? (
-              <Empty icon={<IconSpark size={40} />} title="Nothing to recraft yet" text="Craft something with a token first. Then you can change it here." />
+              <Empty icon={<IconSpark size={40} />} title="Nothing to recraft yet" text="Use a crafting token to make something first." />
             ) : (
-              <div className="ds-muted recraft-empty">Nothing crafted yet.</div>
+              <div className="ds-muted recraft-empty">Nothing to recraft yet. Use a crafting token to make something first.</div>
             ))}
           {items.map((o) => {
             const rec = recOf(o);
@@ -9724,7 +9853,7 @@ function RecraftSheet({
                   {rec && <span className="ds-muted">{ago(rec.at)}</span>}
                 </span>
                 <button className="ds-option recraft-btn" onClick={() => onRecraft(o, rec)}>
-                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE}
+                  Recraft <Price n={RECRAFT_PRICE} />
                 </button>
               </div>
             );
@@ -9750,7 +9879,7 @@ function RecraftSheet({
                   <span className="ds-muted">Placed in the world</span>
                 </span>
                 <button className="ds-option recraft-btn" disabled aria-disabled>
-                  Recraft <IconCoin size={16} /> {RECRAFT_PRICE}
+                  Recraft <Price n={RECRAFT_PRICE} />
                 </button>
               </div>
             );
@@ -9759,7 +9888,7 @@ function RecraftSheet({
         {tip &&
           createPortal(
             <div className="ds-slot-tip" role="tooltip" style={{ left: tip.x, top: tip.y }}>
-              It needs to be in your inventory to change it.
+              Return this item to your inventory to recraft it.
             </div>,
             document.body,
           )}
@@ -9803,7 +9932,7 @@ function BaseItemText({ item, fact }: { item: ItemType; fact: string | null }) {
 // Buy, which renders `children`.
 // The shop's Buy side, laid out like its Sell side: just the crafting token
 // in the slots, the picked item's details on the right, her line and Buy /
-// Never mind underneath.
+// Cancel underneath.
 interface ShopBuyProps {
   tokens: ShopItem[]; // the token, or (/test) also both variant tokens
   tokensLeft: number; // tokens the shop still sells (3 in all, or 3 a day; Infinity on /test)
@@ -9875,7 +10004,7 @@ function ShopBuy({
             <p className="ds-muted">{picked.funcDesc}</p>
           </DetailPanel>
         ) : (
-          <DetailPanel empty="Pick something to see it here." />
+          <DetailPanel empty="Select an item to see its details." />
         )}
       </Split>
       <div className="ds-shop-bottom">
@@ -9889,9 +10018,9 @@ function ShopBuy({
             {line ??
               (picked
                 ? isToken
-                  ? 'a crafting token! describe anything to it and it becomes real.'
-                  : `the ${picked.name}? good eye.`
-                : 'a crafting token, anyone? describe anything to it and it becomes real.')}
+                  ? 'A crafting token. Such a small thing for so many possibilities.'
+                  : `Ah, you’ve spotted ${picked.name}. You have a good eye.`
+                : 'Looking for a crafting token? Bring me an idea and I’ll see what I can make.')}
           </div>
         </div>
         <div className="ds-shop-actions">
@@ -9917,7 +10046,7 @@ function ShopBuy({
               onMouseEnter={() => onSel(0)}
               onClick={onBuy}
             >
-              Buy for <IconCoin size={16} /> {picked?.price ?? 0}
+              Buy for <Price n={picked?.price ?? 0} />
             </button>
             <button
               role="option"
@@ -9926,7 +10055,7 @@ function ShopBuy({
               onMouseEnter={() => onSel(1)}
               onClick={onClose}
             >
-              Never mind.
+              Cancel
             </button>
             </>}
           </div>
@@ -9960,7 +10089,7 @@ function ShopSheet({
   pick: ItemType | null;
   amount: number;
   line: string | null;
-  sel: number; // 0 = Sell, 1 = Never mind (keyboard)
+  sel: number; // 0 = Sell, 1 = Cancel (keyboard)
   onTab: (tab: 'sell' | 'buy') => void;
   onPick: (it: ItemType) => void;
   onAmount: (n: number) => void;
@@ -10017,7 +10146,7 @@ function ShopSheet({
                   count: inv[it],
                   label: ITEM_INFO[it].name,
                   disabled: true,
-                  note: "This item can't be sold.",
+                  note: 'This item can’t be sold.',
                 })),
               ]}
               selected={item}
@@ -10029,14 +10158,14 @@ function ShopSheet({
                 title={ITEM_INFO[item].name}
                 tag={{ price, amount: `×${inv[item]}` }}
                 stats={[
-                  { icon: <IconCoin />, value: price, label: 'Sell Price' },
-                  { icon: <IconBag />, value: inv[item], label: 'In Inventory' },
+                  { icon: <IconCoin />, value: price, label: 'Sell price' },
+                  { icon: <IconBag />, value: inv[item], label: 'In inventory' },
                 ]}
               >
                 <BaseItemText item={item} fact={fact} />
               </DetailPanel>
             ) : (
-              <DetailPanel empty={NEW_DESIGN ? <Empty icon={<IconCoinLine />} title="Nothing to sell yet" text="Flowers, coconuts and what you grow can be sold here." /> : 'Nothing to sell yet.'} />
+              <DetailPanel empty={<Empty icon={<IconCoinLine />} title="Nothing to sell yet" text="Gather resources or harvest a crop to sell here." />} />
             )}
           </Split>
           <div className="ds-shop-bottom">
@@ -10047,7 +10176,7 @@ function ShopSheet({
               <span className="ds-bracket bl" />
               <span className="ds-bracket br" />
               <div className="ds-dialogue-text">
-                {line ?? (item ? 'Which items would you like to sell?' : NEW_DESIGN ? 'nothing in your bag yet? come back when you found something!' : 'Looks like you have nothing to sell yet.')}
+                {line ?? (item ? 'What would you like to sell?' : 'I’m always happy to buy flowers. Bring me a few next time you’re passing by.')}
               </div>
             </div>
             <div className="ds-shop-actions">
@@ -10056,8 +10185,8 @@ function ShopSheet({
                 <button
                   disabled={!item || inv[item] <= 1}
                   onClick={() => item && onAmount(n <= 1 ? inv[item] : n - 1)}
-                  aria-label={n <= 1 ? 'all' : 'fewer'}
-                  title={n <= 1 ? 'All of them' : undefined}
+                  aria-label={n <= 1 ? 'Select all' : 'Fewer'}
+                  title={n <= 1 ? 'Select all' : undefined}
                 >
                   <svg viewBox="0 0 12 14" width="12" height="14" aria-hidden>
                     <path d="M11 1L2 7l9 6z" fill="currentColor" />
@@ -10068,7 +10197,7 @@ function ShopSheet({
                 <button
                   disabled={!item || inv[item] <= 1}
                   onClick={() => item && onAmount(n >= inv[item] ? 1 : n + 1)}
-                  aria-label={n >= (item ? inv[item] : 0) ? 'one' : 'more'}
+                  aria-label={n >= (item ? inv[item] : 0) ? 'One' : 'More'}
                 >
                   <svg viewBox="0 0 12 14" width="12" height="14" aria-hidden>
                     <path d="M1 1l9 6-9 6z" fill="currentColor" />
@@ -10084,7 +10213,7 @@ function ShopSheet({
                   onMouseEnter={() => onSel(0)}
                   onClick={onSell}
                 >
-                  Sell for <IconCoin size={16} /> {n * price}
+                  Sell for <Price n={n * price} />
                 </button>}
                 <button
                   role="option"
@@ -10093,7 +10222,7 @@ function ShopSheet({
                   onMouseEnter={() => onSel(1)}
                   onClick={onClose}
                 >
-                  Never mind.
+                  Cancel
                 </button>
               </div>
             </div>
@@ -10239,10 +10368,10 @@ function InventorySheet({
             <Row label="Current offer" value={`${offered} / ${pay.price}`} strong />
             <div className={'ds-pay-status' + (enough ? ' ok' : '')}>
               {offered < pay.price
-                ? `${pay.price - offered} gold still needed`
+                ? `You need ${pay.price - offered} more ${pay.price - offered === 1 ? 'coin' : 'coins'}.`
                 : offered > pay.price
-                  ? `${offered - pay.price} gold over`
-                  : 'Exactly enough'}
+                  ? `Your offer exceeds the price by ${coins(offered - pay.price)}. You won’t get change.`
+                  : 'Exact amount'}
             </div>
           </div>
         </>
@@ -10253,15 +10382,15 @@ function InventorySheet({
     ? pay.help
       ? [{ label: 'Back to my offer', onClick: () => pay.onHelp(false) }]
       : [
-          { label: 'What am I buying again?', onClick: () => pay.onHelp(true), variant: 'link' },
+          { label: 'Review trade', onClick: () => pay.onHelp(true), variant: 'link' },
           { label: 'Cancel', onClick: pay.onCancel },
-          { icon: <IconSpark />, label: 'Buy Crafting Token', onClick: pay.onBuy, disabled: !enough, variant: 'go' },
+          { icon: <IconSpark />, label: 'Trade for a crafting token', onClick: pay.onBuy, disabled: !enough, variant: 'go' },
         ]
     : [];
 
   let detail: ReactNode;
   if (equipPick) {
-    detail = <DetailPanel empty="Pick something to hold." />;
+    detail = <DetailPanel empty={slots.some((x) => !x.disabled) ? 'Choose an item to equip.' : <Empty icon={<IconHand size={40} />} title="Nothing to equip" text="You don’t have an item you can hold yet." />} />;
   } else if (base) {
     detail = (
       <DetailPanel
@@ -10269,7 +10398,7 @@ function InventorySheet({
         title={ITEM_INFO[base].name}
         titleAside={coinValue(basePrice(base))}
         tag={{ price: basePrice(base), amount: `×${inv[base]}` }}
-        stats={[{ icon: <IconBag />, value: inv[base], label: pay ? 'Owned' : 'In Inventory' }]}
+        stats={[{ icon: <IconBag />, value: inv[base], label: pay ? 'Owned' : 'In inventory' }]}
         extra={payBlock}
         actions={
           pay
@@ -10283,7 +10412,7 @@ function InventorySheet({
       </DetailPanel>
     );
   } else if (plantPick && !owned && !base) {
-    detail = <DetailPanel empty="Nothing to plant. Seeds and plants you carry can go in the bed." />;
+    detail = <DetailPanel empty={<Empty icon={<IconSprout size={40} />} title="Nothing to plant yet" text="You can plant seeds and suitable plants from your inventory." />} />;
   } else if (owned) {
     const { labels, pick } = plantPick
       ? canPlantOwned(owned)
@@ -10291,11 +10420,10 @@ function InventorySheet({
         : { labels: [] as string[], pick: () => {} }
       : ownedOptList(owned);
     const iconFor = (l: string) =>
-      l === 'Plant in garden' ? <IconSprout /> : l === 'Place in world' ? <IconMap /> : l === 'Use token' ? <IconSpark /> : NEW_DESIGN && l === 'Paint' ? <IconBrush /> : <IconHand />;
+      l === 'Plant in garden' ? <IconSprout /> : l === 'Place on island' ? <IconMap /> : l === 'Use token' ? <IconSpark /> : NEW_DESIGN && l === 'Paint' ? <IconBrush /> : <IconHand />;
     // the new design shows no tags, only the prompt, folded away (DetailPanel prompt)
     const promptTag = owned.tags?.find((t) => t.startsWith('prompt: '));
     const chips = NEW_DESIGN ? [] : (owned.tags ?? []);
-    const nameFor = (l: string) => (l === 'Equip' ? 'Equip to hand' : l === 'Unequip' ? 'Put away' : l);
     detail = (
       <DetailPanel
         look={{ sprite: owned.sprite, colors: owned.colors, bg: owned.bg, palette: owned.palette, color: owned.color, texture: owned.textureModifier }}
@@ -10303,8 +10431,8 @@ function InventorySheet({
         titleAside={coinValue(owned.price)}
         tag={{ price: owned.price, amount: equippedId === owned.ownedId ? 'In hand' : '×1' }}
         prompt={promptTag?.slice('prompt: '.length)}
-        stats={[{ icon: <IconBag />, value: 1, label: equippedId === owned.ownedId ? 'In Hand' : 'In Inventory' }]}
-        actions={labels.map((l, i) => ({ icon: iconFor(l), label: nameFor(l), onClick: () => pick(i) }))}
+        stats={[{ icon: <IconBag />, value: 1, label: equippedId === owned.ownedId ? 'In hand' : 'In inventory' }]}
+        actions={labels.map((l, i) => ({ icon: iconFor(l), label: l, onClick: () => pick(i) }))}
       >
         {NEW_DESIGN ? (
           <p>{[owned.desc, owned.funcDesc].filter(Boolean).join(' ')}</p>
@@ -10318,7 +10446,7 @@ function InventorySheet({
             beds; without saying so, a magical-sounding item looks broken. */}
         {owned.fn && !isCosmetic(owned.fn) && (
           <p>
-            Effect: {describeEffect(owned.fn)} <span className="ds-muted">(place it near your crops)</span>
+            {capital(describeEffect(owned.fn))} Place it near your crops to activate it.
           </p>
         )}
         {chips.length > 0 && (
@@ -10336,7 +10464,7 @@ function InventorySheet({
     // nothing to trade yet: still show the offer, the reminder and Cancel
     detail = (
       <aside className="ds-detail">
-        <p className="ds-muted">You have no resources to trade yet.</p>
+        <p className="ds-muted">Gather resources to trade with Mitchy.</p>
         {payBlock}
         <div className="ds-actions">
           {payActions.map((a) => (
@@ -10356,18 +10484,18 @@ function InventorySheet({
   } else {
     detail = (
       <DetailPanel
-        empty={NEW_DESIGN ? <Empty icon={<IconBag size={40} />} title="Your bag is empty" text="Pick wildflowers or shake a palm tree. What you find lands here." /> : 'Your inventory is empty.'}
+        empty={<Empty icon={<IconBag size={40} />} title="Your inventory is empty" text="Pick wildflowers or shake a palm tree to collect your first items." />}
       />
     );
   }
 
   return (
     <Sheet
-      label={pay ? 'Trade with Mitchy' : equipPick ? 'Equip what?' : plantPick ? 'Plant what?' : 'Inventory'}
+      label={pay ? 'Trade with Mitchy' : equipPick ? 'Choose an item to equip' : plantPick ? 'Choose what to plant' : 'Inventory'}
       onBack={onBack}
       onClose={onClose}
       money={money}
-      footer={equipPick ? 'pick something to hold' : plantPick ? 'pick what to plant here' : undefined}
+      footer={equipPick ? 'Choose an item to equip' : plantPick ? 'Choose what to plant' : undefined}
       // the new design: the same frame as the crafting and shop windows (UMSETZUNGSPLAN 1g)
       fill={NEW_DESIGN}
     >
@@ -10478,7 +10606,7 @@ function StoragePanel({
               { icon: <IconSprout size={18} />, value: storage[entry.item], label: 'in this storage' },
             ]}
             actions={[
-              { label: `${entry.where === 'inv' ? 'Store' : 'Take'} one [Enter]`, onClick: () => onAct(entry), variant: 'go' },
+              { label: entry.where === 'inv' ? 'Store one' : 'Take one', key: 'Enter', onClick: () => onAct(entry), variant: 'go' },
               ...(n > 1
                 ? [{ label: entry.where === 'inv' ? `Store all (${n})` : `Take all (${n})`, onClick: () => onActAll(entry) }]
                 : []),
@@ -10487,7 +10615,7 @@ function StoragePanel({
             <p>{ITEM_INFO[entry.item].desc}</p>
           </DetailPanel>
         ) : (
-          <DetailPanel empty="Nothing to store yet. Gather something first." />
+          <DetailPanel empty={<Empty icon={<IconBag size={40} />} title="Nothing to store yet" text="Gather resources and bring them home." />} />
         )}
       </Split>
     </Sheet>

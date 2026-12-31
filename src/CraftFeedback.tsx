@@ -9,6 +9,7 @@
 //   TuneQuestions   one question at a time (detail, colour, surprise), then where to remember the answers, then a
 //                   summary. These DO shape future crafts (craft/prefs.ts).
 import { useMemo, useState } from 'react';
+import { NEW_DESIGN } from './design';
 import { FitSprite, type SpriteLook } from './ui';
 import { HOUSE, HOUSE_COLORS, HOUSE_PALETTE, PALM, PALM_COLORS, PALM_PALETTE, PLAYER, PLAYER_COLORS, PLAYER_PALETTE } from './sprites';
 import { renderPlan } from './craft/spritePipeline';
@@ -75,7 +76,7 @@ export function FeedbackVote({
   return (
     <div className="fb-vote">
       <div className="fb-vote-title">How did this craft turn out?</div>
-      {!vote && <div className="ds-muted fb-vote-sub">Choose one before continuing.</div>}
+      {!vote && <div className="ds-muted fb-vote-sub">Choose one to continue.</div>}
       <div className="fb-vote-row">
         <button className={'fb-vote-btn up' + (vote === 'up' ? ' on' : '')} onClick={() => onVote('up')} aria-pressed={vote === 'up'}>
           ▲ I like it
@@ -87,7 +88,7 @@ export function FeedbackVote({
       {vote === 'down' && (
         <div className="fb-reasons">
           <div className="fb-reasons-title">What didn’t work for you?</div>
-          <div className="ds-muted fb-reasons-hint">Choose up to 3 · optional</div>
+          <div className="ds-muted fb-reasons-hint">Optional · Choose up to 3</div>
           <div className="fb-chips">
             {FEEDBACK_REASONS.map((r) => {
               const on = reasons.includes(r);
@@ -107,18 +108,18 @@ export function FeedbackVote({
           </div>
           {commentOpen && (
             <label className="fb-comment">
-              <span>Anything specific?</span>
+              <span>What would you change?</span>
               <input
                 value={comment}
                 maxLength={COMMENT_MAX}
-                placeholder="The sail should have been much larger."
+                placeholder="I’d like a larger sail."
                 autoComplete="off"
                 onChange={(e) => onComment(oneSentence(e.target.value))}
                 onKeyDown={(e) => {
                   if (e.key !== 'Escape') e.stopPropagation(); // typing stays out of the world and the menus
                 }}
               />
-              <span className="ds-muted">One sentence only · optional</span>
+              <span className="ds-muted">Optional · One sentence</span>
             </label>
           )}
           <div className="ds-muted fb-count">{picked} / 3 selected</div>
@@ -245,44 +246,44 @@ const PREF_QUESTIONS: Question<PrefKey, PrefValue>[] = [
   {
     key: 'detail',
     eyebrow: 'Detail',
-    title: 'How finely should I draw it?',
-    help: 'The same shapes, drawn with fewer or more glyphs. The item stays the same size in the world.',
+    title: 'How much detail would you like?',
+    help: 'More detail adds finer marks. The item stays the same size.',
     options: [
-      { value: -1, name: 'Less', desc: 'Fewer, bolder glyphs', tip: 'Draws the craft with fewer glyphs: bolder and simpler to read.' },
-      { value: 0, name: 'Keep', desc: 'Current balance', tip: 'The usual glyph density.' },
-      { value: 1, name: 'More', desc: 'Dense, fine glyphs', tip: 'Draws the craft with many more, finer glyphs for extra texture.' },
+      { value: -1, name: 'Less detail', desc: 'Fewer, bolder marks', tip: 'Draws the item with fewer marks: bolder and simpler to read.' },
+      { value: 0, name: 'Keep current', desc: 'Current balance', tip: 'The usual level of detail.' },
+      { value: 1, name: 'More detail', desc: 'Dense, fine marks', tip: 'Draws the item with many more, finer marks for extra texture.' },
     ],
   },
   {
     key: 'color',
     eyebrow: 'Colour',
-    title: 'How should the colours feel?',
-    help: 'Changes how strong the colours are; the colours themselves stay recognizable.',
+    title: 'How strong should the colours be?',
+    help: 'Choose softer or stronger versions of the same colours.',
     options: [
       { value: -1, name: 'Pastel', desc: 'Softer and lighter', tip: 'Less saturated, lighter colours.' },
-      { value: 0, name: 'Keep', desc: 'Current balance', tip: 'The usual colour strength.' },
+      { value: 0, name: 'Keep current', desc: 'Current balance', tip: 'The usual colour strength.' },
       { value: 1, name: 'Vivid', desc: 'Stronger colours', tip: 'More saturated, stronger colours.' },
     ],
   },
   {
     key: 'surprise',
     eyebrow: 'Surprise',
-    title: 'How much should I add on my own?',
-    help: 'Whether I stick to what you asked for, or read it more freely and add touches of my own.',
+    title: 'How much of my own imagination should I use?',
+    help: 'Choose how closely Mitchy follows your description.',
     options: [
-      { value: -1, name: 'Controlled', desc: 'Only what I asked for', tip: 'A concrete reading of your words; nothing added.' },
-      { value: 0, name: 'Keep', desc: 'Current balance', tip: 'The usual amount of my own ideas.' },
+      { value: -1, name: 'Follow my description', desc: 'Only what I asked for', tip: 'A concrete reading of your words. Nothing added.' },
+      { value: 0, name: 'Keep current', desc: 'Current balance', tip: 'The usual amount of my own ideas.' },
       { value: 1, name: 'Surprise me', desc: 'Add unexpected ideas', tip: 'A freer, more abstract reading of your words, with a few details of my own on top.' },
     ],
   },
   {
     key: 'unknown',
     eyebrow: 'Unknown words',
-    title: 'When I don’t know a word yet…',
-    help: 'Some words aren’t in my patterns yet. I can draw them freely anyway (how they turn out is unpredictable), or leave them out.',
+    title: 'What should I do with words I don’t recognise?',
+    help: 'Mitchy can try his own interpretation or leave unfamiliar details out.',
     options: [
-      { value: -1, name: 'Leave them out', desc: 'Skip words I don’t know', tip: 'Words I don’t know yet are left out of the craft; I tell you which.' },
-      { value: 1, name: 'Craft them anyway', desc: 'Draw them freely', tip: 'Words I don’t know yet are drawn freely; the result is unpredictable.' },
+      { value: -1, name: 'Leave them out', desc: 'Skip words I don’t know', tip: 'Words I don’t know yet are left out of the design. I’ll tell you which.' },
+      { value: 1, name: 'Try them anyway', desc: 'Draw them freely', tip: 'Words I don’t know yet are drawn freely. The result may vary.' },
     ],
   },
 ];
@@ -305,8 +306,8 @@ export function TuneQuestions({
   const scopeQ: Question<'scope', Scope> = {
     key: 'scope',
     eyebrow: 'Scope',
-    title: 'Where should I remember these choices?',
-    help: 'Only the questions you answered are remembered.',
+    title: 'When should I use these choices?',
+    help: 'Only the settings you chose will change.',
     // the kind option only when the craft's kind is known (else it would
     // quietly save for all crafts)
     options: [
@@ -315,11 +316,11 @@ export function TuneQuestions({
         name: kind ? `All ${kindName}` : 'Similar crafts',
         desc: kind ? `Future ${kindName.toLowerCase()} you craft` : 'Crafts of the same kind',
         tip: kind
-          ? `Used whenever a future craft is ${KIND_LABEL[kind].one === 'Object' ? 'an object' : `a ${KIND_LABEL[kind].one.toLowerCase()}`} — judged by its main element.`
+          ? `Used whenever a future craft is ${KIND_LABEL[kind].one === 'Object' ? 'an object' : `a ${KIND_LABEL[kind].one.toLowerCase()}`}, judged by its main element.`
           : 'Used for future crafts of the same kind.',
       }] : []),
       { value: 'all', name: 'All crafts', desc: 'Every future craft', tip: 'Used for every future craft until you change them.' },
-      { value: 'session', name: 'This session', desc: 'Until you close the game', tip: 'Used only until the game is closed or reloaded.' },
+      { value: 'session', name: 'This session', desc: 'Until you close or reload the game', tip: 'Used until the game is closed or reloaded.' },
     ],
   };
   const total = PREF_QUESTIONS.length + 1;
@@ -335,10 +336,13 @@ export function TuneQuestions({
     const keys = PREF_QUESTIONS.map((q) => q.key).filter((k) => answers[k] !== undefined);
     return (
       <div className="fb-tune">
-        <div className="fb-q-title">Preferences saved</div>
-        <div className="ds-muted fb-q-help">Only the questions you answered will affect future crafts.</div>
+        <div className="fb-q-title">{keys.length ? 'Crafting preferences saved' : 'Preferences unchanged'}</div>
+        <div className="ds-muted fb-q-help">
+          {!keys.length
+            ? 'You skipped all the questions.'
+            : `Your choices apply to ${scope === 'session' ? 'this session' : scope === 'kind' && kind ? `all ${kindName.toLowerCase()}` : 'all crafts'}.`}
+        </div>
         <div className="fb-summary">
-          {keys.length === 0 && <div className="ds-muted">No questions answered, so nothing changes.</div>}
           {keys.map((k) => (
             <div key={k} className="fb-summary-item">
               <PrefPreview k={k} v={String(answers[k])} />
@@ -349,11 +353,7 @@ export function TuneQuestions({
             </div>
           ))}
         </div>
-        <div className="ds-muted fb-saved-for">
-          Remembered for{' '}
-          {scope === 'all' ? 'all crafts' : scope === 'session' ? 'this session' : kind ? `all ${kindName.toLowerCase()}` : 'similar crafts'}.
-        </div>
-        <div className="fb-settings-note">You can change these anytime in Settings → Crafting preferences.</div>
+        {NEW_DESIGN && keys.length > 0 && <div className="fb-settings-note">Change these in Settings → Crafting preferences.</div>}
         <button className="ds-action go fb-back" onClick={onClose}>
           Back to the workshop
         </button>
@@ -426,7 +426,7 @@ export function TuneQuestions({
           >
             Skip this question
           </button>
-          <span className="fb-tip">Skipping leaves this setting as it is.</span>
+          <span className="fb-tip">Skip to keep this setting.</span>
         </div>
       )}
     </div>
@@ -454,7 +454,7 @@ export function CraftPrefsSettings() {
   const missing = KINDS.filter((k) => !stored.byKind[k] && k !== addKind);
   return (
     <div className="fb-settings">
-      <div className="ds-muted fb-settings-intro">How Mitchy crafts for you. Set in the workshop after rating a craft.</div>
+      <div className="ds-muted fb-settings-intro">Choose how Mitchy interprets your ideas.</div>
       {blocks.map((b) => (
         <div key={b.scope + (b.kind ?? '')} className="fb-settings-block">
           <div className="fb-settings-scope">{SCOPE_TITLE(b.scope, b.kind)}</div>
@@ -488,9 +488,9 @@ export function CraftPrefsSettings() {
             onChange={(e) => {
               setAddKind(e.target.value as Kind);
             }}
-            aria-label="Add preferences for one kind"
+            aria-label="Add preferences for an item type"
           >
-            <option value="">+ preferences for one kind…</option>
+            <option value="">Add preferences for an item type</option>
             {missing.map((k) => (
               <option key={k} value={k}>
                 {KIND_LABEL[k].many}
@@ -506,7 +506,7 @@ export function CraftPrefsSettings() {
             refresh();
           }}
         >
-          Reset all
+          Reset all crafting preferences
         </button>
       </div>
     </div>

@@ -76,7 +76,7 @@ export function startPlaying() {
   say('take');
   set('play');
 }
-// "Play in this tab": whoever plays saves first
+// "Play here": whoever plays saves first
 export async function takeOver() {
   await askOtherTabs();
   startPlaying();

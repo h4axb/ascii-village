@@ -4,8 +4,10 @@
 // implementation, per the feature's own requirement to keep these
 // centralized/clearly identifiable.
 
+import { byInput } from './text';
+
 export const MITCHY_NAME = 'Mitchy';
-export const SHOP_NAME = "Mitchy's Shop";
+export const SHOP_NAME = 'Mitchy’s shop';
 
 export const PLAYER_NAME_STORAGE_KEY = 'playerName'; // SaveState.playerName
 export const DEFAULT_PLAYER_NAME = 'Villager';
@@ -45,43 +47,36 @@ export const LETTERBOX_BAR_VH = 16;
 // Dialogue — speaker '???' is used before Mitchy introduces himself.
 export const UNKNOWN_SPEAKER = '???';
 
-export const WAKE_LINE = 'Hey! Wake up!';
+export const WAKE_LINE = 'Hey, can you hear me?';
 
 export const MITCHY_INTRO_LINES: { speaker: string; text: string }[] = [
-  { speaker: UNKNOWN_SPEAKER, text: 'Hi! You must be the new villager.' },
-  { speaker: UNKNOWN_SPEAKER, text: "Sorry I'm late. I had a little trouble getting here." },
-  { speaker: MITCHY_NAME, text: `I'm ${MITCHY_NAME}, the owner of ${SHOP_NAME}.` },
-  { speaker: MITCHY_NAME, text: "What's your name?" },
+  { speaker: UNKNOWN_SPEAKER, text: 'Ah, you’re awake! You must be our new villager.' },
+  { speaker: UNKNOWN_SPEAKER, text: 'Sorry I’m late. Getting here was a bit of an adventure.' },
+  { speaker: MITCHY_NAME, text: `I’m ${MITCHY_NAME}. I run the little shop across the bay.` },
+  { speaker: MITCHY_NAME, text: 'What should I call you?' },
 ];
 
 // {PLAYER_NAME} is substituted at render time — see substitutePlayerName().
 export const MITCHY_POST_NAME_LINES: { speaker: string; text: string }[] = [
-  { speaker: MITCHY_NAME, text: 'Nice to meet you, {PLAYER_NAME}.' },
-  {
-    speaker: MITCHY_NAME,
-    text: "Why don't you look around for a bit? You'll find your house on the north side of the island.",
-  },
-  { speaker: MITCHY_NAME, text: 'If you get lost, press {KEY:M} to open your map.' },
+  { speaker: MITCHY_NAME, text: 'Lovely to meet you, {PLAYER_NAME}.' },
+  { speaker: MITCHY_NAME, text: 'Your house is on the north side of the island. Take your time looking around.' },
+  { speaker: MITCHY_NAME, text: byInput('If you lose your way, press {KEY:M} to open your map.', 'If you lose your way, open your map from the player menu.') },
   { speaker: MITCHY_NAME, text: 'Anything else before you head out?' },
 ];
 
-export const TUTORIAL_CHOICES = ['So, where should I start?', "I think I'm good!"] as const;
+export const TUTORIAL_CHOICES = ['Where should I start?', 'I’m ready to explore!'] as const;
 
 export const CHOICE_EXPLORE_LINES: { speaker: string; text: string }[] = [
-  {
-    speaker: MITCHY_NAME,
-    text: 'Why don\'t you explore a little? Collect whatever catches your eye and bring it back to your new house.',
-  },
+  { speaker: MITCHY_NAME, text: 'See what catches your eye. The island hides useful things in plain sight.' },
   { speaker: MITCHY_NAME, text: 'Make the place feel like your own!' },
-  {
-    speaker: MITCHY_NAME,
-    text: "Oh, and if you ever forget how something works, you'll find all the controls under {SETTINGS_CONTROLS}.",
-  },
+  { speaker: MITCHY_NAME, text: 'Oh, and you’ll find all the controls under {SETTINGS_CONTROLS}.' },
 ];
 
+// (he waits at MARKER_MITCHY_EXIT, next to the pier on the east coast: neither
+// island has a bridge there)
 export const DEPARTURE_LINES: { speaker: string; text: string }[] = [
-  { speaker: MITCHY_NAME, text: "Alright! I'll be waiting by the bridge on the east side." },
-  { speaker: MITCHY_NAME, text: 'Come find me if you still have questions or when you\'re done looking around.' },
+  { speaker: MITCHY_NAME, text: 'I’ll be by the pier on the east side.' },
+  { speaker: MITCHY_NAME, text: 'Come and find me when you’re ready. Or sooner, if you have questions.' },
 ];
 
 export const MAP_KEY = 'm';
@@ -92,7 +87,7 @@ export const MAP_KEY = 'm';
 // glyphs, tiny decor, particles, collectibles).
 export const MAP_VISIBLE_ASSET_KINDS = ['structure', 'water', 'path', 'landmark'] as const;
 
-// The transient "M — Map" contextual hint shown once, right after control is
+// The transient "M · Map" contextual hint shown once, right after control is
 // restored at the end of Part B — fades on its own, never repeats.
 export const MAP_HINT_VISIBLE_MS = 3200;
 export const MAP_HINT_FADE_MS = 600;

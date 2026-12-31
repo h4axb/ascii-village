@@ -15,11 +15,11 @@
 import type { ClarifyQuestion } from './llm';
 import { FEEDBACK_REASONS, POSITIVE_REASONS, TAG_MAX } from './feedback/schema';
 
-export const YOU_DECIDE = 'You decide';
+export const YOU_DECIDE = 'Let Mitchy decide';
 
 // ---- the plan panel ----------------------------------------------------------
 
-// picks[i]: the chosen option index, null = "You decide"
+// picks[i]: the chosen option index, null = "Let Mitchy decide"
 export function ClarifyPlan({
   questions,
   picks,
@@ -37,10 +37,10 @@ export function ClarifyPlan({
     <div className={'cl-panel' + (locked ? ' locked' : '')}>
       {!locked && (
         <button type="button" className="cl-skip" onClick={onSkip}>
-          Skip [Esc]
+          Skip · Esc
         </button>
       )}
-      <div className="cl-title">Here is my plan</div>
+      <div className="cl-title">Crafting plan</div>
       {questions.map((q, i) => (
         <div className="cl-row" key={i}>
           <span className="cl-row-label">{q.topic}</span>
@@ -148,9 +148,9 @@ export function RatingPanel({
           <div className="fb-vote-title">How did this craft turn out?</div>
           {voteRow}
           {step === 'done' ? (
-            <div className="rv-thanks">Thank you for your honest feedback!</div>
+            <div className="rv-thanks">Thanks for your feedback.</div>
           ) : (
-            <div className="ds-muted fb-vote-sub rv-sub">Choose one before continuing.</div>
+            <div className="ds-muted fb-vote-sub rv-sub">Choose one to continue.</div>
           )}
         </div>
       </div>
@@ -160,7 +160,7 @@ export function RatingPanel({
   return (
     <div className="fb-vote rv">
       <button type="button" className="cl-skip" onClick={onDone}>
-        Skip [Esc]
+        Skip · Esc
       </button>
       <div className="rv-q">{vote === 'down' ? 'What didn’t work for you?' : 'What did you like?'}</div>
       <div className="fb-chips">
@@ -190,7 +190,7 @@ export function RatingPanel({
               maxLength={TAG_MAX}
               autoFocus
               autoComplete="off"
-              placeholder="e.g. wings too small"
+              placeholder="For example, “Wings too small”"
               onChange={(e) => onOwn(e.target.value.slice(0, TAG_MAX))}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') onDone();

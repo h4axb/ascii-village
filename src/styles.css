@@ -254,12 +254,6 @@ pre {
   pointer-events: none;
 }
 
-.landing-save-error {
-  color: var(--ui-accent, #d98a7a);
-  font-size: 12px;
-  letter-spacing: 0.5px;
-}
-
 /* ---------- layout ---------- */
 
 .app {
@@ -5236,6 +5230,9 @@ body.wed-dragging * {
   font-size: 12px;
   z-index: 10000;
   cursor: pointer;
+}
+.font-note p {
+  margin: 16px 0 0;
 }
 
 /* a personal link that can't play (App.tsx InviteBlocked): already done,

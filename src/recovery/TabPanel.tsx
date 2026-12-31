@@ -2,16 +2,16 @@
 import { useEffect, useState } from 'react';
 import { Panel, PanelCloseContext } from '../ui';
 import { closeThisTab, takeOver, type TabRole } from './tabs';
-import { savedParts } from './time';
-import { lastSavedAt } from '../save';
+import { lastSavedAt, loadSave } from '../save';
+import { lastSavedLine } from '../text';
 
 export function TabPanel({ role }: { role: TabRole }) {
   const [sel, setSel] = useState(0);
-  const [at] = useState(lastSavedAt);
+  const [saved] = useState(() => lastSavedLine(lastSavedAt(), loadSave() !== null));
   const closed = role === 'closed';
   const options = [
-    { label: 'Close this tab', sub: 'Keep playing in the other one.', run: closeThisTab },
-    { label: 'Play in this tab', sub: 'The other one pauses.', run: () => void takeOver() },
+    { label: 'Close this tab', sub: 'Continue in the other tab.', run: closeThisTab },
+    { label: 'Play here', sub: 'The game will pause in the other tab.', run: () => void takeOver() },
   ];
   // every key is the panel's: the game below stands still
   useEffect(() => {
@@ -26,24 +26,21 @@ export function TabPanel({ role }: { role: TabRole }) {
     window.addEventListener('keydown', down, true);
     return () => window.removeEventListener('keydown', down, true);
   });
-  const p = savedParts(at);
   return (
     <div className="overlay tab-panel">
       <PanelCloseContext.Provider value={null}>
         {closed ? (
-          <Panel title="You can close this tab now">
-            <p className="ds-panel-text">Your game continues in the other tab.</p>
+          <Panel title="This tab can be closed">
+            <p className="ds-panel-text">The game is open in the other tab.</p>
           </Panel>
         ) : (
-          <Panel title="Asciia Bay is open in another tab">
+          <Panel title="ASCIIA BAY is open in another tab">
             <p className="ds-panel-text">
-              Only one tab can play at a time.{' '}
-              {p && (
-                <>
-                  Your progress was saved {p.day && `${p.day} `}at <b>{p.time}</b>.{' '}
-                </>
-              )}
-              Where do you want to continue?
+              Only one tab can run the game at a time.
+              <br />
+              {saved}
+              <br />
+              Which tab should stay active?
             </p>
             <div className="ds-options" role="listbox">
               {options.map((o, i) => (

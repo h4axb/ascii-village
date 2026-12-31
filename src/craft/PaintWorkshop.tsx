@@ -124,7 +124,7 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
 }>(function PaintWorkshop({
   item,
   title = 'Paint it yourself',
-  savedNote = 'Saved!',
+  savedNote = 'Design saved',
   world,
   covered = false,
   onBack,
@@ -262,7 +262,7 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       <button type="button" className="pw-round" aria-label="Zoom out" title="Zoom out (-)" disabled={zoomLow} onClick={() => zoomBy(0.8)}>
         <IconMinus />
       </button>
-      <button type="button" className="pw-percent" title={preview ? 'As big as in the game (0)' : 'The whole picture (0)'} onClick={zoomReset}>
+      <button type="button" className="pw-percent" title={preview ? 'Actual game size (0)' : 'Fit to view (0)'} onClick={zoomReset}>
         {Math.round(zoomNow * 100)}%
       </button>
       <button type="button" className="pw-round" aria-label="Zoom in" title="Zoom in (+)" disabled={zoomHigh} onClick={() => zoomBy(1.25)}>
@@ -423,7 +423,7 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
     if (tool === 'pick' || e.altKey) {
       const hex = now.current[at.r][at.c].bg;
       if (hex) pick(hex);
-      else say('Nothing painted here yet');
+      else say('Pick a colour from a painted area.');
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -566,14 +566,14 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
       {icon}
     </button>
   );
-  const previewLabel = preview ? 'Hide preview' : 'Preview';
+  const previewLabel = preview ? 'Hide preview' : 'Show preview';
 
   return (
     <div className={'pw' + (preview ? ' previewing' : '')}>
       <div className="pw-head">
         <h2 className="pw-title">{title}</h2>
         <div className="pw-view">
-          <button type="button" className="ds-iconbtn pw-save" disabled={empty || cells === saved} aria-label="Save" title={empty ? 'Paint something first' : cells === saved ? 'Saved' : 'Save'} onClick={() => (save(), say(savedNote))}>
+          <button type="button" className="ds-iconbtn pw-save" disabled={empty || cells === saved} aria-label="Save design" title={empty ? 'Paint something before saving.' : cells === saved ? 'Saved' : 'Save design'} onClick={() => (save(), say(savedNote))}>
             <IconSave />
           </button>
           <button type="button" className={'ds-iconbtn pw-eye' + (preview ? ' on' : '')} onClick={() => setPreview((v) => !v)} aria-label={previewLabel} title={`${previewLabel} (P)`} aria-pressed={preview}>
@@ -598,14 +598,14 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
             {toolBtn('pick', 'Eyedropper (I)', <IconPipette />)}
           </div>
         </div>
-        <h3 className="pw-colours">Colors</h3>
+        <h3 className="pw-colours">Colours</h3>
         <div className="pw-palette" ref={palette}>
-          <div className="pw-swatches" role="listbox" aria-label="Colors">
+          <div className="pw-swatches" role="listbox" aria-label="Colours">
             {swatches.own.map(swatch)}
           </div>
           {swatches.extra.length > 0 && (
             <div className="pw-extra">
-              <div className="pw-swatches" role="listbox" aria-label="Extra colors">
+              <div className="pw-swatches" role="listbox" aria-label="More colours">
                 {swatches.extra.map(swatch)}
               </div>
             </div>
@@ -619,7 +619,7 @@ export const PaintWorkshop = forwardRef<PaintHandle, {
           <canvas
             ref={canvas}
             className="pw-canvas"
-            aria-label="The picture: click or drag to paint"
+            aria-label="Click or drag on the canvas to paint."
             style={{ cursor: space ? 'grab' : toolCursor(tool, colour) }}
             onContextMenu={(e) => e.preventDefault()}
             onPointerDown={down}

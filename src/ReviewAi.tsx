@@ -10,13 +10,13 @@ export default function ReviewAi({ compact = false }: { compact?: boolean }) {
   const [base, setBase] = useState(cur.base);
   const [key, setKey] = useState(cur.key);
   const [model, setModel] = useState(cur.model);
-  const status = cur.key ? `AI connected: ${cur.model}` : 'AI not connected: crafting runs offline';
+  const status = cur.key ? `AI configured · ${cur.model}` : 'No AI key configured · Offline crafting';
   if (!open)
     return (
       <div className="review-ai compact">
         <span className="ds-muted">{status}</span>{' '}
         <button className="ds-link" onClick={() => setOpen(true)}>
-          {cur.key ? 'change' : 'add your AI key'}
+          {cur.key ? 'Change' : 'Add your AI key'}
         </button>
       </div>
     );

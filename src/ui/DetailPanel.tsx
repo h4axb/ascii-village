@@ -19,6 +19,7 @@ export interface Stat {
 export interface Action {
   icon?: ReactNode;
   label: string;
+  key?: string; // its key, small behind the label
   onClick: () => void;
   disabled?: boolean;
   // default: the outlined action button. 'go': the one primary action of a
@@ -49,7 +50,7 @@ function ItemPrompt({ text }: { text: string }) {
         onClick={() => setOpen(!open)}
       >
         <IconChevron />
-        <span>Prompt</span>
+        <span>Your description</span>
       </button>
       {open && <p>“{text}”</p>}
     </div>
@@ -99,7 +100,10 @@ export function DetailPanel({
             disabled={a.disabled}
           >
             {(a.icon || !NEW_DESIGN) && <span className="ds-action-icon">{a.icon}</span>}
-            <span>{a.label}</span>
+            <span>
+              {a.label}
+              {a.key && <span className="ds-option-key"> [{a.key}]</span>}
+            </span>
           </button>
         ),
       )}

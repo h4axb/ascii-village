@@ -38,6 +38,8 @@ export function Panel({
 export function ChoicePanel({
   title,
   question,
+  note,
+  backup,
   options,
   sel,
   onSel,
@@ -50,6 +52,8 @@ export function ChoicePanel({
 }: {
   title: string;
   question?: ReactNode;
+  note?: ReactNode; // a second, smaller paragraph
+  backup?: ReactNode; // <BackupLink>, on a line of its own
   options: readonly string[];
   sel: number;
   onSel: (i: number) => void;
@@ -76,6 +80,8 @@ export function ChoicePanel({
     <Panel title={title} hint={hint} className="ds-choice">
       {art && <div className="ds-panel-art">{art}</div>}
       {question && <p className="ds-panel-text">{question}</p>}
+      {note && <p className="ds-panel-text ds-panel-sub">{note}</p>}
+      {backup && <p className="ds-panel-text ds-panel-sub">{backup}</p>}
       <div className="ds-options" role="listbox">
         {options.map((o, i) => (
           <button

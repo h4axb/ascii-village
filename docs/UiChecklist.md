@@ -4,6 +4,7 @@ Work through this for every UI/UX change in Asciia Bay, top to bottom. The
 design is final when every box in §6 is ticked. Values, tokens and components
 are in [DesignSystem.md](DesignSystem.md); this file says how to decide.
 What is decided and what is still open: [FinishedLook.md](FinishedLook.md).
+Words: the voice that speaks decides, [System](voice/System.md), [Gameplay](voice/Gameplay.md) or [Mitchy](voice/Mitchy.md).
 Not for `/feedback` (its rules are in `CLAUDE.md`).
 
 **The goal:** the UI does its job better, with as little change to the design

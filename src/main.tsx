@@ -3,7 +3,7 @@
 import './boot';
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { fontMetricsOk, loadGameFont, measureChEm, type FontLoad } from './font';
+import { fontMetricsOk, loadGameFont, type FontLoad } from './font';
 import './styles.css';
 import './design-v2.css';
 import { installAutoHideScroll } from './ui/autoHideScroll';
@@ -83,7 +83,11 @@ function mount(font: FontLoad) {
   if (font !== 'ok' && !fontMetricsOk()) {
     const note = document.createElement('div');
     note.className = 'font-note';
-    note.textContent = `The game font didn't load and this browser's fallback is ${Math.round(measureChEm() * 100)}% wide instead of 50%: some art may look misaligned. Reload to try again.`;
+    const title = document.createElement('b');
+    title.textContent = 'Game font unavailable';
+    const text = document.createElement('p');
+    text.textContent = 'Some objects may look slightly different. Gameplay is unaffected.';
+    note.append(title, text);
     note.onclick = () => note.remove();
     document.body.append(note);
   }

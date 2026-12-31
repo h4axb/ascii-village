@@ -56,7 +56,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 | Start screen title | `16x8 Pxl Sans`, 12.2vw, white | |
 
 - **Bold only what a decision hangs on:** Your **token is safe**.
-- **Keys:** small yellow keys in notes and on the error screen (<kbd>Ctrl</kbd> <kbd>S</kbd>); in panels in brackets behind the action: Leave [F].
+- **Keys:** one small yellow key everywhere (Controls page, quest panel, help bubbles, in the world) (<kbd>Ctrl</kbd> <kbd>S</kbd>); in panels in brackets behind the action: Leave [F].
 - No text shadow on interface text.
 
 ---
@@ -72,8 +72,11 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 | 999 | clock, coins, last save, name tags |
 
 - **Spacing:** 6 · 10 · 16 · 24 · 32 · 40. Between buttons 10, icon to text 16, panel padding 24 / 28, window padding 32.
+- **Title to subtext 14**, in every panel, note and help bubble; 10 between the text lines under it, 32 before a panel's buttons.
+- **A panel's buttons** reach 16 past the text on both sides, so their words start on the title's line.
+- **Help bubbles** open 6 under the underlined word, starting with it. Solid cream `#f6f1e3`, no outline, no shadow.
 - **Hard edge** `2px 3px 0`: under everything you can press. Brown when yellow, `#cdb981` when faint.
-- **Paper edge** `0 2px 0 #e2d2ae` plus a short soft shadow: small panels, dialogue box, notes.
+- **Paper edge** `0 2px 0 #e2d2ae` plus a short soft shadow: achievement notes and the dialogue box only. White panels and other notes have neither line nor shadow.
 - **Large windows have no shadow and no outline.** The dashed line belongs to the quest card only.
 
 ---
@@ -90,10 +93,10 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 
 | Situation | Shown instead |
 |---|---|
-| Too few coins | "Sell something" and "Never mind." |
+| Too few coins | "Sell something" and "Cancel" |
 | Tokens sold out for today | "See you tomorrow", the picture at 45 % |
-| Nothing to sell | only "Never mind." |
-| No save yet | no "Export Save" |
+| Nothing to sell | only the closing button |
+| No save yet | "Start" instead of "Continue / New game", no backup |
 
 - **Icon buttons** (back, close): yellow, radius 12, ochre icon. In small panels: plain until hovered.
 - **Kept in their own style:** the crafting chat (pale answers without an edge) and its craft button (170 × 58).
@@ -141,10 +144,11 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 |---|---|
 | **Loading** | Cream page, the four signs moving in the bottom right corner |
 | **Note** | Paper slip, centred, 10 % below the top, ochre icon. Waits until the player moves, stays 3 s, fades. One at a time |
-| **Offline** | "You're offline": crafting and the horoscope pause, everything else goes on. Stays until reconnected (phones: 6 s) |
-| **Crafting not reachable** | Panel "Mitchy cannot craft right now": token is safe, countdown to the next try |
+| **Offline** | "Connection lost": crafting and Mitchy’s horoscope pause, everything else goes on. Stays until reconnected (phones: 6 s) |
+| **Crafting takes long** | After 45 s, on the blue sheet only: turning arrow, no text; × explains on hover and asks in a panel |
+| **Crafting not reachable** | Panel "Crafting unavailable" or "Crafting interrupted": the token is safe, last save, backup. Never sends again on its own |
 | **Empty window** | Icon, what is missing, how to get it |
-| **Wrong save file** | Panel "This is not a save file" |
+| **Wrong save file** | Panel "Invalid save file" |
 | **Two tabs** | Panel: the player picks which tab goes on |
 | **Error screen** | Cream page, the four signs standing still, one sentence, one or two buttons. Only if the game can't repair itself |
 | **Blocked link, consent** | The same cream page |
@@ -165,7 +169,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 - Short, friendly, clear: what happened, whether progress is safe, what to do next.
 - No codes and no technical words. No relative times such as "3 minutes ago".
 - Buttons say what they do: "Reload game", "Choose another file".
-- Mitchy talks in lower case and a bit cheeky; the game itself writes normally.
+- Three voices, each with its own page: [System](docs/voice/System.md), [Gameplay](docs/voice/Gameplay.md), [Mitchy](docs/voice/Mitchy.md). All of them write normal English with capital letters.
 
 ---
 

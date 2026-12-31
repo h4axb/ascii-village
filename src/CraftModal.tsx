@@ -19,13 +19,13 @@
 // before leaving, and [F] confirms like the world's interaction prompts.
 //
 // With `choices` (the /3 test link) a craft first runs a preflight: when the
-// request can't be drawn as asked, Mitchy offers two concepts or her own
+// request can't be drawn as asked, Mitchy offers two concepts or his own
 // hunch ("Surprise me") before drawing anything; the shown result is always
 // exactly what the player gets. There, leaving never throws a finished
 // design away: the last result goes into the inventory.
 //
 // With `clarify` (the /1 test link) a new idea first gets Mitchy's two
-// questions, always the mood (all eight) and one the AI picks (one message each, "You decide" always offered), then her plan
+// questions, always the mood (all eight) and one the AI picks (one message each, "Let Mitchy decide" always offered), then his plan
 // with every answer changeable; Craft it! commits, Esc skips. Each result is
 // rated in a fixed-size panel (CraftClarify.tsx); failures offer no
 // alternatives. Leaving keeps the last finished design, as above.
@@ -34,7 +34,7 @@ import { useMitchyLook } from './useMitchyLook';
 import * as S from './sprites';
 import { craftItem, imageResult, unreachable, mitchyChat, getMitchyLine, preflightCraft, clarifyPrompt, localClarify, type ClarifyResult } from './llm';
 import type { AiDown, ClarifyQuestion, CraftClarify, CraftConcept, OwnedItem, ShopItem } from './llm';
-import { AiDownPopup, AI_RETRY_MS, noteAiDown, clearAiDown } from './AiDownPopup';
+import { AiDownPopup, noteAiDown, clearAiDown, type Down } from './AiDownPopup';
 import { clarifyGuidance } from './craft';
 import { ClarifyPlan, RatingPanel, YOU_DECIDE, type RateStep } from './CraftClarify';
 import { FeedbackVote, TuneQuestions } from './CraftFeedback';
@@ -67,6 +67,7 @@ import {
 } from './ui';
 import { NEW_DESIGN } from './design';
 import { isOffline } from './recovery/online';
+import { coins } from './text';
 import { Blueprint } from './ui/Blueprint';
 import { applyEdit, craftNow, planLines, readPlan, revise, START_COLOURS, START_SIZES, SURPRISE_IDEAS, type Plan } from './craft/imagePlan';
 import { PaintWorkshop, type PaintHandle } from './craft/PaintWorkshop';
@@ -98,20 +99,22 @@ const TypingDots = () => (
 );
 // the start tags: what they make Mitchy ask
 type StartPick = 'colour' | 'size';
-const START_ASK: Record<StartPick, string> = { colour: 'What color should it be?', size: 'What size should it be?' };
+const START_ASK: Record<StartPick, string> = { colour: 'What colour would you like?', size: 'How big should it be?' };
 
 export const PROMPT_MAX = 80;
 // One paid rework of a finished design: the player says what to change and
 // Mitchy crafts it again. Once per token; refunded if the rework fails.
 export const ADJUST_PRICE = 12;
+// Mitchy's Recraft, paid at the shop before the workshop opens
+export const RECRAFT_COINS = 12;
 
 // his portrait follows his current look (the world editor can swap it)
 const mitchySpeaker = (): Speaker => ({ name: MITCHY_NAME, look: S.MITCHY_PORTRAIT_LOOK, solid: {}, cover: true, fill: 1 });
 
 // input → working → (choosing | clarifying →) working → failed | success → folded
-// offline: the AI couldn't be reached; a popup explains and retries
+// (the AI couldn't be reached: back to before the send, a popup explains, see `undo`)
 // (imagePlan) planning: the plan bubble is open; picking: the drafts are shown
-type Phase = 'input' | 'working' | 'choosing' | 'clarifying' | 'planning' | 'picking' | 'offline' | 'failed' | 'success' | 'folded';
+type Phase = 'input' | 'working' | 'choosing' | 'clarifying' | 'planning' | 'picking' | 'failed' | 'success' | 'folded';
 
 type Result = { item: ShopItem; prompt: string };
 
@@ -140,7 +143,7 @@ interface Fb {
 }
 
 // (clarify) Mitchy's questions before a craft: picks[i] is the chosen option,
-// null = "You decide", undefined = not answered yet; `step` = the question
+// null = "Let Mitchy decide", undefined = not answered yet; `step` = the question
 // being asked (questions.length once the plan panel shows); `run` crafts.
 interface Clar {
   prompt: string;
@@ -180,10 +183,10 @@ const RESULT_PAUSE_MS = 1500;
 const CONCEPT_LETTERS = ['A', 'B'] as const;
 
 const STAGE_TEXT: Record<string, string> = {
-  image: 'sketching a reference…',
-  drawing: 'drawing…',
-  retrying: 'hmm, adjusting…',
-  thinking: 'thinking it over…',
+  image: 'Sketching your idea…',
+  drawing: 'Drawing your creation…',
+  retrying: 'Working on your design…',
+  thinking: 'Planning your design…',
 };
 
 const lookOf = (it: {
@@ -249,7 +252,10 @@ export default function CraftModal({
   onSpend,
   draft,
   onDraft,
-  onBugReport,
+  onDraftLost,
+  savedAt,
+  hasSave,
+  onBackup,
   onConsume,
   onClose,
   confirmClose,
@@ -271,7 +277,7 @@ export default function CraftModal({
   // (into the inventory) and lets App set it on the water
   launch?: { label: string; go: () => void };
   // a recraft (Mitchy's Recraft, already paid): that item's old chat comes
-  // back and she waits for the new prompt
+  // back and he waits for the new prompt
   // `item`: the item being recrafted, shown as Mitchy's result card first (as in crafting)
   resume?: { name: string; chat: ChatLine[]; item?: ShopItem; prompt?: string };
   // reworks of this item (the in-panel "Adjust" and Mitchy's Recraft
@@ -283,8 +289,11 @@ export default function CraftModal({
   // the idea typed in an earlier, cut off visit; onDraft keeps the current one
   draft?: string;
   onDraft?: (idea: string | undefined) => void;
-  // an object the game does not know yet was reported for a next patch
-  onBugReport?: () => void;
+  onDraftLost: () => void; // the sent description couldn't be put back
+  // for the popup when crafting can't be reached
+  savedAt: number | null;
+  hasSave: boolean;
+  onBackup: () => void;
   onConsume: (equip: boolean, item: ShopItem) => void; // spend token, equip if asked — does NOT close
   onClose: () => void;
   confirmClose: boolean; // App raises this on Esc / outside-click
@@ -300,20 +309,18 @@ export default function CraftModal({
     resume
       ? [
           ...resume.chat.map((l): Turn => ({ who: l.who, kind: 'text', text: l.text })),
-          ...(resume.item ? [{ who: 'mitchy', kind: 'result', item: resume.item, prompt: resume.prompt ?? '', status: `Here's your ${resume.name} as it is now.` } as Turn] : []),
+          ...(resume.item ? [{ who: 'mitchy', kind: 'result', item: resume.item, prompt: resume.prompt ?? '', status: `Here’s the current version of ${resume.name}.` } as Turn] : []),
           {
             who: 'mitchy',
             kind: 'text',
-            text:
-              `Let's rework your ${resume.name}! Tell me the new prompt and I'll craft it again.` +
-              (reworks ? ` (Rework ${reworks.used} of ${reworks.of})` : ''),
+            text: `What would you like to change about ${resume.name}?`,
           },
         ]
       : [
           {
             who: 'mitchy',
             kind: 'text',
-            text: 'Welcome to the workshop! Tell me what you want and what it should do. Anything you like.',
+            text: 'What shall we make today? Tell me what you’d like it to do.',
           },
         ],
   );
@@ -379,8 +386,8 @@ export default function CraftModal({
   const [startPicks, setStartPicks] = useState<Partial<Record<StartPick, string>>>({});
   const surprise = useRef(''); // the idea last filled in
   // Mitchy writes like a person (/1b, /1c): of `thread` the first `shown` turns are
-  // in the chat, the rest she types one after another. The player's own lines
-  // appear at once, before what she hasn't sent yet
+  // in the chat, the rest he types one after another. The player's own lines
+  // appear at once, before what he hasn't sent yet
   const live = imagePlan;
   const [shown, setShown] = useState(() => (resume ? thread.length - 1 : 0));
   const shownRef = useRef(shown);
@@ -392,64 +399,133 @@ export default function CraftModal({
   const lastImg = useRef<ImgState | null>(null);
   const pendingImg = useRef<ImgState | null>(null);
   const [versions, setVersions] = useState<{ res: Result; img: ImgState | null }[]>([]);
-  // The AI couldn't be reached: a popup says so plainly, tries once more on
-  // its own after AI_RETRY_MS, and after that asks the player to tell the
-  // host. `retry` repeats exactly the step that failed; no token is spent.
-  const [aiDown, setAiDown] = useState<{ info: AiDown; attempt: number; retryAt: number | null; retrying: boolean; retry: () => void } | null>(null);
-  const [now, setNow] = useState(() => Date.now());
-  function goOffline(info: AiDown, retry: () => void) {
-    setPhase('offline');
+  // ---- one attempt at a time ----
+  // A send that is on its way: `undo` puts everything back as it was before
+  // it (the description to edit, coins paid for an adjustment, a counted
+  // craft). Taken once: by the result, a cancel, a failure or leaving. An
+  // answer that comes after that belongs to no attempt and is ignored.
+  const attempt = useRef<{ id: number; undo: () => void } | null>(null);
+  const lastId = useRef(0);
+  const begin = (undo: () => void): number => {
+    const id = ++lastId.current;
+    attempt.current = { id, undo };
+    return id;
+  };
+  const isLive = (id: number) => !closed.current && attempt.current?.id === id;
+  function undoAttempt() {
+    const a = attempt.current;
+    attempt.current = null;
+    a?.undo();
+  }
+  // the sent description, back in the field to edit (with the picked colour and size)
+  const sent = useRef<{ text: string; picks: Partial<Record<StartPick, string>> } | null>(null);
+  function restoreIdea(text: string) {
+    const s = sent.current ?? { text: text.slice(0, PROMPT_MAX), picks: {} };
+    setInput(s.text);
+    setStartPicks(s.picks);
+    if (!s.text.trim()) onDraftLost();
+    window.setTimeout(() => inputRef.current?.focus(), 0);
+  }
+  // back to a quiet workshop, nothing running
+  function calm(to: Phase) {
+    reworking.current = false;
+    setPhase(to);
     setStage(null);
     setPartial([]);
     setBusyLine(null);
-    // it already failed before a reload: treat it as a repeat (no connection: that is no reason to call the host)
-    const failedBefore = !(NEW_DESIGN && isOffline()) && noteAiDown();
-    setAiDown((a) => {
-      const attempt = a ? a.attempt + 1 : failedBefore ? 2 : 1;
-      return { info, attempt, retryAt: attempt === 1 || NEW_DESIGN ? Date.now() + AI_RETRY_MS : null, retrying: false, retry };
-    });
+    setPlanBusy(false);
   }
-  // (the new design) No connection: a step that needs Mitchy's crafting doesn't
-  // even start. What is typed stays in the field; once it's back, the step runs.
-  function connected(step: 'submit' | 'doRevise'): boolean {
-    if (!NEW_DESIGN || !isOffline()) return true;
-    const was = phase;
-    const info: AiDown = { failure: 'network', status: null, detail: 'offline' };
-    const again = () => {
-      if (isOffline()) return goOffline(info, again);
-      setAiDown(null);
-      setPhase(was);
-      window.setTimeout(() => steps.current[step](), 0);
+  // The AI couldn't be reached: the attempt is undone and a popup says so.
+  // Nothing is sent again on its own (no timer, no reconnect).
+  const [aiDown, setAiDown] = useState<Down | null>(null);
+  const [resending, setResending] = useState(false); // the player's own send after a failure
+  const failedSends = useRef(0);
+  function goOffline(info: AiDown, kept = keptText(true)) {
+    undoAttempt();
+    failedSends.current = noteAiDown();
+    setResending(false);
+    setAiDown({ info, attempt: failedSends.current, offline: isOffline(), kept });
+  }
+  // got through: the failures before don't count any more
+  function gotThrough() {
+    failedSends.current = 0;
+    setResending(false);
+    clearAiDown();
+  }
+  // what a stopped attempt leaves the player with, when it isn't simply an
+  // unused crafting token (undefined). `after`: the coins are back already
+  function keptText(after: boolean): ReactNode {
+    const r = reworking.current;
+    const name = lastResult.current?.item.name;
+    if (r && name)
+      return imagePlan ? (
+        <>
+          <b>{name}</b> is still here, and you have the same number of crafts left.
+        </>
+      ) : (
+        <>
+          <b>{name}</b> is still here. The <b>{ADJUST_PRICE} coins</b> {after ? 'have been' : 'will be'} refunded.
+        </>
+      );
+    if (name)
+      return (
+        <>
+          <b>{name}</b> is still here.
+        </>
+      );
+    if (resume)
+      return (
+        <>
+          The original item is safe. The <b>{RECRAFT_COINS} coins</b> will be refunded if you leave now.
+        </>
+      );
+    return undefined;
+  }
+  // (the blueprint) the player stops a craft that takes too long
+  function cancelCraft() {
+    if (!attempt.current) return; // finished just now, or clicked twice
+    undoAttempt();
+    setResending(false);
+  }
+  // the confirmation belongs to one attempt: it goes when that one is done
+  const [stopAsk, setStopAsk] = useState<number | null>(null);
+  const [stopSel, setStopSel] = useState(0);
+  const stopping = stopAsk !== null && attempt.current?.id === stopAsk;
+  const askStop = () => {
+    setStopSel(0);
+    setStopAsk(attempt.current?.id ?? null);
+  };
+  const pickStop = (i: number) => {
+    setStopAsk(null);
+    if (i === 1) cancelCraft();
+    else document.querySelector<HTMLElement>('.bp-stop')?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (!stopping || confirmClose) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') pickStop(0);
+      else if (e.key.toLowerCase() === 'f') pickStop(1);
+      else if (e.key === 'Enter') pickStop(stopSel);
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') setStopSel((s) => 1 - s);
+      else return;
+      e.preventDefault();
+      e.stopImmediatePropagation(); // (Esc: back to waiting, not out of the workshop)
     };
-    goOffline(info, again);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  });
+  const cancelNote = () => `Cancel to edit and resend the description in the workshop. ${cancelCost()}`;
+  const cancelCost = () =>
+    reworking.current ? (imagePlan ? 'It won’t use a craft.' : `The ${ADJUST_PRICE} coins will be refunded.`) : resume ? 'The original item stays as it is.' : 'The crafting token won’t be used.';
+  // No connection: a step that needs crafting doesn't even start, and what is typed stays
+  function connected(): boolean {
+    if (!isOffline()) {
+      if (failedSends.current) setResending(true);
+      return true;
+    }
+    goOffline({ failure: 'network', status: null, detail: 'offline' });
     return false;
   }
-  const steps = useRef({ submit: () => {}, doRevise: () => {} });
-  steps.current = { submit, doRevise };
-  useEffect(() => {
-    if (!NEW_DESIGN || !aiDown) return;
-    const t = { id: 0 };
-    const on = () => (t.id = window.setTimeout(retryAi, 500));
-    window.addEventListener('online', on);
-    return () => {
-      window.removeEventListener('online', on);
-      window.clearTimeout(t.id);
-    };
-  }); // eslint-disable-line react-hooks/exhaustive-deps
-  function retryAi() {
-    const a = aiDown;
-    if (!a || a.retrying) return;
-    setAiDown({ ...a, retrying: true, retryAt: null });
-    a.retry();
-  }
-  useEffect(() => {
-    if (!aiDown?.retryAt) return;
-    const t = window.setInterval(() => {
-      setNow(Date.now());
-      if (Date.now() >= aiDown.retryAt!) retryAi();
-    }, 500);
-    return () => window.clearInterval(t);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (clarify) void loadSharedTags().then(setPeers);
   }, [clarify]);
@@ -486,8 +562,8 @@ export default function CraftModal({
   };
   const waiting = live && (planBusy || asking > 0);
   const nextTurn = live ? thread[shown] : undefined;
-  const settled = !waiting && !nextTurn; // she has sent everything
-  // the time she already "typed" while her answer was on its way counts
+  const settled = !waiting && !nextTurn; // he has sent everything
+  // the time he already "typed" while his answer was on its way counts
   const typedSince = useRef(0);
   useEffect(() => {
     if (waiting) typedSince.current = Date.now();
@@ -523,10 +599,12 @@ export default function CraftModal({
     text: string,
     rework?: Result,
     // result: (imagePlan) the craft already running (a finished draft, an
-    // edit) instead of craftItem; quiet: the player's line is already shown
-    how: { say?: string; direct?: boolean; surprise?: boolean; result?: () => Promise<CraftResult>; quiet?: boolean } = {},
+    // edit) instead of craftItem; quiet: the player's line is already shown;
+    // undo: puts back what this send took (see `attempt`)
+    how: { say?: string; direct?: boolean; surprise?: boolean; result?: () => Promise<CraftResult>; quiet?: boolean; undo?: () => void } = {},
   ) {
     const craftPrompt = rework ? `${rework.prompt}, but ${text}` : text;
+    const said = thread.length; // (an undone send takes its messages back too: it is in the field again)
     if (!how.quiet) push({ who: 'me', kind: 'text', text: how.say ?? text });
     // (imagePlan) a new idea gets the plan first, not the questions
     if (imagePlan && !rework && !how.direct) {
@@ -541,23 +619,49 @@ export default function CraftModal({
     reworking.current = !!rework;
     // (clarify) every craft gets Mitchy's questions first, reworks too
     const asking = clarify && !how.direct;
-    const building = () => getMitchyLine('a "hold on, building your thing right now" busy').then(setBusyLine);
+    const undo =
+      how.undo ??
+      (rework
+        ? () => {
+            // the paid adjustment: coins and the rework back, the change in the field again
+            calm('success');
+            onSpend(-ADJUST_PRICE);
+            reworksUsed.current -= 1;
+            reworks?.onRework?.(reworksUsed.current);
+            setAdjusted(reworksUsed.current >= reworksOf);
+            setClar(null);
+            setThread((l) => l.slice(0, said));
+            setPopup(rework);
+            setAdjusting(true);
+            setInput(text.slice(0, PROMPT_MAX));
+            window.setTimeout(() => inputRef.current?.focus(), 0);
+          }
+        : () => {
+            calm('input');
+            setClar(null);
+            setThread((l) => l.slice(0, said));
+            restoreIdea(text);
+          });
+    let id = begin(undo);
+    const building = () => getMitchyLine('busy').then((l) => isLive(id) && setBusyLine(l));
     if (!asking) void building();
 
-    // `again`: a retry after the AI couldn't be reached (see goOffline)
-    const draw = (cl?: CraftClarify, log?: ClarifyLog, again = false) => {
-      if (asking || again) {
+    const draw = (cl?: CraftClarify, log?: ClarifyLog) => {
+      if (asking) {
+        id = begin(undo);
         setPhase('working');
         setStage(null);
         setPartial([]);
         setBusyLine(null);
         void building();
       }
+      const mine = id;
       void (how.result?.() ?? craftItem(
         craftPrompt,
         {
-          onStage: (s: string) => setStage(s),
+          onStage: (s: string) => isLive(mine) && setStage(s),
           onLine: (line: string, _i: number, level: number) => {
+            if (!isLive(mine)) return;
             if (level !== partialLevel.current) {
               partialLevel.current = level;
               setPartial([line]);
@@ -566,32 +670,33 @@ export default function CraftModal({
         },
         { retry: !choices, prefs: feedback, ...(clarify ? { clarify: cl, noAlts: true } : {}) },
       )).then((r) => {
-        if (closed.current) return;
-        if (!r.ok && r.aiDown) return goOffline(r.aiDown, () => draw(cl, log, true));
-        setAiDown(null);
-        clearAiDown();
+        if (!isLive(mine)) return;
+        if (!r.ok && r.aiDown) return goOffline(r.aiDown);
+        gotThrough();
         finish(r, log);
       }).catch((err: unknown) => {
-        if (closed.current) return;
-        const down = NEW_DESIGN && unreachable(err);
-        if (down) return goOffline(down, () => draw(cl, log, true));
+        if (!isLive(mine)) return;
+        const down = unreachable(err);
+        if (down) return goOffline(down);
         console.warn('[craft] failed:', err);
-        setAiDown(null);
-        finish({ ok: false, reply: 'Hmm, that one slipped through my paws. Want to try it again?' }, log);
+        gotThrough();
+        finish({ ok: false, reply: 'That didn’t quite work. Shall we give it another try?' }, log);
       });
     };
 
     if (choices && !rework && !how.direct) {
       setStage('thinking');
       preflightCraft(craftPrompt).then((pf) => {
-        if (closed.current) return;
+        if (!isLive(id)) return;
         if (!pf.needsChoice) return draw();
+        attempt.current = null; // (his answer is here; a pick starts the craft)
+        setResending(false);
         setStage(null);
         setPhase('choosing');
         push({
           who: 'mitchy',
           kind: 'text',
-          text: "Ooh, that's a lot of wonderful ideas for one little token. I see two ways to build it, or I can follow my own hunch:",
+          text: 'I can see two ways to make this. Pick one, or let me surprise you.',
         });
         push({ who: 'mitchy', kind: 'concepts', concepts: pf.concepts, surprise: pf.surprise });
       });
@@ -599,23 +704,22 @@ export default function CraftModal({
       const ask = () => {
         setPhase('working');
         setStage('thinking');
-        setBusyLine('Ooh, let me think about that for a second.');
+        setBusyLine('Hmm, let me think that over.');
         const t0 = Date.now();
         const got = (res: ClarifyResult) => {
-          if (closed.current) return;
-          setAiDown(null);
-          clearAiDown();
+          if (!isLive(id)) return;
+          setResending(false); // (only a craft that worked ends the row of failures)
           // an object the game doesn't know: Mitchy asks for another one
           if (res.retry !== undefined) {
             setBusyLine(null);
             return finish({ ok: false, reply: res.retry });
           }
-          if (res.reported) onBugReport?.();
           // a rework asks only about its change (and the surprise): the
           // first craft already asked about the rest
           const changed = (q: ClarifyQuestion) => q.topic === 'Surprise' || new RegExp(`\\b${q.topic.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text);
           const qs = rework ? res.questions.filter(changed) : res.questions;
           if (!qs.length) return draw(undefined, { questions: [], skipped: false, ms: Date.now() - t0, outcome: 'crafted' });
+          attempt.current = null; // (the questions are here; the answers start the craft)
           setStage(null);
           setBusyLine(null);
           setPhase('clarifying');
@@ -623,12 +727,12 @@ export default function CraftModal({
           push({
             who: 'mitchy',
             kind: 'text',
-            text: `Ooh, before I start I have ${qs.length === 1 ? 'one quick question' : qs.length === 2 ? 'two quick questions' : 'a few quick questions'} so it turns out the way you imagine.`,
+            text: qs.length === 1 ? 'Before I start, could I check one detail?' : 'I’d like to check a few details before I start.',
           });
           push({ who: 'mitchy', kind: 'text', text: qs[0].q });
         };
         void clarifyPrompt(craftPrompt).then(got).catch((err: unknown) => {
-          if (closed.current) return;
+          if (!isLive(id)) return;
           // never craft without asking: the local questions instead
           console.warn('[craft] questions failed, asking the local ones:', err);
           got(localClarify(craftPrompt));
@@ -661,11 +765,11 @@ export default function CraftModal({
         });
         setPhase('success');
         if (rework && reworksUsed.current >= reworksOf && reworksOf > 1)
-          push({ who: 'mitchy', kind: 'text', text: 'That was the last rework for this one.' });
-        if (how.surprise) push({ who: 'mitchy', kind: 'text', text: "Ta-da! Here's what I came up with." });
+          push({ who: 'mitchy', kind: 'text', text: 'That was the last adjustment for this item.' });
+        if (how.surprise) push({ who: 'mitchy', kind: 'text', text: 'There we are! Here’s what I came up with.' });
         // a typo the prompt reading fixed (craft/readPrompt.ts): said once, softly
         if (r.fixes?.length)
-          push({ who: 'mitchy', kind: 'text', text: `(I read ${r.fixes.slice(0, 3).map(([a, b]) => `"${a}" as ${b}`).join(', ')}.)` });
+          push({ who: 'mitchy', kind: 'text', text: `I read ${r.fixes.slice(0, 3).map(([a, b]) => `“${a}” as “${b}”`).join(', ')}.` });
         const kind = feedback && isKind(r.kind) ? r.kind : null;
         const rated = feedback || clarify;
         push({
@@ -677,10 +781,10 @@ export default function CraftModal({
             ? {
                 tag: kind ? KIND_LABEL[kind].one : undefined,
                 made: appliedLabels(r.applied ?? {}),
-                status: 'There it is. First impression?',
+                status: 'There we are. What do you think?',
               }
             : clarify
-              ? { status: 'There it is. What do you think?' }
+              ? { status: 'There we are. What do you think?' }
               : {}),
         });
         // a colour the helper couldn't mix exactly, or (/1) a first try without
@@ -688,20 +792,20 @@ export default function CraftModal({
         if (r.note) push({ who: 'mitchy', kind: 'text', text: r.note });
         // (design B) the words Mitchy didn't know yet, with the result
         if (feedback && r.base)
-          push({ who: 'mitchy', kind: 'text', text: `I don't have a ${r.base.asked} pattern yet, so I built yours from my ${r.base.used}.` });
+          push({ who: 'mitchy', kind: 'text', text: `I used the ${r.base.used} pattern as a starting point for ${r.base.asked}.` });
         if (feedback && r.unknown) {
-          const q = (ws: string[]) => ws.map((w) => `"${w}"`).join(', ');
+          const q = (ws: string[]) => ws.map((w) => `“${w}”`).join(', ').replace(/, ([^,]*)$/, ' and $1');
           if (r.unknown.crafted.length)
             push({
               who: 'mitchy',
               kind: 'text',
-              text: `I don't have a pattern for ${q(r.unknown.crafted)} yet, so I drew ${r.unknown.crafted.length > 1 ? 'them' : 'it'} freely. It may look a bit unexpected.`,
+              text: `I drew ${q(r.unknown.crafted)} from imagination.`,
             });
           if (r.unknown.skipped.length)
             push({
               who: 'mitchy',
               kind: 'text',
-              text: `I left out ${q(r.unknown.skipped)}: I don't have a pattern for ${r.unknown.skipped.length > 1 ? 'them' : 'it'} yet (your setting: leave unknown words out).`,
+              text: `I left out ${q(r.unknown.skipped)} because you chose to skip unfamiliar details.`,
             });
         }
         setPopup({ item: r.item, prompt: craftPrompt });
@@ -737,7 +841,7 @@ export default function CraftModal({
         if (!imagePlan) onSpend(-ADJUST_PRICE);
         else setCraftsUsed((n) => Math.max(0, n - 1)); // the craft comes back
         setPhase('success');
-        push({ who: 'mitchy', kind: 'text', text: imagePlan ? `${r.reply} (That one didn't count.)` : `${r.reply} (Your ${ADJUST_PRICE} coins are back in your pocket.)` });
+        push({ who: 'mitchy', kind: 'text', text: imagePlan ? `${r.reply} You still have the same number of crafts left.` : `${r.reply} I’ve returned your ${coins(ADJUST_PRICE)}.` });
         push({ who: 'mitchy', kind: 'result', item: rework.item, prompt: rework.prompt });
         setPopup(rework);
       } else {
@@ -747,6 +851,8 @@ export default function CraftModal({
         if (r.suggestions?.length) push({ who: 'mitchy', kind: 'alts', intro: r.reply, options: r.suggestions });
         else push({ who: 'mitchy', kind: 'text', text: r.reply });
       }
+      attempt.current = null; // settled: nothing left to cancel or refund twice
+      sent.current = null;
     }
   }
 
@@ -757,12 +863,12 @@ export default function CraftModal({
     const q = c.questions[c.step];
     const o = pick === null ? null : q.options[pick];
     push({ who: 'me', kind: 'text', text: pick === null ? YOU_DECIDE : o!.label });
-    // "Try again" / "Try another object": back to typing, nothing crafted
+    // "Try another idea": back to typing, nothing crafted
     if (o?.tryAgain) {
       setClar(null);
       setPhase('failed');
       setInput(c.prompt.slice(0, PROMPT_MAX));
-      push({ who: 'mitchy', kind: 'text', text: 'No problem! Tell me another idea.' });
+      push({ who: 'mitchy', kind: 'text', text: 'What would you like to try instead?' });
       return;
     }
     const picks = [...c.picks];
@@ -779,20 +885,20 @@ export default function CraftModal({
       push({
         who: 'mitchy',
         kind: 'text',
-        text: 'Lovely. Here is what I will make. Click any answer to change it, and press Craft it whenever you are ready.',
+        text: 'Here’s my plan. You can still change your answers before I start.',
       });
       push({ who: 'mitchy', kind: 'plan' });
     }
     setClar({ ...c, picks, step });
   }
-  // Craft it! on the plan panel, or Esc: open questions become "You decide"
+  // Craft it! on the plan panel, or Esc: open questions become "Let Mitchy decide"
   function commitClar(skipped: boolean) {
     const c = clarRef.current;
     if (!c || c.locked) return;
     // a question without "You decide" left open takes its first option
     const picks = c.questions.map((q, i) => c.picks[i] ?? (q.noDecide ? 0 : null));
     if (skipped && c.step < c.questions.length)
-      push({ who: 'mitchy', kind: 'text', text: "No problem, I'll decide the rest myself." });
+      push({ who: 'mitchy', kind: 'text', text: 'Of course. I’ll work out the rest.' });
     setClar({ ...c, picks, locked: true });
     const answers = c.questions.map((q, i) => ({ topic: q.topic, pick: picks[i] === null ? null : q.options[picks[i]!] }));
     const chosen = answers.flatMap((a) => (a.pick ? [a.pick] : []));
@@ -871,33 +977,35 @@ export default function CraftModal({
   // a new idea (or a detail added to the plan): Mitchy reads it into a plan
   function makePlan(text: string, base?: Plan) {
     const prompt = base ? `${base.prompt}, ${text}` : text;
+    const id = begin(() => {
+      calm(base ? 'planning' : 'input');
+      if (base) setInput(text.slice(0, PROMPT_MAX));
+      else restoreIdea(text);
+    });
     setPhase('planning');
     setPlanBusy(true);
     setTagsOpen(false);
     void readPlan(prompt, base)
       .then((p) => {
-        if (closed.current) return;
-        setAiDown(null);
-        clearAiDown();
+        if (!isLive(id)) return;
+        attempt.current = null;
+        gotThrough();
         setIplan(p);
         setPlanBusy(false);
         // Mitchy says back what goes into the picture, casually, in 2-3 bubbles
         if (p.reply && p.reply.length >= 2) p.reply.forEach((text) => push({ who: 'mitchy', kind: 'text', text }));
         else {
           const { summary, details } = planLines(p);
-          push({ who: 'mitchy', kind: 'text', text: base ? 'Got it! Now I picture it like this:' : summary });
+          push({ who: 'mitchy', kind: 'text', text: base ? 'Here’s how I picture it now.' : summary });
           details.forEach((d) => push({ who: 'mitchy', kind: 'text', text: d }));
-          push({ who: 'mitchy', kind: 'text', text: 'Is that what you want? Add anything, or I craft it right away.' });
+          push({ who: 'mitchy', kind: 'text', text: 'Does this match your idea? You can add a detail or ask me to start.' });
         }
         if (!base) void showOthers(p.intent.kind);
       })
       .catch((err: unknown) => {
-        if (closed.current) return;
-        const down = NEW_DESIGN && unreachable(err);
-        if (down) {
-          setPlanBusy(false);
-          return goOffline(down, () => makePlan(text, base));
-        }
+        if (!isLive(id)) return;
+        const down = unreachable(err);
+        if (down) return goOffline(down);
         // no plan: craft it right away, the normal way
         console.warn('[craft] plan failed, crafting directly:', err);
         setPlanBusy(false);
@@ -917,19 +1025,19 @@ export default function CraftModal({
     push({
       who: 'mitchy',
       kind: 'text',
-      text: `Psst, other villagers crafted ${KIND_WORDS[kind] ?? 'things'} like this too. Take a look if you like!`,
+      text: 'Here’s what other villagers have made. See anything that catches your eye?',
     });
     push({ who: 'mitchy', kind: 'others' });
   }
   function peekCraft(c: OthersCraft) {
     if (phase !== 'planning') return;
-    push({ who: 'me', kind: 'text', text: `Show me "${c.name}"!` });
+    push({ who: 'me', kind: 'text', text: `Could I see “${c.name}”?` });
     push({ who: 'mitchy', kind: 'peek', craft: c });
   }
   // Craft it!: one finished picture right away (uses one of the token's crafts)
-  function runCraft(say = 'Yes, craft it!') {
+  function runCraft(say = 'Yes, please craft it.') {
     const plan = iplan;
-    if (!plan || planBusy || craftsUsed >= CRAFTS) return;
+    if (!plan || planBusy || craftsUsed >= CRAFTS || !connected()) return;
     setCraftsUsed((n) => n + 1);
     // the item, its history and a recraft keep what the player typed; the image
     // prompt is built from the plan's full description inside craftNow
@@ -940,12 +1048,17 @@ export default function CraftModal({
         return imageResult(craft, wish);
       })
       .catch((err: unknown): CraftResult | Promise<CraftResult> => {
-        const down = NEW_DESIGN && unreachable(err);
+        const down = unreachable(err);
         if (down) return { ok: false, reply: '', aiDown: down };
         console.warn('[craft] image craft failed, crafting the normal way:', err);
         return craftItem(wish);
       });
-    startCraft(wish, undefined, { say, direct: true, result });
+    // (stopped or not sent: the plan is there again, to change or to send)
+    const undo = () => {
+      calm('planning');
+      setCraftsUsed((n) => Math.max(0, n - 1));
+    };
+    startCraft(wish, undefined, { say, direct: true, result, undo });
   }
   // the paint workshop on the result; back in the chat Mitchy shows the painted asset
   function startPaint() {
@@ -962,14 +1075,14 @@ export default function CraftModal({
     setPaintAsk(false);
     if (!prev) return;
     if (!res) {
-      push({ who: 'mitchy', kind: 'text', text: 'Back already? No changes, all good. What would you like to do next?' });
+      push({ who: 'mitchy', kind: 'text', text: 'How would you like to continue?' });
       return;
     }
     setVersions((v) => [...v, { res: prev, img: lastImg.current }]);
     flushFb();
     setFb(null);
-    push({ who: 'me', kind: 'text', text: 'I painted it a bit myself!' });
-    push({ who: 'mitchy', kind: 'result', item: res.item, prompt: prev.prompt, status: 'Ooh, that looks lovely, very you! What next: craft another version, paint more, or keep it?' });
+    push({ who: 'me', kind: 'text', text: 'I added a few touches of my own!' });
+    push({ who: 'mitchy', kind: 'result', item: res.item, prompt: prev.prompt, status: 'How would you like to continue?' });
     setPopup(res);
   }
   // saved: it's the design now (what leaving puts into the inventory); the painting goes on
@@ -983,7 +1096,7 @@ export default function CraftModal({
     if (clarify) finishRating();
     setRevising(true);
     setProposal(null);
-    push({ who: 'mitchy', kind: 'text', text: `Sure! What should I change? Talking it through is free; only "Do it" uses one of your crafts (${CRAFTS - craftsUsed} left).` });
+    push({ who: 'mitchy', kind: 'text', text: 'What would you like to change? We can talk it through for free. Applying the changes uses one craft.' });
     setTimeout(() => inputRef.current?.focus(), 0);
   }
   function proposeChange(change: string) {
@@ -991,26 +1104,35 @@ export default function CraftModal({
     if (!img) return;
     push({ who: 'me', kind: 'text', text: change });
     setInput('');
+    const id = begin(() => {
+      calm('success');
+      setInput(change.slice(0, PROMPT_MAX));
+    });
     setPlanBusy(true);
     const from = proposal?.prompt ?? img.prompt;
     void revise(from, change)
       .then((r) => {
-        if (closed.current) return;
+        if (!isLive(id)) return;
+        attempt.current = null;
+        gotThrough();
         setPlanBusy(false);
         const all = proposal ? `${proposal.change}; ${change}` : change;
         setProposal({ ...r, change: all });
         push({ who: 'mitchy', kind: 'revise', changes: r.changes, keeps: r.keeps, prompt: r.prompt });
       })
       .catch((err: unknown) => {
-        if (closed.current) return;
+        if (!isLive(id)) return;
+        const down = unreachable(err);
+        if (down) return goOffline(down);
+        attempt.current = null;
         setPlanBusy(false);
         console.warn('[craft] revise failed:', err);
-        push({ who: 'mitchy', kind: 'text', text: "Hmm, I couldn't work that out. Try saying it another way?" });
+        push({ who: 'mitchy', kind: 'text', text: 'I’m not sure I understood. Could you describe the change another way?' });
       });
   }
   function doRevise() {
     const img = lastImg.current, prev = popup, p = proposal;
-    if (!img || !prev || !p || craftsUsed >= CRAFTS || !connected('doRevise')) return;
+    if (!img || !prev || !p || craftsUsed >= CRAFTS || !connected()) return;
     setCraftsUsed((n) => n + 1);
     setVersions((v) => [...v, { res: prev, img }]);
     flushFb();
@@ -1024,10 +1146,19 @@ export default function CraftModal({
         .then((c) => imageResult(c, `${prev.prompt}, but ${p.change}`))
         .catch((err: unknown) => {
           // (it didn't work out: the design before comes back, see finish)
-          if (!(NEW_DESIGN && unreachable(err))) setVersions((v) => v.slice(0, -1));
+          if (!unreachable(err)) setVersions((v) => v.slice(0, -1));
           throw err;
         });
-    startCraft(p.change, prev, { say: 'Do it!', direct: true, result });
+    // (stopped or not sent: the design before and the proposed change are there again)
+    const undo = () => {
+      calm('success');
+      setCraftsUsed((n) => Math.max(0, n - 1));
+      setVersions((v) => v.slice(0, -1));
+      setPopup(prev);
+      setRevising(true);
+      setProposal(p);
+    };
+    startCraft(p.change, prev, { say: 'Please apply the changes.', direct: true, result, undo });
   }
   function cancelRevise() {
     setRevising(false);
@@ -1041,7 +1172,7 @@ export default function CraftModal({
     flushFb();
     setFb(null);
     push({ who: 'me', kind: 'text', text: 'Back to the previous version, please.' });
-    push({ who: 'mitchy', kind: 'result', item: last.res.item, prompt: last.res.prompt, status: 'Here it is again. Want to keep this one?' });
+    push({ who: 'mitchy', kind: 'result', item: last.res.item, prompt: last.res.prompt, status: 'Here’s the previous version. Would you like to keep it?' });
     setPopup(last.res);
     lastResult.current = last.res;
     lastImg.current = last.img;
@@ -1052,8 +1183,8 @@ export default function CraftModal({
   const canPlan = imagePlan && phase === 'planning' && !!iplan && !planBusy;
   const canSend = (settled || !!input.trim()) && (planReady || canPlan || (imagePlan && revising && !!input.trim() && !planBusy) || (!!input.trim() && !done && !popup && phase !== 'clarifying' && phase !== 'picking'));
   function submit() {
-    // (chatting with Mitchy while she works needs no crafting)
-    if (!busy && canSend && !connected('submit')) return;
+    // (chatting with Mitchy while he works needs no crafting)
+    if (!busy && canSend && !connected()) return;
     if (imagePlan) {
       const t = input.trim();
       // refining: a change to propose (free)
@@ -1091,7 +1222,7 @@ export default function CraftModal({
       setPopup(null);
       setInput('');
       setThread((l) =>
-        l.map((t) => (t.kind === 'result' && t.item === rework.item && !t.status ? { ...t, status: 'Let me rework this one…' } : t)),
+        l.map((t) => (t.kind === 'result' && t.item === rework.item && !t.status ? { ...t, status: 'Let me adjust this one.' } : t)),
       );
       startCraft(text, rework);
       return;
@@ -1099,7 +1230,7 @@ export default function CraftModal({
     setViewRec(null); // back to the current chat
     setHistoryOpen(false);
     if (busy) {
-      // chat with Mitchy while she works — independent of the pipeline
+      // chat with Mitchy while he works — independent of the pipeline
       push({ who: 'me', kind: 'text', text });
       setInput('');
       setAsking((n) => n + 1);
@@ -1110,6 +1241,7 @@ export default function CraftModal({
     }
     setInput('');
     const { colour, size } = startPicks;
+    sent.current = { text, picks: startPicks };
     setStartPicks({});
     setStartAsk(null);
     startCraft([text, colour, size].filter(Boolean).join(', '));
@@ -1250,7 +1382,7 @@ export default function CraftModal({
     if (clarify) finishRating(); // (already done; stores any late change)
     else flushFb();
     onConsume(equip, item); // spend the token; App does NOT close the panel
-    const status = equip ? 'Equipped to your hand.' : 'Tucked into your inventory.';
+    const status = equip ? 'Equipped.' : 'Added to your inventory.';
     const turns = thread.map((t) => (t.kind === 'result' && t.item === item ? { ...t, status } : t));
     setThread(turns);
     const rec: CraftRecord = {
@@ -1270,7 +1402,7 @@ export default function CraftModal({
     setHistory(appendHistory(rec));
     setPopup(null);
     setPhase('folded');
-    getMitchyLine('a "all done, come back with another token" friendly').then((line) =>
+    getMitchyLine('finished').then((line) =>
       push({ who: 'mitchy', kind: 'text', text: line }),
     );
   }
@@ -1283,7 +1415,7 @@ export default function CraftModal({
     push({
       who: 'mitchy',
       kind: 'text',
-      text: 'Sure! What should I change? Tell me in a few words.' + (reworksOf > 1 ? ` (Rework ${reworksUsed.current + 1} of ${reworksOf})` : ''),
+      text: 'What would you like me to change? A few words will do.',
     });
     setTimeout(() => inputRef.current?.focus(), 0);
   }
@@ -1300,11 +1432,12 @@ export default function CraftModal({
   function leave(drop = false) {
     if (closed.current) return;
     closed.current = true;
+    attempt.current = null;
     if (painting && !drop) paint.current?.save();
     const c = clarRef.current;
     if (clarify && c && !c.locked) sendClarifyOnly(c.prompt, clarLog(c, c.picks, false, 'left'));
     if ((choices || feedback || clarify) && !done) {
-      if (reworking.current) onSpend(-ADJUST_PRICE);
+      if (reworking.current && !imagePlan) onSpend(-ADJUST_PRICE); // (a counted craft cost no coins)
       if (lastResult.current) choose(false, lastResult.current);
     }
     flushFb();
@@ -1346,10 +1479,10 @@ export default function CraftModal({
   const lastMitchy = [...thread].reverse().find((t) => t.who === 'mitchy');
   const lastAlts = !busy && phase === 'failed' && lastMitchy?.kind === 'alts' ? lastMitchy.options : null;
   const lastConcepts = phase === 'choosing' && lastMitchy?.kind === 'concepts' ? lastMitchy : null;
-  type Opt = { label: string; go: () => void; disabled?: boolean; title?: string; cls?: string; icon?: ReactNode };
+  type Opt = { label: string; go: () => unknown; disabled?: boolean; title?: string; cls?: string; icon?: ReactNode };
   const asked = phase === 'clarifying' && clar && !clar.locked && clar.step < clar.questions.length ? clar.questions[clar.step] : null;
   const options: Opt[] = viewRec || !settled
-    ? [] // (Mitchy is still writing: the buttons come after her last message)
+    ? [] // (Mitchy is still writing: the buttons come after his last message)
     : asked
       ? [
           ...asked.options.map((o, j) => ({ label: o.label, go: () => answerClar(j) })),
@@ -1360,49 +1493,49 @@ export default function CraftModal({
     : imagePlan && popup && revising
       ? [
           ...(proposal
-            ? [{ label: `Do it! (uses 1 craft, ${craftsLeft}/${CRAFTS} left)`, go: doRevise, disabled: planBusy || craftsLeft <= 0 }]
+            ? [{ label: `Apply changes · 1 craft / ${craftsLeft} of ${CRAFTS} left`, go: doRevise, disabled: planBusy || craftsLeft <= 0 }]
             : []),
-          { label: 'Never mind, keep this one.', go: cancelRevise },
+          { label: 'Keep this version', go: cancelRevise },
         ]
     : imagePlan && phase === 'planning' && iplan && lastMitchy?.kind === 'peek'
       ? [
           {
-            label: 'Iterate on my idea',
+            label: 'Refine my idea',
             go: () => {
-              push({ who: 'mitchy', kind: 'text', text: 'Sure! Tell me what to add or change.' });
+              push({ who: 'mitchy', kind: 'text', text: 'What should I add or change?' });
               setTimeout(() => inputRef.current?.focus(), 0);
             },
           },
-          { label: `Craft it anyway (${craftsLeft}/${CRAFTS})`, go: () => runCraft('Craft it anyway!'), disabled: planBusy || craftsLeft <= 0 },
+          { label: `Craft it anyway · ${craftsLeft} of ${CRAFTS} left`, go: () => runCraft('Craft it anyway, please.'), disabled: planBusy || craftsLeft <= 0 },
         ]
     : imagePlan && phase === 'planning' && iplan
       ? [
-          { label: `Yes, craft it! (${craftsLeft}/${CRAFTS})`, go: () => runCraft(), disabled: planBusy || craftsLeft <= 0 },
+          { label: `Craft it · ${craftsLeft} of ${CRAFTS} left`, go: () => runCraft(), disabled: planBusy || craftsLeft <= 0 },
           {
-            label: 'Add something',
+            label: 'Add a detail',
             go: () => {
-              push({ who: 'mitchy', kind: 'text', text: 'Sure! Type what to add.' });
+              push({ who: 'mitchy', kind: 'text', text: 'What would you like to add?' });
               setTimeout(() => inputRef.current?.focus(), 0);
             },
           },
           {
-            label: 'Start over with a new idea',
+            label: 'Start a new idea',
             go: () => {
               setIplan(null);
               setPhase('input');
-              push({ who: 'mitchy', kind: 'text', text: 'Okay! Tell me a new idea.' });
+              push({ who: 'mitchy', kind: 'text', text: 'Let’s start fresh. What do you have in mind?' });
             },
           },
         ]
     : popup && adjusting
       ? [
           {
-            label: `Adjust it (${ADJUST_PRICE} coins)`,
+            label: `Adjust design · ${coins(ADJUST_PRICE)}`,
             go: submit,
             disabled: !input.trim(),
-            title: input.trim() ? undefined : 'Type what should change first.',
+            title: input.trim() ? undefined : 'Describe what you’d like to change.',
           },
-          { label: 'Never mind, keep this one.', go: cancelAdjust },
+          { label: 'Keep this version', go: cancelAdjust },
         ]
       : popup && fb && (clarify ? fb.rstep !== 'done' : !fb.vote || fb.step === 'tuning')
       ? [] // (feedback) rate it first / answering the questions
@@ -1419,21 +1552,21 @@ export default function CraftModal({
                 },
               ]
             : [
-                { label: 'Equip it.', go: () => choose(true) },
-                { label: 'Into my inventory.', go: () => choose(false) },
+                ...(popup.item.equip ? [{ label: 'Equip', go: () => choose(true) }] : []),
+                { label: 'Add to inventory', go: () => choose(false) },
               ]),
           ...(feedback && fb && fb.step === 'vote'
-            ? [{ label: 'Tune future crafts', icon: <IconArrowRight size={14} />, go: () => updFb({ step: 'tuning' }) }]
+            ? [{ label: 'Set crafting preferences', icon: <IconArrowRight size={14} />, go: () => updFb({ step: 'tuning' }) }]
             : []),
           ...(imagePlan
             ? [
                 ...(lastImg.current
                   ? [
                       {
-                        label: `Iterate (${craftsLeft}/${CRAFTS} crafts left)`,
+                        label: `Revise · ${craftsLeft} of ${CRAFTS} left`,
                         go: startRevise,
                         disabled: craftsLeft <= 0,
-                        title: craftsLeft <= 0 ? 'No crafts left for this token.' : 'Tell Mitchy what to change; talking is free, "Do it" uses a craft.',
+                        title: craftsLeft <= 0 ? 'This crafting token has no crafts left.' : 'Talk the change through for free. Applying it uses one craft.',
                       },
                     ]
                   : []),
@@ -1444,13 +1577,13 @@ export default function CraftModal({
             ? []
             : [
                 {
-                  label: `${fb?.step === 'tuned' ? 'Adjust it with these' : 'Adjust the design'} (${ADJUST_PRICE} coins)`,
+                  label: `Adjust design · ${coins(ADJUST_PRICE)}`,
                   go: startAdjust,
                   disabled: money < ADJUST_PRICE,
                   title:
                     money < ADJUST_PRICE
-                      ? `You need ${ADJUST_PRICE} coins to adjust it.`
-                      : 'Tell Mitchy what to change; she crafts it once more.',
+                      ? `You need ${ADJUST_PRICE - money} more ${ADJUST_PRICE - money === 1 ? 'coin' : 'coins'} to adjust this design.`
+                      : 'Tell Mitchy what to change. He crafts it once more.',
                 },
               ]),
         ]
@@ -1458,23 +1591,23 @@ export default function CraftModal({
         ? [
             ...lastConcepts.concepts.map((c, i) => {
               const say = `${CONCEPT_LETTERS[i]}: ${c.name}`;
-              return { label: say, go: () => startCraft(c.prompt, undefined, { say, direct: true }) };
+              return { label: say, go: () => connected() && startCraft(c.prompt, undefined, { say, direct: true }) };
             }),
             {
               label: 'Surprise me!',
-              go: () => startCraft(lastConcepts.surprise, undefined, { say: 'Surprise me!', direct: true, surprise: true }),
+              go: () => connected() && startCraft(lastConcepts.surprise, undefined, { say: 'Surprise me!', direct: true, surprise: true }),
             },
           ]
         : lastAlts
-          ? lastAlts.map((o) => ({ label: o, go: () => startCraft(o, undefined, { direct: true }) }))
+          ? lastAlts.map((o) => ({ label: o, go: () => connected() && ((sent.current = { text: o, picks: {} }), startCraft(o, undefined, { direct: true })) }))
           : done
-            ? [{ label: 'Leave the workshop.', go: leave }]
+            ? [{ label: 'Leave workshop', go: () => leave() }]
             : [];
   useEffect(() => setOptSel(0), [options.length, popup, lastAlts, lastConcepts, adjusting, fb?.step, fb?.rstep, clar?.step, revising, !!proposal, phase]);
 
   // arrows + Enter pick an option while the prompt field is empty
   useEffect(() => {
-    if (!options.length || confirmClose || historyOpen || painting) return;
+    if (!options.length || confirmClose || historyOpen || painting || aiDown) return;
     const onKey = (e: KeyboardEvent) => {
       if (input.trim()) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -1518,8 +1651,8 @@ export default function CraftModal({
           t.who,
           <Bubble key={i}>
             <div className="cw3-drawing">
-              <span className="ds-muted">My drawing, before it became glyphs:</span>
-              <img src={t.src} alt="Mitchy's drawing" width={128} height={128} />
+              <span className="ds-muted">Here’s my original sketch.</span>
+              <img src={t.src} alt="Mitchy’s sketch" width={128} height={128} />
             </div>
           </Bubble>,
         );
@@ -1591,25 +1724,25 @@ export default function CraftModal({
           'mitchy',
           <Bubble key={i}>
             <ResultCard look={othersLook(t.craft)} name={t.craft.name} />
-            {t.craft.prompt && <div className="cw3-peek-prompt ds-muted">Their prompt: “{t.craft.prompt}”</div>}
+            {t.craft.prompt && <div className="cw3-peek-prompt ds-muted">Their description: “{t.craft.prompt}”</div>}
           </Bubble>,
-          <Bubble key={`${i}q`}>Want to keep shaping your own idea, or craft it anyway?</Bubble>,
+          <Bubble key={`${i}q`}>Would you like to refine your idea or try it as it is?</Bubble>,
         );
       else if (t.kind === 'revise')
         add(
           'mitchy',
           <Bubble key={i} className="cw3-revise">
-            <div className="cw3-iplan-head">Here's what I'd change:</div>
+            <div className="cw3-iplan-head">Here’s what I’d change.</div>
             <ul className="cw3-revise-list">
               {t.changes.map((c) => (
                 <li key={c}>
-                  <b>New:</b> {c}
+                  <b>New detail:</b> {c}
                 </li>
               ))}
-              <li className="ds-muted">Stays: {t.keeps}</li>
+              <li className="ds-muted">Stays the same: {t.keeps}</li>
             </ul>
             <details className="cw3-revise-raw">
-              <summary className="ds-muted">the full prompt</summary>
+              <summary className="ds-muted">View full description</summary>
               <span className="ds-muted">{t.prompt}</span>
             </details>
           </Bubble>,
@@ -1629,7 +1762,7 @@ export default function CraftModal({
               <Frame className="cw3-concept surprise">
                 <span className="cw3-concept-letter">?</span>
                 <span className="cw3-concept-name">Surprise me</span>
-                <span className="ds-muted">Mitchy's own interpretation</span>
+                <span className="ds-muted">Mitchy’s own interpretation</span>
               </Frame>
             </div>
           </Bubble>,
@@ -1641,7 +1774,7 @@ export default function CraftModal({
             <ResultCard look={lookOf(t.item)} name={t.item.name} desc={t.item.funcDesc} tag={t.tag} made={t.made} />
           </Bubble>,
           <Bubble key={`${i}q`}>
-            {t.status ?? `Here you go: ${t.item.name}! Want to hold it, or keep it in your inventory?`}
+            {t.status ?? 'There we are. What do you think?'}
           </Bubble>,
         );
     });
@@ -1649,17 +1782,17 @@ export default function CraftModal({
       add(
         'mitchy',
         <Bubble key="typing" className="cw3-typing">
-          <TypingDots />
+          {resending ? 'Sending description…' : <TypingDots />}
         </Bubble>,
       );
     if (busy && NEW_DESIGN)
       // the new design: no "…" bubble, Mitchy's answer is the blueprint itself (UMSETZUNGSPLAN 3);
-      // a line she says while working still gets its bubble
+      // a line he says while working still gets its bubble
       add(
         'mitchy',
         ...(busyLine ? [<Bubble key="busy">{busyLine}</Bubble>] : []),
         <Bubble key="drawing">
-          <Blueprint lines={partial} stage={stage} />
+          <Blueprint lines={partial} stage={stage} sending={resending} cancelNote={cancelNote()} asking={stopping} onCancel={askStop} />
         </Bubble>,
       );
     else if (busy)
@@ -1674,10 +1807,7 @@ export default function CraftModal({
               <pre className="cw3-drawing">{partial.join('\n') || ' '}</pre>
             </Frame>
             <div className="ds-muted">
-              {stage === 'drawing' && partial.length
-                ? `drawing line ${partial.length}`
-                : (STAGE_TEXT[stage ?? ''] ?? 'working')}
-              <span className="cw-ellipsis" />
+              {STAGE_TEXT[stage ?? ''] ?? 'Working on your design…'}
             </div>
             <div className="cw-progress-bar">
               <span />
@@ -1716,28 +1846,61 @@ export default function CraftModal({
     if (clarify && rateShown && el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   }, [rateShown]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // what leaving now keeps (see leave())
-  function leaveText(): ReactNode {
-    if (done) return undefined;
+  // what leaving now means for the item, the token and the coins (see leave())
+  function leaveAsk(): { title: string; text?: ReactNode; leave: string; stay: string } {
+    const plain = { title: 'Leave the workshop?', leave: 'Leave', stay: 'Stay' };
+    if (done) return plain;
     const last = choices || feedback || clarify ? lastResult.current : null;
-    if (last && reworking.current)
-      return (
+    if (last) {
+      const added = (
         <>
-          Mitchy is still reworking it. Your last finished design, <b>{last.item.name}</b>, goes into your <b>inventory</b>, and your{' '}
-          <b>{ADJUST_PRICE} coins</b> come back.
+          <b>{last.item.name}</b> will be added to the inventory.
         </>
       );
-    if (last)
-      return (
+      if (!reworking.current) return { ...plain, text: added };
+      if (imagePlan) return { title: 'Stop crafting?', text: added, leave: 'Stop crafting', stay: 'Keep crafting' };
+      return {
+        title: 'Cancel this adjustment?',
+        text: (
+          <>
+            {added} The <b>{ADJUST_PRICE} coins</b> will be refunded.
+          </>
+        ),
+        leave: 'Cancel adjustment',
+        stay: 'Keep working',
+      };
+    }
+    // a recraft without a result yet: App keeps the item and gives the coins back
+    if (resume)
+      return {
+        title: 'Cancel recrafting?',
+        text: (
+          <>
+            The <b>original item</b> will be kept. The <b>{RECRAFT_COINS} coins</b> will be refunded.
+          </>
+        ),
+        leave: 'Cancel recrafting',
+        stay: 'Keep working',
+      };
+    if (busy)
+      return {
+        title: 'Stop crafting?',
+        text: (
+          <>
+            Leaving will stop this attempt. The <b>crafting token</b> won’t be used.
+          </>
+        ),
+        leave: 'Stop crafting',
+        stay: 'Keep crafting',
+      };
+    return {
+      ...plain,
+      text: (
         <>
-          Your last design, <b>{last.item.name}</b>, goes into your <b>inventory</b>.
+          The <b>crafting token</b> will stay in the inventory.
         </>
-      );
-    return (
-      <>
-        {busy && 'Mitchy is still building. '}Your <b>unused token</b> stays in your <b>inventory</b>.
-      </>
-    );
+      ),
+    };
   }
 
   // (imagePlan) the button says what it does: ask about a change, add a detail
@@ -1748,46 +1911,46 @@ export default function CraftModal({
       : imagePlan && phase === 'planning' && input.trim()
         ? 'Add'
         : imagePlan
-          ? `Craft it! ${craftsLeft}/${CRAFTS}`
-          : 'Craft it!';
+          ? `Craft it · ${craftsLeft} of ${CRAFTS} left`
+          : 'Craft it';
   const placeholder = busy
-    ? 'Chat with Mitchy while she works …'
+    ? 'Chat with Mitchy while he works…'
     : imagePlan && revising
-      ? 'What should change? e.g. make the sails red …'
+      ? 'What should change? Try “Make the sails red.”'
     : imagePlan && phase === 'planning'
-      ? 'Add a detail, or press Craft it!'
+      ? 'Add a detail or start crafting.'
     : imagePlan && phase === 'picking'
-      ? 'Pick a draft above'
+      ? 'Choose a draft'
     : adjusting
-      ? 'What should change? e.g. make the sail red …'
+      ? 'What should change? Try “Make the sail red.”'
       : phase === 'clarifying'
       ? asked
-        ? 'Pick an answer above, or skip'
-        : 'Change an answer above, or press Craft it'
-      : popup && fb && clarify && fb.rstep !== 'done'
-      ? 'Rate it above first'
-      : popup && fb && !fb.vote
-      ? 'Rate it above first: I like it / Not quite'
+        ? 'Choose an answer or skip'
+        : 'Review your answers or start crafting.'
+      : popup && fb && (clarify ? fb.rstep !== 'done' : !fb.vote)
+      ? 'Rate your creation to continue.'
       : fb?.step === 'tuning'
-      ? 'One answer per question, or skip'
+      ? 'Choose one answer or skip.'
       : popup
-      ? 'Pick an option above'
+      ? 'Choose what to do next'
       : done
-        ? 'Come back with another token'
-        : "Describe what you'd like to craft …";
+        ? 'Use another crafting token to start again.'
+        : 'Describe what you’d like to make…';
+
+  const leaving = leaveAsk();
 
   // the start tags' row, and what was picked there
   const starting = live && settled && !viewRec && !popup && (phase === 'input' || phase === 'failed');
   const picked = (['colour', 'size'] as const).flatMap((w) => (startPicks[w] ? [[w, startPicks[w]] as const] : []));
 
   return (
-    <Sheet label="Mitchy's Workshop" onBack={back} onClose={() => onConfirmChange(true)} money={money} fill>
+    <Sheet label="Mitchy’s workshop" onBack={back} onClose={() => onConfirmChange(true)} money={money} fill>
       <Frame className="cw3">
         {!painting && (
         <button
           className={'cw3-bookmark' + (historyOpen ? ' open' : '')}
           onClick={() => setHistoryOpen((o) => !o)}
-          aria-label={historyOpen ? 'hide chat history' : 'show chat history'}
+          aria-label={historyOpen ? 'Hide chat history' : 'Show chat history'}
           aria-expanded={historyOpen}
           title="Chat history"
         >
@@ -1796,7 +1959,7 @@ export default function CraftModal({
         )}
 
         {painting ? (
-          <PaintWorkshop ref={paint} item={painting.item} world={world} covered={confirmClose || paintAsk || !!aiDown} savedNote="Saved! It goes into your inventory when you leave." onBack={back} onSave={paintSave} />
+          <PaintWorkshop ref={paint} item={painting.item} world={world} covered={confirmClose || paintAsk || !!aiDown} savedNote={choices || feedback || clarify ? 'Design saved. You’ll get the item when you leave the workshop.' : 'Design saved'} onBack={back} onSave={paintSave} />
         ) : (
         <>
         <div className="cw3-body">
@@ -1805,7 +1968,7 @@ export default function CraftModal({
               <div className="cw3-past">
                 <span>Past chat · {ago(viewRec.at)}</span>
                 <button className="ds-link" onClick={() => setViewRec(null)}>
-                  back to the current chat
+                  Back to the current chat
                 </button>
               </div>
             )}
@@ -1821,9 +1984,9 @@ export default function CraftModal({
                   push({
                     who: 'mitchy',
                     kind: 'text',
-                    text:
-                      'Got it, I’ll remember that. You can change these anytime in Settings → Crafting preferences. ' +
-                      (adjusted ? 'Want to keep this one?' : `Want me to adjust this one with them (${ADJUST_PRICE} coins), or keep it?`),
+                    text: adjusted
+                      ? 'Would you like to keep this one?'
+                      : `Shall I use your feedback to adjust this design for ${coins(ADJUST_PRICE)}, or keep it as it is?`,
                   });
                 }}
               />
@@ -1886,7 +2049,7 @@ export default function CraftModal({
             <aside className="cw3-history" aria-label="Chat history">
               <div className="cw3-history-head">Chat history</div>
               <div className="cw3-history-list">
-                {history.length === 0 && <div className="ds-muted cw3-history-empty">Nothing crafted yet.</div>}
+                {history.length === 0 && <div className="ds-muted cw3-history-empty">Your creations will appear here.</div>}
                 {history.map((r) => (
                   <button
                     key={r.id}
@@ -1928,7 +2091,7 @@ export default function CraftModal({
               ) : (
                 <>
                   <button type="button" className="cw3-chip add" onClick={() => askStart('colour')}>
-                    Color
+                    Colour
                   </button>
                   <button type="button" className="cw3-chip add" onClick={() => askStart('size')}>
                     Size
@@ -1945,7 +2108,7 @@ export default function CraftModal({
           )}
           {imagePlan && tagsOpen && settled && !input.trim() && !popup && phase === 'planning' && iplan && freshSuggestions(iplan).length > 0 && (
             <div className="cw3-tags" role="listbox" aria-label="Ideas">
-              <span className="ds-muted">Add to the plan:</span>
+              <span className="ds-muted">Add a detail:</span>
               {freshSuggestions(iplan).map((tag) => (
                 <button
                   key={tag}
@@ -1996,15 +2159,18 @@ export default function CraftModal({
               disabled={(!!popup && !adjusting && !revising) || done || phase === 'clarifying' || phase === 'picking'}
               onClick={() => imagePlan && setTagsOpen(true)}
               onBlur={() => window.setTimeout(() => setTagsOpen(false), 120)}
-              placeholder={picked.length ? 'And what should it be?' : placeholder}
-              aria-label="Describe what you'd like to craft"
+              placeholder={picked.length ? 'What would you like to make?' : placeholder}
+              aria-label="Describe what you’d like to make"
               onChange={(e) => {
                 setInput(e.target.value.slice(0, PROMPT_MAX));
                 setPlayerTyping(!!e.target.value.trim());
               }}
               onKeyDown={(e) => {
                 if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') return; // global save
-                if (e.key === 'Enter' && input.trim()) submit();
+                if (e.key === 'Enter' && input.trim()) {
+                  e.preventDefault(); // (else this Enter also presses the first button of a popup it opens)
+                  if (!e.repeat) submit();
+                }
                 if (e.key !== 'Escape') e.stopPropagation(); // movement keys stay out of the world
               }}
             />
@@ -2021,17 +2187,33 @@ export default function CraftModal({
         )}
       </Frame>
 
-      {/* the AI couldn't be reached: say so, retry, then ask for the host */}
+      {/* a craft that takes long: the × on the blueprint asks first */}
+      {stopping && busy && !confirmClose && (
+        <div className="cw3-scrim">
+          <ChoicePanel
+            title="Cancel crafting?"
+            question={cancelNote()}
+            options={['Keep waiting', 'Cancel crafting']}
+            sel={stopSel}
+            onSel={setStopSel}
+            onPick={pickStop}
+            keys={['Esc', 'F']}
+          />
+        </div>
+      )}
+
+      {/* crafting couldn't be reached: say so; the player decides when to send again */}
       {aiDown && !confirmClose && (
         <div className="cw3-scrim">
           <AiDownPopup
-            info={aiDown.info}
-            attempt={aiDown.attempt}
-            retryAt={aiDown.retryAt}
-            retrying={aiDown.retrying}
-            inField={!!input.trim()}
-            now={now}
-            onRetry={retryAi}
+            down={aiDown}
+            savedAt={savedAt}
+            hasSave={hasSave}
+            onBackup={onBackup}
+            onReturn={() => {
+              setAiDown(null);
+              window.setTimeout(() => inputRef.current?.focus(), 0);
+            }}
             onLeave={() => leave()}
           />
         </div>
@@ -2046,10 +2228,10 @@ export default function CraftModal({
           text={
             !confirmClose ? undefined : paint.current?.unsaved() ? (
               <>
-                Your <b>{painting.item.name}</b> goes into your <b>inventory</b> either way.
+                <b>{painting.item.name}</b> will be kept either way.
               </>
             ) : (
-              leaveText()
+              leaveAsk().text
             )
           }
           onGo={(drop) => (confirmClose ? leave(drop) : paintBack())}
@@ -2062,9 +2244,9 @@ export default function CraftModal({
       {confirmClose && !painting && (
         <div className="cw3-scrim">
           <ChoicePanel
-            title="Leave the workshop?"
-            question={leaveText()}
-            options={['Leave', 'Stay']}
+            title={leaving.title}
+            question={leaving.text}
+            options={[leaving.leave, leaving.stay]}
             sel={leaveSel}
             onSel={setLeaveSel}
             onPick={(i) => (i === 0 ? leave() : onConfirmChange(false))}

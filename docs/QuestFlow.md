@@ -11,7 +11,7 @@ The other links are unchanged.
 
 ## Flow
 
-**NEW BEGINNINGS** (*Your new life on ASCIIA Bay starts here.*)
+**NEW BEGINNINGS** (*Your new life in ASCIIA BAY begins here.*)
 1. YOUR FIRST STEPS: walk around a little (10 tiles).
 2. LITTLE THINGS ADD UP: gather 3 resources.
 3. MAKE YOURSELF AT HOME: store an item at the house.
@@ -26,11 +26,11 @@ The other links are unchanged.
 4. HELP IT FLOURISH: water it (F next to it, holding the tool).
 5. THE FIRST HARVEST: harvest it (F once grown). Strawberries and pumpkins both sell for 20 coins, one token.
 6. A FRIEND OF YOUR OWN: craft a companion and equip it.
-7. SOMETHING TO SHOW: report back with "I'm done.", then **GROWING ROOTS COMPLETE**.
+7. SOMETHING TO SHOW: report back with "I’m ready to show you.", then **GROWING ROOTS COMPLETE**.
 
 **Rating questions (condition 1)**, then **Continue**, then the **black transition screen**, then **Begin second part**.
 
-**SECOND JOURNEY (condition 2)** (*A familiar journey, with another way to bring your ideas to life.*): the game restarts right after Cinematic A.
+**SECOND JOURNEY (condition 2)** (*Take another trip across the bay with a new way to craft.*): the game restarts right after Cinematic A.
 1. ACROSS THE BAY, ONCE MORE: the vehicle. *Cinematic C* (the same sail), then the seed gift again.
 2. The seven GROWING ROOTS steps, from the watering tool to SOMETHING TO SHOW, with shorter texts, then **SECOND JOURNEY COMPLETE**.
 

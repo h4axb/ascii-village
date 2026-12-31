@@ -1,5 +1,5 @@
 // Small name-entry panel shown once, mid Intro Part B (after Mitchy asks
-// "What's your name?"). A design-system panel (src/ui): the same surface,
+// "What’s your name?"). A design-system panel (src/ui): the same surface,
 // field and option button as the birthday question in MitchyTalk.
 import { useEffect, useRef, useState } from 'react';
 import { AUTO_ADVANCE_MS, DEFAULT_PLAYER_NAME } from './introPartB';
@@ -44,8 +44,8 @@ export default function NameEntryPanel({
 
   return (
     <div className="introb-dialogue-wrap">
-      <div className="ds-panel introb-name-entry" role="dialog" aria-label="What's your name?">
-        <div className="ds-panel-title">What's your name?</div>
+      <div className="ds-panel introb-name-entry" role="dialog" aria-label="What’s your name?">
+        <div className="ds-panel-title">What’s your name?</div>
         <input
           ref={inputRef}
           autoFocus
@@ -53,7 +53,7 @@ export default function NameEntryPanel({
           className="introb-name-input"
           value={value}
           maxLength={MAX_NAME_LEN}
-          placeholder="your name"
+          placeholder="Your name"
           onChange={(e) => {
             setValue(e.target.value);
             if (e.target.value.trim()) setMissing(false);
@@ -68,7 +68,7 @@ export default function NameEntryPanel({
           </button>
         </div>
         {locked ? (
-          <div className="ds-panel-hint">continuing automatically as "{DEFAULT_PLAYER_NAME}"…</div>
+          <div className="ds-panel-hint">Continuing automatically as "{DEFAULT_PLAYER_NAME}"…</div>
         ) : missing ? (
           <div className="ds-panel-hint" role="alert">
             Please enter a name.

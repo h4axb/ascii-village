@@ -18,7 +18,7 @@ Use these before inventing anything.
 
 | Piece | For | Look |
 |---|---|---|
-| **Note** | something happened, no decision needed | paper `#fffdf8`, radius 16, the quest card's edge; ochre line icon 22; text 16 / 500, second line 14 / 400; centred, 10 % below the top. Waits until the player moves, then stays 3 s. One at a time |
+| **Note** | something happened, no decision needed | paper `#fffdf8`, radius 16, no outline, no shadow (achievements: the quest card's edge); ochre line icon 22; text 16 / 500, second line 14 / 400; centred, 10 % below the top. Waits until the player moves, then stays 3 s. One at a time |
 | **Panel** | the player has to decide | the small centred `<Panel>`; the yellow button is the safest way on |
 | **Full page** | the game cannot go on | cream `#f4ead9`, the four garden signs, title 24, text 16, one or two buttons |
 | **Empty window** | nothing to show yet | the item card says what is missing and how to get it |
@@ -36,6 +36,11 @@ Use these before inventing anything.
 - [ ] Open in two tabs (panel)
 
 **Everything else**
+- [x] Crafting takes long: tint and turning arrow on the blue sheet, × with an explanation on hover, "Cancel crafting?" as a panel
+- [x] Crafting fails: no countdown, no resend; the description goes back into the field
+- [x] Import over a save asks first and offers a backup
+- [x] Words with an explanation: dotted underline and bubble (`src/ui/Help.tsx`)
+- [x] All game texts after the English review of 30 Dec 2026: [voice/System.md](voice/System.md), [voice/Gameplay.md](voice/Gameplay.md), [voice/Mitchy.md](voice/Mitchy.md)
 - [ ] Wrong save file (panel; today: small red text)
 - [ ] AI not reachable (panel; the token stays with the player)
 - [ ] Something in the world cannot be used, such as a full garden bed (note above the player)

@@ -1,17 +1,21 @@
-// "Something went wrong": only when the game could not repair itself, or when a
-// game file didn't arrive. Says when the progress was saved and what to do.
-import { useEffect, useState } from 'react';
+// "The game stopped unexpectedly": only when the game could not repair itself, or
+// "The game couldn't load" when a game file didn't arrive. Says when the progress was saved and what to do.
+import { useEffect, useState, type ReactNode } from 'react';
 import { downloadSaveFile, loadSave, liveSnapshot } from '../save';
-import { BackupHint } from './Notes';
+import { NO_SAVE, UNTIMED_SAVE, lastSavedLine, saveTime } from '../text';
+import { BackupLink } from '../ui';
+import { Notes } from './Notes';
+import { backupNote } from './notes';
 import { Signs } from './Signs';
-import { savedParts } from './time';
 
 export type ErrorKind = 'saved' | 'unsaved' | 'load';
 
 // what is newer: the running game's state, else the save
 export function downloadNewest() {
   const s = liveSnapshot() ?? loadSave();
-  if (s) downloadSaveFile(s);
+  if (!s) return;
+  downloadSaveFile(s);
+  backupNote();
 }
 
 // A reload without a connection would end on the browser's own error page
@@ -25,8 +29,8 @@ async function reachable(): Promise<boolean> {
 }
 
 export function ErrorScreen({ kind, savedAt, onRetry }: { kind: ErrorKind; savedAt: number | null; onRetry?: () => void }) {
-  const [offline, setOffline] = useState(false);
-  const has = !!(liveSnapshot() ?? loadSave());
+  // (only while the game still has to load; a loaded game plays on offline)
+  const [offline, setOffline] = useState(kind === 'load' && navigator.onLine === false);
   const reload = async () => {
     if (await reachable()) window.location.reload();
     else if (onRetry) onRetry(); // the game itself is loaded: start it again without the network
@@ -49,58 +53,71 @@ export function ErrorScreen({ kind, savedAt, onRetry }: { kind: ErrorKind; saved
     return () => window.removeEventListener('online', on);
   }, [offline]);
 
-  const p = savedParts(savedAt);
-  const when = p && (
-    <>
-      {p.day && `${p.day} `}at <b>{p.time}</b>
-    </>
+  const t = saveTime(savedAt);
+  const stored = loadSave() !== null;
+  const can = stored || !!liveSnapshot(); // there is something a backup could hold
+  const link = can && (
+    <p>
+      <BackupLink of={kind === 'load' ? 'stored' : 'crash'} onBackup={downloadNewest} />
+    </p>
   );
-  const backup = <BackupHint onBackup={downloadNewest} before={{ keys: ', or press ', link: ' or ' }} after="." />;
-  const button = (label: string, run: () => void, first: boolean) => (
+  const button = (label: string, run: () => void, first = true) => (
     <button className={'full-btn' + (first ? ' first' : '')} onClick={run}>
       {label}
     </button>
   );
+  const unsaved = kind === 'unsaved' && !offline;
+  let title = 'The game stopped unexpectedly';
+  let text: ReactNode;
+  if (offline) {
+    title = 'Connection lost';
+    text = (
+      <>
+        <p>{lastSavedLine(savedAt, stored, 'No local save was found.')}</p>
+        <p>The game will load automatically when the connection returns.</p>
+      </>
+    );
+  } else if (kind === 'load') {
+    title = 'The game couldn’t load';
+    text = (
+      <>
+        <p>{lastSavedLine(savedAt, stored, 'No local save was found.')}</p>
+        <p>Check the connection and reload the game.</p>
+      </>
+    );
+  } else if (unsaved) {
+    const lost = <b>haven’t been saved</b>;
+    text = (
+      <p>
+        {t ? (
+          <>
+            Changes since {t} {lost}.
+          </>
+        ) : (
+          <>
+            Recent changes {lost}. {stored ? 'The last save time is unknown.' : NO_SAVE}
+          </>
+        )}{' '}
+        Reloading may erase them.
+      </p>
+    );
+  } else if (!stored) text = <p>No saved progress was found in this browser. Reload to start again or import a backup.</p>;
+  else text = <p>{t ? `Progress was saved at ${t}. Reload to continue from this save.` : `${UNTIMED_SAVE} Reload to continue from this save.`}</p>;
   return (
     <div className="full-screen" role="alert">
       <div>
         <Signs />
-        <h2>Something went wrong</h2>
-        {offline ? (
-          <p>You’re offline. The game loads by itself once you’re connected again.</p>
-        ) : kind === 'unsaved' ? (
-          <p>
-            {p ? (
-              <>
-                Your progress since {p.day && `${p.day} `}
-                <b>{p.time}</b> could not be saved.
-              </>
-            ) : (
-              'Your progress could not be saved.'
-            )}{' '}
-            Download a backup before you reload, so nothing is lost.
-          </p>
-        ) : (
-          <p>
-            {kind === 'load' && 'An unexpected error interrupted your game. '}
-            {has && (when ? <>Your progress was saved {when}. </> : 'Your progress is saved. ')}
-            {kind === 'load' || !has ? 'Reload to continue' : 'Reload the game to continue where you left off'}
-            {has ? backup : '.'}
-          </p>
-        )}
+        <h2>{title}</h2>
+        {text}
+        {!unsaved && link}
         {!offline && (
           <div className="full-btns">
-            {kind === 'unsaved' ? (
-              <>
-                {button('Download backup', downloadNewest, true)}
-                {button('Reload game', () => void reload(), false)}
-              </>
-            ) : (
-              button('Reload game', () => void reload(), true)
-            )}
+            {unsaved && can && <BackupLink of="crash" onBackup={downloadNewest} className="full-btn first" />}
+            {button(unsaved ? 'Reload anyway' : 'Reload game', () => void reload(), !(unsaved && can))}
           </div>
         )}
       </div>
+      <Notes ready onBackup={downloadNewest} />
     </div>
   );
 }

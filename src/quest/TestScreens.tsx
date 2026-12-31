@@ -1,5 +1,5 @@
 // The user-test screens around the quests: the QUEST COMPLETE popup, Mitchy's
-// rating questions (one at a time, identical for both conditions), the black
+// rating questions (one at a time, identical for both conditions), the
 // test-transition screen and the closing survey prompt. Presentational;
 // App.tsx owns the flow and stores the answers.
 import { useState } from 'react';
@@ -7,12 +7,13 @@ import * as S from '../sprites';
 import { useMitchyLook } from '../useMitchyLook';
 import { FitSprite, Panel } from '../ui';
 import { RATING_QUESTIONS, RATING_SCALE, TRANSITION, type RatingQuestion } from './quests';
+import { NEW_DESIGN } from '../design';
 import { mitchyAvatarStyle } from '../ui/pixelAvatar';
 
 export function QuestComplete({ title, text }: { title: string; text: string }) {
   return (
     <div className="quest-done" role="status">
-      <div className="quest-done-kicker">QUEST COMPLETE</div>
+      <div className="quest-done-kicker">Quest complete</div>
       <div className="quest-done-title">{title}</div>
       <div className="quest-done-text">{text}</div>
     </div>
@@ -84,6 +85,20 @@ export function RatingSequence({
 
 // USERTEST_TRANSITION: gameplay is paused underneath
 export function TestTransition({ onBegin }: { onBegin: () => void }) {
+  if (NEW_DESIGN)
+    return (
+      <div className="full-screen tt-page" role="dialog" aria-label={TRANSITION.title}>
+        <div>
+          <h2>{TRANSITION.title}</h2>
+          <p>{TRANSITION.text}</p>
+          <div className="full-btns">
+            <button className="full-btn first" onClick={onBegin}>
+              {TRANSITION.begin}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   return (
     <div className="tt" role="dialog" aria-label={TRANSITION.title}>
       <div className="tt-body">

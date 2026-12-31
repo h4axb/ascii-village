@@ -12,6 +12,7 @@
 //                 feedback: nothing here changes the game (src/feedback/).
 //                 Done (or Esc, or Enter in the own tag) finishes it; the
 //                 workshop's options (equip, inventory, adjust) come after.
+//                 Only on /alt: the new design rates in the chat (RatingChat.tsx).
 import type { ClarifyQuestion } from './llm';
 import { FEEDBACK_REASONS, POSITIVE_REASONS, TAG_MAX } from './feedback/schema';
 
@@ -75,11 +76,11 @@ export function ClarifyPlan({
 // ---- the rating ----------------------------------------------------------------
 
 export type RateStep = 'vote' | 'tags' | 'done';
-const OWN_CHIP = '+ Add your own tag';
+export const OWN_CHIP = '+ Add your own tag';
 
 // The standard tags with the other players' ones mixed in (after every
 // second standard tag), so they read as one list; `peer` marks theirs.
-function mixed(standard: readonly string[], peers: string[]): { label: string; peer: boolean }[] {
+export function mixed(standard: readonly string[], peers: string[]): { label: string; peer: boolean }[] {
   const own = new Set(standard.map((s) => s.toLowerCase()));
   const extra = peers.filter((p) => !own.has(p.toLowerCase()));
   const out: { label: string; peer: boolean }[] = [];

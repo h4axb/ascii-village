@@ -2348,11 +2348,13 @@
   animation: quest-done-in 420ms ease forwards;
 }
 .quest-done-kicker {
+  text-transform: uppercase;
   font-size: 11px;
   letter-spacing: 3px;
   color: var(--ds-go);
 }
 .quest-done-title {
+  text-transform: uppercase;
   font-size: 20px;
   letter-spacing: 2px;
   margin: 8px 0 8px;

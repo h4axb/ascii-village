@@ -6,13 +6,17 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-108 commits, 27 merged pull requests, 10 days.
+112 commits, 27 merged pull requests, 10 days.
 
 ## 2026-12-31
 
 | Time | Commit | Change |
 |---|---|---|
-| 01:16 | `89a4206` | Start screen on /1c: the background from before the new island layout |
+| 14:50 | `7ec3eb8` | Hand slot: a click turns its label into Equip or Unequip, no box |
+| 14:38 | `7e0e50b` | Birthday: the workshop's text field beside Read it, resting |
+| 14:27 | `86d7865` | Rating: Done in Craft it's place, at least one tag; birthday field without words around it |
+| 14:20 | `b8cffe2` | Birthday typed as DD.MM.YYYY with a shake, larger part 2 page, Done rests while a tag is typed |
+| 14:09 | `49ba23e` | New look for rating, birthday, quest complete, part 2 page and map pins |
 | 00:42 | `539d5b9` | **PR #99** merged (h4axb/claude/dazzling-pascal-f5993s): Click panels in the F prompt’s words, no map hint after the intro |
 | 00:39 | `3bb31e5` | Click panels: the F prompt's wording as the question, one panel for all; no map hint after the intro |
 | 00:05 | `a6edd43` | **PR #98** merged (h4axb/claude/dazzling-pascal-f5993s): English text review: new game texts, safer crafting, unified notices |

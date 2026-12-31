@@ -115,7 +115,9 @@ explicitly.
   have neither: no outline, no edge line, no shadow. Achievement notes (star) and the dialogue box have the
   paper edge (`--n-paper-edge`: 2 px `#e2d2ae` and a short soft shadow).
 - **Avatars:** 68 px (56 px on phones), white 3.5 px frame, radius 14, the
-  picture zoomed to 125 % (the player: 140 %, aimed at the face).
+  picture zoomed to 125 % (the player: 140 %, aimed at the face). On the map they
+  are pins: 44 px, the same frame, a white tip, no names; two that would cover each
+  other step aside, their tips stay on the characters.
 
 ### Motion
 
@@ -256,7 +258,7 @@ scrolling.
 | Clock (top left) | yellow pill, sun icon in ochre, time 18 px coin brown, hard edge |
 | Last save (10 px right of the clock) | the clock's pill, same height, disk icon 18 px, text 14 / 400; hidden without a time (§8e) |
 | Quest card (left) | a tear-off notepad, see §8c |
-| Avatar (bottom left) | as in the game; its menu buttons yellow with ochre icons, labels on cream pills |
+| Avatar (bottom left) | as in the game; its menu buttons yellow with ochre icons, labels on cream pills. A click on the hand turns its label into one yellow button, no box: "Equip" with an empty hand, "Unequip" with something in it (16/24 500, radius 14); clicked again, the label is back |
 | Coins (bottom left) | the money pill |
 | Prompt "F plant seed" | cream pill, the key a small yellow button with a hard edge |
 | A click on something in the world (flower, palm tree, bench, gate, shop, a plant, the boat, a placed item) | always the same small `<ChoicePanel>` in the middle, never a popup at the object: the question as title in the F prompt's words (voice/Gameplay.md), its action first and yellow [F], Cancel [Esc]. A garden plant shows its own picture (92 px, `--n-soft`, radius 14) |
@@ -277,6 +279,15 @@ chat scrolls to every new message. At the start three tags stand above the field
 Color and Size make Mitchy ask (choices as tags, colours with a dab of paint; a
 pick goes into the field as a tag with ×), "Surprise me" fills in an idea. The
 ideas for a plan ("Add to the plan") open only by a click into the field.
+
+**Rating a craft** (`RatingChat.tsx`, design A): part of the chat, no card. Mitchy asks,
+the answers stand on the right in line with the player's bubbles: first the two
+votes, then tags (up to 3; picked yellow, the others faint). "+ Add your own tag"
+folds out into the text field (320 px, `.24s`), with a ↵ button at its right end;
+↵ or Enter adds the text as a picked tag and the field stays open. A click
+elsewhere or Esc folds it in. Done stands in "Craft it"'s place and needs at least one
+tag: resting without one and while the field is open, yellow otherwise. No skipping. Afterwards the answers stay in the
+chat as the player's bubble. No counters.
 
 **Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
 same window as the chat, same size and place (the card exactly in the middle of
@@ -316,6 +327,20 @@ under each other in one scroll area, with two rows of slots.
 
 `<Dialogue>` at the bottom over the world; answers are options. Mitchy's
 choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
+
+**Birthday for the horoscope** (`MitchyTalk.tsx`): the field in the chat on the right
+(the game's text field: `#fffcf6`, 1.5 px `#c9a99c`, radius 14, 16/24), "Read it" where
+the workshop has "Craft it", resting until the date is valid, beside the workshop's text field,
+always resting ("Enter your birthday to continue."); no other button and no words around the field. Typed as
+05.04.1996 (`BirthField.tsx`): digits only, the dots come by themselves; the hint DD.MM.YYYY
+goes on the click. A date that can't be right shakes the field (400 ms, 8 px) and stays in it.
+
+### Quest complete and the page before part 2 (`quest/TestScreens.tsx`)
+
+- **Quest complete:** white paper, radius 24, padding 24/28, at most 420 px, centred;
+  "Quest complete" 14/21 `--n-ink2`, name 20/26 600, text 16/24 500.
+- **Before part 2:** the full page (`.full-screen`) without signs, larger than the others:
+  title 48 (phones 32), text 24 (18), one yellow button 340 wide, 24/32.
 
 ---
 

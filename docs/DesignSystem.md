@@ -328,7 +328,8 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 
 **Birthday for the horoscope** (`MitchyTalk.tsx`): the field in the chat on the right
 (the game's text field: `#fffcf6`, 1.5 px `#c9a99c`, radius 14, 16/24), "Read it" where
-the workshop has "Craft it", resting until the date is valid; no other button and no words around the field. Typed as
+the workshop has "Craft it", resting until the date is valid, beside the workshop's text field,
+always resting ("Enter your birthday to continue."); no other button and no words around the field. Typed as
 05.04.1996 (`BirthField.tsx`): digits only, the dots come by themselves; the hint DD.MM.YYYY
 goes on the click. A date that can't be right shakes the field (400 ms, 8 px) and stays in it.
 

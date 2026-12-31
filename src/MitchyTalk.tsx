@@ -332,9 +332,13 @@ export function MitchyTalk({
             )}
           </div>
         </div>
-        {/* where the workshop has "Craft it" */}
+        {/* the workshop's input row: its text field rests, "Read it" where it has "Craft it" */}
         {NEW_DESIGN && askingBirth && (
-          <div className="cw3-bottom talk-bottom">
+          <div className="cw3-bottom">
+            <Frame className="cw3-prompt" brackets={false}>
+              <input className="cw3-input" disabled placeholder="Enter your birthday to continue." aria-label="Message to Mitchy" />
+              <span className="cw3-count">0/80</span>
+            </Frame>
             <button type="submit" form="talk-birth" className="cw3-craft" disabled={!birthOk}>
               Read it
             </button>

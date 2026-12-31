@@ -779,6 +779,7 @@ html.ds-v2 .bp-art.drawing { align-items: flex-start; padding-top: 8px; box-sizi
 }
 /* the input and the craft button share one row on every width (the input gives way) */
 html.ds-v2 .cw3-bottom > .cw3-prompt { flex: 1 1 0 !important; min-width: 0 !important; }
+html.ds-v2 .cw3-input:placeholder-shown { text-overflow: ellipsis; } /* phones: a long hint ends in … */
 /* the blueprint scales with its bubble (phones): every size in parts of the card's width */
 html.ds-v2 .cw3-card.bp { container-type: inline-size; height: auto !important; aspect-ratio: 434 / 326; }
 html.ds-v2 .bp-paper { width: 68.2cqw; gap: 1.8cqw; }
@@ -1227,8 +1228,6 @@ html.ds-v2 .talk-birth input { padding: 10px 14px; border: 1.5px solid #c9a99c; 
 html.ds-v2 .talk-birth input::placeholder { color: #9b8278; }
 html.ds-v2 .talk-birth input:focus::placeholder { color: transparent; } /* blank once clicked */
 html.ds-v2 .talk-birth input:focus { border-color: var(--n-edge); }
-html.ds-v2 .talk-bottom { justify-content: flex-end; pointer-events: none; }
-html.ds-v2 .talk-bottom .cw3-craft { pointer-events: auto; }
 
 /* ==== a quest is done (quest/TestScreens.tsx): white paper, centred ==== */
 html.ds-v2 .quest-done { box-sizing: border-box; width: max-content; max-width: min(420px, calc(100vw - 32px)); padding: 24px 28px; border: 0; border-radius: 24px; background: var(--n-paper); backdrop-filter: none; -webkit-backdrop-filter: none; font-family: 'Fredoka', sans-serif; letter-spacing: 0; }

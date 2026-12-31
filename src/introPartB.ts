@@ -86,12 +86,6 @@ export const MAP_KEY = 'm';
 // listed here is skipped for map-readability reasons (flowers, grass
 // glyphs, tiny decor, particles, collectibles).
 export const MAP_VISIBLE_ASSET_KINDS = ['structure', 'water', 'path', 'landmark'] as const;
-
-// The transient "M · Map" contextual hint shown once, right after control is
-// restored at the end of Part B — fades on its own, never repeats.
-export const MAP_HINT_VISIBLE_MS = 3200;
-export const MAP_HINT_FADE_MS = 600;
-
 // How far (world tile units) Mitchy's temporary off-camera entrance spot
 // sits beyond the camera's visible right edge, before MITCHY_ENTRANCE_OFFSET
 // (also tile units) is added on top — see App.tsx's runIntro (stage 15).

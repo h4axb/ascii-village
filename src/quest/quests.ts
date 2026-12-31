@@ -346,10 +346,13 @@ export const LINES = {
   ],
   // the crafted water vehicle
   launch: 'Place on water',
-  board: 'Sail',
-  stow: 'Return to inventory',
-  landAsk: 'Go ashore here?',
-  landYes: 'Go ashore',
+  // (the F prompt's words; the panel's title is made of them: askFor in interact.ts)
+  board: 'enter ship',
+  boardYes: 'Enter',
+  stow: 'return to inventory',
+  stowYes: 'Return to inventory',
+  land: 'disembark ship',
+  landYes: 'Disembark',
   landNo: 'Keep sailing',
   landFar: 'Move closer to the shore.',
   needFill: 'Your watering tool is empty. Refill it at the pond.',

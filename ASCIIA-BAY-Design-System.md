@@ -56,7 +56,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 | Start screen title | `16x8 Pxl Sans`, 12.2vw, white | |
 
 - **Bold only what a decision hangs on:** Your **token is safe**.
-- **Keys:** small yellow keys in notes and on the error screen (<kbd>Ctrl</kbd> <kbd>S</kbd>); in panels in brackets behind the action: Leave [F].
+- **Keys:** one small yellow key everywhere (Controls page, quest panel, help bubbles, in the world) (<kbd>Ctrl</kbd> <kbd>S</kbd>); in panels in brackets behind the action: Leave [F].
 - No text shadow on interface text.
 
 ---
@@ -74,7 +74,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 - **Spacing:** 6 · 10 · 16 · 24 · 32 · 40. Between buttons 10, icon to text 16, panel padding 24 / 28, window padding 32.
 - **Title to subtext 14**, in every panel, note and help bubble; 10 between the text lines under it, 32 before a panel's buttons.
 - **A panel's buttons** reach 16 past the text on both sides, so their words start on the title's line.
-- **Help bubbles** open 6 under the underlined word, starting with it. No outline; a soft shadow all around, because they lie over the white panel.
+- **Help bubbles** open 6 under the underlined word, starting with it. Solid cream `#f6f1e3`, no outline, no shadow.
 - **Hard edge** `2px 3px 0`: under everything you can press. Brown when yellow, `#cdb981` when faint.
 - **Paper edge** `0 2px 0 #e2d2ae` plus a short soft shadow: achievement notes and the dialogue box only. White panels and other notes have neither line nor shadow.
 - **Large windows have no shadow and no outline.** The dashed line belongs to the quest card only.

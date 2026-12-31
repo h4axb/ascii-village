@@ -249,7 +249,6 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 .qn-controls { list-style: none; margin: 0; padding: 16px 56px 0 24px; display: grid; gap: 6px; font-size: 14px; line-height: 21px; color: var(--n-ink2); }
 .qn-controls li { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; }
 .qn .qp-keys { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
-.qn .qp-key { font: 600 12px 'Fredoka', sans-serif; color: var(--n-edge); background: #fffdf8; border: 1.5px solid #dcc99f; border-bottom-width: 3px; border-radius: 6px; min-width: 22px; height: 22px; display: inline-grid; place-items: center; padding: 0 4px; }
 .qn .qp-mouse { color: var(--n-edge); }
 /* the hint: an orange ring on the head's corner, the yellow button in it */
 .qn-ring { position: absolute; left: calc(var(--cw) - 32px); top: -18px; width: 48px; height: 48px; border-radius: 50%; background: var(--n-tag); z-index: 4; transition: opacity .12s; }
@@ -336,7 +335,7 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 /* --- "F plant seed": a cream pill, the key a small yellow button ------------------------- */
 html.ds-v2 .fpop { background: var(--n-cream) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; padding: 6px 18px 6px 8px !important; }
 html.ds-v2 .fpop-name { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }
-html.ds-v2 .fpop-key { background: var(--n-yellow) !important; color: var(--n-edge) !important; border: 0 !important; border-radius: 9px !important; box-shadow: 1.5px 2px 0 var(--n-edge) !important; font-weight: 600 !important; }
+html.ds-v2 .fpop-key { background: var(--n-yellow) !important; color: var(--n-ink) !important; border: 0 !important; border-radius: 9px !important; box-shadow: 1.5px 2px 0 var(--n-edge) !important; font-weight: 600 !important; }
 
 /* --- the avatar's menu ------------------------------------------------------------------ */
 /* the HUD avatar (bottom left) stays exactly as in the game today */
@@ -442,7 +441,8 @@ html.ds-v2 .ds-panel .ds-controls .ds-row, html.ds-v2 .ds-panel :is(.fb-settings
 html.ds-v2 .ds-panel .fb-settings-scope { font-size: 16px; font-weight: 500; color: var(--n-ink); }
 html.ds-v2 .ds-panel .fb-settings select { font-size: 14px; color: var(--n-ink); border: 1.5px solid #c9a99c; padding: 4px 8px; }
 /* (the quest card's keys) */
-html.ds-v2 .ds-panel .ds-kbd { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 22px; height: 22px; padding: 0 5px; font: 600 12px 'Fredoka', sans-serif; color: var(--n-edge); background: var(--n-paper); border: 1.5px solid #dcc99f; border-bottom-width: 3px; border-radius: 6px; }
+/* a key, the same yellow cap everywhere: Controls page, help bubble, quest panel (and .fpop-key in the world) */
+html.ds-v2 :is(.ds-panel, .ds-help) .ds-kbd, .qn .qp-key { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 22px; height: 20px; margin-bottom: 2px; padding: 0 5px; border: 0; border-radius: 6px; background: var(--n-yellow); box-shadow: 1px 2px 0 var(--n-edge); font: 600 12px 'Fredoka', sans-serif; color: var(--n-ink); }
 html.ds-v2 .ds-panel .ds-settings-section { padding-left: 16px; }
 html.ds-v2 .ds-panel .ds-controls .ds-settings-note { margin: 12px 0 0 !important; }
 html.ds-v2 .ds-panel.ds-settings:not(.ds-settings-page) { width: min(420px, 92vw); }
@@ -1070,8 +1070,8 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 @keyframes note-down { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 @media (prefers-reduced-motion: reduce) { .note-icon-load, .note-icon-down { animation: none; } }
 
-/* ==== words with an explanation (ui/Help.tsx): a dotted underline, the explanation in a bubble.
-   It opens over the white panel, so it alone has a soft shadow all around, or the two would melt together ==== */
+/* ==== words with an explanation (ui/Help.tsx): a dotted underline, the explanation in a bubble,
+   flat like the white panels: no outline, no shadow. Its cream (--n-cream, solid) sets it off from them ==== */
 .ds-term, .ds-backup { display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; letter-spacing: 0; color: inherit; text-align: inherit; cursor: help; }
 .ds-term, .ds-backup-word { text-decoration: underline dotted currentColor 1px; text-underline-offset: 4px; }
 .ds-backup { font: 600 14px/21px 'Fredoka', sans-serif; color: var(--n-ink); cursor: pointer; }
@@ -1079,13 +1079,12 @@ html.ds-v2 .hud-saved-icon { flex: none; width: 18px; height: 18px; color: var(-
 :is(.ds-term, .ds-backup, .ds-help-mark):focus-visible { outline: 2px solid var(--n-tag); outline-offset: 2px; border-radius: 4px; }
 .ds-backup-word { padding: 1px 0; border-radius: 3px; }
 .ds-backup:not(.full-btn):is(:hover, :focus-visible) .ds-backup-word, .ds-term:hover { background: var(--n-pale); }
-.ds-help { position: fixed; z-index: 200100; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px; border-radius: 16px; background: var(--n-paper); box-shadow: 0 6px 18px rgba(74, 58, 48, .18); font: 400 14px/21px 'Fredoka', sans-serif; letter-spacing: 0; color: var(--n-ink); text-align: left; }
+.ds-help { position: fixed; z-index: 200100; box-sizing: border-box; display: flex; flex-direction: column; padding: 16px; border-radius: 16px; background: rgb(246, 241, 227); font: 400 14px/21px 'Fredoka', sans-serif; letter-spacing: 0; color: var(--n-ink); text-align: left; }
 .ds-help > * + * { margin-top: 10px; }
 .ds-help > .ds-help-title + * { margin-top: 14px; }
 .ds-help-title { font: 600 16px/24px 'Fredoka', sans-serif; }
 .ds-help-text { display: block; }
 .ds-help-text b { font-weight: 600; }
-.ds-help kbd { display: inline-block; box-sizing: border-box; min-width: 22px; padding: 0 5px; border-radius: 6px; background: var(--n-yellow); box-shadow: 1px 2px 0 var(--n-edge); font: 600 12px/20px 'Fredoka', sans-serif; color: var(--n-ink); text-align: center; }
 /* the "?" beside every backup link: its explanation */
 .ds-help-mark { flex: none; display: inline-grid; place-items: center; position: relative; width: 16px; height: 16px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--n-dim); font: 600 12px/1 'Fredoka', sans-serif; color: var(--n-ink); cursor: help; }
 .ds-help-mark::after { content: ''; position: absolute; inset: -3px; }

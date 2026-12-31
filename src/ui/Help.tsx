@@ -146,7 +146,7 @@ export function BackupHelp({ of }: { of: BackupOf }) {
             {SAVE_KEYS.split(' + ').map((k, i) => (
               <Fragment key={k}>
                 {i > 0 && ' + '}
-                <kbd>{k}</kbd>
+                <kbd className="ds-kbd">{k}</kbd>
               </Fragment>
             ))}{' '}
             {WHAT[of]}

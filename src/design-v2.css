@@ -445,18 +445,28 @@ html.ds-v2 .ds-panel .fb-settings select { font-size: 14px; color: var(--n-ink);
 html.ds-v2 :is(.ds-panel, .ds-help) .ds-kbd, .qn .qp-key { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 22px; height: 20px; margin-bottom: 2px; padding: 0 5px; border: 0; border-radius: 6px; background: var(--n-yellow); box-shadow: 1px 2px 0 var(--n-edge); font: 600 12px 'Fredoka', sans-serif; color: var(--n-ink); }
 html.ds-v2 .ds-panel .ds-settings-section { padding-left: 16px; }
 html.ds-v2 .ds-panel .ds-controls .ds-settings-note { margin: 12px 0 0 !important; }
-html.ds-v2 .ds-panel.ds-settings:not(.ds-settings-page) { width: min(420px, 92vw); }
+/* Settings, its Controls and its preferences: one width and one top edge, so the title, the arrow and
+   the X never move from page to page; only the lower edge follows the content */
+html.ds-v2 .overlay:has(> .ds-settings) { --set-top: max(24px, calc(50dvh - 260px)); align-items: flex-start; padding-top: var(--set-top); }
+html.ds-v2 .ds-panel.ds-settings.ds-settings { width: min(460px, 92vw); max-width: none; max-height: calc(100dvh - var(--set-top, 24px) - 24px); box-sizing: border-box; }
+/* the storage: at the inventory's height on the screen, and one size whether one button or two are
+   offered (room for both is kept, and for a text of two lines) and whatever is picked */
+html.ds-v2 .ds-sheet:has(.ds-storage-cols) { padding-top: 18px; }
+html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-actions { min-height: 108px; }
+html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-item .ds-detail-desc { min-height: 48px; }
+html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-sheet-body { min-height: 526px; }
+@media (min-width: 821px) and (max-width: 1000px) {
+  /* (the narrow item card: three lines) */
+  html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-item .ds-detail-desc { min-height: 72px; }
+  html.ds-v2 .ds-sheet:has(.ds-storage-cols) .ds-sheet-body { min-height: 550px; }
+}
 /* crafting preferences stay inside their panel and the screen: a long list scrolls under the fixed
-   title and X; on narrow screens one preference per line, not two */
-html.ds-v2 .ds-panel.ds-settings-page.prefs { max-height: calc(100dvh - 48px); box-sizing: border-box; }
+   title and X, one preference per line */
 html.ds-v2 .ds-settings-page.prefs > .ds-settings-head { flex: none; }
 html.ds-v2 .ds-settings-page.prefs > .fb-settings { flex: 0 1 auto; min-height: 0; overflow-y: auto; border-radius: 0 !important; }
-html.ds-v2 .fb-settings-foot { gap: 24px; margin-top: 24px; }
+html.ds-v2 .fb-settings-foot { flex-wrap: wrap; gap: 24px; margin-top: 24px; }
 html.ds-v2 .fb-settings-foot .ds-link { padding: 0; }
-@media (max-width: 720px) {
-  html.ds-v2 .fb-settings-rows { grid-template-columns: minmax(0, 1fr); }
-  html.ds-v2 .fb-settings-foot { flex-wrap: wrap; }
-}
+html.ds-v2 .fb-settings-rows { grid-template-columns: minmax(0, 1fr); }
 /* the HUD (quest card, coins, picture) steps back behind a panel as it does behind crafting and the inventory */
 html.ds-v2 .overlay:not(.hint-overlay):has(> .ds-panel) { z-index: 1001; }
 

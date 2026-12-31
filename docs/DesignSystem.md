@@ -198,6 +198,16 @@ Always the yellow pill with the coin bag (`src/assets/design/coin-bag.svg`) on
 its left end and the amount in ochre. The same in the HUD and in every sheet.
 Prices and "Sell for" use the gold coin (`design/icons/coin.svg`).
 
+### Windows keep still
+
+A click inside a window never moves its title, back arrow or X:
+- **Storage** has one size whatever is stored, taken or picked: the item card keeps room for its
+  longest text (two lines, three on tablets) and for both buttons ("Store one", "Store all").
+- **Settings**, Controls and Crafting preferences are all 460 px wide with the same top edge
+  (`--set-top`); only the lower edge follows the content. A list longer than the screen scrolls
+  under the fixed title.
+- A new window: reserve the room for its fullest state, or pin its top edge.
+
 ### Bookmarks
 
 The shop's Buy (blue) and Sell (pink) are the quest card's post-its (§8c), at the

@@ -6,12 +6,17 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-114 commits, 28 merged pull requests, 10 days.
+119 commits, 28 merged pull requests, 10 days.
 
 ## 2026-12-31
 
 | Time | Commit | Change |
 |---|---|---|
+| 14:50 | `7ec3eb8` | Hand slot: a click turns its label into Equip or Unequip, no box |
+| 14:38 | `7e0e50b` | Birthday: the workshop's text field beside Read it, resting |
+| 14:27 | `86d7865` | Rating: Done in Craft it's place, at least one tag; birthday field without words around it |
+| 14:20 | `b8cffe2` | Birthday typed as DD.MM.YYYY with a shake, larger part 2 page, Done rests while a tag is typed |
+| 14:09 | `49ba23e` | New look for rating, birthday, quest complete, part 2 page and map pins |
 | 00:57 | `603c55d` | Storage and Settings keep still: one size for the storage, one width and top edge for every Settings page |
 | 00:51 | `708bef0` | Quest panel one width with a smooth switch, F badge centred over every asset, preferences stay in their panel |
 | 00:42 | `539d5b9` | **PR #99** merged (h4axb/claude/dazzling-pascal-f5993s): Click panels in the F prompt’s words, no map hint after the intro |

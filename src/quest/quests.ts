@@ -155,7 +155,7 @@ export const QUESTLINE_1: Questline = {
       },
     },
   ],
-  done: { title: 'NEW BEGINNINGS', text: 'Your first adventure brought you all the way across the bay!' },
+  done: { title: 'New Beginnings', text: 'Your first adventure brought you all the way across the bay!' },
 };
 
 export const QUESTLINE_2: Questline = {
@@ -223,7 +223,7 @@ export const QUESTLINE_2: Questline = {
       hint: { focus: 'mitchy', bubble: true },
     },
   ],
-  done: { title: 'GROWING ROOTS', text: 'Little by little, this place is becoming your own.' },
+  done: { title: 'Growing Roots', text: 'Little by little, this place is becoming your own.' },
 };
 
 export const REPLAY: Questline = {
@@ -295,7 +295,7 @@ export const REPLAY: Questline = {
       hint: { focus: 'mitchy', bubble: true },
     },
   ],
-  done: { title: 'SECOND JOURNEY', text: 'You’ve explored two different ways to bring your ideas to life!' },
+  done: { title: 'Second Journey', text: 'You’ve explored two different ways to bring your ideas to life!' },
 };
 
 // The housewarming gift (after the first trip to the shop, and again in the
@@ -378,7 +378,7 @@ export const RATING_QUESTIONS: RatingQuestion[] = [
 
 // ---- the test transition screen ----
 export const TRANSITION = {
-  title: 'You completed part 1 :)',
+  title: 'Part 1 completed :)',
   text: 'Part 2 returns to an earlier point in the tutorial. The crafting quests repeat with a different interface as part of the playtest.',
   begin: 'Begin Part 2',
 };

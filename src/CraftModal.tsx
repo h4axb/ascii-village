@@ -37,6 +37,7 @@ import type { AiDown, ClarifyQuestion, CraftClarify, CraftConcept, OwnedItem, Sh
 import { AiDownPopup, noteAiDown, clearAiDown, type Down } from './AiDownPopup';
 import { clarifyGuidance } from './craft';
 import { ClarifyPlan, RatingPanel, YOU_DECIDE, type RateStep } from './CraftClarify';
+import { RATE_Q, RATE_THANKS, RatingChat, TAGS_Q, VOTE_LABEL } from './RatingChat';
 import { FeedbackVote, TuneQuestions } from './CraftFeedback';
 import { appliedLabels, isKind, KIND_LABEL, savePrefs, type Kind, type Prefs, type Scope } from './craft/prefs';
 import {
@@ -139,6 +140,7 @@ interface Fb {
   picked: string[]; // standard and other players' tags
   ownOpen: boolean;
   own: string; // the player's own tag
+  rateAt?: number; // (new design) finished: the chat turn the rating's bubbles stand before
   clarify: ClarifyLog | null; // the pre-clarification behind this result
 }
 
@@ -957,16 +959,18 @@ export default function CraftModal({
       sprite: { lines: [] },
     });
   }
-  // Esc skips the questions (or the rating's tags) instead of asking to leave
+  // Esc skips the questions instead of asking to leave. In the rating it folds the own tag's
+  // field in (/alt: skips the tags; the new design wants at least one)
   useEffect(() => {
     const asking = phase === 'clarifying';
     const tagging = !!fb && fb.rstep === 'tags';
-    if (!clarify || confirmClose || painting || (!asking && !tagging)) return;
+    if (!clarify || confirmClose || painting || (!asking && !(tagging && (!NEW_DESIGN || fb?.ownOpen)))) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
       if (asking) commitClar(true);
+      else if (NEW_DESIGN) updFb({ ownOpen: false });
       else finishRating();
     };
     window.addEventListener('keydown', onKey, true);
@@ -1297,7 +1301,8 @@ export default function CraftModal({
       tags: clarify
         ? [
             ...f.picked.filter((t) => !(FEEDBACK_REASONS as readonly string[]).includes(t) && !(POSITIVE_REASONS as readonly string[]).includes(t)),
-            ...(f.ownOpen && cleanTag(f.own) ? [cleanTag(f.own)!] : []),
+            // (the new design adds them to `picked` one by one)
+            ...(!NEW_DESIGN && f.ownOpen && cleanTag(f.own) ? [cleanTag(f.own)!] : []),
           ]
         : [],
       clarify: f.clarify,
@@ -1368,7 +1373,7 @@ export default function CraftModal({
   function finishRating() {
     const f = fbRef.current;
     if (!f || !f.vote) return;
-    const next = { ...f, rstep: 'done' as const };
+    const next = { ...f, rstep: 'done' as const, ownOpen: NEW_DESIGN ? false : f.ownOpen, rateAt: f.rateAt ?? threadRef.current.length };
     setFb(next);
     flushFb(next);
   }
@@ -1634,6 +1639,18 @@ export default function CraftModal({
     if (last && last.who === who) last.bubbles.push(...bubbles);
     else groups.push({ who, bubbles });
   };
+  // (clarify, new design) the rating as a conversation: Mitchy asks, the player answers (RatingChat.tsx)
+  const rating = NEW_DESIGN && clarify && !viewRec ? fb : null;
+  const addRating = (f: Fb) => {
+    add('mitchy', <Bubble key="rate-q">{RATE_Q}</Bubble>);
+    if (!f.vote) return;
+    add('me', <Bubble key="rate-vote">{VOTE_LABEL[f.vote]}</Bubble>);
+    add('mitchy', <Bubble key="rate-tags">{TAGS_Q[f.vote]}</Bubble>);
+    if (f.rstep !== 'done') return;
+    if (f.picked.length) add('me', <Bubble key="rate-picked">{f.picked.join(', ')}</Bubble>);
+    add('mitchy', <Bubble key="rate-thanks">{RATE_THANKS}</Bubble>);
+  };
+  const rateOpen = !!fb && settled && clarify && !!popup && fb.rstep !== 'done' && rateShown && !viewRec && !adjusting && !revising;
   if (viewRec) {
     const lines = viewRec.chat ?? [{ who: 'me' as const, text: viewRec.prompt }];
     lines.forEach((c, i) => add(c.who, <Bubble key={`l${i}`}>{c.text}</Bubble>));
@@ -1645,6 +1662,7 @@ export default function CraftModal({
     );
   } else {
     (live ? thread.slice(0, shown) : thread).forEach((t, i) => {
+      if (rating?.rstep === 'done' && rating.rateAt === i) addRating(rating);
       if (t.kind === 'text') add(t.who, <Bubble key={i}>{t.text}</Bubble>);
       else if (t.kind === 'drawing')
         add(
@@ -1778,6 +1796,7 @@ export default function CraftModal({
           </Bubble>,
         );
     });
+    if (rating && (rating.rstep === 'done' ? (rating.rateAt ?? 0) >= (live ? Math.min(shown, thread.length) : thread.length) : rateOpen)) addRating(rating);
     if (!settled)
       add(
         'mitchy',
@@ -1838,7 +1857,7 @@ export default function CraftModal({
     // pictures and cards get their height a moment later
     const t = window.setTimeout(end, 350);
     return () => window.clearTimeout(t);
-  }, [chatSize, shown, viewRec, painting, busyLine, adjusting, fb?.vote, fb?.reasons.length, fb?.commentOpen, fb?.rstep, fb?.ownOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [chatSize, shown, viewRec, painting, busyLine, adjusting, fb?.vote, fb?.reasons.length, fb?.commentOpen, fb?.rstep, fb?.ownOpen, fb?.picked.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the rating panel just appeared under the result: glide down to it
   useEffect(() => {
@@ -1997,7 +2016,21 @@ export default function CraftModal({
                 </ChatMessage>
               ))
             )}
-            {fb && settled && clarify && (popup || fb.rstep === 'done') && (rateShown || fb.rstep === 'done') && !viewRec && !adjusting && !revising && (
+            {rateOpen && NEW_DESIGN && fb && (
+              <RatingChat
+                vote={fb.vote}
+                step={fb.rstep}
+                picked={fb.picked}
+                ownOpen={fb.ownOpen}
+                own={fb.own}
+                peers={peers}
+                onVote={(vote) => updFb({ vote, rstep: 'tags', picked: [], ownOpen: false, own: '' })}
+                onPicked={(picked) => updFb({ picked })}
+                onOwnOpen={(ownOpen) => updFb({ ownOpen })}
+                onOwn={(own) => updFb({ own })}
+              />
+            )}
+            {!NEW_DESIGN && fb && settled && clarify && (popup || fb.rstep === 'done') && (rateShown || fb.rstep === 'done') && !viewRec && !adjusting && !revising && (
               <RatingPanel
                 vote={fb.vote}
                 step={fb.rstep}
@@ -2073,7 +2106,7 @@ export default function CraftModal({
           )}
         </div>
 
-        <div className="cw3-bottom" ref={bottomRef}>
+        <div className={'cw3-bottom' + (NEW_DESIGN && rateOpen ? ' rating' : '')} ref={bottomRef}>
           {starting && (
             <div className="cw3-tags" role="listbox" aria-label={startAsk ? START_ASK[startAsk] : 'Ideas'}>
               {startAsk ? (
@@ -2178,10 +2211,17 @@ export default function CraftModal({
               {input.length}/{PROMPT_MAX}
             </span>
           </Frame>
-          <button className="cw3-craft" onClick={submit} disabled={!canSend} aria-label={craftLabel}>
-            <IconHammer />
-            <span className="cw3-craft-label">{craftLabel}</span>
-          </button>
+          {NEW_DESIGN && rateOpen && fb ? (
+            // the rating's way on: it takes at least one tag (RatingChat.tsx)
+            <button className="cw3-craft" onClick={finishRating} disabled={fb.rstep !== 'tags' || fb.ownOpen || !fb.picked.length}>
+              Done
+            </button>
+          ) : (
+            <button className="cw3-craft" onClick={submit} disabled={!canSend} aria-label={craftLabel}>
+              <IconHammer />
+              <span className="cw3-craft-label">{craftLabel}</span>
+            </button>
+          )}
         </div>
         </>
         )}

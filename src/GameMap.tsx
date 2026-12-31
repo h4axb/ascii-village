@@ -8,8 +8,8 @@
 //      game, and the player and Mitchy in their in-world look.
 //   Both are painted each time the map opens, at the resolution the screen
 //   shows them, and freed again when it closes.
-//   3. ARROWS: a bobbing arrow with the name above the player and Mitchy, so
-//      they're easy to find on the zoomed-out picture.
+//   3. PINS: the avatars of the player and Mitchy as bobbing pins above them
+//      (/alt: an arrow with the name), so they're easy to find.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { darken } from './ColoredSprite';
 import { GROUND_W, GROUND_H, TILE_CH, TILE_LN, STRUCT_ENTS, grassKeepOut, footprint } from './world';
@@ -19,6 +19,12 @@ import { terrainField, GLYPHS, KIND_WATER, KIND_ROCK } from './terrain';
 import { IconClose } from './ui';
 import { themeColor } from './theme';
 import { WORLD_ASPECT } from './font';
+import { NEW_DESIGN } from './design';
+import { mitchyAvatarUrl, pixelAvatarUrl } from './ui/pixelAvatar';
+
+// the avatar pins (new design): their size, and the gap two of them keep when their owners stand close
+const PIN = 44;
+const PIN_GAP = 4;
 
 export interface MapCharacterEntry {
   id: string;
@@ -295,6 +301,14 @@ export default function GameMap({
     return { c, left: offX + cx * pxPerCell, top: offY + pos.y * TILE_LN * pxPerLine };
   });
 
+  // two pins that would cover each other step aside, half each; their tips stay on the characters
+  const aside = arrows.map((a) => {
+    const near = arrows.find((b) => b !== a && Math.abs(b.left - a.left) < PIN + PIN_GAP && Math.abs(b.top - a.top) < PIN + PIN_GAP);
+    if (!near) return 0;
+    const leftOne = a.left < near.left || (a.left === near.left && a.c.id === 'player');
+    return ((PIN + PIN_GAP - Math.abs(near.left - a.left)) / 2) * (leftOne ? -1 : 1);
+  });
+
   return (
     <div className="game-map-overlay" onClick={onClose}>
       <div className="ds-panel game-map-panel" role="dialog" aria-label="Map" onClick={(e) => e.stopPropagation()}>
@@ -310,10 +324,19 @@ export default function GameMap({
           style={{ background: sea ?? themeColor('water.mapBackdrop') }}
         >
           <canvas ref={canvasRef} className="game-map-canvas" style={{ left: offX, top: offY, width: mapW, height: mapH }} />
-          {arrows.map(({ c, left, top }) => (
+          {arrows.map(({ c, left, top }, i) => (
             <div key={c.id} className="map-pin" style={{ left, top }} title={c.name}>
               <div className="map-arrow">
-                <span>{c.id === 'player' ? 'You' : c.name}</span>
+                {NEW_DESIGN ? (
+                  <span
+                    className="map-avatar"
+                    role="img"
+                    aria-label={c.id === 'player' ? 'You' : c.name}
+                    style={{ transform: `translateX(${aside[i]}px)`, backgroundImage: c.id === 'player' ? pixelAvatarUrl(c, '#a5d89a') : mitchyAvatarUrl() }}
+                  />
+                ) : (
+                  <span>{c.id === 'player' ? 'You' : c.name}</span>
+                )}
                 <svg viewBox="0 0 20 14" width="20" height="14" aria-hidden>
                   <path d="M2 2h16L10 12z" fill="#f2b53c" stroke="#2f3a2b" strokeWidth="1.6" strokeLinejoin="round" />
                 </svg>

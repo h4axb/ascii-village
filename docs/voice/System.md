@@ -22,8 +22,29 @@ exclamation marks, as little "you" as possible.
   "Upload Save" or "Load".
 - **crafting token**, lower case in a sentence, plural "crafting tokens".
 - **Mitchy’s horoscope** is the feature's name.
-- Times: `saveTime()` in `src/text.ts` ("14:05", "yesterday at 14:05", with the
-  date for older saves). Counts: `plural()`, `coins()`, `tokens()`.
+- Use `plural()`, `coins()` and `tokens()` in [text.ts](../../src/text.ts) for counts.
+
+## Save times and recovery messages
+
+Use the last successful save in the player's local time. `saveTime()` uses
+[savedParts](../../src/recovery/time.ts) to add the date for any earlier day.
+The clock and Settings omit the save time when it is unavailable.
+
+| State | Text |
+|---|---|
+| Saved today | Last saved at 14:05 |
+| Saved on an earlier day | Last saved at 14:05 on 28 Dec 2026 |
+| A save exists with no reliable time | The previous save is available, but its time is unknown. |
+| No local save in the crafting panel | No progress has been saved in this browser yet. |
+| Resumed from the last save | Progress restored |
+| Fell back to an older save | Earlier save restored |
+| Write failed | Couldn’t save progress |
+| Offline, then reconnected | Connection lost → Connection restored |
+
+When an earlier save loads, warn that recent changes may be missing.
+For a failed write, mention the last successful save if known and offer
+"Download a backup". See [CrashGuard](../../src/recovery/CrashGuard.tsx)
+and [the game’s save and connection handlers](../../src/App.tsx).
 
 ## Crafting that doesn't get through
 

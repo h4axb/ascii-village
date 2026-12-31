@@ -55,7 +55,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 | Second line, "Last saved", note text | 14 / 21 | 400 |
 | Start screen title | `16x8 Pxl Sans`, 12.2vw, white | |
 
-- **Bold only what a decision hangs on:** Your **token is safe**.
+- **Bold only what a decision hangs on.** The **crafting token** will stay in the inventory.
 - **Keys:** one small yellow key everywhere (Controls page, quest panel, help bubbles, in the world) (<kbd>Ctrl</kbd> <kbd>S</kbd>); in panels in brackets behind the action: Leave [F].
 - No text shadow on interface text.
 
@@ -93,8 +93,8 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 
 | Situation | Shown instead |
 |---|---|
-| Too few coins | "Sell something" and "Cancel" |
-| Tokens sold out for today | "See you tomorrow", the picture at 45 % |
+| Too few coins | "Sell items" and "Cancel" |
+| Crafting tokens sold out | Item at 45% opacity. Mitchy explains the limit and only "Cancel" remains. |
 | Nothing to sell | only the closing button |
 | No save yet | "Start" instead of "Continue / New game", no backup |
 
@@ -134,7 +134,9 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 
 **Inventory, shop, Recraft.** Slots left, item card right, buttons on their own. Buying and selling share one layout.
 
-**Objects in the world.** Within reach they get a cream outline `#fff1d6` and a round F badge. A click opens one small centred panel, the same for all: question as title, action in yellow, Cancel.
+**Objects in the world.** A cream outline `#fff1d6` and round F badge mark the target in reach. F performs its action. Clicking most objects opens a centred question. Clicking Mitchy starts the interaction directly.
+
+**Map.** The intro ends without an automatic map hint. In a quest, opening the map for the first time triggers the discovery note "The Lay of the Land".
 
 ---
 
@@ -143,24 +145,24 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 | State | How it looks |
 |---|---|
 | **Loading** | Cream page, the four signs moving in the bottom right corner |
-| **Note** | Paper slip, centred, 10 % below the top, ochre icon. Waits until the player moves, stays 3 s, fades. One at a time |
-| **Offline** | "Connection lost": crafting and Mitchy’s horoscope pause, everything else goes on. Stays until reconnected (phones: 6 s) |
+| **Note** | One paper slip at a time, centred 10% below the top. Most wait for input, stay 3 s, then fade. Timed notes such as "Backup download started" count down immediately. |
+| **Offline** | "Connection lost" after 3 s. Crafting and Mitchy’s horoscope pause. The note stays until reconnection or up to 6 s on phones. "Connection restored" follows when back online. |
 | **Crafting takes long** | After 45 s, on the blue sheet only: turning arrow, no text; × explains on hover and asks in a panel |
-| **Crafting not reachable** | Panel "Crafting unavailable" or "Crafting interrupted": the token is safe, last save, backup. Never sends again on its own |
+| **Crafting unavailable** | The panel explains what is safe or refunded, shows save information and offers a backup. Only the player can resend. See [System](docs/voice/System.md). |
 | **Empty window** | Icon, what is missing, how to get it |
 | **Wrong save file** | Panel "Invalid save file" |
 | **Two tabs** | Panel: the player picks which tab goes on |
-| **Error screen** | Cream page, the four signs standing still, one sentence, one or two buttons. Only if the game can't repair itself |
+| **Error screen** | Cream page, four signs, save status and next steps if loading or automatic recovery fails |
 | **Blocked link, consent** | The same cream page |
 
 **Error screen spacing:** signs 168 px → 40 → title → 16 → text (16 / 28, balanced lines) → 40 → buttons, 16 between them.
 
 ### Saving
 
-- **By itself** within a second of every lasting action, every minute if something changed, and when the tab is hidden or closed. Not during the intro or a scene.
-- **By hand:** Save game → Saving… → ✓ Saved. <kbd>Ctrl</kbd> <kbd>S</kbd> downloads a backup file.
-- **After a crash** the game restarts itself: "Progress restored" or "Previous save restored".
-- **Time** is always a clock time: "at 14:05", "yesterday at 14:05", "on 28 Dec 2026 at 14:05".
+- **Autosave** groups lasting changes for 900 ms and checks for changes every minute. Hiding or leaving the tab also triggers a save attempt outside the intro.
+- **Save game** writes to the browser. <kbd>Ctrl</kbd> + <kbd>S</kbd> (⌘ + S on Mac) downloads a JSON backup.
+- **Recovery** can show "Progress restored" or "Earlier save restored". If a safe restart fails, the error page explains what was saved.
+- **Last save** uses local time, for example "Last saved at 14:05" or "Last saved at 14:05 on 28 Dec 2026". An unknown time is omitted from the HUD.
 
 ---
 
@@ -169,7 +171,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 - Short, friendly, clear: what happened, whether progress is safe, what to do next.
 - No codes and no technical words. No relative times such as "3 minutes ago".
 - Buttons say what they do: "Reload game", "Choose another file".
-- A question is the panel's title, verb first and short, in the words of the F prompt: "Open shop?", "Collect flower?", "Return Little lamp to inventory?". The button repeats only the verb: Open [F], Cancel [Esc].
+- Use the action as the question, as in "Open shop?" or "Stand up?". In world confirmation panels, F takes the first action, Enter takes the highlighted option and Esc closes the panel. See [Gameplay](docs/voice/Gameplay.md) for ship, plant and bench examples.
 - Three voices, each with its own page: [System](docs/voice/System.md), [Gameplay](docs/voice/Gameplay.md), [Mitchy](docs/voice/Mitchy.md). All of them write normal English with capital letters.
 
 ---

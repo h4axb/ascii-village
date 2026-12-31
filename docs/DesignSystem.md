@@ -34,8 +34,8 @@ If the code and this file disagree, the code wins and this file gets updated.
    scrim (`rgba(28, 28, 26, 0.2)` + `blur(6px)`), never a black curtain.
    The same layer behind every window and panel (also the map, the rating and
    the name entry). Questions inside the workshop and the paint mode have the very same layer,
-   once, over the world and the workshop together (never one blur inside another). Not behind dialogue lines and the pick
-   popup: they belong to something in the world that has to stay visible.
+   once, over the world and the workshop together. Dialogue leaves the world clear.
+   A placed item's return question uses the same blur as other centred panels.
 5. **Two typefaces, two jobs.** Fredoka for all interface text. The game's
    monospace grid font for anything made of glyphs (sprites, items, the
    world). Sprites inside UI boxes keep the grid font.
@@ -144,7 +144,7 @@ Every full-screen window is built from these, so they share one look.
 | `<ShopFlags>` | Buy / Sell in the shop | two post-its at the card's left edge, the quest card's bookmarks mirrored (see Bookmarks) |
 | `<FitSprite>` | an ASCII sprite fitted into a fixed box | keeps the game's grid font |
 | `<Dialogue>` | a character's line | paper box, radius 24; orange name tag sits ON the top edge (half above), 32 px from the left, 36 px tall; ▼ in orange is the one way on; answers beside it (phones: below), on their own without a box |
-| `<Panel>` / `<ChoicePanel>` / `<MenuList>` | a small centred card (questions, menus, settings, hints) | paper, radius 24, padding 24/28, no outline, no edge line, no shadow, in the workshop either; no orange bar (that is the quest card's). Buttons 32 px under the text and 16 px wider on both sides, so their words start on the title's line. Type: title 20/26 600, option and row names 18/500, text 16/24 500, second lines 14/21 400. Colour: `--n-ink`, second lines `--n-ink2`, icons and keys `--n-edge`; on the yellow button too (dark text, coin-brown icon), so the picked one reads best. Icons 22 px, line 1.5, as everywhere. A question is the title itself ("Open shop?", "Leave the workshop?"), a text under it only for something new. One yellow button at most (the picked option or the way on), every other one faint (`--n-dim`, icon `--n-dim-icon`), X and back arrow plain. One hover for all that can be clicked in them (options, rows, X, back arrow): it becomes the yellow button with the hard edge. Menu rows: icon, name, one line below, chevron if it opens a page; 16 px between icon and text, 10 px between rows. The HUD is blurred behind them as behind the sheets. The key right behind the action's name, 8 px away, smaller (0.76 em) and 400: Leave [F], Stay [Esc]. In the text only the words the decision hangs on are 600: Your **unused token** stays in your **inventory**. |
+| `<Panel>` / `<ChoicePanel>` / `<MenuList>` | a small centred card (questions, menus, settings, hints) | paper, radius 24, padding 24/28, no outline, no edge line, no shadow, in the workshop either; no orange bar (that is the quest card's). Buttons 32 px under the text and 16 px wider on both sides, so their words start on the title's line. Type: title 20/26 600, option and row names 18/500, text 16/24 500, second lines 14/21 400. Colour: `--n-ink`, second lines `--n-ink2`, icons and keys `--n-edge`; on the yellow button too (dark text, coin-brown icon), so the picked one reads best. Icons 22 px, line 1.5, as everywhere. A question is the title itself ("Open shop?", "Leave the workshop?"), a text under it only for something new. One yellow button at most (the picked option or the way on), every other one faint (`--n-dim`, icon `--n-dim-icon`), X and back arrow plain. One hover for all that can be clicked in them (options, rows, X, back arrow): it becomes the yellow button with the hard edge. Menu rows: icon, name, one line below, chevron if it opens a page; 16 px between icon and text, 10 px between rows. The HUD is blurred behind them as behind the sheets. The key right behind the action's name, 8 px away, smaller (0.76 em) and 400: Leave [F], Stay [Esc]. In the text only the words the decision hangs on are 600: The **crafting token** will stay in the inventory. |
 | `<ChatMessage>` `<Bubble>` `<Portrait>` | a conversation (crafting chat) | avatar left (Mitchy) or right (player); bubbles start 44 px below the avatar's top so the ear points at its middle; tag tilted −3.5° (player: green, +3.5°) |
 | `<Row>` `<Stepper>` | label/value rows, a − n + control | stepper on paper, 2 px line, radius 12, ochre buttons |
 | `<Currency>` | the money pill | yellow pill, coin bag overlapping its left end, a light inner arc, the edge as drop-shadow |
@@ -171,8 +171,9 @@ white ▶ arrow (`.sel::before`) is the start screen's and the chat's only.
 
 **Only two states, everywhere** (panels, start screen, full-screen messages): yellow (picked or
 hovered) and faint (all others). An option that can't work is not shown: the way that does work
-takes its place ("Sell something" when the coins don't reach, only the closing button when nothing
-is left to buy or sell, no backup without a save).
+takes its place. With too few coins, the shop offers "Sell items" and "Cancel".
+When crafting tokens run out, only "Cancel" remains. Mitchy explains whether
+the limit applies to this part of the quest or to the day.
 
 ### Name tags
 
@@ -257,7 +258,8 @@ scrolling.
 | Avatar (bottom left) | as in the game; its menu buttons yellow with ochre icons, labels on cream pills |
 | Coins (bottom left) | the money pill |
 | Prompt "F plant seed" | cream pill, the key a small yellow button with a hard edge |
-| A click on something in the world (flower, palm tree, bench, gate, shop, a plant, the boat, a placed item) | always the same small `<ChoicePanel>` in the middle, never a popup at the object: the question as title in the F prompt's words (voice/Gameplay.md), its action first and yellow [F], Cancel [Esc]. A garden plant shows its own picture (92 px, `--n-soft`, radius 14) |
+| Click on a world object | Most actions open a centred `<ChoicePanel>` with a question for the title. The primary action starts highlighted. A crop shows its own picture (92 px, `--n-soft`, radius 14). See [Gameplay](voice/Gameplay.md) for the wording. |
+| Map | A panel with labelled arrows for the player and characters. No automatic "M · Map" hint after the intro. In a quest, the first map opening triggers "The Lay of the Land". |
 
 ### Crafting (Mitchy's workshop)
 
@@ -312,16 +314,26 @@ under each other in one scroll area, with two rows of slots.
 
 ### Dialogue and choices
 
-`<Dialogue>` at the bottom over the world; answers are options. Mitchy's
-choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
+`<Dialogue>` sits at the bottom over the world. Clicking Mitchy starts the
+interaction directly. The menu shows Mitchy's avatar and Talk, Recraft and
+Sell items. A further option appears when the player reports back.
 
 ---
 
 ## 6. Interaction
 
-- **Keyboard first, mouse equal.** ↑/↓ move the selection in option lists
-  (dialogue answers, panels, the start screen, crafting), Enter picks, Esc
-  closes; hovering an option or a slot selects it the same way.
+- **Selection.** ↑/↓ or hover selects an option. Enter or a click chooses it.
+  Esc closes the question.
+- **World actions.** F acts on the target in reach. In a world confirmation
+  panel, F always takes the first action, even when another option is highlighted.
+  See `F_MODALS` and `pressF` in [App.tsx](../src/App.tsx).
+- **Placed items.** Clicking an ordinary placed item asks whether to return
+  it to inventory. The quest ship offers Enter (F), Return to inventory (B)
+  and Cancel (Esc). While sailing, clicking nearby land or a deck offers
+  Disembark or Keep sailing. A distant target shows "Move closer to the shore."
+- **Plants.** Hold F with the watering tool equipped to water a growing crop.
+  The click panel shows growth or water status. A mature crop offers Harvest
+  without extra text. A dried crop offers Remove and explains why.
 - **One way on.** A dialogue line moves on only via ▼ (or Enter / click on the
   box), never on its own while there's something to read.
 - **Back and close are always in the same place** (the sheet's top bar).
@@ -460,25 +472,41 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 
 ## 8e. Saving, messages and errors (`src/recovery/`, `src/save.ts`; not on `/alt`)
 
-- **Autosave:** within a second of every lasting action, every 60 s if anything changed, when the
-  tab is hidden or closed, and on a crash. Never during a scene or the intro. A save is checked
-  (`isSound`) before it is written, then read back. Kept: the newest, the one before
-  (`-prev`), the game a New Game or an upload replaced (`-replaced`), a newest save the game kept
-  crashing on (`-aside`).
+- **Autosave.** [App.tsx](../src/App.tsx) groups lasting changes in a 900 ms
+  window and checks every 60 s for other changes, including movement. A scene
+  defers the queued save. Hiding or leaving the page also requests a save
+  outside the intro. Only the active tab writes.
+- **Storage.** [save.ts](../src/save.ts) validates the snapshot before writing
+  and checks the result by reading it back. The fallback (`-prev`) refreshes
+  when absent or over five minutes old, so it can be older than the last write.
+  A new game or import can preserve the replaced save (`-replaced`). Recovery
+  can set a failing save aside (`-aside`). Storage pressure can remove these
+  two extra copies.
 - **New lasting state** belongs in `snapRef` (App.tsx) and in the autosave effect's list below it; if the
   game needs it to run, also in `isSound`. Coins or tokens taken before their result exists are added
   back in the snapshot (`craftPaid`).
-- **The last save** stands in a pill next to the clock and in the "Save game" button: "Last saved at
-  14:05", "yesterday at 14:05", "on 28 Dec 2026 at 14:05". Never relative ("3 minutes ago"). No time
-  known, or one in the future: hidden.
-- **Notes** (`addNote`): cream, centred, 10% below the top, ochre icon, one at a time. They wait for the
-  world and for the player to move, stay 3 s, fade. First discoveries are notes too.
-- **Repair** (`CrashGuard`): save, restart under the loading animation, "Progress restored"; crashing again
-  right after loading: the save before; after a few tries the error screen.
+- **Last save.** The pill beside the clock and the Settings row show the last
+  successful save in local time, for example "Last saved at 14:05 on 28 Dec 2026".
+  Today's saves omit the date. A missing or unreliable time is hidden.
+- **Manual save and backup.** "Save game" writes to browser storage. Ctrl + S
+  (⌘ + S on Mac) downloads the current state as JSON. "Couldn’t save progress"
+  offers a backup and identifies changes at risk.
+- **Notes.** One appears at a time, centred 10% below the top. Most wait for
+  keyboard or pointer activity, stay 3 s and fade. A timed note such as
+  "Backup download started" starts its 3 s immediately.
+- **Recovery.** [CrashGuard](../src/recovery/CrashGuard.tsx) attempts to save
+  the last working state after a rendering error and restart the game.
+  A repeated crash soon after loading can trigger a fallback to an earlier
+  save. The notes read "Progress restored" or "Earlier save restored".
+  A failed save or exhausted recovery attempts lead to the error screen.
 - **Error screen** (`ErrorScreen`): cream page, the four signs 168 px, 40 px to the title, 16 px to the
   text (16/28 px, balanced), 40 px to the buttons, 16 px between them. No red, no codes.
 - **Two tabs** (`tabs.ts`, `TabPanel`): one plays, the player picks which.
-- **Offline:** crafting and the horoscope rest; everything else plays on.
+- **Connection.** After 3 s offline, "Connection lost" explains that crafting
+  and Mitchy’s horoscope need internet. The note stays until reconnection,
+  with a 6 s limit at widths up to 640 px. If it appeared, "Connection restored"
+  follows when the connection returns. See [Notes.tsx](../src/recovery/Notes.tsx)
+  and [System](voice/System.md).
 - **Empty windows** (`Empty`): 40 px icon, what is missing, how to get it.
 
 ## 9. The old design (`/alt`)

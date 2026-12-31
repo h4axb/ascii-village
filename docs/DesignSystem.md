@@ -256,7 +256,7 @@ scrolling.
 | Clock (top left) | yellow pill, sun icon in ochre, time 18 px coin brown, hard edge |
 | Last save (10 px right of the clock) | the clock's pill, same height, disk icon 18 px, text 14 / 400; hidden without a time (§8e) |
 | Quest card (left) | a tear-off notepad, see §8c |
-| Avatar (bottom left) | as in the game; its menu buttons yellow with ochre icons, labels on cream pills |
+| Avatar (bottom left) | as in the game; its menu buttons yellow with ochre icons, labels on cream pills. A click on the hand turns its label into one yellow button, no box: "Equip" with an empty hand, "Unequip" with something in it (16/24 500, radius 14); clicked again, the label is back |
 | Coins (bottom left) | the money pill |
 | Prompt "F plant seed" | cream pill, the key a small yellow button with a hard edge |
 | A click on something in the world (flower, palm tree, bench, gate, shop, a plant, the boat, a placed item) | always the same small `<ChoicePanel>` in the middle, never a popup at the object: the question as title in the F prompt's words (voice/Gameplay.md), its action first and yellow [F], Cancel [Esc]. A garden plant shows its own picture (92 px, `--n-soft`, radius 14) |

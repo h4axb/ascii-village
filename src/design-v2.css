@@ -342,6 +342,8 @@ html.ds-v2 .fpop-key { background: var(--n-yellow) !important; color: var(--n-in
 html.ds-v2 .hud-orbit-btn { background: var(--n-yellow) !important; border: 0 !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
 html.ds-v2 .hud-orbit-btn * { color: var(--n-ochre) !important; fill: currentColor; }
 html.ds-v2 .hud-orbit-label { background: var(--n-cream); color: var(--n-ink) !important; border-radius: 999px; padding: 2px 10px; font-weight: 600 !important; font-size: 12px !important; letter-spacing: .4px !important; text-shadow: none !important; }
+/* the hand slot, clicked: Equip or Unequip where its label was */
+html.ds-v2 .hud-hand-btn { flex: none; padding: 5px 14px; border: 0; border-radius: 14px; background: var(--n-yellow); box-shadow: 2px 3px 0 var(--n-edge); color: var(--n-ink); font: 500 16px/24px 'Fredoka', sans-serif; cursor: pointer; pointer-events: auto; }
 html.ds-v2 .hud-orbit-arcs path { stroke: rgba(255, 253, 248, 0.8) !important; }
 
 /* --- coins: the yellow pill with the coin bag (as in the crafting panel) ------------------ */

@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-1110 commits, 96 merged pull requests, 80 days.
+1111 commits, 96 merged pull requests, 80 days.
 
 ## 2026-12-31
 
 | Time | Commit | Change |
 |---|---|---|
+| 13:40 | `d8a364e` | Align interface guides and checklist with world actions, saving and recovery |
 | 13:37 | `50e95ff` | Document the scope and checks for the interface guides |
 | 00:42 | `539d5b9` | **PR #99** merged (h4axb/claude/dazzling-pascal-f5993s): Click panels in the F prompt’s words, no map hint after the intro |
 | 00:39 | `3bb31e5` | Click panels: the F prompt's wording as the question, one panel for all; no map hint after the intro |

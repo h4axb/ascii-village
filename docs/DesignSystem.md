@@ -233,6 +233,8 @@ scrolling.
 ### Start screen
 
 - Behind it: a live view of the island's east coast with the animated sea.
+  On every link, `/1c` too, it keeps the original island and colours its map was
+  made on (`src/layout.ts` startIslands, `src/theme.ts` showStartColours).
 - Title "ASCIIA BAY" in `16x8 Pxl Sans`, white, top left (3.8vw / 6.4vh,
   12.2vw).
 - **Entrance** (`src/PixelTitle.tsx`, numbers in `src/data/startTitle.json`):

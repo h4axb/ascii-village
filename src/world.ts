@@ -1,6 +1,6 @@
 ﻿import * as S from './sprites';
 import { GARDEN } from './farm';
-import { NEW_LAYOUT, mainIslandData, pierBeach, shopIslandData, worldData as worldDocData } from './layout';
+import { NEW_LAYOUT, mainIslandData, pierBeach, shopIslandData, startIslands, worldData as worldDocData } from './layout';
 import { START_EDITOR_MAP } from './mapSource';
 import { assetOf, ASSET_OF_KIND } from './assets';
 import { canGrowWater, cleanPondWater, growPond, type PondWater } from './pondWater';
@@ -280,13 +280,12 @@ function bakedNd(i: number, tx: number, ty: number): number {
 // New islands, smallest to largest, placed with a comfortable ocean gap (15+
 // tiles) from the main island and from each other and from the map edges.
 // Purely decorative landmasses; the new layout has none.
-const OTHER_BASE: IslandDef[] = NEW_LAYOUT
-  ? []
-  : [
-      { cx: 112, cy: 60, rx: 9, ry: 8 }, // E — small
-      { cx: 100, cy: 95, rx: 8, ry: 8 }, // SE — small
-      { cx: 50, cy: 122, rx: 13, ry: 11 }, // S — medium
-    ];
+const ELLIPSES: IslandDef[] = [
+  { cx: 112, cy: 60, rx: 9, ry: 8 }, // E — small
+  { cx: 100, cy: 95, rx: 8, ry: 8 }, // SE — small
+  { cx: 50, cy: 122, rx: 13, ry: 11 }, // S — medium
+];
+const OTHER_BASE: IslandDef[] = NEW_LAYOUT ? [] : ELLIPSES;
 
 const BASE_ISLANDS: IslandDef[] = [...BAKED.map((b) => boundsOf(b.g)), ...OTHER_BASE];
 
@@ -317,6 +316,24 @@ export function islandBounds(i: number, off?: IslandOffsets): IslandDef {
 }
 setIslandOffsets((worldDocData as { islands?: IslandOffsets }).islands);
 
+// The new layout only: the start screen's map was made on the island of the
+// other links, so that island stands in while its ground is showing
+// (setPaintedLand), and the game's own comes back after.
+let gameIslands: { baked: Baked[]; base: IslandDef[]; off: IslandOffsets } | null = null; // set while swapped
+function showStartIslands(on: boolean): void {
+  if (!startIslands || on === !!gameIslands) return;
+  let next = gameIslands;
+  if (on) {
+    gameIslands = { baked: [...BAKED], base: [...BASE_ISLANDS], off: Object.fromEntries(ISLAND_OFF.entries()) };
+    const baked = [startIslands.main, startIslands.shop].map((g) => bakedOf(g as IslandGrid));
+    next = { baked, base: [...baked.map((b) => boundsOf(b.g)), ...ELLIPSES], off: (startIslands.offsets ?? {}) as IslandOffsets };
+  } else gameIslands = null;
+  BAKED.splice(0, BAKED.length, ...next!.baked);
+  BASE_ISLANDS.splice(0, BASE_ISLANDS.length, ...next!.base);
+  ISLAND_OFF.length = ISLANDS.length = 0;
+  setIslandOffsets(next!.off);
+}
+
 // ---- the start map's painted island shape (ground.ts land) ----
 // Only the start screen's own map has one (the start editor's Land and Water
 // brushes); the game's ground has none, and then nothing here runs.
@@ -336,7 +353,8 @@ export function setPaintedLand(cells: Uint8Array | null): void {
   PAINTED = cells;
   PAINT_FIELD = null;
   PAINT_ISL = null;
-  BAKED[0].g = cells ? MAIN_PICTURE : MAIN_GAME;
+  if (startIslands) showStartIslands(!!cells);
+  else BAKED[0].g = cells ? MAIN_PICTURE : MAIN_GAME;
   for (const b of BAKED) b.field = null;
   if (!cells) return;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

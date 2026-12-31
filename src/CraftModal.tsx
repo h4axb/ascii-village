@@ -959,17 +959,18 @@ export default function CraftModal({
       sprite: { lines: [] },
     });
   }
-  // Esc skips the questions (or the rating's tags) instead of asking to leave
+  // Esc skips the questions instead of asking to leave. In the rating it folds the own tag's
+  // field in (/alt: skips the tags; the new design wants at least one)
   useEffect(() => {
     const asking = phase === 'clarifying';
     const tagging = !!fb && fb.rstep === 'tags';
-    if (!clarify || confirmClose || painting || (!asking && !tagging)) return;
+    if (!clarify || confirmClose || painting || (!asking && !(tagging && (!NEW_DESIGN || fb?.ownOpen)))) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
       if (asking) commitClar(true);
-      else if (NEW_DESIGN && fb?.ownOpen) updFb({ ownOpen: false }); // first folds the own tag's field in
+      else if (NEW_DESIGN) updFb({ ownOpen: false });
       else finishRating();
     };
     window.addEventListener('keydown', onKey, true);
@@ -2027,7 +2028,6 @@ export default function CraftModal({
                 onPicked={(picked) => updFb({ picked })}
                 onOwnOpen={(ownOpen) => updFb({ ownOpen })}
                 onOwn={(own) => updFb({ own })}
-                onDone={finishRating}
               />
             )}
             {!NEW_DESIGN && fb && settled && clarify && (popup || fb.rstep === 'done') && (rateShown || fb.rstep === 'done') && !viewRec && !adjusting && !revising && (
@@ -2106,7 +2106,7 @@ export default function CraftModal({
           )}
         </div>
 
-        <div className="cw3-bottom" ref={bottomRef}>
+        <div className={'cw3-bottom' + (NEW_DESIGN && rateOpen ? ' rating' : '')} ref={bottomRef}>
           {starting && (
             <div className="cw3-tags" role="listbox" aria-label={startAsk ? START_ASK[startAsk] : 'Ideas'}>
               {startAsk ? (
@@ -2211,10 +2211,17 @@ export default function CraftModal({
               {input.length}/{PROMPT_MAX}
             </span>
           </Frame>
-          <button className="cw3-craft" onClick={submit} disabled={!canSend} aria-label={craftLabel}>
-            <IconHammer />
-            <span className="cw3-craft-label">{craftLabel}</span>
-          </button>
+          {NEW_DESIGN && rateOpen && fb ? (
+            // the rating's way on: it takes at least one tag (RatingChat.tsx)
+            <button className="cw3-craft" onClick={finishRating} disabled={fb.rstep !== 'tags' || fb.ownOpen || !fb.picked.length}>
+              Done
+            </button>
+          ) : (
+            <button className="cw3-craft" onClick={submit} disabled={!canSend} aria-label={craftLabel}>
+              <IconHammer />
+              <span className="cw3-craft-label">{craftLabel}</span>
+            </button>
+          )}
         </div>
         </>
         )}

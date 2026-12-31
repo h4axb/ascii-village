@@ -46,6 +46,7 @@ export const BirthField = forwardRef<HTMLInputElement, {
         else if (ref) ref.current = el;
       }}
       type="text"
+      aria-label="Birthday: day, month, year"
       inputMode="numeric"
       autoComplete="off"
       placeholder="DD.MM.YYYY"

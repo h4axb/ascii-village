@@ -7,8 +7,10 @@
 //   tags   up to 3 tags: standard ones, other players' ones, own ones. "+ Add
 //          your own tag" folds out into a text field: ↵ (or Enter) adds the
 //          text as a picked tag and the field stays open for the next one; a
-//          click anywhere else folds it in. Done rests meanwhile; it works
-//          from the first tag on.
+//          click anywhere else folds it in.
+//
+// Done stands where the workshop has "Craft it" (CraftModal.tsx): it takes at least one tag and rests
+// while the text field is open.
 //
 // Pure feedback: nothing here changes the game (src/feedback/). The old
 // design (/alt) keeps CraftClarify.tsx RatingPanel.
@@ -35,7 +37,6 @@ export function RatingChat({
   onPicked,
   onOwnOpen,
   onOwn,
-  onDone,
 }: {
   vote: 'up' | 'down' | null;
   step: RateStep;
@@ -47,7 +48,6 @@ export function RatingChat({
   onPicked: (p: string[]) => void;
   onOwnOpen: (open: boolean) => void;
   onOwn: (t: string) => void;
-  onDone: () => void;
 }) {
   const ownRef = useRef<HTMLSpanElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -155,9 +155,6 @@ export function RatingChat({
           This tag can’t be used. Try other words.
         </span>
       )}
-      <button className="rate-done" disabled={ownOpen || !picked.length} onClick={onDone}>
-        Done
-      </button>
     </div>
   );
 }

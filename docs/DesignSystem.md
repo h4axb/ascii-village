@@ -283,8 +283,8 @@ the answers stand on the right in line with the player's bubbles: first the two
 votes, then tags (up to 3; picked yellow, the others faint). "+ Add your own tag"
 folds out into the text field (320 px, `.24s`), with a ↵ button at its right end;
 ↵ or Enter adds the text as a picked tag and the field stays open. A click
-elsewhere or Esc folds it in. Done always shows: resting without a tag and while the
-field is open, yellow otherwise. Esc skips. Afterwards the answers stay in the
+elsewhere or Esc folds it in. Done stands in "Craft it"'s place and needs at least one
+tag: resting without one and while the field is open, yellow otherwise. No skipping. Afterwards the answers stay in the
 chat as the player's bubble. No counters.
 
 **Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
@@ -328,7 +328,7 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 
 **Birthday for the horoscope** (`MitchyTalk.tsx`): the field in the chat on the right
 (the game's text field: `#fffcf6`, 1.5 px `#c9a99c`, radius 14, 16/24), "Read it" where
-the workshop has "Craft it", resting until the date is valid; no other button. Typed as
+the workshop has "Craft it", resting until the date is valid; no other button and no words around the field. Typed as
 05.04.1996 (`BirthField.tsx`): digits only, the dots come by themselves; the hint DD.MM.YYYY
 goes on the click. A date that can't be right shakes the field (400 ms, 8 px) and stays in it.
 

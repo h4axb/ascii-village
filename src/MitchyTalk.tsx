@@ -261,7 +261,7 @@ export function MitchyTalk({
                 }}
               >
                 <label>
-                  <span>Birthday</span>
+                  {!NEW_DESIGN && <span>Birthday</span>}
                   {NEW_DESIGN ? (
                     <BirthField
                       ref={birthRef}
@@ -294,6 +294,7 @@ export function MitchyTalk({
                     />
                   )}
                 </label>
+                {/* (new design: no words around the field; this one is only read out) */}
                 {birthBad && (
                   <span className="talk-birth-error" id="birth-error" role="alert">
                     Enter a real date between 1 January 1900 and today.
@@ -310,7 +311,7 @@ export function MitchyTalk({
                     </button>
                   </div>
                 )}
-                <span className="ds-muted talk-birth-note">The birthday is stored only in this browser.</span>
+                {!NEW_DESIGN && <span className="ds-muted talk-birth-note">The birthday is stored only in this browser.</span>}
               </form>
             )}
             {!busy && !askingBirth && (

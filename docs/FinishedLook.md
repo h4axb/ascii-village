@@ -63,5 +63,5 @@ and leaves after 6 s on phones; the horoscope pauses offline.
 
 - [ ] Discovery note: picked ___
 - [ ] Time and last save: picked ___
-- [ ] Map: picked ___
+- [x] Map: picked "avatars as pins", without names (31 Dec 2026)
 - [ ] AI notice: picked ___

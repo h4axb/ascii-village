@@ -34,6 +34,13 @@ export const IconBack = ({ size }: IconProps) => (
 );
 
 // a right arrow, IconBack mirrored ("Tune future crafts", 10 px after the text)
+// the Enter key: adds what was typed
+export const IconEnter = ({ size }: IconProps) => (
+  <Icon size={size}>
+    <path d="M19 6v5a3 3 0 0 1-3 3H5M9 10l-4 4 4 4" />
+  </Icon>
+);
+
 export const IconArrowRight = ({ size }: IconProps) => (
   <Icon size={size}>
     <path d="M4 12h15M13 6l6 6-6 6" />

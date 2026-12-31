@@ -2180,7 +2180,7 @@ function Game() {
   useEffect(() => {
     if (!orbitOpen) return;
     const onDown = (ev: PointerEvent) => {
-      if ((ev.target as Element | null)?.closest?.('.hud-avatar, .hud-orbit-btn, .hud-hand-menu')) return;
+      if ((ev.target as Element | null)?.closest?.('.hud-avatar, .hud-orbit-btn, .hud-hand-menu, .hud-hand-btn')) return;
       setOrbitOpen(false);
       setHandMenu(false);
     };
@@ -8075,11 +8075,27 @@ function Game() {
                   >
                     {it.node}
                   </button>
-                  <span className="hud-orbit-label">{it.label}</span>
+                  {/* (new design) clicked, the hand slot's label gives way to the
+                      one thing that can be done with it */}
+                  {NEW_DESIGN && it.id === 'hand' && handMenu ? (
+                    <button
+                      className="hud-hand-btn"
+                      onClick={() => {
+                        setHandMenu(false);
+                        if (equipped) return unequip();
+                        setOrbitOpen(false);
+                        setModal({ t: 'inventory', equipPick: true });
+                      }}
+                    >
+                      {equipped ? 'Unequip' : 'Equip'}
+                    </button>
+                  ) : (
+                    <span className="hud-orbit-label">{it.label}</span>
+                  )}
 
-                  {/* equip/unequip popup — a flex sibling, so it sits directly
+                  {/* /alt: equip/unequip popup — a flex sibling, so it sits directly
                       to the right of the hand slot at the icon's height */}
-                  {it.id === 'hand' && handMenu && (
+                  {!NEW_DESIGN && it.id === 'hand' && handMenu && (
                     <div className="hud-hand-menu">
                       {/* already holding something -> nothing to equip */}
                       <button

@@ -344,6 +344,8 @@ html.ds-v2 .fpop-key { background: var(--n-yellow) !important; color: var(--n-in
 html.ds-v2 .hud-orbit-btn { background: var(--n-yellow) !important; border: 0 !important; color: var(--n-ochre) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; }
 html.ds-v2 .hud-orbit-btn * { color: var(--n-ochre) !important; fill: currentColor; }
 html.ds-v2 .hud-orbit-label { background: var(--n-cream); color: var(--n-ink) !important; border-radius: 999px; padding: 2px 10px; font-weight: 600 !important; font-size: 12px !important; letter-spacing: .4px !important; text-shadow: none !important; }
+/* the hand slot, clicked: Equip or Unequip where its label was */
+html.ds-v2 .hud-hand-btn { flex: none; padding: 5px 14px; border: 0; border-radius: 14px; background: var(--n-yellow); box-shadow: 2px 3px 0 var(--n-edge); color: var(--n-ink); font: 500 16px/24px 'Fredoka', sans-serif; cursor: pointer; pointer-events: auto; }
 html.ds-v2 .hud-orbit-arcs path { stroke: rgba(255, 253, 248, 0.8) !important; }
 
 /* --- coins: the yellow pill with the coin bag (as in the crafting panel) ------------------ */
@@ -802,6 +804,7 @@ html.ds-v2 .bp-art.drawing { align-items: flex-start; padding-top: 8px; box-sizi
 }
 /* the input and the craft button share one row on every width (the input gives way) */
 html.ds-v2 .cw3-bottom > .cw3-prompt { flex: 1 1 0 !important; min-width: 0 !important; }
+html.ds-v2 .cw3-input:placeholder-shown { text-overflow: ellipsis; } /* phones: a long hint ends in … */
 /* the blueprint scales with its bubble (phones): every size in parts of the card's width */
 html.ds-v2 .cw3-card.bp { container-type: inline-size; height: auto !important; aspect-ratio: 434 / 326; }
 html.ds-v2 .bp-paper { width: 68.2cqw; gap: 1.8cqw; }
@@ -1206,7 +1209,7 @@ html.ds-v2 :is(.bp-stop:focus-visible, .asking .bp-stop) .bp-slow-why { display:
 }
 
 /* Mitchy's horoscope: what is wrong with the date, beside it */
-html.ds-v2 .talk-birth-error { font: 400 14px/21px 'Fredoka', sans-serif !important; color: var(--n-ink) !important; }
+html.ds-v2 .talk-birth-error { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* only read out */
 html.ds-v2 .talk-birth input[aria-invalid] { box-shadow: inset 0 0 0 2px var(--n-tag) !important; }
 /* for screen readers only: the word behind an icon */
 .ds-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1218,3 +1221,65 @@ html.ds-v2 .ds-bubble:has(.cl-panel) { max-width: 100%; min-width: 0; box-sizing
   html.ds-v2 .cl-row { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
   html.ds-v2 .cl-row .fb-chips { min-width: 0; max-width: 100%; }
 }
+
+/* ==== the rating in the workshop's chat (RatingChat.tsx): the player's answers on the right, no card ==== */
+html.ds-v2 .rate-chat { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 16px; flex: none; box-sizing: border-box; width: min(560px, 78%); margin-right: 86px; font-family: 'Fredoka', sans-serif; }
+html.ds-v2 .rate-chat .fb-vote-row { width: 100%; margin: 0; }
+html.ds-v2 .rate-chat .fb-chips { justify-content: flex-end; gap: 10px; }
+html.ds-v2 .rate-chat :is(.fb-vote-btn, .fb-chip) { background: var(--n-dim) !important; box-shadow: 2px 3px 0 var(--n-dim-edge) !important; color: var(--n-dim-ink) !important; font: 400 16px/24px 'Fredoka', sans-serif; }
+html.ds-v2 .rate-chat .fb-vote-btn { font-size: 18px; line-height: 26px; font-weight: 500; padding: 11px 16px; border-radius: 16px !important; }
+html.ds-v2 .rate-chat .fb-chip { padding: 6px 14px; }
+html.ds-v2 .rate-chat .fb-chip:disabled { opacity: .5; }
+html.ds-v2 .rate-chat :is(.fb-vote-btn:is(:hover, :focus-visible), .fb-chip.on, .fb-chip:is(:hover, :focus-visible):not(:disabled)) { background: var(--n-yellow) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; color: var(--n-ink) !important; outline: none; }
+/* "+ Add your own tag" folds out to the left; the words fade into the field */
+html.ds-v2 .rate-own { position: relative; display: block; width: 176px; max-width: 100%; height: 36px; transition: width .24s ease; }
+html.ds-v2 .rate-own.open { width: 320px; }
+html.ds-v2 .rate-own-label { position: absolute; inset: 0; width: 100%; padding: 0 !important; white-space: nowrap; transition: opacity .16s ease; }
+html.ds-v2 .rate-own.open .rate-own-label { opacity: 0; pointer-events: none; }
+html.ds-v2 .rate-own-field { position: absolute; inset: 0; display: flex; align-items: center; gap: 4px; box-sizing: border-box; padding: 0 3px 0 14px; border: 1.5px solid #c9a99c; border-radius: 14px; background: #fffcf6; opacity: 0; visibility: hidden; transition: opacity .2s ease .06s, visibility 0s .26s; }
+html.ds-v2 .rate-own.open .rate-own-field { opacity: 1; visibility: visible; transition: opacity .2s ease .06s, visibility 0s; }
+html.ds-v2 .rate-own-field:has(input[aria-invalid]) { border-color: var(--n-tag); }
+html.ds-v2 .rate-own-field input { flex: 1; min-width: 0; padding: 0; border: 0; outline: none; background: none; color: var(--n-ink); font: 400 16px/24px 'Fredoka', sans-serif; }
+html.ds-v2 .rate-own-field input::placeholder { color: #9b8278; }
+html.ds-v2 .rate-own-add { flex: none; display: grid; place-items: center; width: 34px; height: 27px; padding: 0; border: 0; border-radius: 10px; background: var(--n-yellow); color: var(--n-edge); cursor: pointer; }
+html.ds-v2 .rate-own-add:disabled { background: var(--n-dim); color: var(--n-dim-icon); cursor: default; }
+html.ds-v2 .rate-refused { font: 400 14px/21px 'Fredoka', sans-serif; color: var(--n-ink); }
+/* a click on what rests still counts as a click beside the tag field */
+html.ds-v2 :is(.rate-chat, .cw3-bottom.rating) :disabled { pointer-events: none; }
+@media (max-width: 820px) { html.ds-v2 .rate-chat { width: auto; max-width: 100%; margin-right: 0; } }
+@media (prefers-reduced-motion: reduce) { html.ds-v2 :is(.rate-own, .rate-own-label, .rate-own-field) { transition: none !important; } }
+
+/* the feedback and "Tune future crafts" cards (CraftFeedback.tsx): the game's text field and text sizes */
+html.ds-v2 .fb-vote .fb-comment input { padding: 8px 14px; border: 1.5px solid #c9a99c; border-radius: 14px; background: #fffcf6; color: var(--n-ink); font-size: 16px; line-height: 24px; }
+html.ds-v2 :is(.fb-vote-sub, .fb-reasons-hint, .fb-count, .fb-comment, .fb-progress, .fb-q-eyebrow, .fb-q-help, .fb-answer-desc) { font-size: 14px; line-height: 21px; }
+html.ds-v2 .fb-q-title { font-size: 20px; line-height: 26px; }
+html.ds-v2 .fb-answer-name { font-size: 16px; }
+
+/* ==== Mitchy's horoscope: the birthday field, "Read it" where the workshop has "Craft it" ==== */
+html.ds-v2 .talk-birth input { padding: 10px 14px; border: 1.5px solid #c9a99c; border-radius: 14px; background: #fffcf6; color: var(--n-ink); font: 400 16px/24px 'Fredoka', sans-serif; color-scheme: light; }
+html.ds-v2 .talk-birth input::placeholder { color: #9b8278; }
+html.ds-v2 .talk-birth input:focus::placeholder { color: transparent; } /* blank once clicked */
+html.ds-v2 .talk-birth input:focus { border-color: var(--n-edge); }
+
+/* ==== a quest is done (quest/TestScreens.tsx): white paper, centred ==== */
+html.ds-v2 .quest-done { box-sizing: border-box; width: max-content; max-width: min(420px, calc(100vw - 32px)); padding: 24px 28px; border: 0; border-radius: 24px; background: var(--n-paper); backdrop-filter: none; -webkit-backdrop-filter: none; font-family: 'Fredoka', sans-serif; letter-spacing: 0; }
+html.ds-v2 .quest-done > * { letter-spacing: 0; text-transform: none; color: var(--n-ink); }
+html.ds-v2 .quest-done-kicker { font: 400 14px/21px 'Fredoka', sans-serif; color: var(--n-ink2); }
+html.ds-v2 .quest-done-title { margin: 2px 0 14px; font: 600 20px/26px 'Fredoka', sans-serif; }
+html.ds-v2 .quest-done-text { font: 500 16px/24px 'Fredoka', sans-serif; text-wrap: balance; }
+
+/* ==== between part 1 and 2: the full page (.full-screen), under the "saving" screen ==== */
+.full-screen.tt-page { z-index: 1400; animation: tt-in .4s ease; }
+.full-screen.tt-page > div { width: min(680px, 100%); }
+.full-screen.tt-page h2 { margin-bottom: 24px; font-size: clamp(32px, 5vw, 48px); line-height: 1.2; }
+.full-screen.tt-page p { font-size: clamp(18px, 2.4vw, 24px); line-height: 1.6; }
+.full-screen.tt-page .full-btns { width: 340px; margin-top: 48px; }
+.full-screen.tt-page .full-btn { padding: 16px 24px; border-radius: 20px; font-size: 24px; line-height: 32px; }
+
+/* ==== the map's pins: the chat's avatars, smaller ==== */
+html.ds-v2 .map-pin { filter: none; }
+html.ds-v2 .map-arrow .map-avatar { box-sizing: border-box; width: 44px; height: 44px; margin: 0; padding: 0; border: 3.5px solid #fff; border-radius: 14px; background: #fff 50% 50% / 125% no-repeat; image-rendering: pixelated; }
+html.ds-v2 .map-arrow .map-avatar[aria-label='You'] { background-size: 140%; background-position: 50% 8%; }
+html.ds-v2 .map-arrow svg { margin-top: -3px; }
+html.ds-v2 .map-arrow path { fill: #fff; stroke: none; }
+@media (prefers-reduced-motion: reduce) { html.ds-v2 .map-arrow { animation: none; } }

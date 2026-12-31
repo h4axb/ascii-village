@@ -6,8 +6,8 @@
 //
 // The luck reading is a daily saju (saju.ts): the first time, Mitchy asks for
 // the player's birthday. It stays in this browser (shared by every link, so
-// it is asked only once) and only the worked-out pillars reach the AI. "Get a
-// general horoscope" keeps a general one.
+// it is asked only once) and only the worked-out pillars reach the AI. ("Get a
+// general horoscope" is only on /alt; an answer kept from before still counts.)
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as S from './sprites';
 import { mitchyLuck, mitchySmallTalk } from './llm';
@@ -16,6 +16,7 @@ import { dailySaju } from './saju';
 import { Bubble, ChatMessage, Frame, Sheet, type Speaker } from './ui';
 import { useMitchyLook } from './useMitchyLook';
 import { NEW_DESIGN } from './design';
+import { BirthField, birthIso } from './BirthField';
 import { isOffline, useOffline } from './recovery/online';
 
 // his portrait follows his current look (the world editor can swap it)
@@ -147,7 +148,7 @@ export function MitchyTalk({
     setLines((l) => [
       ...l,
       { who: 'me', text: LUCK_Q },
-      { who: 'mitchy', text: 'For a personal horoscope, I’ll need a birthday. Or shall we see what the stars have in mind for everyone today?' },
+      { who: 'mitchy', text: NEW_DESIGN ? 'For a personal horoscope, I’ll need a birthday. When were you born?' : 'For a personal horoscope, I’ll need a birthday. Or shall we see what the stars have in mind for everyone today?' },
     ]);
     setAskingBirth(true);
   }
@@ -166,6 +167,25 @@ export function MitchyTalk({
   }
   const birthBad = birthTouched && (birthPart || (!!birth && (birth < MIN_BIRTH || birth > today())));
   const birthOk = /^\d{4}-\d{2}-\d{2}$/.test(birth) && birth >= MIN_BIRTH && birth <= today();
+
+  // (new design) the typed date, "05.04.1996"
+  const birthRef = useRef<HTMLInputElement>(null);
+  const [birthText, setBirthText] = useState('');
+  function typeBirth(text: string) {
+    const iso = birthIso(text);
+    setBirthText(text);
+    setBirth(iso ?? '');
+    setBirthPart(false);
+    setBirthTouched(false);
+    if (text.length === 10 && !(iso && iso >= MIN_BIRTH && iso <= today())) refuseBirth();
+  }
+  // no date that can be right: the field shakes, what was typed stays in it
+  function refuseBirth() {
+    setBirthPart(true);
+    setBirthTouched(true);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    birthRef.current?.animate([0, -8, 8, -6, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 400, easing: 'ease-in-out' });
+  }
 
   const options = [
     {
@@ -231,50 +251,67 @@ export function MitchyTalk({
             {askingBirth && (
               <form
                 className="talk-birth"
+                id="talk-birth"
                 noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (birthOk) giveBirth(birth);
+                  else if (NEW_DESIGN) refuseBirth();
                   else setBirthTouched(true);
                 }}
               >
                 <label>
-                  <span>Birthday</span>
-                  <input
-                    type="date"
-                    value={birth}
-                    min={MIN_BIRTH}
-                    max={today()}
-                    autoFocus
-                    aria-invalid={birthBad || undefined}
-                    aria-describedby={birthBad ? 'birth-error' : undefined}
-                    onChange={(e) => {
-                      setBirth(e.target.value);
-                      setBirthPart(e.target.validity.badInput);
-                    }}
-                    onBlur={(e) => {
-                      setBirthPart(e.target.validity.badInput);
-                      setBirthTouched(true);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key !== 'Escape') e.stopPropagation(); // typing stays out of the world
-                    }}
-                  />
+                  {!NEW_DESIGN && <span>Birthday</span>}
+                  {NEW_DESIGN ? (
+                    <BirthField
+                      ref={birthRef}
+                      value={birthText}
+                      invalid={birthBad}
+                      describedBy={birthBad ? 'birth-error' : undefined}
+                      onChange={typeBirth}
+                      onLeave={() => birthText && !birthOk && !birthBad && refuseBirth()}
+                    />
+                  ) : (
+                    <input
+                      type="date"
+                      value={birth}
+                      min={MIN_BIRTH}
+                      max={today()}
+                      autoFocus
+                      aria-invalid={birthBad || undefined}
+                      aria-describedby={birthBad ? 'birth-error' : undefined}
+                      onChange={(e) => {
+                        setBirth(e.target.value);
+                        setBirthPart(e.target.validity.badInput);
+                      }}
+                      onBlur={(e) => {
+                        setBirthPart(e.target.validity.badInput);
+                        setBirthTouched(true);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'Escape') e.stopPropagation(); // typing stays out of the world
+                      }}
+                    />
+                  )}
                 </label>
+                {/* (new design: no words around the field; this one is only read out) */}
                 {birthBad && (
                   <span className="talk-birth-error" id="birth-error" role="alert">
-                    Enter a date between 1 January 1900 and today.
+                    Enter a real date between 1 January 1900 and today.
                   </span>
                 )}
-                <div className="talk-birth-actions">
-                  <button type="submit" className="ds-option" disabled={!birthOk}>
-                    Get my horoscope
-                  </button>
-                  <button type="button" className="ds-option" onClick={() => giveBirth('none')}>
-                    Get a general horoscope
-                  </button>
-                </div>
-                <span className="ds-muted talk-birth-note">The birthday is stored only in this browser.</span>
+                {/* (new design: only "Read it" in the corner, below) */}
+                {!NEW_DESIGN && (
+                  <div className="talk-birth-actions">
+                    <button type="submit" className="ds-option" disabled={!birthOk}>
+                      Get my horoscope
+                    </button>
+                    <button type="button" className="ds-option" onClick={() => giveBirth('none')}>
+                      Get a general horoscope
+                    </button>
+                  </div>
+                )}
+                {!NEW_DESIGN && <span className="ds-muted talk-birth-note">The birthday is stored only in this browser.</span>}
               </form>
             )}
             {!busy && !askingBirth && (
@@ -295,6 +332,18 @@ export function MitchyTalk({
             )}
           </div>
         </div>
+        {/* the workshop's input row: its text field rests, "Read it" where it has "Craft it" */}
+        {NEW_DESIGN && askingBirth && (
+          <div className="cw3-bottom">
+            <Frame className="cw3-prompt" brackets={false}>
+              <input className="cw3-input" disabled placeholder="Enter your birthday to continue." aria-label="Message to Mitchy" />
+              <span className="cw3-count">0/80</span>
+            </Frame>
+            <button type="submit" form="talk-birth" className="cw3-craft" disabled={!birthOk}>
+              Read it
+            </button>
+          </div>
+        )}
       </Frame>
     </Sheet>
   );

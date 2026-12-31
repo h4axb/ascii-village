@@ -332,6 +332,15 @@ html.ds-v2 .qp-card { min-height: 204px !important; }
 @keyframes ia-pop { from { transform: scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ia-badge { animation-duration: .01s; } }
 
+/* --- a click on something in the world: its question, or "Move closer to …", over it (App.tsx
+   worldClick, AtObject). The world behind stays sharp ------------------------------------- */
+.ia-anchor { position: absolute; pointer-events: none; visibility: hidden; }
+.at-object-box { position: fixed; left: 0; top: 0; z-index: 1001; width: max-content; pointer-events: none; }
+.overlay .at-object-box { pointer-events: auto; }
+html.ds-v2 .overlay.at-object.at-object.at-object { background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.ds-v2 .at-object-box .ds-panel { width: max-content; min-width: 260px; max-width: min(320px, calc(100vw - 24px)); }
+.ia-note { padding: 8px 14px; border-radius: 12px; background: var(--n-paper); box-shadow: 0 2px 0 #e2d2ae; font: 500 16px/24px 'Fredoka', sans-serif; letter-spacing: 0; color: var(--n-ink); }
+
 /* --- "F plant seed": a cream pill, the key a small yellow button ------------------------- */
 html.ds-v2 .fpop { background: var(--n-cream) !important; border: 0 !important; border-radius: 999px !important; box-shadow: none !important; padding: 6px 18px 6px 8px !important; }
 html.ds-v2 .fpop-name { color: var(--n-ink) !important; font-weight: 500 !important; font-size: 17px !important; }
@@ -447,7 +456,7 @@ html.ds-v2 .ds-panel .ds-settings-section { padding-left: 16px; }
 html.ds-v2 .ds-panel .ds-controls .ds-settings-note { margin: 12px 0 0 !important; }
 html.ds-v2 .ds-panel.ds-settings:not(.ds-settings-page) { width: min(420px, 92vw); }
 /* the HUD (quest card, coins, picture) steps back behind a panel as it does behind crafting and the inventory */
-html.ds-v2 .overlay:not(.hint-overlay):has(> .ds-panel) { z-index: 1001; }
+html.ds-v2 .overlay:not(.hint-overlay):has(> .ds-panel), html.ds-v2 .overlay.at-object { z-index: 1001; }
 
 
 /* the avatar as in the crafting panel: design/avatars/mitchy.svg, zoomed 125 %, white frame 3.5 px, radius 14;

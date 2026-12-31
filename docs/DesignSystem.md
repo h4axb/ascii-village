@@ -34,8 +34,8 @@ If the code and this file disagree, the code wins and this file gets updated.
    scrim (`rgba(28, 28, 26, 0.2)` + `blur(6px)`), never a black curtain.
    The same layer behind every window and panel (also the map, the rating and
    the name entry). Questions inside the workshop and the paint mode have the very same layer,
-   once, over the world and the workshop together (never one blur inside another). Not behind dialogue lines and the pick
-   popup: they belong to something in the world that has to stay visible.
+   once, over the world and the workshop together (never one blur inside another). Not behind dialogue lines, the pick
+   popup and the questions over an object: they belong to something in the world that has to stay visible.
 5. **Two typefaces, two jobs.** Fredoka for all interface text. The game's
    monospace grid font for anything made of glyphs (sprites, items, the
    world). Sprites inside UI boxes keep the grid font.
@@ -259,7 +259,7 @@ scrolling.
 | Avatar (bottom left) | as in the game; its menu buttons yellow with ochre icons, labels on cream pills. A click on the hand turns its label into one yellow button, no box: "Equip" with an empty hand, "Unequip" with something in it (16/24 500, radius 14); clicked again, the label is back |
 | Coins (bottom left) | the money pill |
 | Prompt "F plant seed" | cream pill, the key a small yellow button with a hard edge |
-| A click on something in the world (flower, palm tree, bench, gate, shop, a plant, the boat, a placed item) | always the same small `<ChoicePanel>` in the middle, never a popup at the object: the question as title in the F prompt's words (voice/Gameplay.md), its action first and yellow [F], Cancel [Esc]. A garden plant shows its own picture (92 px, `--n-soft`, radius 14) |
+| A click on something in the world (flower, palm tree, bench, gate, shop, a plant, the boat, a placed item) | **In reach** (as far as the F prompt; boat and placed items 3 tiles): the small `<ChoicePanel>` over the object (`AtObject`), 260 px wide (up to 320 with text), 14 px above its drawn box, under it when there is no room, always 12 px inside the window. No scrim, no blur; the object keeps its outline. The question as title in the F prompt's words (voice/Gameplay.md), its action first and yellow [F], Cancel [Esc]. A click beside it or walking on (WASD) closes it. A garden plant shows its own picture (92 px, `--n-soft`, radius 14). **From farther away**: only the note "Move closer to the flower." in the same place (paper, radius 12, padding 8/14, text 16/24 500, `0 2px 0 #e2d2ae`), for 2.2 s. Mitchy in reach: straight to his menu, centred as before. An item placed on another island can't be walked to, so it can be returned from anywhere |
 
 ### Crafting (Mitchy's workshop)
 
@@ -463,7 +463,8 @@ goes on the click. A date that can't be right shakes the field (400 ms, 8 px) an
 ## 8d. Interaction outline (`App.tsx` `iaDefs` / `iaBadgeEl`, look in `src/data/interactLook.json`)
 
 - What can be used gets a flat outline in cream `#fff1d6` round its own drawn shape, when it is in reach
-  (and also when the mouse is over an object). An SVG filter grows the shape (blocky stays blocky,
+  and when the mouse is over it, from any distance (Mitchy, the doors, plants, the boat and placed items
+  too); it stays while the object's question or "Move closer to …" is open. An SVG filter grows the shape (blocky stays blocky,
   round stays round, corners softened). On the outline the object casts a hard shadow right and
   below, because the light comes from the top left.
 - Assets (stable ids):

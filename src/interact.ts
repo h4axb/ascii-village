@@ -2,7 +2,8 @@
 // call it, what question to ask, and what happens on "yes". Replaces the old
 // proximity-gated `[F]` model (fTarget/gTarget/cropSlot + PRIO + doF()'s
 // switch in App.tsx) — see the session plan for why: hover shows a name from
-// anywhere on screen, click asks a question (its action / Cancel), no walking up required.
+// anywhere on screen; a click in reach asks a question (its action / Cancel) over the object, from
+// farther away it only says to move closer (App.tsx worldClick).
 import type { Ent, EntityKind } from './world';
 import type { PlantedCrop, Doors, DoorId } from './farm';
 import type { SlotEffect } from './farm';
@@ -15,10 +16,14 @@ export type InteractRef =
 // The one wording: the F prompt says "open shop", the modal a click opens asks "Open shop?"
 export const askFor = (action: string) => `${action[0].toUpperCase()}${action.slice(1)}?`;
 
+// A click on something out of reach
+export const moveCloser = (name: string) => `Move closer to ${name}.`;
+
 export interface InteractionCopy {
   action: string; // the F prompt, verb first: "open shop" (as the modal's title: askFor)
   yes: string; // the options: what it does, and the way out
   no?: string; // (Cancel)
+  name: string; // what it is, for a click from too far away: "the shop" (moveCloser)
 }
 
 // What each invisible 'hotspot' entity over the house picture is: the front
@@ -30,6 +35,7 @@ export const HOTSPOT_INFO: Record<string, HotspotInfo> = {
   'house-door': {
     action: 'open home storage',
     yes: 'Open',
+    name: 'the house',
     act: 'house',
   },
 };
@@ -66,19 +72,20 @@ export function describeInteraction(ref: InteractRef, ctx: InteractCtx): Interac
     return {
       action: isOpen ? 'close the gate' : 'open the gate',
       yes: isOpen ? 'Close' : 'Open',
+      name: 'the gate',
     };
   }
   if (ref.kind === 'crop') {
     const c = ctx.crops.find((cr) => cr.slot === ref.slot);
     if (!c) return null;
     const yes = c.stage === 'ready' ? 'Harvest' : c.stage === 'failed' ? 'Remove' : 'Water';
-    return { action: `${yes.toLowerCase()} ${c.name.toLowerCase()}`, yes };
+    return { action: `${yes.toLowerCase()} ${c.name.toLowerCase()}`, yes, name: `the ${c.name.toLowerCase()}` };
   }
   // ref.kind === 'entity'
   const e = ctx.ents.find((x) => x.id === ref.id);
   if (!e || !e.interactable) return null;
   // an asset tree with fruit (the coconut palm) is shaken like a palm
-  if (e.overlay?.some((o) => o.g !== undefined)) return { action: 'shake palm tree', yes: 'Shake' };
+  if (e.overlay?.some((o) => o.g !== undefined)) return { action: 'shake palm tree', yes: 'Shake', name: 'the palm tree' };
   switch (e.kind) {
     case 'flower':
     case 'stone':
@@ -88,22 +95,23 @@ export function describeInteraction(ref: InteractRef, ctx: InteractCtx): Interac
     case 'fern':
     case 'iceflower':
     case 'flowerplus': {
-      return { action: `collect ${COLLECT_NAME[e.kind] ?? e.kind}`, yes: 'Collect' };
+      const name = COLLECT_NAME[e.kind] ?? e.kind;
+      return { action: `collect ${name}`, yes: 'Collect', name: `the ${name}` };
     }
     case 'palm':
-      return { action: 'shake palm tree', yes: 'Shake' };
+      return { action: 'shake palm tree', yes: 'Shake', name: 'the palm tree' };
     case 'gate': {
       const open = ctx.openGates.has(e.id);
-      return { action: open ? 'close the gate' : 'open the gate', yes: open ? 'Close' : 'Open' };
+      return { action: open ? 'close the gate' : 'open the gate', yes: open ? 'Close' : 'Open', name: 'the gate' };
     }
     case 'bench':
       return ctx.sittingOn === e.id
-        ? { action: 'stand up', yes: 'Stand up', no: 'Stay seated' }
-        : { action: 'sit on the bench', yes: 'Sit' };
+        ? { action: 'stand up', yes: 'Stand up', no: 'Stay seated', name: 'the bench' }
+        : { action: 'sit on the bench', yes: 'Sit', name: 'the bench' };
     case 'cat':
-      return { action: 'talk to Mitchy', yes: 'Talk' };
+      return { action: 'talk to Mitchy', yes: 'Talk', name: 'Mitchy' };
     case 'shop':
-      return { action: 'open shop', yes: 'Open' };
+      return { action: 'open shop', yes: 'Open', name: 'the shop' };
     case 'hotspot': {
       const info = HOTSPOT_INFO[e.id];
       if (!info) return null;

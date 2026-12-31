@@ -105,7 +105,7 @@ import { TabPanel } from './recovery/TabPanel';
 import { askOtherTabs, lostToOtherTab, onTabRole, setTabSave, startPlaying, tabRole, waitForChoice } from './recovery/tabs';
 import { NO_SAVE, SAVE_KEYS, UNTIMED, UNTIMED_SAVE, coins, plural, saveTime, timeLeft } from './text';
 import type { SaveState } from './save';
-import { askFor, describeInteraction, runInteraction } from './interact';
+import { askFor, moveCloser, describeInteraction, runInteraction } from './interact';
 import type { InteractRef, InteractCtx, InteractActions } from './interact';
 import { applyOutfit } from './outfit';
 import type { Outfit } from './outfit';
@@ -6407,6 +6407,11 @@ function Game() {
   // the new design's interaction outline (design-v2.css .ia-out, IaOutlineDefs): the object under
   // the mouse gets a light-yellow outline round its shape; the one in reach also its F badge
   const [hoverEnt, setHoverEnt] = useState<string | null>(null);
+  // "Move closer to …" over the thing clicked from too far away (worldClick)
+  const [farNote, setFarNote] = useState<{ key: string; text: string } | null>(null);
+  const farTimer = useRef<number>();
+  const worldClickRef = useRef<(key: string) => void>(() => {});
+  const iaAnchorRef = useRef<HTMLDivElement>(null);
   useSyncExternalStore(onIaLook, iaRevision); // the Interact tab's live edits
 
   // The tile gap between the player's box and an object's drawn box (its
@@ -6442,6 +6447,15 @@ function Game() {
     return Math.max(gx, gy);
   }
 
+  // How far the player is from an object, and from how far it can be used: the F prompt and a click
+  // go by the same two
+  const entGap = (e: Ent) => Math.min(near(e, player), boxGap(e));
+  const entReach = (e: Ent) => (e.kind === 'shop' ? 3 : PROMPT_WIDE_KINDS.has(e.kind) ? 2 : 1);
+  // beside any part of the body (a seed level with the head counts: in a small bed the feet can't
+  // get near the top row)
+  const slotGap = (s: { x: number; y: number }) =>
+    Math.max(Math.max(0, s.x - (player.x + PLAYER_T.wT - 1), player.x - s.x), Math.max(0, s.y - (player.y + PLAYER_T.hT - 1), player.y - s.y));
+
   // The thing in reach, named over it with the F key (the hover label): every interactable within
   // a tile of the player's feet (2 for Mitchy and the buildings), the nearest
   // one winning - by tile gap, then by the distance between the two feet.
@@ -6457,8 +6471,8 @@ function Game() {
       // from any side, all the way round: the nearer of the feet-to-base gap
       // and the gap between the player's whole box and the object's drawn box
       // (so the top of a palm's crown counts too)
-      const reach = Math.min(near(e, player), boxGap(e));
-      if (reach > (e.kind === 'shop' ? 3 : PROMPT_WIDE_KINDS.has(e.kind) ? 2 : 1)) continue;
+      const reach = entGap(e);
+      if (reach > entReach(e)) continue;
       const ref: InteractRef = { kind: 'entity', id: e.id };
       if (!describeInteraction(ref, interactCtx)) continue;
       // a tree already shaken this window yields to the fruit lying at its
@@ -6471,14 +6485,11 @@ function Game() {
       if (!best || gap < best.gap || (gap === best.gap && dist < best.dist)) best = { ref, gap, dist };
     }
     // a planted seed in reach, with the watering tool in hand: water it
-    const feetY = player.y + PLAYER_T.hT - 1;
     for (const c of crops) {
       if (!canWater(c) && c.stage !== 'ready' && c.stage !== 'failed') continue; // water it, harvest it once grown, pluck it once dried
       const s = plot.slots[c.slot];
       if (!s) continue;
-      // beside any part of the body (a seed level with the head counts:
-      // in a small bed the feet can't get near the top row)
-      const gap = Math.max(Math.max(0, s.x - (player.x + PLAYER_T.wT - 1), player.x - s.x), Math.max(0, s.y - feetY, player.y - s.y));
+      const gap = slotGap(s);
       if (gap > 1) continue;
       const dist = Math.hypot(s.x + 0.5 - pcx, s.y + 1 - pcy);
       if (!best || gap < best.gap || (gap === best.gap && dist < best.dist)) best = { ref: { kind: 'crop', slot: c.slot }, gap, dist };
@@ -7378,6 +7389,13 @@ function Game() {
         }
         return;
       }
+      // a question over an object doesn't hold the player: walking on closes it (the arrows pick)
+      if (askAt && DIRS[k] && !k.startsWith('arrow')) {
+        modalRef.current = null;
+        setModal(null);
+        if (!ev.repeat) holdStart(k);
+        return;
+      }
       const oi = optInfo(modal);
       if (oi) {
         if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
@@ -7446,6 +7464,98 @@ function Game() {
 
   const nothingEnt = nothingId ? ents.find((e) => e.id === nothingId) : null;
 
+  // ---- a click on something in the world (new design) ----
+  // In reach: its question, over it. From farther away: only "Move closer to …" there. `key` names
+  // the clicked thing for its box and outline: an entity's or a placed item's id, or slot-<n>.
+  function worldClick(key: string) {
+    if (cinematic || mapOpen || editorOpen || placing) return;
+    const far = (name: string) => {
+      if (riding) return; // (sailing: the click is the shore's, questShoreClick)
+      window.clearTimeout(farTimer.current);
+      setFarNote({ key, text: moveCloser(name) });
+      farTimer.current = window.setTimeout(() => setFarNote(null), 2200);
+    };
+    const ask = (m: Modal) => {
+      setFarNote(null);
+      setModal(m);
+    };
+    const slot = /^slot-(\d+)$/.exec(key);
+    if (slot) {
+      const i = Number(slot[1]);
+      const c = crops.find((x) => x.slot === i);
+      if (!c || !plot.slots[i]) return;
+      if (slotGap(plot.slots[i]) > 1) far(`the ${c.name.toLowerCase()}`);
+      else ask({ t: 'crop', slot: i, sel: 0 });
+      return;
+    }
+    const p = placedItems.find((x) => x.id === key);
+    if (p) {
+      const { wT, hT } = spriteTiles(p.sprite, p.scale, p.rotation);
+      const gx = Math.max(p.x - (player.x + PLAYER_T.wT - 1), 0, player.x - (p.x + wT - 1));
+      const gy = Math.max(p.y - (player.y + PLAYER_T.hT - 1), 0, player.y - (p.y + hT - 1));
+      const boat = quest?.boat?.id === p.id;
+      // (an item placed on another island can't be walked to: it comes back from here)
+      const away = !boat && nearestIsland(player.x, player.y).idx !== nearestIsland(p.x, p.y).idx;
+      if (Math.hypot(gx, gy) > BOARD_REACH && !away) far(boat ? 'the boat' : p.name);
+      else ask({ t: 'placed', id: p.id, sel: 0 });
+      return;
+    }
+    const e = ents.find((x) => x.id === key);
+    if (!e) return;
+    if (isPond(e)) {
+      const pond = nearestPond();
+      if (pond?.e.id === e.id && pond.gap <= POND_REACH) {
+        setFarNote(null);
+        fillAtPond();
+      } else far('the pond');
+      return;
+    }
+    const ref: InteractRef = { kind: 'entity', id: e.id };
+    const copy = describeInteraction(ref, interactCtx);
+    if (!copy) return;
+    if (sitting?.id !== e.id && (!canInteract(e) || entGap(e) > entReach(e))) far(copy.name);
+    // no "talk to Mitchy?" confirm: straight to his menu
+    else if (e.kind === 'cat') {
+      setFarNote(null);
+      doInteraction(ref);
+    } else ask({ t: 'interact', ref, sel: 0 });
+  }
+  // (the sprites are memoised and may keep an old render's handler: always through this ref)
+  worldClickRef.current = worldClick;
+  const hoverOn = (key: string) => (NEW_DESIGN ? { onMouseEnter: () => setHoverEnt(key), onMouseLeave: () => setHoverEnt((h) => (h === key ? null : h)) } : {});
+  // what the open question or the note belongs to
+  const askKey = !NEW_DESIGN || !modal ? null : modal.t === 'interact' && modal.ref.kind === 'entity' ? modal.ref.id : modal.t === 'placed' ? modal.id : modal.t === 'crop' ? `slot-${modal.slot}` : null;
+  const askAt = NEW_DESIGN && !!modal && F_MODALS.has(modal.t);
+  const heldKey = askKey ?? farNote?.key ?? null;
+  // its drawn box in the world (ch / em): the question and the note stand over it
+  function worldBox(key: string | null): IaBox | null {
+    if (modal?.t === 'land') return { x: modal.x * TILE_CH, y: modal.y * TILE_LN, w: TILE_CH, h: TILE_LN };
+    if (!key) return null;
+    const slot = /^slot-(\d+)$/.exec(key);
+    if (slot) {
+      const i = Number(slot[1]);
+      const s = plot.slots[i];
+      const c = crops.find((x) => x.slot === i);
+      if (!s || !c) return null;
+      const look = cropLook(c, wt, fxFor(i));
+      const cols = Math.max(...look.sprite.map((l) => l.length));
+      const h = look.palette ? (look.sprite.length * (look === CROP_ART.sprout ? 1 : 1.75) * TILE_CH) / cols : TILE_LN;
+      // over its water bar or badge too
+      const top = Math.min((s.y + 1) * TILE_LN - h, s.y * TILE_LN - 1.65);
+      return { x: s.x * TILE_CH, y: top, w: TILE_CH, h: (s.y + 1) * TILE_LN - top };
+    }
+    const p = placedItems.find((x) => x.id === key);
+    if (p) {
+      const { wT, hT } = spriteTiles(p.sprite, p.scale, p.rotation);
+      return { x: p.x * TILE_CH, y: p.y * TILE_LN, w: wT * TILE_CH, h: hT * TILE_LN };
+    }
+    const e = ents.find((x) => x.id === key);
+    if (!e) return null;
+    const a = iaAsset(e);
+    const door = a && IA_DOORS.has(a) ? iaDoorOf(e, a) : null;
+    return door ? iaRectsBox(door.host, door.rects) : iaEntBox(e);
+  }
+
   // ---- the interaction outline (new design) ----
   // what is in reach (its outline and F) and what is under the mouse (its outline); the filters
   // used this render are collected in iaCol and drawn once at the end of the world (iaDefs)
@@ -7475,9 +7585,11 @@ function Game() {
   const iaNearId = iaNearEnt && iaAsset(iaNearEnt) ? iaNearEnt.id : iaNearPond && pondPrompt?.e.kind !== 'pond' ? iaNearPond : null;
   const iaNearSlot = iaOn && iaRef?.kind === 'crop' ? iaRef.slot : null;
   const iaNearBoat = iaOn && boatPrompt?.kind === 'board' ? (quest?.boat?.id ?? null) : null;
-  const iaHoverId = iaOn && hoverEnt && ents.some((e) => e.id === hoverEnt && iaAsset(e) && canInteract(e)) ? hoverEnt : null;
+  // under the mouse, from any distance; and what the open question or the note belongs to
+  const iaHoverId = iaOn && !mapOpen && !editorOpen && hoverEnt && !ents.some((e) => e.id === hoverEnt && e.fallFrom) ? hoverEnt : null;
+  const anchorBox = askAt || farNote ? worldBox(heldKey) : null;
   const fruitFalling = ents.some((e) => e.fallFrom);
-  const iaOutlined = new Set<string>([iaNearId, iaHoverId].filter((x): x is string => !!x));
+  const iaOutlined = new Set<string>([iaNearId, iaHoverId, heldKey].filter((x): x is string => !!x));
   // a door drawn on a building: its ring (and, in reach, its F) over the building
   function iaDoorOf(e: Ent, asset: string): { host: Ent; rects: [number, number, number, number][] } | null {
     // (its box, interactLook.ts region: a rectangle round the whole door)
@@ -8244,10 +8356,10 @@ function Game() {
                   const wide = (look === CROP_ART.sprout ? 1 : 1.75);
                   const k = (wide * TILE_CH) / cols;
                   // in reach: its outline and F (an asset per growth look: crop-<art>)
-                  const iaA = iaNearSlot === i ? `crop-${Object.keys(CROP_ART).find((n) => CROP_ART[n as keyof typeof CROP_ART] === look) ?? c.stage}` : null;
+                  const iaA = iaNearSlot === i || iaOutlined.has(`slot-${i}`) ? `crop-${Object.keys(CROP_ART).find((n) => CROP_ART[n as keyof typeof CROP_ART] === look) ?? c.stage}` : null;
                   return (
                     <Fragment key={`slot-${i}`}>
-                    {iaA &&
+                    {iaA && iaNearSlot === i &&
                       iaBadgeEl('ia-f', { x: (s.x + 0.5) * TILE_CH - (cols * k) / 2, y: (s.y + 1) * TILE_LN - rows * k, w: cols * k, h: rows * k }, iaA, s.y + 1)}
                     <SolidSpriteCanvas
                       className="crop-art"
@@ -8266,7 +8378,8 @@ function Game() {
                       lineH={dims.lineH}
                       res={dims.scale * zoom * k * (window.devicePixelRatio || 1)}
                       outline={null}
-                      onClick={() => setModal({ t: 'crop', slot: i, sel: 0 })}
+                      onClick={() => (NEW_DESIGN ? worldClickRef.current(`slot-${i}`) : setModal({ t: 'crop', slot: i, sel: 0 }))}
+                      {...hoverOn(`slot-${i}`)}
                     />
                     </Fragment>
                   );
@@ -8288,7 +8401,7 @@ function Game() {
                     }}
                     onClick={
                       // straight to the plant's own choices (no yes/no confirm first)
-                      c ? () => setModal({ t: 'crop', slot: i, sel: 0 }) : undefined
+                      c ? () => (NEW_DESIGN ? worldClickRef.current(`slot-${i}`) : setModal({ t: 'crop', slot: i, sel: 0 })) : undefined
                     }
                   >
                     {spr.join('\n')}
@@ -8339,8 +8452,9 @@ function Game() {
                   {iaNearPond === e.id && iaBadgeEl('ia-f', iaEntBox(e), 'pond', footprint(e).row)}
                   <PondLayer
                     ent={e}
-                    iaStyle={iaNearPond === e.id ? { filter: iaFilterUrl(iaCol, 'pond', e.scale ?? 1) } : undefined}
-                    onClick={!cinematic ? fillAtPond : undefined}
+                    iaStyle={iaNearPond === e.id || iaOutlined.has(e.id) ? { filter: iaFilterUrl(iaCol, 'pond', e.scale ?? 1) } : undefined}
+                    onClick={!cinematic ? () => (NEW_DESIGN ? worldClickRef.current(e.id) : fillAtPond()) : undefined}
+                    {...hoverOn(e.id)}
                     charW={dims.charW}
                     lineH={dims.lineH}
                     res={dims.scale * zoom * (window.devicePixelRatio || 1)}
@@ -8472,15 +8586,18 @@ function Game() {
                       !!e.bg
                     }
                     onClick={
-                      canInteract(e)
+                      NEW_DESIGN
+                        ? (e.interactable && !e.fallFrom) || isPond(e)
+                          ? () => worldClickRef.current(e.id)
+                          : undefined
+                        : canInteract(e)
                         ? e.kind === 'cat'
                           ? // no "talk to Mitchy?" confirm: straight to his menu
                             () => doInteraction({ kind: 'entity', id: e.id })
                           : () => setModal({ t: 'interact', ref: { kind: 'entity', id: e.id }, sel: 0 })
                         : undefined
                     }
-                    onMouseEnter={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt(e.id) : undefined}
-                    onMouseLeave={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt((h) => (h === e.id ? null : h)) : undefined}
+                    {...(iaAsset(e) ? hoverOn(e.id) : {})}
                   />
                   {iaOutlined.has(e.id) && iaPondEl('ia-pond', e, place, iaCol)}
                   {iaNearId === e.id && pondOutline(e)?.crown && iaBadgeEl('ia-f', iaEntBox(e), 'pond', place.zIndex)}
@@ -8528,7 +8645,8 @@ function Game() {
                 {iaNearBoat === p.id &&
                   iaBadgeEl('ia-f', { x: p.x * TILE_CH, y: p.y * TILE_LN, w: (p.scale ?? 1) * Math.max(...p.sprite.map((l) => l.length)), h: (p.scale ?? 1) * p.sprite.length }, 'boat', Math.floor(p.y))}
                 <PlacedItemView
-                  iaStyle={iaNearBoat === p.id ? { filter: iaFilterUrl(iaCol, 'boat', p.scale ?? 1) } : undefined}
+                  iaStyle={iaNearBoat === p.id || iaOutlined.has(p.id) ? { filter: iaFilterUrl(iaCol, quest?.boat?.id === p.id ? 'boat' : 'placed', p.scale ?? 1) } : undefined}
+                  {...hoverOn(p.id)}
                   x={p.x}
                   y={p.y}
                   sprite={p.sprite}
@@ -8544,7 +8662,8 @@ function Game() {
                   onClick={(e) => {
                     if (placing || cinematic || mapOpen || editorOpen) return;
                     e.stopPropagation();
-                    setModal({ t: 'placed', id: p.id, sel: 0 });
+                    if (NEW_DESIGN) worldClickRef.current(p.id);
+                    else setModal({ t: 'placed', id: p.id, sel: 0 });
                   }}
                 />
                 </Fragment>
@@ -8575,6 +8694,10 @@ function Game() {
                 onKnock={knockTree}
               />
               {iaDefs(iaCol)}
+              {/* where the question or the note stands (AtObject) */}
+              {anchorBox && (
+                <div ref={iaAnchorRef} className="ia-anchor" style={{ left: `${anchorBox.x}ch`, top: `${anchorBox.y}em`, width: `${anchorBox.w}ch`, height: `${anchorBox.h}em` }} />
+              )}
 
               {/* The world editor's layers (dev only): the tile grid, what's
                   being placed, the selection, colliders, ids and scene
@@ -9243,12 +9366,19 @@ function Game() {
       {/* ---- the M map overlay ---- */}
       <GameMap open={mapOpen} onClose={() => setMapOpen(false)} characters={mapCharacters} ents={ents} />
 
+      {farNote && !modal && anchorBox && (
+        <AtObject key={farNote.key} anchor={iaAnchorRef}>
+          <div className="ia-note" role="status">
+            {farNote.text}
+          </div>
+        </AtObject>
+      )}
       {modal && (
         // the small centred panels draw their own X inside (ui/Panel.tsx);
         // the full-screen sheets carry theirs
         <PanelCloseContext.Provider value={SHEET_MODALS.has(modal.t) ? null : xClose}>
         <div
-          className="overlay"
+          className={'overlay' + (askAt ? ' at-object' : '')}
           onClick={(e) => {
             if (e.target === e.currentTarget) escClose();
           }}
@@ -9429,6 +9559,7 @@ function Game() {
               if (!p) return null;
               const opts = placedOptions(p);
               return (
+                <AtObject anchor={iaAnchorRef}>
                 <ChoicePanel
                   title={quest?.boat?.id === p.id ? askFor(QL.board) : `Return ${p.name} to inventory?`}
                   options={opts.map((o) => o.label)}
@@ -9437,10 +9568,12 @@ function Game() {
                   onPick={(i) => placedPick(p, i)}
                   keys={opts.map((o) => o.key)}
                 />
+                </AtObject>
               );
             })()}
 
           {modal.t === 'land' && (
+            <AtObject anchor={iaAnchorRef}>
             <ChoicePanel
               title={askFor(QL.land)}
               options={[QL.landYes, QL.landNo]}
@@ -9449,6 +9582,7 @@ function Game() {
               onPick={(i) => (i === 0 ? void questLand(modal.x, modal.y) : setModal(null))}
               keys={['F', 'Esc']}
             />
+            </AtObject>
           )}
 
           {modal.t === 'talk' && (
@@ -9535,6 +9669,7 @@ function Game() {
               const copy = describeInteraction(modal.ref, interactCtx);
               if (!copy) return null;
               return (
+                <AtObject anchor={iaAnchorRef}>
                 <ChoicePanel
                   title={askFor(copy.action)}
                   options={[copy.yes, copy.no ?? 'Cancel']}
@@ -9548,6 +9683,7 @@ function Game() {
                   }}
                   keys={['F', 'Esc']}
                 />
+                </AtObject>
               );
             })()}
 
@@ -9681,6 +9817,7 @@ function Game() {
                             st.thirsty ? `Water within ${timeLeft(st.msToFail)}.` : `Water again in about ${timeLeft(st.msToDue)}.`
                           }`;
               return (
+                <AtObject anchor={iaAnchorRef}>
                 <ChoicePanel
                   title={askFor(describeInteraction({ kind: 'crop', slot: c.slot }, interactCtx)?.action ?? c.name)}
                   art={
@@ -9698,6 +9835,7 @@ function Game() {
                   onPick={(i) => cropPick(c, i)}
                   keys={['F', 'Esc']}
                 />
+                </AtObject>
               );
             })()}
         </div>
@@ -10601,6 +10739,38 @@ function StoragePanel({
 // approximation of a rotation happening in non-square pixel space (TILE_CH
 // chars ≠ TILE_LN lines) — verified against the rendered game, see the
 // rotation callout in the placement feature's plan.
+// Stands over a thing in the world (its box: the .ia-anchor drawn there), follows the camera, and
+// keeps inside the window: under the thing when there is no room above it. /alt: just its content.
+const AT_GAP = 14;
+const AT_EDGE = 12;
+function AtObject({ anchor, children }: { anchor: React.RefObject<HTMLElement>; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    let raf = 0;
+    const put = () => {
+      const el = ref.current;
+      const a = anchor.current?.getBoundingClientRect();
+      if (el && a) {
+        const w = el.offsetWidth, h = el.offsetHeight;
+        const fit = (v: number, size: number, room: number) => Math.max(AT_EDGE, Math.min(v, room - size - AT_EDGE));
+        const above = a.top - AT_GAP - h, below = a.bottom + AT_GAP;
+        const y = above < AT_EDGE && below + h <= window.innerHeight - AT_EDGE ? below : above;
+        el.style.transform = `translate(${Math.round(fit(a.left + a.width / 2 - w / 2, w, window.innerWidth))}px, ${Math.round(fit(y, h, window.innerHeight))}px)`;
+      }
+      raf = requestAnimationFrame(put);
+    };
+    if (NEW_DESIGN) put();
+    return () => cancelAnimationFrame(raf);
+  }, [anchor]);
+  return NEW_DESIGN ? (
+    <div ref={ref} className="at-object-box">
+      {children}
+    </div>
+  ) : (
+    <>{children}</>
+  );
+}
+
 function PlacedItemView({
   x,
   y,
@@ -10616,6 +10786,8 @@ function PlacedItemView({
   chargeFrac,
   shadow,
   onClick,
+  onMouseEnter,
+  onMouseLeave,
   iaStyle,
 }: {
   iaStyle?: React.CSSProperties; // the interaction outline's filter (App iaFilterUrl)
@@ -10633,6 +10805,8 @@ function PlacedItemView({
   chargeFrac?: number | null;
   shadow?: boolean; // a boat: its soft shadow on the water under the hull
   onClick?: (e: React.MouseEvent) => void;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }) {
   const k = scale ?? 1;
   const cw = Math.max(...sprite.map((l) => l.length));
@@ -10688,6 +10862,8 @@ function PlacedItemView({
         // crafted items read as solid objects, like the buildings and palms
         solidCells={!ghost}
         onClick={onClick}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
       />
       {chargeFrac != null && (
         <div
@@ -10859,6 +11035,8 @@ function PondLayer({
   lineH,
   res,
   onClick,
+  onMouseEnter,
+  onMouseLeave,
   iaStyle,
 }: {
   iaStyle?: React.CSSProperties; // the interaction outline's filter (App iaFilterUrl)
@@ -10867,6 +11045,8 @@ function PondLayer({
   lineH: number;
   res: number;
   onClick?: () => void; // the quest's "fill your watering tool"
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const t = usePondTick();
@@ -10914,6 +11094,8 @@ function PondLayer({
     <canvas
       ref={ref}
       className={'ent pond' + (onClick ? ' clickable' : '')}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       onClick={
         onClick
           ? (ev) => {

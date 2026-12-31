@@ -34,6 +34,8 @@ and a question mark as the panel's title (`askFor`).
 | F open the gate | "Open the gate?" | Open / Cancel |
 | (an item the player placed: click only) | "Return Little lamp to inventory?" | Return / Cancel |
 
+- **Clicked from too far away:** "Move closer to the flower.", with the thing's own name (`name` in
+  `src/interact.ts`): the shop, the house, the palm tree, Mitchy, Little lamp. No question then.
 - **Verb first, no full sentence**, no "Do you want to …", no name on its own
   above the question. Nothing is said twice.
 - The button is the title's verb alone. A line of text under the title only if

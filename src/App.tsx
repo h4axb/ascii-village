@@ -495,21 +495,38 @@ function iaBadgeEl(key: string, box: IaBox, asset: string, z: React.CSSPropertie
     </div>
   );
 }
-// what an object draws (its sprite's non-blank cells), in ch / em from where it is placed
+// the box round the cells a sprite draws: a glyph, or a blank cell painted with its own background
+// (the bench's blanket)
+function drawnCells(sprite: string[], bg?: string[], palette?: Record<string, string>) {
+  let x0 = Infinity, x1 = 0, y0 = Infinity, y1 = 0;
+  sprite.forEach((l, y) => {
+    for (let x = 0; x < l.length; x++) {
+      const b = bg?.[y]?.[x];
+      if (l[x] === ' ' && !(b && b !== '.' && palette?.[b])) continue;
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x + 1);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y + 1);
+    }
+  });
+  return x1 ? { x0, x1, y0, y1 } : null;
+}
+// the same for a sprite drawn from (x, y) at scale k (a crop, a boat)
+function iaSpriteBox(x: number, y: number, k: number, s: { sprite: string[]; bg?: string[]; palette?: Record<string, string> }): IaBox {
+  const d = drawnCells(s.sprite, s.bg, s.palette) ?? { x0: 0, x1: Math.max(...s.sprite.map((l) => l.length)), y0: 0, y1: s.sprite.length };
+  return { x: x + k * d.x0, y: y + k * d.y0, w: k * (d.x1 - d.x0), h: k * (d.y1 - d.y0) };
+}
+// what an object draws, in ch / em from where it is placed
 function iaEntBox(e: Ent): IaBox {
   const k = e.scale ?? 1;
   // a pond with a tree on it: the F on top of the crown, as over any other object
   const crown = pondOutline(e)?.crown;
   if (crown) return { x: e.x * TILE_CH + k * crown.x, y: e.y * TILE_LN + k * crown.y, w: k * crown.w, h: k * crown.h };
-  const rows = e.sprite.map((l, i) => [l, i] as const).filter(([l]) => l.trim());
   let x0 = 0, x1 = Math.max(...e.sprite.map((l) => l.length)), y0 = 0, y1 = e.sprite.length;
   if (!e.rotation) {
-    // the glyphs, and the big overlay glyphs (a coconut is only a ● over blank cells): what is drawn
-    const xs: number[] = [], ys: number[] = [];
-    if (rows.length) {
-      xs.push(Math.min(...rows.map(([l]) => l.length - l.trimStart().length)), Math.max(...rows.map(([l]) => l.trimEnd().length)));
-      ys.push(rows[0][1], rows[rows.length - 1][1] + 1);
-    }
+    // the cells, and the big overlay glyphs (a coconut is only a ● over blank cells): what is drawn
+    const d = drawnCells(e.sprite, e.bg, e.palette);
+    const xs = d ? [d.x0, d.x1] : [], ys = d ? [d.y0, d.y1] : [];
     for (const o of e.overlay ?? []) {
       // a glyph of size s (em) round (x, y): its ink about 0.66 of it, a cell 0.6 em wide
       const rx = (o.s * 0.33) / 0.6, ry = o.s * 0.33;
@@ -5416,7 +5433,7 @@ function Game() {
     if (!QUEST_ENABLED || !questRef.current || discoveriesRef.current.includes(id)) return;
     discoveriesRef.current = [...discoveriesRef.current, id];
     setDiscoveries(discoveriesRef.current);
-    if (NEW_DESIGN) addNote({ id, icon: 'star', title: DISCOVERIES[id].title, lines: [DISCOVERIES[id].sub] });
+    if (NEW_DESIGN) addNote({ id, icon: 'star', title: DISCOVERIES[id].title, lines: [DISCOVERIES[id].sub], timed: true });
     else setDiscoveryQueue((q) => [...q, id]);
   }
   useEffect(() => {
@@ -7607,7 +7624,7 @@ function Game() {
             outline={null}
           />
         ),
-        box: { x: 0, y: 0, w: cols * k, h: rows * k },
+        box: iaSpriteBox(0, 0, k, look),
       }));
     }
     const boat = quest?.boat ? placedItems.find((p) => p.id === quest.boat!.id) : undefined;
@@ -7616,7 +7633,7 @@ function Game() {
       const cw = Math.max(...boat.sprite.map((l) => l.length));
       cell('boat', cw * k, boat.sprite.length * k, (px, kEff) => ({
         node: <PlacedItemView x={0} y={0} sprite={boat.sprite} scale={boat.scale} rotation={0} palette={boat.palette} colors={boat.colors} bg={boat.bg} color={boat.color} iaStyle={{ filter: iaFilterUrl(col, 'boat', kEff(k)) }} />,
-        box: { x: 0, y: 0, w: cw * k, h: boat.sprite.length * k },
+        box: iaSpriteBox(0, 0, k, boat),
       }));
     }
     return (
@@ -8232,7 +8249,7 @@ function Game() {
                   return (
                     <Fragment key={`slot-${i}`}>
                     {iaA &&
-                      iaBadgeEl('ia-f', { x: (s.x + 0.5) * TILE_CH - (cols * k) / 2, y: (s.y + 1) * TILE_LN - rows * k, w: cols * k, h: rows * k }, iaA, s.y + 1)}
+                      iaBadgeEl('ia-f', iaSpriteBox((s.x + 0.5) * TILE_CH - (cols * k) / 2, (s.y + 1) * TILE_LN - rows * k, k, look), iaA, s.y + 1)}
                     <SolidSpriteCanvas
                       className="crop-art"
                       style={{
@@ -8510,7 +8527,7 @@ function Game() {
               {placedItems.filter((p) => p.id !== sailingBoatId).map((p) => (
                 <Fragment key={p.id}>
                 {iaNearBoat === p.id &&
-                  iaBadgeEl('ia-f', { x: p.x * TILE_CH, y: p.y * TILE_LN, w: (p.scale ?? 1) * Math.max(...p.sprite.map((l) => l.length)), h: (p.scale ?? 1) * p.sprite.length }, 'boat', Math.floor(p.y))}
+                  iaBadgeEl('ia-f', p.rotation ? { x: p.x * TILE_CH, y: p.y * TILE_LN, w: spriteTiles(p.sprite, p.scale, p.rotation).wT * TILE_CH, h: spriteTiles(p.sprite, p.scale, p.rotation).hT * TILE_LN } : iaSpriteBox(p.x * TILE_CH, p.y * TILE_LN, p.scale ?? 1, p), 'boat', Math.floor(p.y))}
                 <PlacedItemView
                   iaStyle={iaNearBoat === p.id ? { filter: iaFilterUrl(iaCol, 'boat', p.scale ?? 1) } : undefined}
                   x={p.x}

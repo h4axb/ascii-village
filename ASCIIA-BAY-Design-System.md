@@ -126,7 +126,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 
 **HUD.** Clock pill top left, next to it "Last saved at 14:05", below the quest card, then avatar and coins.
 
-**Quest card.** A tear-off notepad: orange head, dashed tear line, two darker pages under it, blue (quest) and pink (controls) bookmarks. A finished step is crossed out and torn off.
+**Quest card.** A tear-off notepad, always 314 wide (only its height changes): orange head, dashed tear line, two darker pages under it, blue (quest) and pink (controls) bookmarks. A finished step is crossed out and torn off.
 
 **Crafting.** A chat with Mitchy on a faintly gridded card. Tags, prompt field and craft button float over its bottom, the history hangs as a bookmark on the edge.
 
@@ -134,7 +134,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 
 **Inventory, shop, Recraft.** Slots left, item card right, buttons on their own. Buying and selling share one layout.
 
-**Objects in the world.** Within reach they get a cream outline `#fff1d6` and a round F badge. A click opens one small centred panel, the same for all: question as title, action in yellow, Cancel.
+**Objects in the world.** Within reach they get a cream outline `#fff1d6` and a round F badge: one size for all, centred just above what the object draws. A click opens one small centred panel, the same for all: question as title, action in yellow, Cancel.
 
 ---
 

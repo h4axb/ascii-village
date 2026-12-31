@@ -18,7 +18,7 @@ Use these before inventing anything.
 
 | Piece | For | Look |
 |---|---|---|
-| **Note** | something happened, no decision needed | paper `#fffdf8`, radius 16, no outline, no shadow (achievements: the quest card's edge); ochre line icon 22; text 16 / 500, second line 14 / 400; centred, 10 % below the top. Waits until the player moves, then stays 3 s. One at a time |
+| **Note** | something happened, no decision needed | paper `#fffdf8`, radius 16, no outline, no shadow (achievements: the quest card's edge); ochre line icon 22; text 16 / 500, second line 14 / 400; centred, 10 % below the top. Waits until the player moves, then stays 3 s (achievements: 3 s at once, then fade). At the right edge from 641 to 1240 px wide. One at a time |
 | **Panel** | the player has to decide | the small centred `<Panel>`; the yellow button is the safest way on |
 | **Full page** | the game cannot go on | cream `#f4ead9`, the four garden signs, title 24, text 16, one or two buttons |
 | **Empty window** | nothing to show yet | the item card says what is missing and how to get it |

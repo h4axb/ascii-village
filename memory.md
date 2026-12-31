@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-111 commits, 27 merged pull requests, 10 days.
+112 commits, 27 merged pull requests, 10 days.
 
 ## 2026-12-31
 
 | Time | Commit | Change |
 |---|---|---|
+| 14:50 | `7ec3eb8` | Hand slot: a click turns its label into Equip or Unequip, no box |
 | 14:38 | `7e0e50b` | Birthday: the workshop's text field beside Read it, resting |
 | 14:27 | `86d7865` | Rating: Done in Craft it's place, at least one tag; birthday field without words around it |
 | 14:20 | `b8cffe2` | Birthday typed as DD.MM.YYYY with a shake, larger part 2 page, Done rests while a tag is typed |

@@ -26,6 +26,7 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { GROUND_W, GROUND_H } from './world';
 import { WORLD_ASPECT } from './font';
+import { hideOffscreen } from './offscreen';
 import { cloudLook, onThemeChange, themeRevision, hexToRgb, type CloudLook } from './theme';
 
 // the world in blocks
@@ -99,6 +100,8 @@ interface Cloud {
   age: number; // seconds alive
   shape: number; // the shape's own clock (age x morph): drives its slow change
   drawn: number; // age when last drawn (-1 = never)
+  near: boolean; // on screen or close to it: only then is it redrawn (offscreen.ts)
+  unwatch?: () => void;
 }
 
 // how far a lobe can reach, in radii: farther with a softer or rougher edge than designed
@@ -147,7 +150,7 @@ function makeCloud(look: CloudLook, x: number, y: number, k?: number): Cloud {
   cv.className = 'cloud-shadow';
   cv.style.width = `${half * 2}ch`;
   cv.style.height = `${(half * 2) / WORLD_ASPECT}em`;
-  return { x, y, speed: 1 + (Math.random() - 0.5) * 0.24 * look.speedSpread, lobes, seed: Math.random() * 1000, half, cv, age: 0, shape: 0, drawn: -1 };
+  return { x, y, speed: 1 + (Math.random() - 0.5) * 0.24 * look.speedSpread, lobes, seed: Math.random() * 1000, half, cv, age: 0, shape: 0, drawn: -1, near: false };
 }
 
 function drawCloud(c: Cloud, look: CloudLook) {
@@ -296,7 +299,8 @@ export function CloudShadows() {
   useEffect(() => {
     const sky = skyRef.current;
     if (!sky) return;
-    for (const c of sky.clouds) drawCloud(c, look.current);
+    for (const c of sky.clouds) c.drawn = -1; // (painted on the next frame, off screen when it comes near)
+    if (reducedMotion()) for (const c of sky.clouds) drawCloud(c, look.current);
   }, [L.colour, L.strength, L.softness, L.roughness]);
 
   // what a cloud gets when it is born, and how they are spread: a change (only
@@ -307,9 +311,17 @@ export function CloudShadows() {
   useEffect(() => {
     const host = ref.current;
     if (!L.on || !host) return;
+    const still = reducedMotion(); // drawn once, all of them
     const sky = new Sky(
-      (c) => host.appendChild(c.cv),
-      (c) => c.cv.remove(),
+      (c) => {
+        host.appendChild(c.cv);
+        // (its shape goes by its age, so nothing is lost while it isn't drawn)
+        if (!still) c.unwatch = hideOffscreen(c.cv, (near) => (c.near = near));
+      },
+      (c) => {
+        c.unwatch?.();
+        c.cv.remove();
+      },
     );
     skyRef.current = sky;
     // pre-warm: run the sky for one crossing of the world, so clouds are
@@ -320,15 +332,17 @@ export function CloudShadows() {
     for (let t = 0; t < crossing; t += 1) sky.step(1, warm);
     const paint = () => {
       for (const c of sky.clouds) {
-        if (c.drawn < 0 || (c.age - c.drawn) * 1000 >= REDRAW_MS) drawCloud(c, look.current);
+        if (still || (c.near && (c.drawn < 0 || (c.age - c.drawn) * 1000 >= REDRAW_MS))) drawCloud(c, look.current);
         place(c);
       }
     };
     paint();
-    if (reducedMotion()) return () => {
+    const end = () => {
       skyRef.current = null;
+      for (const c of sky.clouds) c.unwatch?.();
       host.replaceChildren();
     };
+    if (still) return end;
     let last = performance.now();
     let raf = 0;
     const tick = (t: number) => {
@@ -342,8 +356,7 @@ export function CloudShadows() {
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
-      skyRef.current = null;
-      host.replaceChildren();
+      end();
     };
   }, [L.on, born]);
 

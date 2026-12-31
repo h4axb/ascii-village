@@ -29,7 +29,7 @@ import { PLAYER_SCALE, GROUND_H, STRUCT_ENTS, WORLD_DOC, buildStructEnts, isClif
 import { showElevation, elevTileBlocked, elevTileControlled } from '../src/elevation';
 import { pierFront, pierHitsRect, piersOf } from '../src/pier';
 import { footNudge } from '../src/footing';
-import { canStand, walkStep, type Ground, type Hold, type Pos } from '../src/walk';
+import { FRAME_PARTS, along, canStand, walkStep, wayLength, type Ground, type Hold, type Pos } from '../src/walk';
 import { terrainField, KIND_SAND } from '../src/terrain';
 import { gardenFromPlaced, slotsOf } from '../src/farm';
 
@@ -556,6 +556,23 @@ export async function run(): Promise<number> {
     const inside = beach.every((p) => canStand(g, p));
     const at = beach.filter((p) => near(p, 1, 0) || near(p, 0, -1) || near(p, 1, -1)).length;
     check('walk: along the beach the shoes follow its pixel squares', inside && last(beach).x > beach[0].x + 12 && last(beach).y > beach[0].y + 4 && at > beach.length * 0.8, `${at} of ${beach.length} corners at the water, ${beach[0].x.toFixed(1)},${beach[0].y.toFixed(1)} to ${last(beach).x.toFixed(1)},${last(beach).y.toFixed(1)}`);
+    // the game walks a tenth of a tile at a time: the same places
+    const small = (p: Pos, dx: number, dy: number, n: number) => {
+      const hold: Hold = { dx, dy, side: 0, axis: null };
+      const way = [p];
+      for (let i = 0; i < n * 10; i++) way.push(...walkStep(g, way[way.length - 1], dx, dy, hold, FRAME_PARTS).path);
+      return way;
+    };
+    const apart = (a: Pos, b: Pos) => Math.hypot(a.x - b.x, a.y - b.y);
+    let worst = 0;
+    for (const [p, dx, dy, n] of [[{ x: 200, y: 100 }, 1, 0, 1], [step0, 1, 0, 6], [step0, -1, 0, 6], [r, 1, -1, 8], [last(walk({ x: 188, y: 92 }, 1, 0, 3)), 1, 0, 10]] as [Pos, number, number, number][])
+      worst = Math.max(worst, apart(last(walk(p, dx, dy, n)), last(small(p, dx, dy, n))));
+    check('walk: in small parts it leads to the same places', worst < 1, `${worst.toFixed(3)} ch apart at most`);
+    check('walk: in small parts never into the water', small({ x: 188, y: 92 }, 1, 0, 13).every((p) => canStand(g, p)));
+    // drawn along the way: exactly as far as asked, to the end and no further
+    const way = small({ x: 200, y: 100 }, 1, 0, 3);
+    const cut = along(way, 1.23);
+    check('walk: along a way by the length asked', Math.abs(wayLength(way) - wayLength(cut) - 1.23) < 1e-6 && along(way, 99).length === 1 && apart(along(way, 99)[0], last(way)) < 1e-9);
     // anywhere: never into anything
     let seed = 5, bad = 0, steps = 0;
     const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
@@ -563,7 +580,7 @@ export async function run(): Promise<number> {
       let p: Pos = s;
       for (let i = 0; i < 60; i++) {
         const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]][rnd(8)];
-        const w = walk(p, dx, dy, 4);
+        const w = i % 2 ? small(p, dx, dy, 4) : walk(p, dx, dy, 4);
         steps += 4;
         if (canStand(g, p)) bad += w.filter((q) => !canStand(g, q)).length;
         p = last(w);

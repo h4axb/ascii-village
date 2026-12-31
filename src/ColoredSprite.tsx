@@ -5,6 +5,7 @@
 // a drop-in replacement for `<pre style={{ color }}>{sprite.join('\n')}</pre>`.
 import React from 'react';
 import type { Pose } from './envReact';
+import { hideOffscreen } from './offscreen';
 import { type AssetLook, type CellRect, simplifyStructure, patchNoise, cellHash, materialOf, materialGlyph, glyphTone } from './artDirection';
 
 // The four crafting "finish" effects a player's prompt can imply (see
@@ -407,7 +408,7 @@ function ColoredSpriteImpl({
 // all: for an entity whose data hasn't changed (the common case — `ents` in
 // App.tsx is itself memoized and doesn't depend on player position), every
 // value in here comes out identical even though the wrapping object is new.
-function styleEqual(a?: React.CSSProperties, b?: React.CSSProperties): boolean {
+export function styleEqual(a?: React.CSSProperties, b?: React.CSSProperties): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
   const aKeys = Object.keys(a) as (keyof React.CSSProperties)[];
@@ -484,6 +485,7 @@ interface SolidCanvasProps {
   // a plant's reaction (envReact.ts): the same cells, each drawn where the
   // pose puts it — every cell keeps the glyph and colours it has at rest
   pose?: Pose | null;
+  cull?: boolean; // hidden while far off the screen (offscreen.ts): an object in the world
   onClick?: (e: React.MouseEvent) => void;
   onMouseEnter?: (e: React.MouseEvent) => void;
   onMouseLeave?: (e: React.MouseEvent) => void;
@@ -685,11 +687,13 @@ export function SolidSpriteCanvas({
   look,
   overlay,
   pose,
+  cull,
   onClick,
   onMouseEnter,
   onMouseLeave,
 }: SolidCanvasProps) {
   const ref = React.useRef<HTMLCanvasElement>(null);
+  React.useEffect(() => (cull && ref.current ? hideOffscreen(ref.current) : undefined), [cull]);
   const cols = Math.max(0, ...sprite.map((l) => l.length));
   const rows = sprite.length;
   const r = Math.min(3, Math.max(0.5, Math.ceil(res * 4) / 4));

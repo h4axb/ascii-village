@@ -283,8 +283,8 @@ the answers stand on the right in line with the player's bubbles: first the two
 votes, then tags (up to 3; picked yellow, the others faint). "+ Add your own tag"
 folds out into the text field (320 px, `.24s`), with a ↵ button at its right end;
 ↵ or Enter adds the text as a picked tag and the field stays open. A click
-elsewhere or Esc folds it in. Done is gone while the field is open, faint without a
-tag, yellow from the first one on. Esc skips. Afterwards the answers stay in the
+elsewhere or Esc folds it in. Done always shows: resting without a tag and while the
+field is open, yellow otherwise. Esc skips. Afterwards the answers stay in the
 chat as the player's bubble. No counters.
 
 **Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
@@ -328,13 +328,16 @@ choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
 
 **Birthday for the horoscope** (`MitchyTalk.tsx`): the field in the chat on the right
 (the game's text field: `#fffcf6`, 1.5 px `#c9a99c`, radius 14, 16/24), "Read it" where
-the workshop has "Craft it", resting until the date is valid.
+the workshop has "Craft it", resting until the date is valid; no other button. Typed as
+05.04.1996 (`BirthField.tsx`): digits only, the dots come by themselves; the hint DD.MM.YYYY
+goes on the click. A date that can't be right shakes the field (400 ms, 8 px) and stays in it.
 
 ### Quest complete and the page before part 2 (`quest/TestScreens.tsx`)
 
 - **Quest complete:** white paper, radius 24, padding 24/28, at most 420 px, centred;
   "Quest complete" 14/21 `--n-ink2`, name 20/26 600, text 16/24 500.
-- **Before part 2:** the full page (`.full-screen`) without signs, one yellow button.
+- **Before part 2:** the full page (`.full-screen`) without signs, larger than the others:
+  title 48 (phones 32), text 24 (18), one yellow button 340 wide, 24/32.
 
 ---
 

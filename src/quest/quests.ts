@@ -378,7 +378,7 @@ export const RATING_QUESTIONS: RatingQuestion[] = [
 
 // ---- the test transition screen ----
 export const TRANSITION = {
-  title: 'Part 1 complete 🙂',
+  title: 'Part 1 completed :)',
   text: 'Part 2 returns to an earlier point in the tutorial. The crafting quests repeat with a different interface as part of the playtest.',
   begin: 'Begin Part 2',
 };

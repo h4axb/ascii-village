@@ -345,6 +345,26 @@ export function onThemeChange(fn: () => void): () => void {
 }
 export const themeRevision = () => rev;
 
+// The start screen keeps the other links' colours on the new layout, too (its
+// map is made in them; see layout.ts startIslands). At once, not throttled:
+// the terrain is drawn right after.
+let gameColours: ThemePreset | null = null; // the game's, while the start screen's show
+export function showStartColours(on: boolean) {
+  if (!NEW_LAYOUT || on === !!gameColours) return;
+  if (on) {
+    gameColours = cur;
+    const saved = clone(themeData) as unknown as ThemeDoc;
+    cur = presetOf(saved, saved.active);
+  } else {
+    cur = gameColours!;
+    gameColours = null;
+  }
+  cache.clear();
+  rev += 1;
+  applyCharacters();
+  for (const fn of [...listeners]) fn();
+}
+
 // Throttled: a colour picker or slider fires on every pixel of a drag, and
 // rebuilding the terrain takes a few hundred ms. Listeners run at most every
 // EMIT_MS while dragging, and always once more after the last change.

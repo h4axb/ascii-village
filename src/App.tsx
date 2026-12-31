@@ -115,7 +115,7 @@ import { GATE_OPEN, GATE_OPEN_SOLID } from './fence';
 import { assetOf } from './assets';
 import { eyesOf } from './playerEyes';
 import { SPEECH_BUBBLE, SPEECH_BUBBLE_COLORS, SPEECH_BUBBLE_PALETTE } from './speechBubble';
-import { onThemeChange, themeRevision, pondLook } from './theme';
+import { onThemeChange, showStartColours, themeRevision, pondLook } from './theme';
 import { flushRunLog, logEvent, setRunWhere, watchErrors } from './quest/runlog';
 import {
   completeInviteRun,
@@ -1397,6 +1397,7 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
   const applied = useRef<{ ents: Ent[] | null; ground: GroundDoc | null; key: number }>({ ents: null, ground: null, key: 0 });
   if (!live) {
     const a = applied.current;
+    showStartColours(true);
     if (a.ents !== allEnts) {
       setLiveStructEnts(allEnts);
       resetTerrainStructs();
@@ -1413,6 +1414,7 @@ function LandingWorld({ portrait, map, live = false }: { portrait: boolean; map:
     () => () => {
       if (live) return;
       setLiveStructEnts(STRUCT_ENTS);
+      showStartColours(false);
       showGround(null);
       showElevation(true);
       resetTerrainStructs();

@@ -32,4 +32,9 @@ export const elevationData = pick<unknown>(elevation0, elevation1);
 export const mainIslandData = pick<unknown>(mainIsland0, mainIsland1);
 export const shopIslandData = pick<unknown>(shopIsland0, shopIsland1);
 export const pierBeach = pick<{ west: number; east: number; coast: unknown }>(pierBeach0, pierBeach1);
+// The start screen keeps the island (and colours: theme.ts showStartColours) its
+// own map was made on, on every link: world.ts swaps these in while it's up.
+export const startIslands: { main: unknown; shop: unknown; offsets: unknown } | null = NEW_LAYOUT
+  ? { main: mainIsland0, shop: shopIsland0, offsets: (world0 as { islands?: unknown }).islands }
+  : null;
 export const markerData = pick(markers0, markers1);

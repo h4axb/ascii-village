@@ -12,9 +12,11 @@ export type InteractRef =
   | { kind: 'crop'; slot: number }
   | { kind: 'door'; door: DoorId };
 
+// The one wording: the F prompt says "open shop", the modal a click opens asks "Open shop?"
+export const askFor = (action: string) => `${action[0].toUpperCase()}${action.slice(1)}?`;
+
 export interface InteractionCopy {
-  name: string;
-  question: string;
+  action: string; // the F prompt, verb first: "open shop" (as the modal's title: askFor)
   yes: string; // the options: what it does, and the way out
   no?: string; // (Cancel)
 }
@@ -26,8 +28,7 @@ export type HotspotInfo = InteractionCopy & { act: 'house' };
 
 export const HOTSPOT_INFO: Record<string, HotspotInfo> = {
   'house-door': {
-    name: 'the house',
-    question: 'Open home storage?',
+    action: 'open home storage',
     yes: 'Open',
     act: 'house',
   },
@@ -63,21 +64,21 @@ export function describeInteraction(ref: InteractRef, ctx: InteractCtx): Interac
     // one gate now, so it needs no top/bottom qualifier in its name
     const isOpen = ctx.doors[ref.door];
     return {
-      name: 'the garden gate',
-      question: isOpen ? 'Close the garden gate?' : 'Open the garden gate?',
+      action: isOpen ? 'close the gate' : 'open the gate',
       yes: isOpen ? 'Close' : 'Open',
     };
   }
   if (ref.kind === 'crop') {
     const c = ctx.crops.find((cr) => cr.slot === ref.slot);
     if (!c) return null;
-    return { name: c.name, question: c.stage === 'failed' ? 'Check this dried plant?' : `Check ${c.name}?`, yes: 'View plant' };
+    const yes = c.stage === 'ready' ? 'Harvest' : c.stage === 'failed' ? 'Remove' : 'Water';
+    return { action: `${yes.toLowerCase()} ${c.name.toLowerCase()}`, yes };
   }
   // ref.kind === 'entity'
   const e = ctx.ents.find((x) => x.id === ref.id);
   if (!e || !e.interactable) return null;
   // an asset tree with fruit (the coconut palm) is shaken like a palm
-  if (e.overlay?.some((o) => o.g !== undefined)) return { name: 'palm tree', question: 'Shake this palm tree?', yes: 'Shake' };
+  if (e.overlay?.some((o) => o.g !== undefined)) return { action: 'shake palm tree', yes: 'Shake' };
   switch (e.kind) {
     case 'flower':
     case 'stone':
@@ -87,23 +88,22 @@ export function describeInteraction(ref: InteractRef, ctx: InteractCtx): Interac
     case 'fern':
     case 'iceflower':
     case 'flowerplus': {
-      const name = COLLECT_NAME[e.kind] ?? e.kind;
-      return { name, question: `Collect ${name}?`, yes: 'Collect' };
+      return { action: `collect ${COLLECT_NAME[e.kind] ?? e.kind}`, yes: 'Collect' };
     }
     case 'palm':
-      return { name: 'palm tree', question: 'Shake this palm tree?', yes: 'Shake' };
+      return { action: 'shake palm tree', yes: 'Shake' };
     case 'gate': {
       const open = ctx.openGates.has(e.id);
-      return { name: open ? 'close the gate' : 'open the gate', question: open ? 'Close the gate?' : 'Open the gate?', yes: open ? 'Close' : 'Open' };
+      return { action: open ? 'close the gate' : 'open the gate', yes: open ? 'Close' : 'Open' };
     }
     case 'bench':
       return ctx.sittingOn === e.id
-        ? { name: 'stand up', question: 'Stand up?', yes: 'Stand up', no: 'Stay seated' }
-        : { name: 'the bench', question: 'Sit here?', yes: 'Sit' };
+        ? { action: 'stand up', yes: 'Stand up', no: 'Stay seated' }
+        : { action: 'sit on the bench', yes: 'Sit' };
     case 'cat':
-      return { name: 'Mitchy', question: 'Talk to Mitchy?', yes: 'Talk' };
+      return { action: 'talk to Mitchy', yes: 'Talk' };
     case 'shop':
-      return { name: 'the shop', question: 'Enter Mitchy’s shop?', yes: 'Enter' };
+      return { action: 'open shop', yes: 'Open' };
     case 'hotspot': {
       const info = HOTSPOT_INFO[e.id];
       if (!info) return null;

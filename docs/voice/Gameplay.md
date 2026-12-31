@@ -16,6 +16,29 @@ seed", "You need 5 more coins". One thought per line.
   or "OK". An option that can't work isn't shown.
 - British spelling: colour, favourite.
 
+## F prompts and the questions on a click
+
+Both use **the same wording**, written once (`action` in `src/interact.ts`, the
+boat's in `QL`, `src/quest/quests.ts`): lower case in the world, with a capital
+and a question mark as the panel's title (`askFor`).
+
+| In the world | Panel after a click | Buttons |
+|---|---|---|
+| F open shop | "Open shop?" | Open / Cancel |
+| F water strawberries | "Water strawberries?" + how the plant is doing | Water / Cancel |
+| F enter ship · B return to inventory | "Enter ship?" | Enter / Return to inventory / Cancel |
+| F disembark ship | "Disembark ship?" | Disembark / Keep sailing |
+| F collect flower | "Collect flower?" | Collect / Cancel |
+| F shake palm tree | "Shake palm tree?" | Shake / Cancel |
+| F sit on the bench | "Sit on the bench?" | Sit / Cancel |
+| F open the gate | "Open the gate?" | Open / Cancel |
+| (an item the player placed: click only) | "Return Little lamp to inventory?" | Return / Cancel |
+
+- **Verb first, no full sentence**, no "Do you want to …", no name on its own
+  above the question. Nothing is said twice.
+- The button is the title's verb alone. A line of text under the title only if
+  it says something new (a plant's water, its time).
+
 ## Feedback and the playtest
 
 - Both crafting variants ask with **the same neutral words**: "How did this

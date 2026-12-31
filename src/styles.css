@@ -3593,41 +3593,6 @@ pre {
   cursor: pointer;
 }
 
-/* Transient "M — Map" contextual hint, shown once right after Part B hands
-   control back. Pure CSS fade so App.tsx only has to mount/unmount it. */
-.map-hint-toast {
-  position: fixed;
-  top: 14vh;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  z-index: 9980;
-  pointer-events: none;
-  color: var(--ui-heading);
-  font-size: 13px;
-  letter-spacing: 0.5px;
-  animation: mapHintFade var(--map-hint-ms, 3200ms) ease forwards;
-}
-
-.map-hint-toast-inner {
-  color: var(--ds-text);
-  background: var(--ds-dialogue);
-  border: 1px solid var(--ds-line-strong);
-  border-radius: var(--ds-radius-sm);
-  backdrop-filter: var(--ds-blur);
-  -webkit-backdrop-filter: var(--ds-blur);
-  padding: 8px 14px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-}
-
-@keyframes mapHintFade {
-  0% { opacity: 0; transform: translateY(-6px); }
-  10% { opacity: 1; transform: translateY(0); }
-  80% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
 /* ---- the M map overlay ---- */
 .game-map-overlay {
   position: fixed;

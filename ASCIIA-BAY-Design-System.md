@@ -1,6 +1,6 @@
 # ASCIIA BAY: Design System
 
-The whole interface as it is live now (30 Dec 2026), on one page.
+The whole interface as it is live now (31 Dec 2026), on one page.
 Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`). Details and reasons: `docs/DesignSystem.md`.
 
 ---
@@ -134,7 +134,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 
 **Inventory, shop, Recraft.** Slots left, item card right, buttons on their own. Buying and selling share one layout.
 
-**Objects in the world.** Within reach they get a cream outline `#fff1d6` and a round F badge.
+**Objects in the world.** Within reach they get a cream outline `#fff1d6` and a round F badge. A click opens one small centred panel, the same for all: question as title, action in yellow, Cancel.
 
 ---
 
@@ -169,6 +169,7 @@ Values are taken from the code (`src/design-v2.css`, `src/ui/`, `src/recovery/`)
 - Short, friendly, clear: what happened, whether progress is safe, what to do next.
 - No codes and no technical words. No relative times such as "3 minutes ago".
 - Buttons say what they do: "Reload game", "Choose another file".
+- A question is the panel's title, verb first and short, in the words of the F prompt: "Open shop?", "Collect flower?", "Return Little lamp to inventory?". The button repeats only the verb: Open [F], Cancel [Esc].
 - Three voices, each with its own page: [System](docs/voice/System.md), [Gameplay](docs/voice/Gameplay.md), [Mitchy](docs/voice/Mitchy.md). All of them write normal English with capital letters.
 
 ---

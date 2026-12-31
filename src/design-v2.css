@@ -400,7 +400,6 @@ html.ds-v2 .ds-panel { --pad-t: 24px; --pad-x: 28px; display: flex !important; f
    it becomes the yellow button with the hard edge */
 html.ds-v2 .ds-panel { --hot: 2px 3px 0 var(--n-edge); }
 html.ds-v2 .ds-panel:not(.game-map-panel) { padding: 24px 28px 28px !important; background: var(--n-paper) !important; box-shadow: none !important; }
-html.ds-v2 .ds-pick .ds-panel { padding: 16px 18px 18px !important; }
 html.ds-v2 .ds-panel:not(.game-map-panel) > .ds-panel-title, html.ds-v2 .ds-settings-head { margin: 0 0 14px !important; padding: 0 !important; border: 0 !important; }
 html.ds-v2 .ds-panel > .ds-settings-head { margin-top: -5px !important; }
 html.ds-v2 .ds-settings-head > .ds-panel-title { margin: 0 !important; padding: 0 !important; border: 0 !important; }
@@ -414,8 +413,8 @@ html.ds-v2 .ds-settings-head .ds-iconbtn { margin-left: -7px; }
 /* options, actions and menu rows: one size, one inset */
 html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-options { padding: 0 !important; gap: 6px !important; }
 /* the buttons reach 16px (their own inset) past the text on both sides, so their words start under the title's; 32px above them */
-html.ds-v2 .ds-panel:not(.ds-pick *) > :is(.ds-options, .ds-actions) { margin-left: -16px; margin-right: -16px; }
-html.ds-v2 .ds-panel > .ds-panel-text:has(+ :is(.ds-options, .ds-actions)) { margin-bottom: 32px; }
+html.ds-v2 .ds-panel > :is(.ds-options, .ds-actions) { margin-left: -16px; margin-right: -16px; }
+html.ds-v2 .ds-panel > .ds-panel-text:has(+ :is(.ds-options, .ds-actions)), html.ds-v2 .ds-choice.ds-panel:not(.game-map-panel) > :is(.ds-panel-title, .ds-panel-art):has(+ .ds-options) { margin-bottom: 32px !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) { position: relative; min-height: 0 !important; padding: 11px 16px !important; border-radius: 16px !important; background: none !important; box-shadow: none !important; color: var(--n-ink2) !important; opacity: 1 !important; font-weight: 500 !important; font-size: 18px !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-option::before { display: none !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action) :is(span, b, svg, svg *) { color: inherit !important; }
@@ -429,7 +428,6 @@ html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-panel-x, .ds-settings-head .ds-ic
 html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-action:not(:disabled):is(:hover, :focus-visible) { color: var(--n-ink) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel:has(.ds-panel-x:hover) .ds-option.sel, html.ds-v2 .ds-panel.ds-panel.ds-panel:has(:is(.ds-action:not(.go), .ds-panel-x):hover) .ds-action.go { background: none !important; box-shadow: none !important; color: var(--n-ink2) !important; } /* (one yellow at a time) */
 html.ds-v2 .ds-panel.ds-panel.ds-panel:has(.ds-panel-x:hover) .ds-option.sel svg { color: var(--n-ochre) !important; }
-html.ds-v2 .ds-pick .ds-panel.ds-panel.ds-panel .ds-option:is(:first-child, :hover) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-ink) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel .rq-btn:not(:hover) { background: var(--n-pale) !important; color: var(--n-edge) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel :is(.ds-option, .ds-action):disabled { background: none !important; box-shadow: none !important; color: var(--n-pale-ink) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel .ds-action.go:disabled { background: var(--n-pale) !important; }
@@ -454,6 +452,7 @@ html.ds-v2 .overlay:not(.hint-overlay):has(> .ds-panel) { z-index: 1001; }
    Mitchy's own panels set --mitchy-face to his current look (pixelAvatar.ts mitchyAvatarStyle) */
 html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { width: 92px !important; height: 92px !important; padding: 0 !important; background: var(--mitchy-face, url('./assets/design/mitchy.svg')) 50% 50% / var(--mitchy-face-size, 125% 125%) no-repeat !important; border: 3.5px solid #fff !important; border-radius: 14px !important; overflow: hidden !important; box-sizing: border-box; }
 html.ds-v2 .ds-panel .ds-panel-face > * { visibility: hidden !important; }
+html.ds-v2 .ds-panel-plant { width: 92px; height: 92px; border-radius: 14px; background: var(--n-soft); } /* a garden plant's own picture */
 html.ds-v2 .ds-portrait-box, html.ds-v2 .ds-panel-face { background-color: var(--n-mitchy) !important; border: 3.5px solid #fff !important; border-radius: 14px !important; box-shadow: none !important; }
 html.ds-v2 .ds-panel .ds-panel-face.ds-panel-face { border: 0 !important; } /* (white on paper) */
 html.ds-v2 .ds-option:not(.landing-option) { background: var(--n-yellow) !important; border: 0 !important; border-radius: 16px !important; color: var(--n-edge) !important; box-shadow: 2px 3px 0 var(--n-edge) !important; transition: transform .15s; }
@@ -1036,7 +1035,6 @@ html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel :is(.ds-option:not(.sel), .ds-ac
 html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel .ds-option:not(.sel) :is(.ds-option-sub, .ds-menu-sub, .ds-menu-sub b, .saved-line, .saved-line b) { color: var(--n-dim-ink) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel :is(.ds-option:not(.sel), .ds-action:not(.go):not(:hover):not(:focus-visible)) svg { color: var(--n-dim-icon) !important; }
 html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel:has(.ds-panel-x:hover) .ds-option.sel, html.ds-v2 .ds-panel.ds-panel.ds-panel.ds-panel:has(:is(.ds-action:not(.go), .ds-panel-x):hover) .ds-action.go { background: var(--n-dim) !important; box-shadow: 2px 3px 0 var(--n-dim-edge) !important; color: var(--n-dim-ink) !important; }
-html.ds-v2 .ds-pick .ds-panel.ds-panel.ds-panel.ds-panel .ds-option:is(:first-child, :hover) { background: var(--n-yellow) !important; box-shadow: var(--hot) !important; color: var(--n-ink) !important; }
 html.ds-v2 .ds-option.landing-option:not(.sel) { background: var(--n-dim); color: var(--n-dim-ink); box-shadow: 2px 3px 0 var(--n-dim-edge); opacity: 1; }
 html.ds-v2 .ds-detail .ds-action:not(.go):not(:hover):not(:focus-visible) .ds-action-icon { color: var(--n-dim-icon); }
 html.ds-v2 .ds-option-label:has(+ .ds-option-sub) { display: block; }

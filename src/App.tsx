@@ -105,7 +105,7 @@ import { TabPanel } from './recovery/TabPanel';
 import { askOtherTabs, lostToOtherTab, onTabRole, setTabSave, startPlaying, tabRole, waitForChoice } from './recovery/tabs';
 import { NO_SAVE, SAVE_KEYS, UNTIMED, UNTIMED_SAVE, coins, plural, saveTime, timeLeft } from './text';
 import type { SaveState } from './save';
-import { describeInteraction, runInteraction } from './interact';
+import { askFor, describeInteraction, runInteraction } from './interact';
 import type { InteractRef, InteractCtx, InteractActions } from './interact';
 import { applyOutfit } from './outfit';
 import type { Outfit } from './outfit';
@@ -184,7 +184,6 @@ import {
   DEPARTURE_LINES,
   MITCHY_NAME,
   MAP_KEY,
-  MAP_HINT_VISIBLE_MS,
   DEFAULT_PLAYER_NAME,
   substitutePlayerName,
 } from './introPartB';
@@ -884,12 +883,17 @@ type Modal =
   // proximity `[F]` dispatch for every collectible/palm/cat/shop/house/
   // laundry/crop/garden-door interaction.
   | { t: 'interact'; ref: InteractRef; sel: number }
+  // a clicked placed item: back into the inventory (the quest's boat: enter it)
+  | { t: 'placed'; id: string; sel: number }
   // Intro Part C: the Inventory in resource-payment mode (Mitchy's crafting
   // token). `offer` is the temporary selection: nothing leaves the
   // inventory until the purchase is confirmed. `help` shows the "What am I
   // buying again?" reminder without touching the offer.
   | { t: 'pay'; sel: ItemType | null; offer: Partial<Record<ItemType, number>>; help: boolean }
   | null;
+
+// The modals a click in the world opens: [F] is their yes
+const F_MODALS = new Set<string>(['interact', 'placed', 'crop', 'land']);
 
 // Mitchy's "!" bubble: shown within this many tiles of him; its drawn height
 // in em (the .mitchy-bubble-art scale x its rows), for lifting his label over it
@@ -2138,9 +2142,6 @@ function Game() {
   const savingTimeoutRef = useRef<number | null>(null);
   const [pushCharge, setPushCharge] = useState<{ id: string; frac: number } | null>(null);
   const pushRef = useRef<{ id: string; dx: number; dy: number; startedAt: number } | null>(null);
-  const [pickupMenuId, setPickupMenuId] = useState<string | null>(null);
-  const pickupMenuIdRef = useRef(pickupMenuId);
-  pickupMenuIdRef.current = pickupMenuId;
   const [modal, setModal] = useState<Modal>(null);
   const [bubble, setBubble] = useState<Bubble>(null);
   const [shaking, setShaking] = useState<string | null>(null);
@@ -2276,7 +2277,6 @@ function Game() {
   const [mapOpen, setMapOpen] = useState(false);
   const mapOpenRef = useRef(mapOpen);
   mapOpenRef.current = mapOpen;
-  const [mapHint, setMapHint] = useState(false); // brief "M — Map" toast after control is restored
 
   // snap the camera back to the player (Space / double-tap)
   const recentre = useCallback(() => {
@@ -3904,7 +3904,6 @@ function Game() {
     setBlackout(!fromPortal);
     setLetterboxVisible(fromPortal);
     setLetterboxOpen(false);
-    setMapHint(false);
 
     // Mitchy's temporary off-camera entrance start: derived from the
     // camera's bounds at cinematic start (never a new manually-placed
@@ -4001,9 +4000,6 @@ function Game() {
     // On the quest links the guided quests take over from here instead.
     if (skipCinematicRef.current || QUEST_ENABLED) finishIntro();
     else setIntroStage('partC:explore');
-
-    setMapHint(true);
-    window.setTimeout(() => setMapHint(false), MAP_HINT_VISIBLE_MS);
   }
 
 
@@ -4854,7 +4850,7 @@ function Game() {
 
   // Outside the cinematics the player sails the boat themselves: click it →
   // Board (a hop on), WASD over the water (blocked() keeps the boat off
-  // land), click the shore close by → "Go ashore here?" → onto the land.
+  // land), click the shore close by → "Disembark ship?" → onto the land.
   const [hopEm, setHopEm] = useState(0); // the player's jump on and off the boat
   function playerHop(): Promise<void> {
     return new Promise((resolve) => {
@@ -4946,11 +4942,9 @@ function Game() {
     const gy = Math.max(b.y - (player.y + PLAYER_T.hT - 1), 0, player.y - (b.y + hT - 1));
     if (Math.hypot(gx, gy) > BOARD_REACH) {
       showToast('Move closer to the boat.');
-      setPickupMenuId(null);
       return;
     }
     questBusyRef.current = true;
-    setPickupMenuId(null);
     setCinematic('quest');
     // jump into the middle of the boat (where it carries the player)
     const to = { x: Math.round(b.x + wT / 2 - PLAYER_T.wT / 2), y: Math.round(b.y + hT / 2 - PLAYER_T.hT / 2) };
@@ -5195,7 +5189,6 @@ function Game() {
     setTokenBuys({ day: daySeedOf(wt), n: 0 });
     resetPrefs(); // the post-reflection panel's preferences start empty
     setModal(null);
-    setPickupMenuId(null);
     setQuest({ part: 'c2', step: 0, gathered: q.gathered, snapshot: s });
   }
 
@@ -5253,7 +5246,7 @@ function Game() {
       addEnt: (e: Ent) => setDynamicEnts((es) => [...es, e]),
       prompt: () => {
         const t = promptTarget?.ref;
-        return t ? (describeInteraction(t, interactCtx)?.name ?? null) : null;
+        return t ? (describeInteraction(t, interactCtx)?.action ?? null) : null;
       },
       sitting: () => sittingRef.current?.id ?? null,
       // (tests) plant one of Mitchy's gift seeds, and harvest one bed slot
@@ -5575,26 +5568,6 @@ function Game() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // ---- click-to-pickup popup on a placed item ----
-  const pickupPopupRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!pickupMenuId) return;
-    const onDown = (ev: PointerEvent) => {
-      if (pickupPopupRef.current && ev.target instanceof Node && pickupPopupRef.current.contains(ev.target)) {
-        return;
-      }
-      setPickupMenuId(null);
-    };
-    window.addEventListener('pointerdown', onDown);
-    return () => window.removeEventListener('pointerdown', onDown);
-  }, [pickupMenuId]);
-  // walking away auto-dismisses it too — the same "don't let a misclick while
-  // walking cause an accident" reasoning that motivated requiring a click (not
-  // an instant pickup) in the first place.
-  useEffect(() => {
-    if (pickupMenuId) setPickupMenuId(null);
-  }, [player]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The companion follows the player's PATH, a fixed distance behind, from the
   // same rAF loop that moves the player and the camera (updatePet below): it
@@ -6389,7 +6362,7 @@ function Game() {
 
   function pressF() {
     if (cinematic || mapOpen || wateringRef.current || hintLockRef.current) return;
-    if (modal && modal.t === 'interact') {
+    if (modal && F_MODALS.has(modal.t)) {
       const oi = optInfo(modal);
       if (oi) oi.go(0);
       return;
@@ -6936,6 +6909,11 @@ function Game() {
       if (!c) return null;
       return { sel: m.sel ?? 0, n: cropOptions(c).length, upd: (s) => ({ ...m, sel: s }), go: (s) => cropPick(c, s) };
     }
+    if (m.t === 'placed') {
+      const p = placedItems.find((x) => x.id === m.id);
+      if (!p) return null;
+      return { sel: m.sel, n: placedOptions(p).length, upd: (s) => ({ ...m, sel: s }), go: (s) => placedPick(p, s) };
+    }
     if (m.t === 'land') {
       return {
         sel: m.sel,
@@ -7171,7 +7149,6 @@ function Game() {
     if (!p) return;
     setPlacedItems((ps) => ps.filter((x) => x.id !== id));
     setBag((b) => [...b, placedToOwned(p, `own-${Date.now()}-${Math.floor(Math.random() * 1000)}`)]);
-    setPickupMenuId(null);
     showToast(`${p.name} returned to your inventory.`);
   }
 
@@ -7270,8 +7247,25 @@ function Game() {
   }
 
   // A plant's choices: its one action (water / harvest / remove), then Back
+  // a clicked placed item: what can be done with it, its yes first
+  function placedOptions(p: PlacedItem): { label: string; key?: string; go?: () => void }[] {
+    const back = { label: 'Cancel', key: 'Esc' };
+    return quest?.boat?.id === p.id
+      ? // the quest's boat: enter it, or take it back
+        [
+          { label: QL.boardYes, key: 'F', go: () => void questBoard(p.id) },
+          { label: QL.stowYes, key: 'B', go: () => questStowBoat(p.id) },
+          back,
+        ]
+      : [{ label: 'Return', key: 'F', go: () => pickupPlaced(p.id) }, back];
+  }
+  function placedPick(p: PlacedItem, i: number) {
+    setModal(null);
+    placedOptions(p)[i]?.go?.();
+  }
+
   function cropOptions(c: PlantedCrop): string[] {
-    return [c.stage === 'ready' ? 'Harvest' : c.stage === 'failed' ? 'Remove plant' : 'Water', 'Back'];
+    return [c.stage === 'ready' ? 'Harvest' : c.stage === 'failed' ? 'Remove' : 'Water', 'Cancel'];
   }
   function cropPick(c: PlantedCrop, i: number) {
     if (i === 1) return setModal(null);
@@ -7361,10 +7355,6 @@ function Game() {
       if (k === 'enter') { if (placingValidRef.current) commitPlacement(); return; }
       return;
     }
-    if (pickupMenuIdRef.current && k === 'escape') {
-      setPickupMenuId(null);
-      return;
-    }
     if (modal) {
       if (k === 'escape') {
         ev.preventDefault();
@@ -7397,7 +7387,9 @@ function Game() {
         } else if (ev.key === 'Enter') {
           ev.preventDefault();
           oi.go(oi.sel);
-        } else if (modal.t === 'interact' && k === 'f') {
+        } else if (modal.t === 'placed' && k === 'b' && oi.n === 3) {
+          oi.go(1); // (the boat: B takes it back, as in the world)
+        } else if (F_MODALS.has(modal.t) && k === 'f') {
           // [F] always means "yes" here, regardless of which option is
           // currently highlighted — not "confirm the highlighted one".
           ev.preventDefault();
@@ -8468,7 +8460,7 @@ function Game() {
                         ? e.kind === 'cat'
                           ? // no "talk to Mitchy?" confirm: straight to his menu
                             () => doInteraction({ kind: 'entity', id: e.id })
-                          : () => setModal({ t: 'interact', ref: { kind: 'entity', id: e.id }, sel: 1 })
+                          : () => setModal({ t: 'interact', ref: { kind: 'entity', id: e.id }, sel: 0 })
                         : undefined
                     }
                     onMouseEnter={NEW_DESIGN && iaAsset(e) ? () => setHoverEnt(e.id) : undefined}
@@ -8534,9 +8526,9 @@ function Game() {
                   chargeFrac={pushCharge?.id === p.id ? pushCharge.frac : null}
                   shadow={!!p.equip?.float}
                   onClick={(e) => {
-                    if (placing) return;
+                    if (placing || cinematic || mapOpen || editorOpen) return;
                     e.stopPropagation();
-                    setPickupMenuId(p.id);
+                    setModal({ t: 'placed', id: p.id, sel: 0 });
                   }}
                 />
                 </Fragment>
@@ -8581,41 +8573,6 @@ function Game() {
               {import.meta.env.DEV && editor.open && (editor.showColliders || editor.tab === 'colliders') && (
                 <CollisionOverlay ents={ents} doc={editor.doc.collision} player={{ x: player.x + rigNudge.x / TILE_CH, y: player.y + rigNudge.y / TILE_LN }} />
               )}
-
-              {pickupMenuId &&
-                (() => {
-                  const p = placedItems.find((x) => x.id === pickupMenuId);
-                  if (!p) return null;
-                  const { wT, hT } = spriteTiles(p.sprite, p.scale, p.rotation);
-                  return (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        left: `${(p.x + wT / 2) * TILE_CH}ch`,
-                        top: `${(p.y + hT) * TILE_LN}em`,
-                      }}
-                    >
-                      <div className="ds-pick" ref={pickupPopupRef} onClick={(ev) => ev.stopPropagation()}>
-                        <Panel title={p.name}>
-                          <div className="ds-options">
-                            {(quest?.boat?.id === p.id
-                              ? // the quest's boat: climb in and sail it, or take it back
-                                [
-                                  { label: QL.board, go: () => void questBoard(p.id) },
-                                  { label: QL.stow, go: () => questStowBoat(p.id) },
-                                ]
-                              : [{ label: 'Return to inventory', go: () => pickupPlaced(p.id) }]
-                            ).map((o) => (
-                              <button key={o.label} className="ds-option" onClick={o.go}>
-                                {o.label}
-                              </button>
-                            ))}
-                          </div>
-                        </Panel>
-                      </div>
-                    </div>
-                  );
-                })()}
 
               {equipped?.equip?.mode === 'pet' && petPos && (
                 // placed by updatePet (rAF) on the player's path; React never sets its transform
@@ -9021,18 +8978,8 @@ function Game() {
                     >
                       <kbd className="fpop-key">F</kbd>
                       <span className="fpop-name">
-                        {ref.kind === 'crop'
-                          ? (() => {
-                              const st = crops.find((c) => c.slot === ref.slot)?.stage;
-                              return `${st === 'ready' ? 'harvest' : st === 'failed' ? 'remove' : equipped?.tool === 'water' ? 'hold to water' : 'water'} ${copy.name.toLowerCase()}`;
-                            })()
-                          : ref.kind === 'door'
-                            ? doors[ref.door]
-                              ? 'close the door'
-                              : 'open the door'
-                            : ent?.kind === 'shop'
-                              ? 'open shop'
-                              : copy.name}
+                        {/* (with the can in hand, water is poured for as long as F is held) */}
+                        {ref.kind === 'crop' && copy.yes === 'Water' && equipped?.tool === 'water' ? `hold to ${copy.action}` : copy.action}
                       </span>
                     </div>
                   );
@@ -9073,13 +9020,13 @@ function Game() {
                   {!iaNearBoat && (
                     <>
                       <kbd className="fpop-key">F</kbd>
-                      <span className="fpop-name">{boatPrompt.kind === 'board' ? 'enter ship' : 'disembark ship'}</span>
+                      <span className="fpop-name">{boatPrompt.kind === 'board' ? QL.board : QL.land}</span>
                     </>
                   )}
                   {boatPrompt.kind === 'board' && (
                     <>
                       <kbd className="fpop-key">B</kbd>
-                      <span className="fpop-name">return to inventory</span>
+                      <span className="fpop-name">{QL.stow}</span>
                     </>
                   )}
                 </div>
@@ -9277,14 +9224,6 @@ function Game() {
       {nameEntryOpen && (
         <NameEntryPanel onSubmit={(n) => nameEntryResolveRef.current?.(n)} locked={autoAdvanceMode} />
       )}
-      {mapHint && (
-        <div className="map-hint-toast" style={{ '--map-hint-ms': `${MAP_HINT_VISIBLE_MS}ms` } as React.CSSProperties}>
-          <div className="map-hint-toast-inner">
-            <span className="key-hl">M</span> · Map
-          </div>
-        </div>
-      )}
-
       {/* ---- the M map overlay ---- */}
       <GameMap open={mapOpen} onClose={() => setMapOpen(false)} characters={mapCharacters} ents={ents} />
 
@@ -9468,16 +9407,31 @@ function Game() {
             />
           )}
 
+          {modal.t === 'placed' &&
+            (() => {
+              const p = placedItems.find((x) => x.id === modal.id);
+              if (!p) return null;
+              const opts = placedOptions(p);
+              return (
+                <ChoicePanel
+                  title={quest?.boat?.id === p.id ? askFor(QL.board) : `Return ${p.name} to inventory?`}
+                  options={opts.map((o) => o.label)}
+                  sel={modal.sel}
+                  onSel={(i) => setModal({ ...modal, sel: i })}
+                  onPick={(i) => placedPick(p, i)}
+                  keys={opts.map((o) => o.key)}
+                />
+              );
+            })()}
+
           {modal.t === 'land' && (
             <ChoicePanel
-              title="Boat"
-              question={QL.landAsk}
+              title={askFor(QL.land)}
               options={[QL.landYes, QL.landNo]}
               sel={modal.sel}
               onSel={(i) => setModal({ ...modal, sel: i })}
               onPick={(i) => (i === 0 ? void questLand(modal.x, modal.y) : setModal(null))}
-              keys={[undefined, 'Esc']}
-              enter
+              keys={['F', 'Esc']}
             />
           )}
 
@@ -9566,8 +9520,7 @@ function Game() {
               if (!copy) return null;
               return (
                 <ChoicePanel
-                  title={copy.name}
-                  question={copy.question}
+                  title={askFor(copy.action)}
                   options={[copy.yes, copy.no ?? 'Cancel']}
                   sel={modal.sel}
                   onSel={(i) => setModal({ ...modal, sel: i })}
@@ -9696,9 +9649,9 @@ function Game() {
               const st = cropStatus(c, wt, fxFor(c.slot));
               const status =
                 c.stage === 'ready'
-                  ? 'Ready to harvest!'
+                  ? null // (the title says it)
                   : c.stage === 'failed'
-                    ? 'This plant dried out. Remove it to plant something new.'
+                    ? 'This plant dried out.'
                     : isFillCrop(c)
                       ? (() => {
                           const { bar, drop } = waterLevel(c, wt);
@@ -9713,9 +9666,9 @@ function Game() {
                           }`;
               return (
                 <ChoicePanel
-                  title={c.name}
+                  title={askFor(describeInteraction({ kind: 'crop', slot: c.slot }, interactCtx)?.action ?? c.name)}
                   art={
-                    <div className="ds-portrait-box ds-panel-face">
+                    <div className="ds-panel-plant">
                       {(() => {
                         const look = cropLook(c, wt, fxFor(c.slot));
                         return <FitSprite look={look} fill={0.8} maxScale={3} cells={!!look.palette} />;
@@ -9727,8 +9680,7 @@ function Game() {
                   sel={modal.sel ?? 0}
                   onSel={(i) => setModal({ ...modal, sel: i })}
                   onPick={(i) => cropPick(c, i)}
-                  keys={[undefined, 'Esc']}
-                  enter
+                  keys={['F', 'Esc']}
                 />
               );
             })()}

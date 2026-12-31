@@ -6,12 +6,13 @@ Merged pull requests are marked **PR**. Generated from git by
 always matches the history: to go back to any state, use its hash
 (`git show <hash>`, `git checkout <hash> -- <file>`).
 
-113 commits, 28 merged pull requests, 10 days.
+114 commits, 28 merged pull requests, 10 days.
 
 ## 2026-12-31
 
 | Time | Commit | Change |
 |---|---|---|
+| 00:57 | `603c55d` | Storage and Settings keep still: one size for the storage, one width and top edge for every Settings page |
 | 00:51 | `708bef0` | Quest panel one width with a smooth switch, F badge centred over every asset, preferences stay in their panel |
 | 00:42 | `539d5b9` | **PR #99** merged (h4axb/claude/dazzling-pascal-f5993s): Click panels in the F prompt’s words, no map hint after the intro |
 | 00:39 | `3bb31e5` | Click panels: the F prompt's wording as the question, one panel for all; no map hint after the intro |

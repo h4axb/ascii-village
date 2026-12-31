@@ -1,5 +1,6 @@
 // Walking on foot (App.tsx tryMove). The shoes move freely, not on the map's
-// tiles: a step is a tile's length from wherever they stand. What is in the
+// tiles: a step goes on from wherever they stand (a tile's length, or the
+// small part of one that a frame needs). What is in the
 // way stops them at its very edge, and the next steps count from there, on
 // each axis by itself.
 //  - two directions held: the one that is free goes on, so the shoes run along
@@ -35,7 +36,8 @@ export interface Step {
   length: number; // in tiles' widths, true to the eye
 }
 
-const N = 80; // a step's parts
+const N = 80; // a tile-long step's parts
+export const FRAME_PARTS = 8; // the game walks a tenth of a tile at a time
 const PART = { x: TILE_CH / N, y: TILE_LN / N }; // a third of the player's pixels
 // how far round a corner one direction slides, sideways and up/down: a square
 // of an object's or the ground's drawing; the coast's squares form longer runs
@@ -67,7 +69,7 @@ export function touches(g: Ground, p: Pos, dx: number, dy: number, id: string): 
   return !!probe(g, p)(q) && !probe({ ...g, excludeId: id }, p)(q);
 }
 
-export function walkStep(g: Ground, from: Pos, dx: number, dy: number, hold: Hold): Step {
+export function walkStep(g: Ground, from: Pos, dx: number, dy: number, hold: Hold, parts = N): Step {
   const hit = probe(g, from);
   let p = { ...from };
   const path: Pos[] = [];
@@ -104,7 +106,7 @@ export function walkStep(g: Ground, from: Pos, dx: number, dy: number, hold: Hol
     return 0;
   };
 
-  let left = N;
+  let left = parts;
   while (left > 0) {
     if (dx && dy && !hold.axis) {
       if (!hit(to(dx, dy))) go(dx, dy);
@@ -152,3 +154,16 @@ export function walkStep(g: Ground, from: Pos, dx: number, dy: number, hold: Hol
   path.forEach((q, i) => (length += lengthOf(i ? path[i - 1] : from, q)));
   return { path, length };
 }
+
+// `dist` (tiles' widths) further along a way: where that is, and what is left
+export function along(way: readonly Pos[], dist: number): Pos[] {
+  let left = dist;
+  for (let i = 1; i < way.length; i++) {
+    const a = way[i - 1], b = way[i];
+    const d = lengthOf(a, b);
+    if (left < d) return [{ x: a.x + ((b.x - a.x) * left) / d, y: a.y + ((b.y - a.y) * left) / d }, ...way.slice(i)];
+    left -= d;
+  }
+  return way.slice(-1);
+}
+export const wayLength = (way: readonly Pos[]) => way.reduce((l, q, i) => l + (i ? lengthOf(way[i - 1], q) : 0), 0);

@@ -1,5 +1,5 @@
 import { StartIris } from './StartIris';
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMitchyLook } from './useMitchyLook';
 import { mitchyAvatarStyle } from './ui/pixelAvatar';
@@ -49,7 +49,7 @@ import { CloudShadows } from './CloudShadows';
 import { resetTerrainStructs, rectOverWater } from './terrain';
 import { pierFront, pierHitsRect, piersOf } from './pier';
 import { footSpot, footWalk, type Nudge } from './footing';
-import { canStand, lengthOf, touches, walkStep, type Ground, type Hold, type Pos } from './walk';
+import { FRAME_PARTS, along, canStand, lengthOf, touches, walkStep, wayLength, type Ground, type Hold, type Pos } from './walk';
 import type { Hull } from './waterRipples';
 import { PlayerShadow } from './PlayerShadow';
 import { GrassShadow } from './GrassShadow';
@@ -110,7 +110,7 @@ import type { InteractRef, InteractCtx, InteractActions } from './interact';
 import { applyOutfit } from './outfit';
 import type { Outfit } from './outfit';
 import { SunIcon, MoonIcon, CoinIcon, CheckIcon, SaveIcon, SaveExitIcon, KeysIcon, SlidersIcon } from './icons';
-import { ColoredSprite, SolidSpriteCanvas, darken, type Overlay } from './ColoredSprite';
+import { ColoredSprite, SolidSpriteCanvas, darken, styleEqual, type Overlay } from './ColoredSprite';
 import { GATE_OPEN, GATE_OPEN_SOLID } from './fence';
 import { assetOf } from './assets';
 import { eyesOf } from './playerEyes';
@@ -710,6 +710,10 @@ let firstStart = true; // no game has run on this page yet
 // racing it. Comfortably under either interval without shortening the pause
 // enough to feel snappier.
 const FRESH_START_FRAME_MARGIN_MS = 30;
+// setting off on foot: from this share of the full speed up to all of it
+const SET_OFF = 0.4;
+const SET_OFF_MS = 90;
+const FRAME_MAX_MS = 100; // a frame longer than this (a hitch) doesn't make the player leap
 // step cadence + transition are multiplied by this while gliding along a
 // collider, so wall-hugging is noticeably gentler than open-field movement
 const GLIDE_SLOW = 2.2;
@@ -2031,8 +2035,8 @@ function Game() {
   // instead of relying on a CSS transition to smooth the discrete jump.
   // Zero-duration at start: with fromX===toX===spawn, progress is 1
   // immediately, so the very first render is just the settled spawn point.
-  // `path` (on foot): the corners of the way the feet take, in world ch /
-  // lines, instead of the straight line from tile to tile.
+  // `path` (on foot): the way still to go, in world ch / lines, from where the
+  // player is drawn on; the frame loop moves along it (stroll), t0 / durMs unused.
   const stepAnimRef = useRef<{ fromX: number; fromY: number; toX: number; toY: number; t0: number; durMs: number; path?: Pos[] }>({
     fromX: player.x,
     fromY: player.y,
@@ -3031,6 +3035,7 @@ function Game() {
     const nx = p.x + dx;
     const ny = p.y + dy;
     if (onFoot()) {
+      if (!placedItemsRef.current.length) return null;
       // on foot: the item the shoes stand against
       const at = footPos(p);
       const g = footGround(p);
@@ -3152,7 +3157,7 @@ function Game() {
   // Returns whether the player's position actually changed — a bump into a
   // wall/entity is a no-op, and callers use this to avoid resetting the step
   // timer on a move that didn't happen (see lastStepRef below).
-  function tryMove(dx: number, dy: number): boolean {
+  function tryMove(dx: number, dy: number, parts?: number): boolean {
     if (wateringRef.current || hintLockRef.current) return false; // standing still while watering / a hint plays
     // seated: a move key gets up first (the next step, key still held, walks)
     if (sitBusyRef.current) return false;
@@ -3161,7 +3166,7 @@ function Game() {
       return false;
     }
     const p = playerRef.current;
-    if (onFoot()) return walkOn(p, dx, dy);
+    if (onFoot()) return walkOn(p, dx, dy, parts);
     const n = resolveMove(p, dx, dy);
     const moved = n.x !== p.x || n.y !== p.y;
     if (moved) {
@@ -3275,14 +3280,16 @@ function Game() {
       .sort((a, b) => Math.hypot(a.x - fx, a.y - fy) - Math.hypot(b.x - fx, b.y - fy));
     return near.find((t) => !blocked(t.x, t.y)) ?? near[0];
   }
-  function walkOn(p: { x: number; y: number }, dx: number, dy: number): boolean {
+  // `parts` of a step further that way (walk.ts; a whole tile's by default):
+  // the way is added to the one the player is still being drawn along
+  function walkOn(p: { x: number; y: number }, dx: number, dy: number, parts?: number): boolean {
     if (!holdRef.current || holdRef.current.dx !== dx || holdRef.current.dy !== dy) holdRef.current = { dx, dy, side: 0, axis: null };
     const from = footPos(p);
     const g = footGround(p);
     let path: Pos[];
     let length: number;
     if (canStand(g, from)) {
-      ({ path, length } = walkStep(g, from, dx, dy, holdRef.current));
+      ({ path, length } = walkStep(g, from, dx, dy, holdRef.current, parts));
     } else {
       // something came to stand on the player (an object placed, a gate
       // closed): out of it, onto the next tile with room
@@ -3298,35 +3305,51 @@ function Game() {
     if (length < 0.005) return false;
     const end = path[path.length - 1];
     const tile = tileAt(end);
-    const eq = equippedRef.current;
-    const mult = eq?.equip?.mode === 'vehicle' ? (eq.equip.speedMult ?? 1) : 1;
-    // go on from where the player is DRAWN right now (each glide runs a little
-    // past the step cadence), round the corners it hasn't passed yet
-    const now = performance.now();
+    // on from where the player is DRAWN right now, unless they were put
+    // somewhere else since (a teleport, a cinematic)
     const prev = stepAnimRef.current;
     const drawn = drawnRef.current;
     const cont = !!drawn && prev.toX === p.x && prev.toY === p.y && lengthOf(drawn, from) < 2;
-    const ahead = cont && prev.path ? pathRest(prev, now) : [];
-    const way = [cont ? drawn : from, ...(ahead.length ? ahead : [from]), ...path];
+    const ahead = cont && prev.path && prev.path.length > 1 ? prev.path.slice(1) : [from];
     footOffRef.current = { x: tile.x, y: tile.y, off: { x: end.x - tile.x * TILE_CH, y: end.y - tile.y * TILE_LN } };
     stepAnimRef.current = {
       fromX: p.x,
       fromY: p.y,
       toX: tile.x,
       toY: tile.y,
-      t0: now,
-      // (a whole step up or down is shorter to the eye: spread over the cadence,
-      // so the feet never pause between steps)
-      durMs: (dashRef.current ? DASH_MS : WALK_MS) * mult * (length > 0.8 ? Math.max(1, length) : length) + 25,
-      path: way,
+      t0: performance.now(),
+      durMs: 0,
+      path: [cont ? drawn : from, ...ahead, ...path],
     };
-    if (tile.x !== p.x || tile.y !== p.y) countStep();
-    playerRef.current = tile;
-    setPlayer({ ...tile });
+    // React only hears of it when the tile changes (the feet between two
+    // renders are the frame loop's)
+    if (tile.x !== p.x || tile.y !== p.y) {
+      countStep();
+      playerRef.current = tile;
+      setPlayer({ ...tile });
+      setLastDelta((d) => (d[0] === dx && d[1] === dy ? d : [dx, dy]));
+    }
     if (slidingRef.current) setSliding(false);
     slidingRef.current = false;
-    setLastDelta([dx, dy]);
     return true;
+  }
+  // One frame on foot: the same speed to the eye in every direction, along
+  // every edge and at every frame rate. The feet go a tenth of a tile ahead of
+  // the drawn player at most, so a new direction or a let-go key counts at once.
+  const setOffRef = useRef<number | null>(null); // when the player set off (null: standing)
+  function stroll(now: number, dt: number, dx: number, dy: number) {
+    const eq = equippedRef.current;
+    const mult = eq?.equip?.mode === 'vehicle' ? (eq.equip.speedMult ?? 1) : 1;
+    const going = !!(dx || dy);
+    if (!going) setOffRef.current = null;
+    else setOffRef.current ??= now;
+    const k = going ? Math.min(1, SET_OFF + ((1 - SET_OFF) * (now - setOffRef.current!)) / SET_OFF_MS) : 1;
+    const dist = (Math.min(dt, FRAME_MAX_MS) / ((dashRef.current ? DASH_MS : WALK_MS) * mult)) * k;
+    // (the count: never more than a hitch's worth of small steps)
+    for (let i = 0; going && i < 16 && wayLength(stepAnimRef.current.path ?? []) < dist; i++)
+      if (!tryMove(dx, dy, FRAME_PARTS)) break;
+    const a = stepAnimRef.current;
+    if (a.path && a.path.length > 1) a.path = along(a.path, dist);
   }
 
   const entsRef = useRef(ents);
@@ -3422,8 +3445,11 @@ function Game() {
     // of the lift visibly leading the step. Redirecting or continuing to
     // move while ALREADY walking (walkDirRef.current set) keeps the old
     // instant step — this delay is only for the initial press off idle.
+    // On foot none of this is needed: the frame loop moves the player from the
+    // next frame on, a little at a time (stroll), so nothing glides ahead of
+    // the legs. It is for what still goes tile by tile (sailing).
     const startingFromIdle = walkDirRef.current === null;
-    if (dx || dy) {
+    if ((dx || dy) && !onFoot()) {
       if (startingFromIdle) {
         lastStepRef.current = performance.now();
       } else if (tryMove(dx, dy)) {
@@ -3442,7 +3468,7 @@ function Game() {
     // presses. Arming this tells the rAF loop to use a shorter, frame-safe
     // threshold for JUST this one step, so it reliably fires while frame 1 is
     // still the one showing.
-    if (startingFromIdle && (walkDirRef.current === 'left' || walkDirRef.current === 'right')) {
+    if (startingFromIdle && !onFoot() && (walkDirRef.current === 'left' || walkDirRef.current === 'right')) {
       freshStartDirRef.current = walkDirRef.current;
     }
   }
@@ -3491,25 +3517,12 @@ function Game() {
     if (own && own.x === x && own.y === y && onFoot()) return own.off;
     return (onFoot() && whole && footSpot(entsRef.current, collisionDocRef.current, x, y)) || { x: 0, y: 0 };
   }
-  // a path's point at `now`, and the corners after it
-  function pathAt(a: { t0: number; durMs: number; path?: Pos[] }, now: number): { at: Pos; next: number } {
-    const w = a.path!;
-    const total = w.reduce((l, q, i) => l + (i ? lengthOf(w[i - 1], q) : 0), 0);
-    let l = (a.durMs > 0 ? Math.min(1, (now - a.t0) / a.durMs) : 1) * total;
-    for (let i = 1; i < w.length; i++) {
-      const d = lengthOf(w[i - 1], w[i]);
-      if (l < d) return { at: { x: w[i - 1].x + ((w[i].x - w[i - 1].x) * l) / d, y: w[i - 1].y + ((w[i].y - w[i - 1].y) * l) / d }, next: i };
-      l -= d;
-    }
-    return { at: w[w.length - 1], next: w.length };
-  }
-  const pathRest = (a: { t0: number; durMs: number; path?: Pos[] }, now: number) => a.path!.slice(pathAt(a, now).next);
   // where the player is drawn this frame, world ch / lines
   const drawnRef = useRef<Pos | null>(null);
   function drawPlayer(now: number): Pos {
     const anim = stepAnimRef.current;
     if (anim.path) {
-      const { at } = pathAt(anim, now);
+      const at = anim.path[0];
       const x = at.x - anim.toX * TILE_CH;
       const y = at.y - anim.toY * TILE_LN;
       nudgeRef.current = { t0: anim.t0, fromX: x, fromY: y, x, y };
@@ -3574,10 +3587,8 @@ function Game() {
   }
 
   useEffect(() => {
-    let raf = requestAnimationFrame(function tick() {
-      raf = requestAnimationFrame(tick);
-      applyWalkTransform(performance.now());
-      petTick(performance.now());
+    // the held keys, once a frame: pushing, and the step it is time for
+    const steer = (now: number, dt: number) => {
       if (
         modalRef.current ||
         placingRef.current ||
@@ -3591,9 +3602,9 @@ function Game() {
           slidingRef.current = false;
           setSliding(false);
         }
+        stroll(now, dt, 0, 0); // the last bit of the way
         return;
       }
-      const now = performance.now();
       // Push-to-move: read every frame (not throttled by WALK_MS/DASH_MS
       // below) so the charge-up wiggle/bar feels smooth at 60fps even though
       // actual player STEPS stay on their usual cadence.
@@ -3622,6 +3633,11 @@ function Game() {
           setPushCharge(null);
         }
       }
+      if (onFoot()) {
+        const [dx, dy] = heldDelta();
+        stroll(now, dt, dx, dy);
+        return;
+      }
       const eq = equippedRef.current;
       const mult = eq?.equip?.mode === 'vehicle' ? (eq.equip.speedMult ?? 1) : 1;
       const slow = slidingRef.current ? GLIDE_SLOW : 1;
@@ -3642,6 +3658,15 @@ function Game() {
         lastStepRef.current = now;
         freshStartDirRef.current = null;
       }
+    };
+    let last = performance.now();
+    let raf = requestAnimationFrame(function tick() {
+      raf = requestAnimationFrame(tick);
+      const now = performance.now();
+      steer(now, now - last);
+      last = now;
+      applyWalkTransform(now);
+      petTick(now);
     });
     const up = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
@@ -6213,6 +6238,8 @@ function Game() {
     seenMark(ref);
     runInteraction(ref, interactCtx, interactActions);
   }
+  const doInteractionRef = useRef(doInteraction); // (for the world's objects, WorldEntSprite)
+  doInteractionRef.current = doInteraction;
   // An objective on the map: its top centre (tiles, for a "!") and centre
   // (ch/em, for the camera).
   function hintSpot(t: HintTarget): { id: string; top: { x: number; y: number }; c: { x: number; y: number } } | null {
@@ -7859,8 +7886,9 @@ function Game() {
   // size, the way the old 7x3 sprite comfortably could. Every row padded to
   // the same width so the <pre> box is exactly the sprite's grid (no
   // max-content slack to drift inside of).
+  // (memoized: a new array would redraw the avatar's canvas on every render)
   const avatarCols = Math.max(...character.face.map((l) => l.length));
-  const avatarSprite = character.face.map((l) => l.padEnd(avatarCols, ' '));
+  const avatarSprite = useMemo(() => character.face.map((l) => l.padEnd(avatarCols, ' ')), [character.face, avatarCols]);
 
   const timeStr = formatWorldTime(wt);
 
@@ -8382,10 +8410,9 @@ function Game() {
                   {(() => {
                     // in reach: its F, under it (a door on a building: see below)
                     const a = iaNearId === e.id ? iaAsset(e) : null;
-                    const box = iaEntBox(e);
-                    return a && !IA_DOORS.has(a) && !pondOutline(e)?.crown ? iaBadgeEl('ia-f', box, a, place.zIndex) : null;
+                    return a && !IA_DOORS.has(a) && !pondOutline(e)?.crown ? iaBadgeEl('ia-f', iaEntBox(e), a, place.zIndex) : null;
                   })()}
-                  <EntSprite
+                  <WorldEntSprite
                     key={e.id}
                     envId={anim || bare || shaking === e.id ? undefined : e.id}
                     kind={e.kind}
@@ -8475,7 +8502,7 @@ function Game() {
                       canInteract(e)
                         ? e.kind === 'cat'
                           ? // no "talk to Mitchy?" confirm: straight to his menu
-                            () => doInteraction({ kind: 'entity', id: e.id })
+                            () => doInteractionRef.current({ kind: 'entity', id: e.id })
                           : () => setModal({ t: 'interact', ref: { kind: 'entity', id: e.id }, sel: 0 })
                         : undefined
                     }
@@ -10745,6 +10772,18 @@ function EntSprite({ envId, ...p }: React.ComponentProps<typeof EntSpriteAt> & {
     </>
   );
 }
+// The world's objects: walking re-renders the game several times a second, and
+// next to none of them change with it. Handlers count as the same when there
+// is one before and after (as in ColoredSprite's propsAreEqual), so they must
+// not hold on to a render's own values: refs and state setters only.
+const WorldEntSprite = memo(EntSprite, (a, b) => {
+  const A = a as Record<string, unknown>, B = b as Record<string, unknown>;
+  const keys = Object.keys(A);
+  if (keys.length !== Object.keys(B).length) return false;
+  return keys.every((k) =>
+    k === 'style' ? styleEqual(a.style, b.style) : typeof A[k] === 'function' ? typeof B[k] === 'function' : A[k] === B[k],
+  );
+});
 function EntSpriteAt({
   pose,
   kind,
@@ -10766,6 +10805,7 @@ function EntSpriteAt({
         bg={p.bg}
         water={p.sway}
         bare={p.blend}
+        cull
         charW={charW}
         lineH={lineH}
         res={res}
@@ -10803,6 +10843,7 @@ function EntSpriteAt({
         outline={null}
         look={look}
         pose={pose}
+        cull
         // Mitchy's vector details (his glasses); other kinds keep their
         // overlays on the DOM path
         overlay={kind === 'cat' ? p.overlay : undefined}

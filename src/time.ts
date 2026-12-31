@@ -40,8 +40,10 @@ export const DAY_MS = 24 * HOUR_MS;
 export const daySeedOf = (wt: number) => Math.floor(wt / DAY_MS);
 
 // clock display, formatted for the player's locale
+// (one formatter, kept: toLocaleTimeString builds a new one on every call)
+const clock = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 export function formatWorldTime(wt: number): string {
-  return new Date(wt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return clock.format(wt);
 }
 
 // The day/night PALETTE that used to live here is gone: the world no longer

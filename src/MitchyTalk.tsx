@@ -231,6 +231,7 @@ export function MitchyTalk({
             {askingBirth && (
               <form
                 className="talk-birth"
+                id="talk-birth"
                 noValidate
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -267,9 +268,12 @@ export function MitchyTalk({
                   </span>
                 )}
                 <div className="talk-birth-actions">
-                  <button type="submit" className="ds-option" disabled={!birthOk}>
-                    Get my horoscope
-                  </button>
+                  {/* (new design: "Read it" in the corner, below) */}
+                  {!NEW_DESIGN && (
+                    <button type="submit" className="ds-option" disabled={!birthOk}>
+                      Get my horoscope
+                    </button>
+                  )}
                   <button type="button" className="ds-option" onClick={() => giveBirth('none')}>
                     Get a general horoscope
                   </button>
@@ -295,6 +299,14 @@ export function MitchyTalk({
             )}
           </div>
         </div>
+        {/* where the workshop has "Craft it" */}
+        {NEW_DESIGN && askingBirth && (
+          <div className="cw3-bottom talk-bottom">
+            <button type="submit" form="talk-birth" className="cw3-craft" disabled={!birthOk}>
+              Read it
+            </button>
+          </div>
+        )}
       </Frame>
     </Sheet>
   );

@@ -115,7 +115,9 @@ explicitly.
   have neither: no outline, no edge line, no shadow. Achievement notes (star) and the dialogue box have the
   paper edge (`--n-paper-edge`: 2 px `#e2d2ae` and a short soft shadow).
 - **Avatars:** 68 px (56 px on phones), white 3.5 px frame, radius 14, the
-  picture zoomed to 125 % (the player: 140 %, aimed at the face).
+  picture zoomed to 125 % (the player: 140 %, aimed at the face). On the map they
+  are pins: 44 px, the same frame, a white tip, no names; two that would cover each
+  other step aside, their tips stay on the characters.
 
 ### Motion
 
@@ -276,6 +278,15 @@ Color and Size make Mitchy ask (choices as tags, colours with a dab of paint; a
 pick goes into the field as a tag with ×), "Surprise me" fills in an idea. The
 ideas for a plan ("Add to the plan") open only by a click into the field.
 
+**Rating a craft** (`RatingChat.tsx`, design A): part of the chat, no card. Mitchy asks,
+the answers stand on the right in line with the player's bubbles: first the two
+votes, then tags (up to 3; picked yellow, the others faint). "+ Add your own tag"
+folds out into the text field (320 px, `.24s`), with a ↵ button at its right end;
+↵ or Enter adds the text as a picked tag and the field stays open. A click
+elsewhere or Esc folds it in. Done is gone while the field is open, faint without a
+tag, yellow from the first one on. Esc skips. Afterwards the answers stay in the
+chat as the player's bubble. No counters.
+
 **Painting** (`craft/PaintWorkshop.tsx`, from the chat or the inventory): the
 same window as the chat, same size and place (the card exactly in the middle of
 the height, the back / money / close row above it, 70 px away, less on low screens), but on plain cream
@@ -314,6 +325,16 @@ under each other in one scroll area, with two rows of slots.
 
 `<Dialogue>` at the bottom over the world; answers are options. Mitchy's
 choice panel (Talk / Recraft / Sell) is a `<ChoicePanel>` with his avatar.
+
+**Birthday for the horoscope** (`MitchyTalk.tsx`): the field in the chat on the right
+(the game's text field: `#fffcf6`, 1.5 px `#c9a99c`, radius 14, 16/24), "Read it" where
+the workshop has "Craft it", resting until the date is valid.
+
+### Quest complete and the page before part 2 (`quest/TestScreens.tsx`)
+
+- **Quest complete:** white paper, radius 24, padding 24/28, at most 420 px, centred;
+  "Quest complete" 14/21 `--n-ink2`, name 20/26 600, text 16/24 500.
+- **Before part 2:** the full page (`.full-screen`) without signs, one yellow button.
 
 ---
 
